@@ -121,7 +121,7 @@ pub const NATURAL_FILE_PORT_ID: &str = "artifact:native";
 pub fn document_transfer_command_definitions() -> [CommandDefinition; 2] {
     [
         CommandDefinition::resumable_framework(EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, LocalizedLabel::native("Export Document", "Dokument exportieren"), "transfer", "export", ActionKind::Shell).audience(CapabilityAudience::Chrome),
-        CommandDefinition::resumable_framework(IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, LocalizedLabel::native("Import Document…", "Dokument importieren…"), "transfer", "import", ActionKind::Shell).audience(CapabilityAudience::Chrome),
+        CommandDefinition::resumable_framework(IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, LocalizedLabel::native("Import Document…", "Dokument importieren…"), "transfer", "import", ActionKind::Shell).audience(CapabilityAudience::Chrome).destructive(),
     ]
 }
 

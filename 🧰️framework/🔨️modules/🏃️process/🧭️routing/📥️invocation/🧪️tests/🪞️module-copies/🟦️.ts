@@ -1,14 +1,17 @@
-/** 🪞️ Contract: every copy of the issuing module loaded into one process (the live tree and a source snapshot served by the same resident service) shares one issuance, so a control issued by one copy is accepted by every other copy; no copy keeps issuance state of its own at module level.
+/** 🪞️ Contract: every copy of the issuing module loaded into one process (the live tree and a source snapshot served by the same resident service) shares one issuance, so a control issued by one copy is accepted by every other copy; no copy keeps issuance state of its own at module level. The second copy lives in a scratch folder with its relative imports pointed at the originals, so the test never writes into the source tree.
  * @see ../../🏃️process/🟦️.ts */
 import {expect,test} from "bun:test";
-import {copyFileSync,readFileSync,rmSync} from "node:fs";
-import {fileURLToPath} from "node:url";
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {dirname,join,resolve} from "node:path";
+import {fileURLToPath,pathToFileURL} from "node:url";
 import fixture from "./🔣️.json";
 
-const original=new URL("../../🏃️process/🟦️.ts",import.meta.url),twin=new URL("../../🏃️process/🪞️copy-"+process.pid+".ts",import.meta.url);
+const original=new URL("../../🏃️process/🟦️.ts",import.meta.url),source=fileURLToPath(original);
 
 test("a control issued by one copy of the module is accepted by every other copy",async()=>{
- copyFileSync(fileURLToPath(original),fileURLToPath(twin));
+ const folder=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"module-copies-")),twin=pathToFileURL(join(folder,"🟦️.ts"));
+ writeFileSync(twin,readFileSync(source,"utf8").replace(/(["'])(\.\.?\/[^"'\n]+)\1/gu,(_,quote:string,specifier:string)=>quote+resolve(dirname(source),specifier)+quote));
  try{
  const copies=await Promise.all([import(original.href),import(twin.href)]) as typeof import("../../🏃️process/🟦️.ts")[];
  expect(copies[0]).not.toBe(copies[1]);
@@ -21,7 +24,7 @@ test("a control issued by one copy of the module is accepted by every other copy
    });
   });
  }
- }finally{rmSync(fileURLToPath(twin),{force:true});}
+ }finally{rmSync(folder,{recursive:true,force:true});}
 });
 
 test("the module declares its issuance tables only inside the process-wide holder",()=>{

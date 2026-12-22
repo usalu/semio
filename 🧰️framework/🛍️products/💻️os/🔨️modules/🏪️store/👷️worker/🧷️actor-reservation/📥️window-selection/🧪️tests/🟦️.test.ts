@@ -8,7 +8,7 @@ import {parseBrowserActorActionResultV1} from "@semio-tech/framework/browser-bun
 import {WorkerWindowSelectionReceiverV1,confirmWindowSelectionAckV1} from "../🟦️.ts";
 
 const payload={version:1,kind:"window-transient-text-selection",activationGeneration:"2",actionSequence:"3",operationId:"17",operationGeneration:"9",instanceId:0,documentGeneration:"6",windowId:"writer-2",windowKindId:"writer",generationBefore:"19",generationAfter:"20",selection:{start:"3",end:"9",splice:"7"}};
-const request={kind:"browser-actor-action",scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:25,activationGeneration:"2",instanceId:0,surfaceRevision:1,actionSequence:3,payload:{kind:"app-command",bytes:[1]},windowSelectionReceipt:{version:1}} as const;
+const request={kind:"browser-actor-action",scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:26,activationGeneration:"2",instanceId:0,surfaceRevision:1,actionSequence:3,payload:{kind:"app-command",bytes:[1]},windowSelectionReceipt:{version:1}} as const;
 const address={appId:"editor",windowKindId:"writer",windowId:"writer-2",actionId:"textSelect"};
 const page=(body=payload)=>({lane:19,token:{receiver:0,operation:17n,generation:9n,sequence:2,attempt:1},payload:new TextEncoder().encode(JSON.stringify(body)),acknowledgement:{kind:"message",payload:{source:{tag:"shell",val:0},payload:[1]}}}) as any;
 test("selection receiver binds negotiated child, action, original start, window and settled ACK",async()=>{
@@ -27,7 +27,7 @@ test("selection control confirms only exact native request, poll and release",as
 });
 
 test("selection result is bounded and requires its accepted start",()=>{
- const result={kind:"browser-actor-action-result",scope:request.scope,verifiedSurfaceId:"v",appChannelVersion:25,activationGeneration:"2",instanceId:0,surfaceRevision:1,actionSequence:3,outcome:"guest-applied",mutationCount:0,commit:null,hostEffects:[],historyPatches:[],started:{operationId:"17",generation:"9"},windowSelectionReceipt:Array.from(page().payload)};
+ const result={kind:"browser-actor-action-result",scope:request.scope,verifiedSurfaceId:"v",appChannelVersion:26,activationGeneration:"2",instanceId:0,surfaceRevision:1,actionSequence:3,outcome:"guest-applied",mutationCount:0,commit:null,hostEffects:[],historyPatches:[],started:{operationId:"17",generation:"9"},windowSelectionReceipt:Array.from(page().payload)};
  const schema={...actionSchema,$ref:"#/definitions/result"};const check=new Ajv({strict:false}).compile(schema);expect(check(result)).toBe(true);expect(parseBrowserActorActionResultV1(result).windowSelectionReceipt).toEqual(result.windowSelectionReceipt);
  const missing={...result,started:undefined};delete (missing as any).started;expect(check(missing)).toBe(false);expect(()=>parseBrowserActorActionResultV1(missing)).toThrow();
 });

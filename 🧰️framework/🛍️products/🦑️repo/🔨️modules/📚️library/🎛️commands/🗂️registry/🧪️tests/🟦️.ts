@@ -203,17 +203,20 @@ test("dependency availability agrees with the TypeScript loader on accessible ge
 
 test("dependencies without a synchronized Python environment are not available, with it they are", () => {
   const workspace = mkdtempSync(join(tmpdir(), "semio-gate-python-"));
+  let environment: string | undefined;
   try {
     mkdirSync(join(workspace, "node_modules"));
     expect(dependencyProvisionPortsV1.available(workspace)).toBe(true);
     writeFileSync(join(workspace, "pyproject.toml"), "[project]\nname = \"a\"\n");
     writeFileSync(join(workspace, "uv.lock"), "version = 1\n");
     expect(dependencyProvisionPortsV1.available(workspace)).toBe(false);
-    const interpreter = pythonEnvironmentInterpreterV1(pythonEnvironmentOfProjectV1(workspace, "workspace"));
+    const plan = pythonEnvironmentOfProjectV1(workspace, "workspace"), interpreter = pythonEnvironmentInterpreterV1(plan);
+    environment = plan.directory;
     mkdirSync(dirname(interpreter), { recursive: true });
     writeFileSync(interpreter, "");
     expect(dependencyProvisionPortsV1.available(workspace)).toBe(true);
   } finally {
+    if (environment) rmSync(environment, { recursive: true, force: true });
     rmSync(workspace, { recursive: true, force: true });
   }
 });
@@ -225,12 +228,14 @@ test("the staged MCP route loads with JavaScript and lets its own stage provisio
   try {
     for (const row of stagedReadiness) {
       const workspace = mkdtempSync(join(tmpdir(), "semio-staged-gate-"));
+      let environment: string | undefined;
       try {
         writeFileSync(join(workspace, "pyproject.toml"), "[project]\nname = \"a\"\n");
         writeFileSync(join(workspace, "uv.lock"), "version = 1\n");
         if (row.javascript) mkdirSync(join(workspace, "node_modules"));
         if (row.python) {
-          const interpreter = pythonEnvironmentInterpreterV1(pythonEnvironmentOfProjectV1(workspace, "workspace"));
+          const plan = pythonEnvironmentOfProjectV1(workspace, "workspace"), interpreter = pythonEnvironmentInterpreterV1(plan);
+          environment = plan.directory;
           mkdirSync(dirname(interpreter), { recursive: true });
           writeFileSync(interpreter, "");
         }
@@ -246,7 +251,10 @@ test("the staged MCP route loads with JavaScript and lets its own stage provisio
         const independent = decide.get(Number(row.javascript), row.route, Number(row.python)) as { provision: number };
         expect(Boolean(independent.provision)).toBe(row.provisionBeforeLoad);
         expect(provisioning).toBe(Number(row.provisionBeforeLoad));
-      } finally { rmSync(workspace, { recursive: true, force: true }); }
+      } finally {
+        if (environment) rmSync(environment, { recursive: true, force: true });
+        rmSync(workspace, { recursive: true, force: true });
+      }
     }
   } finally { db.close(); }
 });

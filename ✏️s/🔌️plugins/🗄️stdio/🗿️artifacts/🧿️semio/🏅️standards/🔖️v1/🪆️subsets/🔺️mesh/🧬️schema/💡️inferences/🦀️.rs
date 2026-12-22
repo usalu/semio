@@ -35,10 +35,11 @@ pub struct SemioMeshInference {
 
 impl protocol::Inference<SemioMeshSnapshot> for SemioMeshInference {
     fn infer(snapshot: &SemioMeshSnapshot) -> Result<Self, semio_framework_value::ValueError> {
-        Ok({
-        Self { aabb: store::infer_field::<SemioMeshSnapshot, super::aabb::MeshAabb>(snapshot, None) }
-    
-        })
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &SemioMeshSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        Ok(Self { aabb: store::infer_field_checkpointed::<SemioMeshSnapshot, super::aabb::MeshAabb>(snapshot, checkpoint)? })
     }
 }
 

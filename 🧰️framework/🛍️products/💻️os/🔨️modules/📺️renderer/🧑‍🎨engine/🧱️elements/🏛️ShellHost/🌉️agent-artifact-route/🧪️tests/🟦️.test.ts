@@ -11,6 +11,7 @@ import { decodeShellAppCommand, shellAppFrameToJson } from "@semio-tech/framewor
 import type { ActionDispatchLifecycleV1 } from "@semio-tech/framework";
 import type { InputOutcomeV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { createAgentArtifactRouteV1, decodeAgentDeferredPlanV1 } from "../🟦️.ts";
+import { FRAMEWORK_RESERVED_ACTION_IDS } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { declaredProgramCommandV1, shellPerformsDocumentTransferV1, ownedCallerViewContextV1, invokeProgramInputV1, programInputResultV1, settledProgramOutputV1 } from "../../📨️program-invocation/🟦️.ts";
 import type { ShellInputActionV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { startedTypedOperationV1, typedOperationCancellationActionV1 } from "../../🏁️operation-settle/🟦️.ts";
@@ -158,6 +159,65 @@ describe("live artifact neutral contract", () => {
       expect(decodeAgentDeferredPlanV1(JSON.stringify(row.value)) !== null).toBe(row.valid);
     }
     expect(decodeAgentDeferredPlanV1("malformed")).toBeNull();
+  });
+
+  test("answers the view reads and mode switch in the shapes the schema declares", async () => {
+    const schema = JSON.parse(readFileSync(new URL("../🧬️schema/🔣️.json", import.meta.url), "utf8"));
+    const wire = JSON.parse(readFileSync(new URL("../../../../../../../../../🔨️modules/🤖️mcp/🐚️channel/🧬️schema/🔣️.json", import.meta.url), "utf8"));
+    const oracle = new Ajv().addSchema(schema, "route");
+    const wireOracle = new Ajv().addSchema(wire, "wire");
+    const command = oracle.getSchema("route#/$defs/ViewCommand")!;
+    for (const row of fixture.viewCommandCases) {
+      expect(Boolean(command(row.value))).toBe(row.valid);
+      if (row.valid) expect(wireOracle.validate("wire", { version: 1, ...row.value })).toBe(true);
+    }
+    const { view, config, windowConfigs, cases } = fixture.viewReplies;
+    const { ports } = harness(async () => ({ kind: "applied", inputSeq: 1 }));
+    const loaded = ports.loadedPluginsRef.current[0]!;
+    const handle = { ...loaded.handle, readStoreState: async () => ({ ops: config.ops, pack: Uint8Array.from(config.pack), spr: Uint8Array.from(config.spr) }), readWindowConfigPacks: async () => windowConfigs };
+    const route = createAgentArtifactRouteV1({ ...ports, loadedPluginsRef: { current: [{ ...loaded, handle }] }, viewStateOf: () => view, changeMode: (_instanceId: number, modeId: string) => modeId === "review" } as unknown as Parameters<typeof createAgentArtifactRouteV1>[0]);
+    for (const row of cases) {
+      const frame = (await route({ seq: 1n, instanceId: "2", command: decodeShellAppCommand(new TextEncoder().encode(JSON.stringify({ version: 1, ...row.command }))) } as Parameters<typeof route>[0]))[0]!;
+      expect(shellAppFrameToJson(frame)).toEqual({ version: 1, kind: "state", state: row.state });
+      expect(oracle.validate(`route#/$defs/${row.reply}`, row.state)).toBe(true);
+    }
+  });
+
+  test("answers history, decoded state and conflict commands through the plugin ports", async () => {
+    const schema = JSON.parse(readFileSync(new URL("../🧬️schema/🔣️.json", import.meta.url), "utf8"));
+    const wire = JSON.parse(readFileSync(new URL("../../../../../../../../../🔨️modules/🤖️mcp/🐚️channel/🧬️schema/🔣️.json", import.meta.url), "utf8"));
+    const command = new Ajv().addSchema(schema, "route").getSchema("route#/$defs/HistoryCommand")!;
+    const wireOracle = new Ajv().addSchema(wire, "wire");
+    for (const row of fixture.historyCommandCases) {
+      expect(Boolean(command(row.value))).toBe(row.valid);
+      if (row.valid) expect(wireOracle.validate("wire", { version: 1, ...row.value })).toBe(true);
+    }
+    const asked: unknown[] = [];
+    const { ports } = harness(async () => ({ kind: "applied", inputSeq: 1 }));
+    const loaded = ports.loadedPluginsRef.current[0]!;
+    const handle = { ...loaded.handle, readDecodedState: async (_instanceId: number, query: unknown) => { asked.push(query); return { n: 1 }; }, conflicts: async (_instanceId: number, write?: unknown) => { asked.push(write ?? null); return []; } };
+    const route = createAgentArtifactRouteV1({ ...ports, loadedPluginsRef: { current: [{ ...loaded, handle }] } } as unknown as Parameters<typeof createAgentArtifactRouteV1>[0]);
+    const send = async (value: Record<string, unknown>) => shellAppFrameToJson((await route({ seq: 1n, instanceId: "2", command: decodeShellAppCommand(new TextEncoder().encode(JSON.stringify({ version: 1, ...value }))) } as Parameters<typeof route>[0]))[0]!);
+    expect(await send({ kind: "readDecodedState", query: { part: "config" } })).toEqual({ version: 1, kind: "state", state: { n: 1 } });
+    expect(await send({ kind: "resolveConflict", conflictId: "c-1", resolution: 1 })).toEqual({ version: 1, kind: "state", state: [] });
+    expect(await send({ kind: "readConflictState" })).toEqual({ version: 1, kind: "state", state: [] });
+    expect(asked).toEqual([{ part: "config" }, { conflictId: "c-1", resolution: 1 }, null]);
+    expect(await send({ kind: "readHistoryPatch" })).toEqual({ version: 1, kind: "state", state: { cursor: 8, upserts: [{ seq: 8, actionId: "edit-8" }] } });
+  });
+
+  test("names every history verb as the shell action it dispatches", async () => {
+    const fixture = JSON.parse(readFileSync(new URL("../../../../../../🌉️mcp/🏠️workspace/🧪️tests/🧫️fixtures/history-verbs.json", import.meta.url), "utf8"));
+    const rows = (fixture.verbs as { verb: string; args: Record<string, unknown>; accepted: boolean }[]).filter((row) => row.accepted && row.verb !== "restore");
+    expect([...new Set(rows.map((row) => row.verb))].sort()).toEqual(["checkoutCheckpoint", "commitCheckpoint", "createAlternative", "redo", "revertToCommand", "setHistoryCommandFilter", "switchAlternative", "undo"]);
+    const dispatched: unknown[] = [];
+    const { send } = harness(async (action) => { dispatched.push(action); return { kind: "applied", inputSeq: 1 }; });
+    for (const row of rows) {
+      expect(FRAMEWORK_RESERVED_ACTION_IDS.has(row.verb)).toBe(true);
+      const command = decodeShellAppCommand(new TextEncoder().encode(JSON.stringify({ version: 1, kind: "historyVerb", verb: row.verb, args: row.args })));
+      await send("2", command);
+      expect(dispatched.at(-1)).toMatchObject({ controllerId: "note-controller", action: row.verb, args: row.args });
+    }
+    expect(dispatched).toHaveLength(rows.length);
   });
 
   test("cancels an admitted command through its actual lifecycle control", async () => {

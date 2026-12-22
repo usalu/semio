@@ -438,12 +438,14 @@ test("ensure is cheap and idempotent: no spawn while a fresh alive holder runs t
  const dir=join(directory,"warden");
  const state={version:1,atMs:Date.now(),pid:process.pid,mode:"enforce",code:"x",host:host(3000),level:"calm",hold:false,guardMegabytes:1,dangerMegabytes:1,resumeMegabytes:1,swapRoomMegabytes:null,headroomMegabytes:null,headroomGuardMegabytes:1,headroomDangerMegabytes:1,subjects:{count:0,megabytes:0,byKind:{}},suspended:[],counters:{suspended:0,resumed:0,cancelled:0,ticks:1},lastAlarms:[],overhead:{tickMillisecondsP50:1,tickMillisecondsP95:1,cpuBasisPoints:1,residentMegabytes:1}};
  mkdirSync(dir,{recursive:true});writeFileSync(join(dir,"state.json"),JSON.stringify(state));
+  writeFileSync(join(dir,"lock.json"),JSON.stringify({pid:process.pid,start:wardenProcessStartV1(process.pid)}));
  expect(ensureHostWardenV1({directory,code:"x",spawn:run,memoise:false})).toEqual({started:false,reason:"running"});
  expect(ensureHostWardenV1({directory,code:"y",spawn:run,memoise:false})).toEqual({started:false,reason:"replacing"});
  expect(spawned).toHaveLength(1);
  expect(readHostWardenStateV1(directory)?.pid).toBe(process.pid);
  expect(readHostWardenStateV1(directory,Date.now()+HOST_WARDEN_POLICY_V1.staleMilliseconds+5)).toBeNull();
- writeFileSync(join(dir,"state.json"),JSON.stringify({...state,atMs:Date.now()-HOST_WARDEN_POLICY_V1.staleMilliseconds-1}));
+ rmSync(join(dir,"lock.json"));
+  writeFileSync(join(dir,"state.json"),JSON.stringify({...state,atMs:Date.now()-HOST_WARDEN_POLICY_V1.staleMilliseconds-1}));
  expect(ensureHostWardenV1({directory,code:"x",spawn:run,memoise:false}).started).toBe(true);
  writeFileSync(join(dir,"state.json"),JSON.stringify({...state,pid:999999}));
  expect(ensureHostWardenV1({directory,code:"x",spawn:run,memoise:false}).started).toBe(true);
@@ -459,7 +461,7 @@ test("ensure is cheap and idempotent: no spawn while a fresh alive holder runs t
  expect(readHostWardenCancelV1(1,directory)).toBeNull();
 });
 
-test("ensure memoises: the digest is read once per process and a second ensure within ensureMilliseconds returns without reading any file",()=>{
+test("ensure debounces a pending launch until the lock appears or the memo expires",()=>{
  const directory=fresh(),spawned:number[]=[],run=()=>{spawned.push(1);},t=Date.now();
  expect(ensureHostWardenV1({directory,code:"m",spawn:run,nowMs:t})).toEqual({started:true,reason:"spawned"});
  rmSync(join(directory,"warden"),{recursive:true,force:true});
@@ -1298,6 +1300,7 @@ test("MOUNTED: every ensure resumes the processes a dead warden left stopped, ev
  const entry=(child:{pid:number},start:string)=>({id:`${child.pid}`,pid:child.pid,start,kind:"cheap",sinceMs:0,members:[{pid:child.pid,start}]});
  writeFileSync(join(directory,"suspensions","999999.json"),JSON.stringify({version:1,pid:999999,start:"Thu Jan  1 00:00:00 1970",atMs:Date.now(),entries:[entry(d,startD),entry(e,"Thu Jan  1 00:00:00 1970")]}));
  writeFileSync(join(directory,"state.json"),JSON.stringify({version:1,atMs:Date.now(),pid:process.pid,code:"x"}));
+  writeFileSync(join(directory,"lock.json"),JSON.stringify({pid:process.pid,start:wardenProcessStartV1(process.pid)}));
  expect(ensureHostWardenV1({directory:base,code:"x",spawn:()=>undefined,memoise:false}).reason).toBe("running");
  await Bun.sleep(150);
  expect(stateOf(d.pid).startsWith("T"),"the recorded process is resumed").toBe(false);

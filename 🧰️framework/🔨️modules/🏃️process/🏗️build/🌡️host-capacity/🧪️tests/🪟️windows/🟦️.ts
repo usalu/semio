@@ -9,7 +9,7 @@ import {testPythonV1} from "../../../../📦️packages/🟦️typescript/🧪�
 import {newHostCapacityIdV1,readHostCapacityPolicyV1,requireHostCapacityV1,withHostCapacityV1,type HostSampleV1} from "../../🟦️.ts";
 import type {WindowsMemoryPortV1,WindowsMemoryUnknownV1} from "../../🪟️native-memory/🟦️.ts";
 import {readHostProcessRowsV1} from "../../🧺️unmanaged/🟦️.ts";
-import {cgroupV1CpuFilesV1,observeTreeMegabytesV1,parseProcessTableV1,readHostCoresV1,readHostCountersV1,reduceHostSampleV1,treeMegabytesV1} from "../../📡️sampling/🟦️.ts";
+import {observeTreeMegabytesV1,parseProcessTableV1,readHostCoresV1,readHostCountersV1,reduceHostSampleV1,treeMegabytesV1} from "../../📡️sampling/🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 
@@ -67,12 +67,23 @@ test("a failed Windows counter probe marks the sample partial without raising th
 
 test("a cgroup v1 CPU quota bounds the cores like the v2 quota, from the same kind of fixture", async () => {
  for(const [name,row] of Object.entries(fixture.cgroupV1)){
-  const files=new Map(Object.entries(row.files));
-  const cores=await readHostCoresV1({platform:"linux",run:async()=>{throw Error("no command expected");},read:async path=>path==="/proc/self/cgroup"?row.membership:files.get(path)??null},row.logical);
+  const files=new Map<string,string>(Object.entries(row.files));
+  files.set("/proc/self/cgroup",row.membership);
+  const cfs=/^[0-9]+:(cpu(?:,cpuacct)?):(.*)$/mu.exec(row.membership);
+  if(cfs===null)files.set("/proc/self/mountinfo","15 9 0:27 / /memory rw - cgroup none rw,memory");
+  else{
+   const base="/sys/fs/cgroup/"+cfs[1],parts=cfs[2]!.split("/").filter(Boolean);
+   files.set("/proc/self/mountinfo",`15 9 0:27 / ${base} rw - cgroup none rw,${cfs[1]}`);
+   for(let length=0;length<=parts.length;length++){
+    const directory=[base,...parts.slice(0,length)].join("/");
+    const quota=directory+"/cpu.cfs_quota_us",period=directory+"/cpu.cfs_period_us";
+    if(!files.has(quota))files.set(quota,"-1");
+    if(!files.has(period))files.set(period,"100000");
+   }
+  }
+  const cores=await readHostCoresV1({platform:"linux",run:async()=>{throw Error("no command expected");},read:async path=>files.get(path)??null},row.logical);
   expect(cores,name).toBe(row.cores);
  }
- expect(cgroupV1CpuFilesV1("4:cpu,cpuacct:/a/b\n").map(file=>file.quota)).toEqual(["/sys/fs/cgroup/cpu,cpuacct/a/b/cpu.cfs_quota_us","/sys/fs/cgroup/cpu,cpuacct/a/cpu.cfs_quota_us","/sys/fs/cgroup/cpu,cpuacct/cpu.cfs_quota_us"]);
- expect(cgroupV1CpuFilesV1("0::/x\n3:memory:/y\n")).toEqual([]);expect(cgroupV1CpuFilesV1(null)).toEqual([]);
 });
 
 test("the fixture file is the one the tests read", () => {

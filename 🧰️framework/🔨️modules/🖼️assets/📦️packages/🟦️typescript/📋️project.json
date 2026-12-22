@@ -123,6 +123,21 @@
         "cwd": "🧰️framework/🔨️modules/🖼️assets/📦️packages/🟦️typescript"
       }
     },
+    "test": {
+      "executor": "repo:script",
+      "inputs": [
+        "default",
+        "{workspaceRoot}/✏️s/**/*.rs",
+        "testEnv"
+      ],
+      "cache": true,
+      "dependsOn": [],
+      "outputs": [],
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "repo ./📜️script.ts test"
+      }
+    },
     "test-mesh-contract": {
       "executor": "repo:script",
       "inputs": [

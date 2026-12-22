@@ -117,7 +117,7 @@ pub fn create_raster_app() -> AppDefinition {
                 export_formats: vec![],
                 import_formats: vec![],
                     export_stdio_kinds: vec!["stdio.png".into()],
-        import_stdio_kinds: vec!["stdio.png".into()],
+        import_stdio_kinds: vec!["stdio.gif".into(), "stdio.jpg".into(), "stdio.png".into()],
     })
             .icon_id("raster")
             .mode_def(edit::definition())
@@ -129,10 +129,10 @@ pub fn create_raster_app() -> AppDefinition {
             .panel_tab_def(crate::panels::catalogue::definition())
             .panel_tab_def(crate::panels::masks::definition())
             .panel_tab_def(crate::panels::inspection::definition())
-            .shell_command("importPng", LocalizedLabel::native("Import PNG", "PNG importieren"), "transfer")
-            .action_describe("importPng", LocalizedLabel::native("Adds a PNG file as an editable layer.", "Fügt eine PNG-Datei als bearbeitbare Ebene hinzu."))
+            .shell_command("importPng", LocalizedLabel::native("Import Image", "Bild importieren"), "transfer")
+            .action_describe("importPng", LocalizedLabel::native("Adds a PNG, JPEG or GIF file as an editable layer. JPEG photos are turned upright; of an animated GIF only the first frame is imported.", "Fügt eine PNG-, JPEG- oder GIF-Datei als bearbeitbare Ebene hinzu. JPEG-Fotos werden aufrecht gedreht; von einem animierten GIF wird nur das erste Bild importiert."))
             .action_interactive_job("importPng", InteractiveJobClassification::Migrated)
-            .command(raster_internal_command("importPngFile", LocalizedLabel::native("Add PNG Layer", "PNG-Ebene hinzufügen"), "transfer", ActionKind::Mutation))
+            .command(raster_internal_command("importPngFile", LocalizedLabel::native("Add Image Layer", "Bildebene hinzufügen"), "transfer", ActionKind::Mutation))
             .action_interactive_job("importPngFile", InteractiveJobClassification::Migrated)
             .shell_command("exportPng", LocalizedLabel::native("Export PNG", "PNG exportieren"), "transfer")
             .action_describe("exportPng", LocalizedLabel::native("Downloads the visible image as PNG with transparency. Layers remain editable.", "Lädt das sichtbare Bild als PNG mit Transparenz herunter. Die Ebenen bleiben bearbeitbar."))
@@ -198,9 +198,19 @@ pub fn create_raster_app() -> AppDefinition {
             .command(raster_internal_command("selectPixels",LocalizedLabel::native("Select Pixels","Pixel auswählen"),"selection",ActionKind::View))
             .command(raster_internal_command("setMaskValue",LocalizedLabel::native("Set Mask Value","Maskenwert festlegen"), "painting", ActionKind::View))
             .command(raster_internal_command("setFillTolerance", LocalizedLabel::native("Set Fill Tolerance", "Fülltoleranz festlegen"), "painting", ActionKind::View))
+            .command(raster_internal_command("setSelectionRadius", LocalizedLabel::native("Set Selection Radius", "Auswahlradius festlegen"), "selection", ActionKind::View))
             .command(raster_internal_command("setFilterKind", LocalizedLabel::native("Choose Filter", "Filter auswählen"), "document", ActionKind::View))
             .command(raster_internal_command("setFilterAmount", LocalizedLabel::native("Set Filter Amount", "Filterstärke festlegen"), "document", ActionKind::View))
             .command(raster_internal_command("setImageGrid", LocalizedLabel::native("Set Image Grid", "Bildraster festlegen"), "document", ActionKind::View))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete", "Löschen"), "selection", ActionKind::Mutation))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("duplicateSelection", LocalizedLabel::native("Duplicate Selected Layer", "Ausgewählte Ebene duplizieren"), "document", ActionKind::Mutation))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("selectAllPixels", LocalizedLabel::native("Select All Pixels", "Alle Pixel auswählen"), "selection", ActionKind::View))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("deselectPixels", LocalizedLabel::native("Deselect Pixels", "Pixelauswahl aufheben"), "selection", ActionKind::View))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("invertPixelSelection", LocalizedLabel::native("Invert Pixel Selection", "Pixelauswahl umkehren"), "selection", ActionKind::View))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("increaseBrushSize", LocalizedLabel::native("Larger Brush", "Pinsel vergrößern"), "painting", ActionKind::View))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("decreaseBrushSize", LocalizedLabel::native("Smaller Brush", "Pinsel verkleinern"), "painting", ActionKind::View))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("swapColors", LocalizedLabel::native("Swap Colors", "Farben tauschen"), "painting", ActionKind::View))
+            .command(raster_internal_command("setSecondaryColor", LocalizedLabel::native("Set Background Color", "Hintergrundfarbe festlegen"), "painting", ActionKind::View))
             .command_args("addLayer", vec![
                 ActionArgDef::select("kind", LocalizedLabel::native("Layer Kind", "Ebenenart"), vec![
                     ActionArgOption::new("pixel", LocalizedLabel::native("Pixel", "Pixel")),
@@ -222,8 +232,19 @@ pub fn create_raster_app() -> AppDefinition {
             .action_describe("moveLayer", LocalizedLabel::native("Reorders one raster layer within the layer stack.", "Ordnet eine Rasterebene im Ebenenstapel um."))
             .action_describe("setBrushSize", LocalizedLabel::native("Sets the painting brush diameter for this session.", "Legt den Pinseldurchmesser für diese Sitzung fest."))
             .action_describe("setFillTolerance", LocalizedLabel::native("Sets how far a pixel's colour may differ from the clicked pixel for the bucket to fill it, for this session.", "Legt fest, wie weit die Farbe eines Pixels vom angeklickten Pixel abweichen darf, damit der Farbeimer ihn füllt, für diese Sitzung."))
+            .action_describe("setSelectionRadius", LocalizedLabel::native("Sets how far grow, shrink and feather reach from the selection edge, for this session.", "Legt fest, wie weit Erweitern, Verkleinern und weiche Kante von der Auswahlkante reichen, für diese Sitzung."))
             .action_describe("setBrushOpacity", LocalizedLabel::native("Sets the painting brush opacity for this session.", "Legt die Pinseldeckkraft für diese Sitzung fest."))
+            .action_describe("deleteSelection", LocalizedLabel::native("Clears the selected pixels of the selected layer, or deletes the layer when no pixels are selected.", "Leert die ausgewählten Pixel der ausgewählten Ebene oder löscht die Ebene, wenn keine Pixel ausgewählt sind."))
+            .action_describe("duplicateSelection", LocalizedLabel::native("Copies the selected layer and inserts the copy above it.", "Kopiert die ausgewählte Ebene und fügt die Kopie darüber ein."))
+            .action_describe("selectAllPixels", LocalizedLabel::native("Selects every pixel of the selected layer in the current edit target.", "Wählt alle Pixel der ausgewählten Ebene im aktuellen Bearbeitungsziel aus."))
+            .action_describe("deselectPixels", LocalizedLabel::native("Drops the pixel selection.", "Hebt die Pixelauswahl auf."))
+            .action_describe("invertPixelSelection", LocalizedLabel::native("Selects exactly the pixels that are not selected on the selected layer.", "Wählt auf der ausgewählten Ebene genau die nicht ausgewählten Pixel aus."))
+            .action_describe("increaseBrushSize", LocalizedLabel::native("Makes the brush one step larger.", "Vergrößert den Pinsel um eine Stufe."))
+            .action_describe("decreaseBrushSize", LocalizedLabel::native("Makes the brush one step smaller.", "Verkleinert den Pinsel um eine Stufe."))
+            .action_describe("swapColors", LocalizedLabel::native("Exchanges the foreground and background colors.", "Vertauscht Vorder- und Hintergrundfarbe."))
+            .action_describe("setSecondaryColor", LocalizedLabel::native("Sets the background color for this session.", "Legt die Hintergrundfarbe für diese Sitzung fest."))
             .action_destructive("deleteLayer")
+            .action_destructive("deleteSelection")
             .action_destructive("setActiveExample")
             .action_interactive_job("addLayer", InteractiveJobClassification::Migrated)
             .action_interactive_job("dropLayerKind", InteractiveJobClassification::Migrated)
@@ -242,6 +263,16 @@ pub fn create_raster_app() -> AppDefinition {
             .action_interactive_job("selectPixels",InteractiveJobClassification::Migrated)
             .action_interactive_job("setMaskValue",InteractiveJobClassification::Migrated)
             .action_interactive_job("setFillTolerance", InteractiveJobClassification::Migrated)
+            .action_interactive_job("setSelectionRadius", InteractiveJobClassification::Migrated)
+            .action_interactive_job("deleteSelection", InteractiveJobClassification::Migrated)
+            .action_interactive_job("duplicateSelection", InteractiveJobClassification::Migrated)
+            .action_interactive_job("selectAllPixels", InteractiveJobClassification::Migrated)
+            .action_interactive_job("deselectPixels", InteractiveJobClassification::Migrated)
+            .action_interactive_job("invertPixelSelection", InteractiveJobClassification::Migrated)
+            .action_interactive_job("increaseBrushSize", InteractiveJobClassification::Migrated)
+            .action_interactive_job("decreaseBrushSize", InteractiveJobClassification::Migrated)
+            .action_interactive_job("swapColors", InteractiveJobClassification::Migrated)
+            .action_interactive_job("setSecondaryColor", InteractiveJobClassification::Migrated)
             .action_interactive_job("setFilterKind", InteractiveJobClassification::Migrated)
             .action_interactive_job("setFilterAmount", InteractiveJobClassification::Migrated)
             .action_interactive_job("setImageGrid", InteractiveJobClassification::Migrated)
@@ -264,6 +295,18 @@ pub fn create_raster_app() -> AppDefinition {
             .window_kind_utilities(navigator::RASTER_PLAY_WINDOW_NAVIGATOR, vec!["panCanvas".into()])
             .keybinding("mod+z", "undo")
             .keybinding("mod+shift+z", "redo")
+            .keybinding("delete,backspace", "deleteSelection")
+            .keybinding("mod+j", "duplicateSelection")
+            .keybinding("mod+a", "selectAllPixels")
+            .keybinding("mod+d", "deselectPixels")
+            .keybinding("mod+shift+i", "invertPixelSelection")
+            .keybinding("]", "increaseBrushSize")
+            .keybinding("[", "decreaseBrushSize")
+            .keybinding("x", "swapColors")
             .build_definition()
 }
 //#endregion 🔖️Manifest
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod shortcut_tests;

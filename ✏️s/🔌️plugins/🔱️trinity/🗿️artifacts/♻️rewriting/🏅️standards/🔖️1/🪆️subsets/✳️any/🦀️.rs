@@ -56,7 +56,7 @@ pub fn io_declaration() -> IoDeclaration {
 pub fn subset<PA: crate::standards::v1::subsets::any::registration::ArtifactApps>() -> SubsetDeclaration<PA> {
     SubsetDeclaration {
         dialect: TRINITY_REWRITING_DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::rewriting_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::RewritingInference, _>(TRINITY_REWRITING_DIALECT.artifact_kind, schema::rewriting_artifact_schema_descriptor(), inference_descriptors()),
         io: io_declaration(),
         viewer: viewer_surface::<viewer::TrinityRewritingViewer, PA>(viewer::create_trinity_rewriting_viewer()),
         editor: editor_surface::<editor::TrinityRewritingPlayApp, PA>(editor::create_rewriting_app()),

@@ -16,10 +16,10 @@ use semio_os_mcp_catalog::catalog::Catalog;
 use semio_os_mcp_foundation::clock::now_ms;
 use semio_os_mcp_foundation::errors::GatewayError;
 use semio_os_mcp_hub_remote::remote::{AuthorizedCatalogSnapshot, HubRemoteBinding};
-use semio_os_mcp_port::channel_port::{ActivationScope, ActionTarget, AppCommand, AppFrame, ArtifactChannel, Fault, UnboundArtifactChannel};
+use semio_os_mcp_port::channel_port::{HUB_REPLACEMENT_FAULT_CODE, HUB_REPLACEMENT_REMEDY, ViewRequest, ActivationScope, ActionTarget, AppCommand, AppFrame, ArtifactChannel, Fault, UnboundArtifactChannel};
 use semio_os_mcp_shell_channel::shell_channel::{ChannelKind, SessionChannelBinding, ShellArtifactChannel};
 #[cfg(not(target_arch = "wasm32"))]
-use crate::hub_relay::{HUB_RELAY_ACK_WAIT_MS, HubInbound, HubInboundDelivery, carries_hub_inbound, commits_with_nothing_relayed, hub_edit_refusal, hub_link_tick, plan_hub_inbound, route_session_artifact};
+use crate::hub_relay::{GuestChoice, HUB_RELAY_ACK_WAIT_MS, HubInboundDelivery, carries_hub_inbound, commits_with_nothing_relayed, hub_edit_refusal, hub_link_tick, plan_hub_inbound, route_session_artifact};
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_mcp_catalog::catalog::CapabilityOwner;
 #[cfg(not(target_arch = "wasm32"))]
@@ -351,15 +351,22 @@ pub struct RoutingArtifactChannel {
     selected: Mutex<HashMap<u32, (AppRoute, Option<String>)>>,
     folder: Option<PathBuf>,
     seeded: Mutex<HashMap<u32, (Arc<SessionDocumentPair>, Option<Arc<Vec<u8>>>)>>,
+    hub_guests: Mutex<HashMap<(AppRoute, u32), (Arc<SessionDocumentPair>, u64)>>,
     /// 🌎️ The hub's descriptor authority for this session — present exactly when the workspace is hub-bound. Every
     /// edit reads the principal's space role from it before any guest runs ([`hub_edit_refusal`]).
     pub hub: Option<Arc<HubRemoteBinding>>,
 }
 
+/// ✍️ Whether `command` can author an edit, which a read-only hub member is refused before the guest runs. No view, config,
+/// draft or history read is one.
+pub fn authors_edit(command: &AppCommand) -> bool {
+    matches!(command, AppCommand::ReplaceDocument { .. } | AppCommand::FrameworkHistory { .. } | AppCommand::HistoryVerb { .. } | AppCommand::ResolveConflict { .. } | AppCommand::PureCommand { .. } | AppCommand::View(ViewRequest::Run { .. }) | AppCommand::TransactionPrepare { .. } | AppCommand::TransactionRedo { .. })
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 impl RoutingArtifactChannel {
     pub fn new(catalog: Arc<WorkspaceCatalog>, components: Option<PluginComponentSource>, actor_label: String, plugin_artifacts: Arc<Mutex<HashMap<String, PluginArtifactBinding>>>, hub: Option<Arc<HubRemoteBinding>>, host_driver_policy:semio_plugin_host::GuestRelayDriverPolicy, operation_policy:semio_os_mcp_port::channel_port::HostOperationPolicy) -> Self {
-        Self { catalog, components, actor_label, host_driver_policy, operation_policy, channels: Mutex::new(HashMap::new()), default_apps: Mutex::new(HashMap::new()), plugin_artifacts, hub, selected: Mutex::new(HashMap::new()), folder: None, seeded: Mutex::new(HashMap::new()) }
+        Self { catalog, components, actor_label, host_driver_policy, operation_policy, channels: Mutex::new(HashMap::new()), default_apps: Mutex::new(HashMap::new()), plugin_artifacts, hub, selected: Mutex::new(HashMap::new()), folder: None, seeded: Mutex::new(HashMap::new()), hub_guests: Mutex::new(HashMap::new()) }
     }
 
 
@@ -388,7 +395,7 @@ impl RoutingArtifactChannel {
     /// target artifact binding — the framework layer of that artifact's own guest executes it, so it needs the artifact named.
     fn owner_route(&self, capability_id: &str, target: &ActionTarget) -> Result<AppRoute, Fault> {
         let catalog = self.catalog.current();
-        if !is_framework_capability(&catalog, capability_id) {
+        if !is_framework_capability(&catalog, capability_id) && (catalog.get(capability_id).is_some() || target.artifact_ref.is_none()) {
             return resolve_route_for_capability_in(&catalog, capability_id).map_err(routing_fault);
         }
         let artifact_ref = target.artifact_ref.as_deref().ok_or_else(|| routing_fault(resolve_plugin_for_capability_in(&catalog, capability_id).expect_err("framework capabilities have no plugin owner")))?;
@@ -457,7 +464,7 @@ impl RoutingArtifactChannel {
     /// folder workspace and for every command that authors no edit. A commit or rollback of a transaction already in
     /// flight and an undo still run: they only settle or revert local state.
     fn edit_refusal(&self, instance: u32, route: &AppRoute, commands: &[AppCommand]) -> Option<Fault> {
-        if !commands.iter().any(|command| matches!(command, AppCommand::FrameworkHistory { .. } | AppCommand::PureCommand { .. } | AppCommand::TransactionPrepare { .. } | AppCommand::TransactionRedo { .. })) {
+        if !commands.iter().any(authors_edit) {
             return None;
         }
         let hub = self.hub.as_ref()?;
@@ -472,57 +479,111 @@ impl RoutingArtifactChannel {
         refusal
     }
 
-    /// 📥️ Takes what `route`'s bound hub document actor delivered since the last take and plans it against
-    /// the pair the guest was seeded from ([`plan_hub_inbound`]); a new baseline replaces the binding's pair
-    /// here, before the guest is (re)loaded from it. `None` for a route with no bound hub document.
-    fn take_hub_inbound(&self, instance: u32, route: &AppRoute) -> Result<Option<HubInboundDelivery>, Fault> {
+    /// 📥️ Plans what `route`'s guest `instance` has not taken yet from its bound hub document ([`plan_hub_inbound`]), from the start of
+    /// the journal for a guest that holds no document (`held` false) or an outdated baseline; a new baseline replaces the binding's pair
+    /// here, before the guest is (re)loaded from it. `None` for a route with no bound document.
+    fn take_hub_inbound(&self, instance: u32, route: &AppRoute, held: bool) -> Result<Option<HubInboundDelivery>, Fault> {
         let Some(artifact_id) = self.artifact_for(Some(instance), route) else { return Ok(None) };
         let mut bound = self.plugin_artifacts.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let Some(binding) = bound.get_mut(&artifact_id) else { return Ok(None) };
         let Some(seeded) = binding.document.clone() else { return Ok(None) };
-        let relay = Arc::clone(&binding.relay);
-        let items = relay.take_inbound();
-        if items.is_empty() {
-            return Ok(None);
-        }
+        let loaded = held.then(|| self.hub_guests.lock().expect("hub guest positions lock poisoned").get(&(route.clone(), instance)).cloned()).flatten();
+        let cursor = loaded.as_ref().map_or(0, |(_, cursor)| *cursor);
+        let (items, mut end) = binding.relay.inbound_since(cursor);
         let plan = plan_hub_inbound(items, &seeded)?;
-        let reseeded = match plan.reseed {
-            Some(pair) => {
-                binding.document = Some(Arc::new(pair));
-                true
-            }
-            None => false,
+        let replaced = plan.reseed.is_some();
+        let document = plan.reseed.map_or(seeded, Arc::new);
+        binding.document = Some(Arc::clone(&document));
+        let reseeded = match &loaded {
+            Some((loaded, _)) if self.folder.is_none() => !Arc::ptr_eq(loaded, &document),
+            _ => held && replaced,
         };
-        Ok(Some(HubInboundDelivery { relay, reseeded, backbone: plan.backbone }))
+        let (mut backbone, mut choices) = (plan.backbone, plan.choices);
+        if reseeded && cursor > 0 {
+            let (items, all) = binding.relay.inbound_since(0);
+            let replay = plan_hub_inbound(items, &document)?;
+            (backbone, choices) = (replay.backbone, replay.choices);
+            end = all;
+        }
+        Ok(Some(HubInboundDelivery { document, reseeded, backbone, choices, end }))
     }
 
-    /// 📥️ Seeds `channel`'s guest for `instance` with the bound hub document and brings it up to what the
-    /// document's actor delivered: reseeded first from a new baseline when there is one, loaded (the stepped
-    /// archive load, reporting to and cancellable by `scope`), backbone bound, then every mutation batch after
-    /// the baseline, oldest first. A batch the guest refuses is the
-    /// typed fault it is; the batches it did not reach go back to the relay for the next command.
-    fn seed_session_guest(&self, channel: &mut PluginArtifactChannel, instance: u32, artifact_id: &str, document: &SessionDocumentPair, inbound: Option<HubInboundDelivery>, scope: &ActivationScope) -> Result<(), Fault> {
+    /// 🪪️ The actor the hub assigned this session for `artifact_id`, when it is a live hub document.
+    fn hub_actor(&self, artifact_id: &str) -> Option<String> {
+        self.plugin_artifacts.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(artifact_id).and_then(|binding| binding.relay.actor())
+    }
+
+    /// 📥️ Seeds `channel`'s guest for `instance` with the bound hub document and, when `take` allows it, brings it up to what the
+    /// document's actor delivered and what this session's other guests authored: reseeded first from a new baseline when there is one,
+    /// loaded (the stepped archive load, reporting to and cancellable by `scope`), backbone bound, then every mutation batch it has not
+    /// taken, oldest first. A batch the guest refuses is the typed fault it is; the refusal discards the guest, so the next command
+    /// replays the journal into a fresh one.
+    #[allow(clippy::too_many_arguments)]
+    fn seed_session_guest(&self, channel: &mut PluginArtifactChannel, route: &AppRoute, instance: u32, artifact_id: &str, document: &SessionDocumentPair, take: bool, scope: &ActivationScope) -> Result<(), Fault> {
+        let held = channel.holds_session_document(instance, artifact_id);
+        let key = (route.clone(), instance);
+        if !held {
+            self.hub_guests.lock().expect("hub guest positions lock poisoned").remove(&key);
+        }
+        let inbound = if take { self.take_hub_inbound(instance, route, held)? } else { None };
+        let document = inbound.as_ref().map_or(document, |delivery| delivery.document.as_ref());
         let archive = if self.folder.is_some() { self.plugin_artifacts.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(artifact_id).and_then(|binding| binding.archive.clone()) } else { None };
         let changed = self.folder.is_some() && self.seeded.lock().expect("seeded document lock poisoned").get(&instance).is_some_and(|previous| previous.0.pack != document.pack || previous.0.spr != document.spr || previous.1 != archive);
         if changed || inbound.as_ref().is_some_and(|delivery| delivery.reseeded) {
             channel.reseed_session_document(instance);
         }
-        if let Err(fault) = channel.load_session_document(instance, artifact_id, &document.pack, &document.spr, archive.as_deref().map(Vec::as_slice), scope).and_then(|()| channel.ensure_document_backbone(instance, scope)) {
-            if let Some(delivery) = inbound {
-                delivery.restore();
-            }
-            return Err(fault);
-        }
+        channel.load_session_document(instance, artifact_id, &document.pack, &document.spr, archive.as_deref().map(Vec::as_slice), scope)?;
+        channel.ensure_document_backbone(instance, scope)?;
         if self.folder.is_some() { self.seeded.lock().expect("seeded document lock poisoned").insert(instance, (Arc::new(SessionDocumentPair { pack: document.pack.clone(), spr: document.spr.clone() }), archive)); }
         let Some(delivery) = inbound else { return Ok(()) };
-        let mut batches = delivery.backbone.into_iter();
-        while let Some(message) = batches.next() {
+        let relay = self.plugin_artifacts.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(artifact_id).map(|binding| Arc::clone(&binding.relay));
+        let choices = match &relay {
+            Some(relay) if changed && held => relay.choices().into_iter().map(|choice| (0, choice)).collect(),
+            _ => delivery.choices,
+        };
+        let mut choices = choices.into_iter().peekable();
+        let mut deferred = Vec::new();
+        for (position, message) in delivery.backbone.into_iter().map(Some).chain(std::iter::once(None)).enumerate() {
+            while let Some((_, choice)) = choices.next_if(|(after, _)| *after <= position) {
+                scope.checkpoint()?;
+                if channel.replay_merge_choice(instance, choice.command(), scope).is_err() {
+                    deferred.push(choice);
+                }
+            }
+            let Some(message) = message else { break };
+            scope.checkpoint()?;
             if let Err(fault) = channel.receive_document_backbone(instance, message) {
-                delivery.relay.restore_inbound(batches.map(HubInbound::Backbone).collect());
                 return Err(Fault { code: fault.code, message: format!("the guest refused a batch its hub document delivered: {}", fault.message) });
             }
         }
+        for choice in deferred {
+            scope.checkpoint()?;
+            let _ = channel.replay_merge_choice(instance, choice.command(), scope);
+        }
+        let mut document = delivery.document;
+        if let Some(relay) = relay.filter(|relay| self.folder.is_none() && relay.journal_overflowed(delivery.end)) {
+            let (pack, spr) = channel.read_artifact_pair(instance)?;
+            document = Arc::new(SessionDocumentPair { pack, spr });
+            if let Some(binding) = self.plugin_artifacts.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get_mut(artifact_id) {
+                binding.document = Some(Arc::clone(&document));
+            }
+            relay.fold_journal(delivery.end);
+        }
+        self.hub_guests.lock().expect("hub guest positions lock poisoned").insert(key, (document, delivery.end));
         Ok(())
+    }
+
+    /// 🗳️ Keeps the merge choices `instance`'s guest just applied to `artifact_id`, so every later guest of the document takes them again.
+    fn record_guest_choices(&self, instance: u32, route: &AppRoute, artifact_id: &str, choices: Vec<GuestChoice>) {
+        let relay = self.plugin_artifacts.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(artifact_id).map(|binding| Arc::clone(&binding.relay));
+        let Some(relay) = relay else { return };
+        for choice in choices {
+            let position = relay.record_choice(choice);
+            let mut guests = self.hub_guests.lock().expect("hub guest positions lock poisoned");
+            if let Some((_, cursor)) = guests.get_mut(&(route.clone(), instance)).filter(|(_, cursor)| *cursor == position) {
+                *cursor += 1;
+            }
+        }
     }
 
     /// 🧵️ Hands `plugin_id`'s bound document actor every backbone message its guest just published. See [design notes](README.md).
@@ -564,8 +625,13 @@ impl RoutingArtifactChannel {
                 Err(error) => return Err(Fault { code: "channel.not-wired".to_string(), message: format!("`{artifact_id}`'s guest published an undecodable document-backbone message: {error}") }),
             }
             backbone
-                .send(store::sync::ArtifactActorMsg::DocumentBackbone { message })
+                .send(store::sync::ArtifactActorMsg::DocumentBackbone { message: message.clone() })
                 .map_err(|_| Fault { code: "channel.not-wired".to_string(), message: format!("`{artifact_id}`'s document actor mailbox refused a committed document-backbone message") })?;
+            let position = relay.record_authored(message);
+            let mut guests = self.hub_guests.lock().expect("hub guest positions lock poisoned");
+            if let Some((_, cursor)) = instance.and_then(|instance| guests.get_mut(&(route.clone(), instance))).filter(|(_, cursor)| *cursor == position) {
+                *cursor += 1;
+            }
             relayed.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         }
         Ok((relay, since))
@@ -587,8 +653,9 @@ impl RoutingArtifactChannel {
                 }
             }
             for command in commands {
-                if let AppCommand::PureCommand { capability_id, .. } = command {
+                if let AppCommand::PureCommand { capability_id, .. } | AppCommand::View(ViewRequest::Run { capability_id, .. }) = command {
                     if is_framework_capability(&self.catalog.current(), capability_id) { continue; }
+                    if self.catalog.current().get(capability_id).is_none() && capability_id.strip_prefix(route.plugin_id.as_str()).is_some_and(|rest| rest.starts_with('.')) { continue; }
                     let owner = resolve_route_for_capability_in(&self.catalog.current(), capability_id).map_err(routing_fault)?;
                     if owner.plugin_id != route.plugin_id || owner.app_id.as_ref().is_some_and(|app| route.app_id.as_ref() != Some(app)) {
                         return Err(Fault { code: "capability-denied".to_string(), message: "target does not own this capability".to_string() });
@@ -676,7 +743,7 @@ impl ArtifactChannel for RoutingArtifactChannel {
         if let Some(refusal) = self.edit_refusal(instance, &route, &commands) {
             return Err(refusal);
         }
-        let inbound = if carries_hub_inbound(&commands) { self.take_hub_inbound(instance, &route)? } else { None };
+        let take = carries_hub_inbound(&commands);
         let session_document = self.session_document_for(instance, &route);
         let hub_bound = self.hub.is_some() && session_document.is_some();
         let mut channels = self.channels.lock().expect("routing channel cache lock poisoned");
@@ -689,20 +756,34 @@ impl ArtifactChannel for RoutingArtifactChannel {
             channels.insert(route.clone(), channel);
         }
         let channel = channels.get_mut(&route).expect("just inserted above");
+        if let Some(actor) = session_artifact_id.as_deref().and_then(|artifact_id| self.hub_actor(artifact_id)) {
+            channel.rebind_actor(&actor);
+        }
         channel.bind_session_artifact(session_artifact_id.clone());
         let seeded = match session_document.filter(|_| !matches!(commands.first(), Some(AppCommand::Infer(_)))) {
-            Some((artifact_id, document)) => self.seed_session_guest(channel, instance, &artifact_id, &document, inbound, scope),
+            Some((artifact_id, document)) => self.seed_session_guest(channel, &route, instance, &artifact_id, &document, take, scope),
             None => Ok(()),
         };
-        let mutates = commands.iter().any(|command| matches!(command, AppCommand::FrameworkHistory { .. } | AppCommand::TransactionCommit { .. } | AppCommand::TransactionUndo { .. } | AppCommand::TransactionRedo { .. }));
+        let replaces = commands.iter().any(|command| matches!(command, AppCommand::ReplaceDocument { .. }));
+        if replaces && hub_bound {
+            return Err(Fault { code: HUB_REPLACEMENT_FAULT_CODE.into(), message: HUB_REPLACEMENT_REMEDY.0.into() });
+        }
+        let mutates = commands.iter().any(|command| matches!(command, AppCommand::View(ViewRequest::Run { .. }) | AppCommand::ReplaceDocument { .. } | AppCommand::FrameworkHistory { .. } | AppCommand::HistoryVerb { .. } | AppCommand::ResolveConflict { .. } | AppCommand::SetMergePolicy { .. } | AppCommand::TransactionCommit { .. } | AppCommand::TransactionUndo { .. } | AppCommand::TransactionRedo { .. }));
+        let choices: Vec<GuestChoice> = commands.iter().filter_map(GuestChoice::of).collect();
         let frames = match seeded {
             Ok(()) => Box::pin(channel.exchange_scoped(instance, commands, scope)).await,
             Err(fault) => Err(fault),
         };
+        if let Some(artifact_id) = session_artifact_id.as_deref().filter(|_| frames.is_ok()) {
+            self.record_guest_choices(instance, &route, artifact_id, choices);
+        }
         let egress = channel.drain_backbone_egress();
         if self.folder.is_some() {
             if let Some(artifact_id) = session_artifact_id.filter(|_| mutates || !egress.is_empty()) {
                 if let Err(fault) = self.persist_folder_guest(instance, &artifact_id, channel) {
+                    if replaces {
+                        channel.reseed_session_document(instance);
+                    }
                     return match frames {
                         Ok(frames) if frames.iter().any(|frame| matches!(frame, AppFrame::TransactionCommitted { .. })) => Ok(frames.into_iter().map(|frame| match frame {
                             AppFrame::TransactionCommitted { txn_id, edit_id, output, .. } => AppFrame::TransactionCommitted { txn_id, edit_id, output, relay: Some(semio_os_mcp_port::channel_port::HubRelayOutcome { acknowledged: false, detail: fault.message.clone(), refused: Some(fault.code.clone()) }) },
@@ -739,7 +820,6 @@ impl ArtifactChannel for RoutingArtifactChannel {
     fn activate(&mut self, instance: u32, scope: &ActivationScope) -> Result<(), Fault> {
         let route = self.resolved_route(self.route_for(instance, &[])?, scope)?;
         let session_artifact_id = self.artifact_for(Some(instance), &route);
-        let inbound = self.take_hub_inbound(instance, &route)?;
         let session_document = self.session_document_for(instance, &route);
         let mut channels = self.channels.lock().expect("routing channel cache lock poisoned");
         if !channels.contains_key(&route) {
@@ -747,15 +827,13 @@ impl ArtifactChannel for RoutingArtifactChannel {
             channels.insert(route.clone(), channel);
         }
         let channel = channels.get_mut(&route).expect("just inserted above");
+        if let Some(actor) = session_artifact_id.as_deref().and_then(|artifact_id| self.hub_actor(artifact_id)) {
+            channel.rebind_actor(&actor);
+        }
         channel.bind_session_artifact(session_artifact_id.clone());
         let activated = match (channel.activate(instance, scope), session_document) {
-            (Ok(()), Some((artifact_id, document))) => self.seed_session_guest(channel, instance, &artifact_id, &document, inbound, scope),
-            (activated, _) => {
-                if let Some(delivery) = inbound {
-                    delivery.restore();
-                }
-                activated
-            }
+            (Ok(()), Some((artifact_id, document))) => self.seed_session_guest(channel, &route, instance, &artifact_id, &document, true, scope),
+            (activated, _) => activated,
         };
         let egress = channel.drain_backbone_egress();
         if self.folder.is_some() {
@@ -830,7 +908,7 @@ impl ArtifactChannel for ShellRoutedArtifactChannel {
 
     /// 💡️ An inference is not a shell command and never was: `ShellArtifactChannel` refuses See [design notes](README.md).
     async fn exchange(&mut self, instance: u32, commands: Vec<AppCommand>) -> Result<Vec<AppFrame>, Fault> {
-        if matches!(commands.first(), Some(AppCommand::Infer(_))) {
+        if matches!(commands.first(), Some(AppCommand::Infer(_) | AppCommand::View(_))) {
             return Box::pin(self.headless.exchange(instance, commands)).await;
         }
         match self.binding.resolve() {
@@ -843,7 +921,7 @@ impl ArtifactChannel for ShellRoutedArtifactChannel {
     }
 
     async fn exchange_scoped(&mut self, instance: u32, commands: Vec<AppCommand>, scope: &ActivationScope) -> Result<Vec<AppFrame>, Fault> {
-        if matches!(commands.first(), Some(AppCommand::Infer(_))) {
+        if matches!(commands.first(), Some(AppCommand::Infer(_) | AppCommand::View(_))) {
             return Box::pin(self.headless.exchange_scoped(instance, commands, scope)).await;
         }
         match self.binding.resolve() {

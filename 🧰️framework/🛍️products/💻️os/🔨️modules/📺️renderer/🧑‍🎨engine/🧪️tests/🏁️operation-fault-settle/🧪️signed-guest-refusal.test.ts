@@ -1,14 +1,13 @@
 const bunTestModule = "bun:test";
 const { expect, test } = await (process.versions.bun ? import(/* @vite-ignore */ bunTestModule) : import("vitest"));
-import {readFileSync} from "node:fs";
 import Ajv from "ajv";
 import {BrowserActorActionMailboxV1} from "@semio-tech/framework/browser-bundle/action-handoff/requests";
 import {syncShellLabelLocale} from "../../🧱️elements/🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import {dispatchDirectBrowserActorAction} from "../../🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts";
+import base from "../../../../🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
+import schema from "../../../../🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
 
-const base=JSON.parse(readFileSync("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧪️tests/🧫️fixtures/🔣️.json", "utf8"));
-const schema=JSON.parse(readFileSync("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json", "utf8"));
 const {kind,payload,actionSequence,...owner}=base.request;
 
 async function exercise(reason:string,origin="gesture",propagate=false,forged=false){

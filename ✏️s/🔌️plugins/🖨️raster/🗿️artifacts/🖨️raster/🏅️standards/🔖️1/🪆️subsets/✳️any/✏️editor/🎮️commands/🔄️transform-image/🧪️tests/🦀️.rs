@@ -139,3 +139,38 @@ fn configured_filter_uses_the_committed_kind_and_amount() {
     assert_eq!(leaf.amount, fixture["filter"]["amount"].as_f64().unwrap());
     retire(document);
 }
+
+#[test]
+fn a_crop_to_selection_is_the_neutral_crop_leaf_and_undoes_exactly() {
+    use semio_framework_value::ToValue;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🖼️pixel-edit/🧪️tests/fixtures.json")).unwrap();
+    let row = fixture["cases"].as_array().unwrap().iter().find(|row| row["payload"]["operation"] == "cropToSelection").unwrap();
+    let number_of = |value: &serde_json::Value| value.as_u64().unwrap() as u32;
+    let spans: Vec<_> = row["selection"].as_array().unwrap().iter().map(|span| semio_s_artifact_raster_raster_model::RasterSelectionSpan { start: number_of(&span["start"]), length: number_of(&span["length"]), coverage: number_of(&span["coverage"]) }).collect();
+    let mut caller = semio_plugin::artifact_app_laws::OriginalWorkFixture::new();
+    let spans = caller.receive_native::<_, semio_s_artifact_raster_raster_model::RasterSelectionSpans>(spans.to_value(), semio_plugin::artifact_app_laws::OriginalWorkFixture::stock());
+    caller.finish();
+    let selection = semio_s_artifact_raster_raster_editor::selection::RasterPixelSelection { layer_id: "ink".into(), target: "pixels".into(), width: 4, height: 3, spans };
+    let config = RasterConfig { pixel_selection: Some(selection), ..RasterConfig::default() };
+    let document = document(false);
+    let payload = change("cropToSelection", 0, 0, 0, 0, false);
+    let mutation = transform_image_leaf(&payload, &document, &config).expect("the selection bounds a crop");
+    let RasterMutation::TransformImage(leaf) = &mutation else { panic!("an image transform") };
+    let expected = &row["expected"];
+    let number = |key: &str| expected[key].as_u64().unwrap() as u32;
+    assert_eq!((leaf.operation.as_str(), leaf.x, leaf.y, leaf.width, leaf.height, leaf.bilinear), (expected["operation"].as_str().unwrap(), number("x"), number("y"), number("width"), number("height"), false), "{}", semio_framework_pack_json::to_json_string(&leaf.to_value()));
+    let changed = semio_s_artifact_raster_raster_mutations::text::apply_raster_mutation(&document, &mutation).unwrap();
+    let mut restored = changed.clone();
+    for inverse in semio_s_artifact_raster_raster_mutations::inverse_raster_mutation(&document, &mutation).unwrap() {
+        let next = semio_s_artifact_raster_raster_mutations::text::apply_raster_mutation(&restored, &inverse).unwrap();
+        retire(std::mem::replace(&mut restored, next));
+    }
+    assert_eq!(restored, document);
+    assert!(transform_image_leaf(&payload, &document, &RasterConfig::default()).is_err(), "a crop without a selection is refused");
+    let mut caller = semio_plugin::artifact_app_laws::OriginalWorkFixture::new();
+    caller.retire_owned(config, semio_plugin::artifact_app_laws::OriginalWorkFixture::stock());
+    caller.finish();
+    retire(changed);
+    retire(restored);
+    retire(document);
+}

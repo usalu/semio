@@ -147,6 +147,15 @@ pub mod standards {
                             pub mod tests_releases_the_slot_c_pin;
                         }
                         #[path = "."]
+                        pub mod restrict_slot {
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::restrict_slot::*;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::restrict_slot::diff;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::restrict_slot::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../../../../🚧️restrict-slot/🧪️tests/🚧️restricts-slot-a-to-the-roof-tile/🦀️.rs"]
+                            pub mod tests_restricts_slot_a_to_the_roof_tile;
+                        }
+                        #[path = "."]
                         pub mod create_tile {
                             pub use semio_s_artifact_wfc_2d_mut_any::standards::v1::subsets::any::schema::mutations::create_tile::*;
                             pub use semio_s_artifact_wfc_2d_mut_any::standards::v1::subsets::any::schema::mutations::create_tile::diff;
@@ -163,6 +172,9 @@ pub mod standards {
                             #[cfg(test)]
                             #[path = "../../../../../../🗑️delete-tile/🧪️tests/🚫️removes/🦀️.rs"]
                             pub mod tests_removes_the_wall_tile_and_cascades_rules_and_pins;
+                            #[cfg(test)]
+                            #[path = "../../../../../../🗑️delete-tile/🧪️tests/🚧️narrows-restrictions/🦀️.rs"]
+                            pub mod tests_narrows_the_restrictions_that_allowed_the_wall_tile;
                         }
                         #[path = "."]
                         pub mod change_tile_weight {

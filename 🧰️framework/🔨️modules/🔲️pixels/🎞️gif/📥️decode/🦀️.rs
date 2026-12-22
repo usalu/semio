@@ -51,3 +51,6 @@ impl GifDecodeJob{
   _=>return Err(GifDecodeError::Invalid("Invalid GIF decode phase")),}Ok(())
  }
 }
+
+#[path="📄️paged-work.rs"]
+pub mod paged;

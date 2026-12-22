@@ -79,9 +79,14 @@ try {
       const hiddenOnly = await render({ drawing: { ...request.drawing, visibleLines: false } });
       const fillOnly = await render({ drawing: { fill: true, visibleLines: false, hiddenLines: false } });
       const parser = new DOMParser();
+      const segments = data => data.split("M").filter(Boolean).flatMap(chain => {
+        const points = [...chain.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map(match => [Number(match[1]), Number(match[2])]);
+        if (chain.endsWith("Z")) points.push(points[0]);
+        return points.slice(1).map((end, index) => [...points[index], ...end]);
+      });
       const decode = svg => {
         const document = parser.parseFromString(svg, "image/svg+xml");
-        return Object.fromEntries(["visible-lines", "hidden-lines"].map(id => [id, [...document.querySelectorAll("#" + id + " path")].flatMap(element => [...element.getAttribute("d").matchAll(/M(-?[\d.]+),(-?[\d.]+)L(-?[\d.]+),(-?[\d.]+)/g)].map(segment => segment.slice(1).map(Number)))]));
+        return Object.fromEntries(["visible-lines", "hidden-lines"].map(id => [id, [...document.querySelectorAll("#" + id + " path")].flatMap(element => segments(element.getAttribute("d")))]));
       };
       let mounted;
       if (asset === "large") {

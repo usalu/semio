@@ -18,9 +18,10 @@ import { valueRefusalSchema as valueSchema } from "@semio-tech/framework/value/t
 // #endregion 🔌️Adapters
 
 //#region 🧪️Laws
-type Resolution = { readonly id: string; readonly fault: { readonly code: string; readonly message?: string; readonly params?: Readonly<Record<string, string>>; readonly causes?: readonly { readonly code: string }[] }; readonly terminology: string; readonly locale: "en" | "de"; readonly expected: { readonly code: string; readonly text: string } | null };
+type Resolution = { readonly id: string; readonly appNotices?: string; readonly fault: { readonly code: string; readonly message?: string; readonly params?: Readonly<Record<string, string>>; readonly causes?: readonly { readonly code: string }[] }; readonly terminology: string; readonly locale: "en" | "de"; readonly expected: { readonly code: string; readonly text: string } | null };
 const tables = corpus.tables as unknown as readonly { readonly id: string; readonly notices: readonly FaultNoticeDefinition[] }[];
-const app = { faultNotices: tables.find((table) => table.id === corpus.appNotices)!.notices };
+const appOf = (id: string) => ({ faultNotices: tables.find((table) => table.id === id)!.notices });
+const app = appOf(corpus.appNotices);
 
 describe("📣️ app fault notices reach the person in the shell's language, never as a raw code", () => {
   afterAll(() => syncShellLabelLocale("en"));
@@ -30,7 +31,7 @@ describe("📣️ app fault notices reach the person in the shell's language, ne
       for (const row of corpus.resolutions as unknown as readonly Resolution[]) {
         const fault = { origin: "app", severity, message: row.fault.message ?? "", retryable: false, code: row.fault.code, ...(row.fault.params === undefined ? {} : { params: row.fault.params }), ...(row.fault.causes === undefined ? {} : { causes: row.fault.causes.map((cause) => ({ message: "", code: cause.code })) }) };
         syncShellLabelLocale(row.locale);
-        expect(appFaultNoticeV1(fault, app, row.terminology), `${row.id} (${severity})`).toEqual(row.expected === null ? null : { ...row.expected, kind: severity });
+        expect(appFaultNoticeV1(fault, appOf(row.appNotices ?? corpus.appNotices), row.terminology), `${row.id} (${severity})`).toEqual(row.expected === null ? null : { ...row.expected, kind: severity });
       }
     }
   });

@@ -1042,8 +1042,12 @@
       "de": "Das neue Arbeitsverzeichnis oder der Verbund stimmt noch nicht überein: das alte Arbeitsverzeichnis bleibt, wie es ist. Behebe die Ursache und führe finish erneut aus."
     },
     "access.hint.macos": {
-      "en": "macOS asks once for the launcher: accept the prompt \"repo would like to access files in your Documents folder\" in the logged-in session, or switch it on in System Settings > Privacy & Security > Files & Folders (or Full Disk Access) for repo.",
-      "de": "macOS fragt einmal für den Launcher: bestätige die Abfrage \"repo möchte auf Dateien in deinem Ordner Dokumente zugreifen\" in der angemeldeten Sitzung oder schalte es in Systemeinstellungen > Datenschutz & Sicherheit > Dateien & Ordner (oder Voller Festplattenzugriff) für repo ein."
+      "en": "Click \"Allow\" on the dialog that macOS shows in the logged-in session, or open System Settings > Privacy & Security > Files & Folders and switch on Documents Folder (and Network Volumes on a worker whose fleet store is a network volume) for {binary}.",
+      "de": "Klicke in der angemeldeten Sitzung im Dialog, den macOS zeigt, auf „Erlauben“, oder öffne Systemeinstellungen > Datenschutz & Sicherheit > Dateien & Ordner und schalte den Ordner Dokumente (und Netzwerkvolumes auf einem Worker, dessen Fleet-Store ein Netzwerkvolume ist) für {binary} ein."
+    },
+    "access.program.unknown": {
+      "en": "the program of {label}",
+      "de": "das Programm von {label}"
     },
     "access.hint.other": {
       "en": "Give the account that runs the replica read and write permission on the worktree.",

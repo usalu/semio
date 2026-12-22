@@ -155,6 +155,15 @@ async fn child_pack_commands_round_trip() {
     assert_command_round_trips(&AppCommand::ReadHistory { seq: 22 }).await;
 }
 
+/// 📝️ The draft read and the post-commit view operations round-trip through both the flat codec and the guest's paged ingress.
+#[semio_framework_async_macros::async_test]
+async fn draft_read_and_view_operation_commands_round_trip() {
+    for command in [AppCommand::ReadDraft { seq: 31 }, AppCommand::ApplyViewOps { seq: 32, held: 7, config_ops: vec![1, 2], draft_ops: Vec::new() }] {
+        assert_command_round_trips(&command).await;
+        assert_paged_route_admits(&command).await;
+    }
+}
+
 /// 🪆️ `ReadChildHeads` → `ChildHeads` round-trips through both the flat codec and the guest's paged ingress, a head list keeps
 /// every entry (an empty head pack included), and a declared count past the member authority is refused before it reserves.
 #[semio_framework_async_macros::async_test]

@@ -129,6 +129,7 @@ const KINDS: &[&str] = &[
     "delete-roof",
     "set-roof-footprint",
     "set-roof-shape",
+    "set-roof-type-of",
     "create-opening",
     "delete-opening",
     "move-opening",

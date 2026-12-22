@@ -99,6 +99,26 @@
             "order": 50
           }
         },
+        "allowedTileIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "x-semio-ui": {
+            "widget": "reference",
+            "role": "value",
+            "label": {
+              "en": "Allowed tiles",
+              "de": "Erlaubte Kacheln"
+            },
+            "ref": {
+              "kind": "tile"
+            },
+            "group": "value",
+            "order": 70
+          }
+        },
         "pinnedTileId": {
           "type": "string",
           "x-semio-ui": {

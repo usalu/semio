@@ -1,6 +1,7 @@
 import {fileURLToPath} from "node:url";
 import {closeSync,constants,fstatSync,openSync} from "node:fs";
 import {capturedCommandLineFitsV1,capturedLoaderArgumentsV1} from "../../../📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
+import contentStoreSchemaV1 from "../../../🏛️sealed/🌳️state/🧬️schema/🔣️.json" with {type:"json"};
 import closure from "../../../📥️source/🔏️closure/🧬️schema/🔣️.json" with {type:"json"};
 import {repositoryCommandKernelKeyV1} from "../../../⌨️command/🧭️selection/🔑️key/🟦️.ts";
 import {holdInheritedPartitionPinV1,partitionPinPortsV1,pinnedCommandEnvironmentV1,resolvePartitionPinV1} from "../../../🏛️sealed/📍️establish/🟦️.ts";
@@ -45,7 +46,7 @@ export function holdRetainedRustWorkerLaunchV1(workspace:string,environment:Envi
   if(!capturedCommandLineFitsV1(process.execPath,args))throw Error("Bounded retained Rust worker command line required");
   const pinned=pinnedCommandEnvironmentV1(scoped,resolution,root);
   return Object.freeze({argv:Object.freeze([process.execPath,...args]),snapshotDescriptor,dispose,environment:Object.freeze({
-   ...pinned,[SEALED_WORKSPACE_ROOT_VARIABLE_V1]:workspace,[partitionDigestVariableV1]:partitionGroupDigestV1(group),SEMIO_SEALED_DOOR_DIGEST:group.door.digest,SEMIO_REPO_SEAL:"sealed",SEMIO_REPO_SELF_REINSTALL:"off",
+   ...pinned,[SEALED_WORKSPACE_ROOT_VARIABLE_V1]:workspace,[contentStoreSchemaV1.definitions.Policy.const.contentsEnvironment]:entry.store,[partitionDigestVariableV1]:partitionGroupDigestV1(group),SEMIO_SEALED_DOOR_DIGEST:group.door.digest,SEMIO_REPO_SEAL:"sealed",SEMIO_REPO_SELF_REINSTALL:"off",
   })});
  }catch(error){dispose();throw error;}
 }

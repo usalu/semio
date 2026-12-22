@@ -128,6 +128,19 @@ pub mod standards {
                             pub mod tests_adds_a_stair_tile_to_the_catalogue;
                         }
                         #[path = "."]
+                        pub mod restrict_slot {
+                            #[path = "../../../🚧️restrict-slot/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../🚧️restrict-slot/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../🚧️restrict-slot/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                            #[cfg(test)]
+                            #[path = "../../../🚧️restrict-slot/🧪️tests/🚧️narrows-room-a-to-the-room-tile/🦀️.rs"]
+                            pub mod tests_narrows_room_a_to_the_room_tile;
+                        }
+                        #[path = "."]
                         pub mod delete_tile {
                             #[path = "../../../🗑️delete-tile/🦀️.rs"]
                             mod component;

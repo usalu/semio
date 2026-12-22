@@ -1,14 +1,29 @@
 {
-  "description": "Language-agnostic scenario of the base-content guard (`BaseGuardCase`): a receiver holds the base text of `path`, its disk is then overwritten with `disk` and the sender publishes `newest`. Content decides what is a local edit, and last-writer-wins per path decides a clash (README of the repo product, \"same-file races resolve last-writer-wins\"; README of the shared worktree, section \"Lost edits are reported\"): a disk file whose bytes the fleet published before (`published`: a copy another machine holds, a version of the path) carries no work, so the entry replaces it and nothing is published back; any other disk content is a local edit: when its stamp is not older than the entry it is kept (event `held-back`) and publishes on top; when its real stamp is older than the entry (`diskAgeSeconds` against the entry that is published now, a stamp below the stale-base floor is no evidence) it loses to the entry: its bytes stay under `lost/`, the loss is recorded in the conflict ledger as a retrievable record with its blob in the shared store (`ledgerLoser: disk`) and a conflict is reported (`conflict`); only a stale writer (`stale-base`) and a change-set member that conflicts open a held conflict (`conflict-detected`) that publishes nothing until `--resolve` closes it. The applied row of the receiver is stamped `appliedAgeSeconds` ago.",
+  "description": "Language-agnostic scenario of the base-content guard (`BaseGuardCase`): a receiver holds the base text of `path`, its disk is then overwritten with `disk` and the sender publishes `newest`. Content decides what is a local edit and who wins a clash (README of the repo product, \"same-file races resolve last-writer-wins\"; README of the shared worktree, section \"Lost edits are reported\"): the register keeps the digest this replica applied for the path; a file that differs from it was written after the apply whatever its stamp says and goes on top of the head, unless its content is a version the fleet or git history already knows (a replay, it loses); the stamp decides only for a file this replica never applied (`neverApplied`) or without an applied digest: a disk file whose bytes the fleet published before (`published`: a copy another machine holds, a version of the path) carries no work, so the entry replaces it and nothing is published back; any other disk content is a local edit: when its stamp is not older than the entry it is kept (event `held-back`) and publishes on top; when its real stamp is older than the entry (`diskAgeSeconds` against the entry that is published now, a stamp below the stale-base floor is no evidence) it loses to the entry: its bytes stay under `lost/`, the loss is recorded in the conflict ledger as a retrievable record with its blob in the shared store (`ledgerLoser: disk`) and a conflict is reported (`conflict`); only a stale writer (`stale-base`) and a change-set member that conflicts open a held conflict (`conflict-detected`) that publishes nothing until `--resolve` closes it. The applied row of the receiver is stamped `appliedAgeSeconds` ago.",
   "path": "held.txt",
   "base": "base text",
   "newest": "newest text of the sender",
   "cases": [
     {
-      "name": "an unpublished edit with a real stamp older than the head loses to the head: last writer wins per path, the edit is recorded in the conflict ledger with its blob and reported as a conflict",
+      "name": "an edit with an old stamp written after the apply (new content) goes on top of the head whatever its stamp says: the head is recorded in the conflict ledger with its blob and a conflict is reported",
       "disk": "an older clone copy of the file",
       "diskAgeSeconds": 3600,
       "published": false,
+      "expect": {
+        "receiver": "an older clone copy of the file",
+        "sender": "an older clone copy of the file",
+        "kept": true,
+        "ledgerLoser": "head",
+        "conflict": true
+      },
+      "appliedAgeSeconds": 0
+    },
+    {
+      "name": "an old-stamped file this replica never applied loses to the head: the stamp decides without an applied digest, the edit is recorded in the conflict ledger with its blob and a conflict is reported",
+      "disk": "an older clone copy of the file",
+      "diskAgeSeconds": 3600,
+      "published": false,
+      "neverApplied": true,
       "expect": {
         "receiver": "newest text of the sender",
         "sender": "newest text of the sender",
@@ -52,8 +67,7 @@
         "sender": "a local edit of the hours before",
         "kept": true
       },
-      "appliedAgeSeconds": 600,
-      "knownFailure": "decision A without the evidence 'edit after the apply'; fixed in the next install"
+      "appliedAgeSeconds": 600
     },
     {
       "name": "an edit written after the apply whose bytes the fleet published before is still replaced by the newest entry",

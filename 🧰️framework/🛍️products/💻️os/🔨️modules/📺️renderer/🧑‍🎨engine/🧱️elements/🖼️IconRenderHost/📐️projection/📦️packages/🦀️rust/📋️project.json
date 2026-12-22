@@ -3,5 +3,20 @@
   "tags": [
     "scope:framework",
     "language:rust"
-  ]
+  ],
+  "targets": {
+    "bench": {
+      "executor": "repo:script",
+      "options": {
+        "cwd": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/📦️packages/🦀️rust",
+        "command": "repo ./📜️script.ts bench"
+      },
+      "cache": false,
+      "metadata": {
+        "semio": {
+          "cache": { "version": 1, "class": "diagnostic", "reason": "measures-environment" }
+        }
+      }
+    }
+  }
 }

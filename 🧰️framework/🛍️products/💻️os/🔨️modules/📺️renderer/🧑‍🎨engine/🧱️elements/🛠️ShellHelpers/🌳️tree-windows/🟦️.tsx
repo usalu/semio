@@ -21,7 +21,7 @@ import {
   type ViewTreeWindowRequest
 } from "@semio-tech/framework";
 // #endregion 🔌️Adapters
-import { TREE_WINDOW_BODY_NODE_BUDGET, type TreePanelConfig, UI_TERMINOLOGY_NATIVE, useTranslation } from "@semio-tech/ui-react";
+import { formatKeybindingShortcut, TREE_WINDOW_BODY_NODE_BUDGET, type TreePanelConfig, UI_TERMINOLOGY_NATIVE, useTranslation } from "@semio-tech/ui-react";
 import { WINDOW_RESOURCE } from "@semio-tech/ui-contract/window-resource";
 import { useCallback, useEffect, useSyncExternalStore } from "../../⚛️react-port/🟦️.ts";
 import { beginSelectionGuardV1, cancelSelectionGuardV1, observeInspectorRevisionV1, ownerSelectionBlockedV1, acknowledgeInspectorV1, subscribeSelectionGuardV1 } from "./🎯️selection-guard/🟦️.ts";
@@ -82,6 +82,7 @@ function utilityDefinitionToSpec(utility: UtilityDefinition, appLabelsOverlay: P
     id: utility.id,
     label: resolveAppLabel(appLabelsOverlay, "utility", utility.id, resolveManifestLabel(utility.label, terminology, locale)),
     iconId: utility.iconId,
+    shortcut: (utility.keys ? formatKeybindingShortcut(utility.keys) : "") || undefined,
     group: utility.group ?? undefined,
     groupLabel: utility.group ? resolveUtilityGroupLabel(utility.group, appLabelsOverlay) : undefined,
     category: utility.category ?? "utilities",

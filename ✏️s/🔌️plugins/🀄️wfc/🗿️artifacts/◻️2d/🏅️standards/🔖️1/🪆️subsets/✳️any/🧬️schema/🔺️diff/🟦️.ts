@@ -19,7 +19,7 @@ export type Wfc2dRows<T, P> = {
 };
 
 /** 🩹 Field patch over a slot: `null` leaves a field alone. */
-export type Wfc2dSlotPatch = { readonly x: Binary64 | null; readonly y: Binary64 | null; readonly width: Binary64 | null; readonly height: Binary64 | null; readonly pinnedTileId: Wfc2dOptional<string> | null };
+export type Wfc2dSlotPatch = { readonly x: Binary64 | null; readonly y: Binary64 | null; readonly width: Binary64 | null; readonly height: Binary64 | null; readonly allowedTileIds: readonly string[] | null; readonly pinnedTileId: Wfc2dOptional<string> | null };
 
 /** 🩹 Field patch over an adjacency edge. */
 export type Wfc2dEdgePatch = { readonly fromSlotId: string | null; readonly toSlotId: string | null; readonly relation: string | null };
@@ -64,8 +64,8 @@ export function emptyWfc2dDiff(): Wfc2dDiff {
 }
 
 /** 🩹 A slot patch setting only the named fields. */
-export function slotPatch(id: string, fields: { readonly x?: Binary64; readonly y?: Binary64; readonly width?: Binary64; readonly height?: Binary64; readonly pinnedTileId?: string | null }): Wfc2dRowPatch<Wfc2dSlotPatch> {
-  return { id, patch: { x: fields.x ?? null, y: fields.y ?? null, width: fields.width ?? null, height: fields.height ?? null, pinnedTileId: fields.pinnedTileId === undefined ? null : { value: fields.pinnedTileId } } };
+export function slotPatch(id: string, fields: { readonly x?: Binary64; readonly y?: Binary64; readonly width?: Binary64; readonly height?: Binary64; readonly allowedTileIds?: readonly string[]; readonly pinnedTileId?: string | null }): Wfc2dRowPatch<Wfc2dSlotPatch> {
+  return { id, patch: { x: fields.x ?? null, y: fields.y ?? null, width: fields.width ?? null, height: fields.height ?? null, allowedTileIds: fields.allowedTileIds ?? null, pinnedTileId: fields.pinnedTileId === undefined ? null : { value: fields.pinnedTileId } } };
 }
 
 /** 🩹 A tile patch setting only the named fields. */
@@ -84,8 +84,9 @@ export function rulePatch(id: string, fields: { readonly tileAId?: string; reado
 }
 
 function patchedSlot(row: Wfc2dSlot, patch: Wfc2dSlotPatch): Wfc2dSlot {
-  const { pinnedTileId: _held, ...rest } = row;
-  const next = { ...rest, x: patch.x ?? row.x, y: patch.y ?? row.y, width: patch.width ?? row.width, height: patch.height ?? row.height };
+  const { pinnedTileId: _held, allowedTileIds: _narrowed, ...rest } = row;
+  const allowed = patch.allowedTileIds ?? row.allowedTileIds ?? [];
+  const next = { ...rest, x: patch.x ?? row.x, y: patch.y ?? row.y, width: patch.width ?? row.width, height: patch.height ?? row.height, ...(allowed.length === 0 ? {} : { allowedTileIds: allowed }) };
   const pin = patch.pinnedTileId === null ? row.pinnedTileId : patch.pinnedTileId.value ?? undefined;
   return pin === undefined ? next : { ...next, pinnedTileId: pin };
 }

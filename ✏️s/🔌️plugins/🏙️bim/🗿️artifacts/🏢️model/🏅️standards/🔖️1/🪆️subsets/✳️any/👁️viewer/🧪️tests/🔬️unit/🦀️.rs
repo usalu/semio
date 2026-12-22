@@ -161,9 +161,12 @@ fn every_view_command_emits_exactly_one_window_config_mutation_and_nothing_else(
         (BimViewCommand::SetProjectionParameter { param: "fov".into(), value: 60.0 }, "w"),
         (BimViewCommand::SetStoreyVisible { storey: "st-first".into(), visible: false }, "w"),
         (BimViewCommand::SetPlanStorey { storey: "st-first".into() }, "p"),
+        (BimViewCommand::HideElements, "w"),
+        (BimViewCommand::IsolateElements, "p"),
+        (BimViewCommand::ShowAllElements, "w"),
     ];
     for (command, window) in rows {
-        let emit = view_emit(&command, Some(&addressed(&view, window)), None).unwrap_or_else(|fault| panic!("{command:?} is admitted: {fault:?}"));
+        let emit = view_emit(&command, Some(&addressed(&view, window)), None, &["w-south".to_string()]).unwrap_or_else(|fault| panic!("{command:?} is admitted: {fault:?}"));
         assert_eq!(emit.window_config_mutations.len(), 1, "{command:?}");
         assert!(emit.artifact_mutations.is_empty() && emit.config_mutations.is_empty() && emit.draft_mutations.is_empty(), "{command:?} writes nothing but a window configuration");
     }
@@ -174,11 +177,11 @@ fn a_verb_aimed_at_the_wrong_window_a_stale_window_or_no_window_is_refused() {
     let view = windows(&[("w", semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::WINDOW_KIND_ID), ("p", semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::WINDOW_KIND_ID)]);
     let plan_only = BimViewCommand::SetPlanStorey { storey: "st-first".into() };
     let world_only = BimViewCommand::SetStoreyVisible { storey: "st-first".into(), visible: false };
-    assert!(view_emit(&plan_only, Some(&addressed(&view, "w")), None).is_err());
-    assert!(view_emit(&world_only, Some(&addressed(&view, "p")), None).is_err());
-    assert!(view_emit(&world_only, Some(&ViewModel { window_id: Some("gone".into()), ..view.clone() }), None).is_err());
-    assert!(view_emit(&world_only, Some(&view), None).is_err(), "no addressed window");
-    assert!(view_emit(&world_only, None, None).is_err(), "no view state");
+    assert!(view_emit(&plan_only, Some(&addressed(&view, "w")), None, &[]).is_err());
+    assert!(view_emit(&world_only, Some(&addressed(&view, "p")), None, &[]).is_err());
+    assert!(view_emit(&world_only, Some(&ViewModel { window_id: Some("gone".into()), ..view.clone() }), None, &[]).is_err());
+    assert!(view_emit(&world_only, Some(&view), None, &[]).is_err(), "no addressed window");
+    assert!(view_emit(&world_only, None, None, &[]).is_err(), "no view state");
 }
 
 #[test]
@@ -186,11 +189,11 @@ fn malformed_poses_and_unknown_projection_fields_are_refused() {
     let view = windows(&[("w", semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::WINDOW_KIND_ID), ("p", semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::WINDOW_KIND_ID)]);
     let world_view = addressed(&view, "w");
     let plan_view = addressed(&view, "p");
-    assert!(view_emit(&BimViewCommand::SetCamera { camera: String::new() }, Some(&world_view), None).is_err());
-    assert!(view_emit(&BimViewCommand::SetCamera { camera: viewport_json() }, Some(&world_view), None).is_err(), "a plan pose is not an orbit");
-    assert!(view_emit(&BimViewCommand::SetCamera { camera: orbit_json() }, Some(&plan_view), None).is_err(), "an orbit is not a plan pose");
-    assert!(view_emit(&BimViewCommand::SetProjection { field: "nope".into(), value: "x".into() }, Some(&world_view), None).is_err());
-    assert!(view_emit(&BimViewCommand::SetProjectionParameter { param: "fov".into(), value: f64::NAN }, Some(&world_view), None).is_err());
+    assert!(view_emit(&BimViewCommand::SetCamera { camera: String::new() }, Some(&world_view), None, &[]).is_err());
+    assert!(view_emit(&BimViewCommand::SetCamera { camera: viewport_json() }, Some(&world_view), None, &[]).is_err(), "a plan pose is not an orbit");
+    assert!(view_emit(&BimViewCommand::SetCamera { camera: orbit_json() }, Some(&plan_view), None, &[]).is_err(), "an orbit is not a plan pose");
+    assert!(view_emit(&BimViewCommand::SetProjection { field: "nope".into(), value: "x".into() }, Some(&world_view), None, &[]).is_err());
+    assert!(view_emit(&BimViewCommand::SetProjectionParameter { param: "fov".into(), value: f64::NAN }, Some(&world_view), None, &[]).is_err());
 }
 
 #[test]
@@ -213,6 +216,9 @@ fn every_command_round_trips_through_its_binary_form() {
         BimViewCommand::SetProjectionParameter { param: "twoPointShift".into(), value: 0.25 },
         BimViewCommand::SetStoreyVisible { storey: "st-first".into(), visible: true },
         BimViewCommand::SetPlanStorey { storey: "st-ground".into() },
+        BimViewCommand::HideElements,
+        BimViewCommand::IsolateElements,
+        BimViewCommand::ShowAllElements,
     ] {
         let bytes = protocol::OpBinary::encode_op(&command).expect("encodes");
         assert_eq!(<BimViewCommand as protocol::OpBinary>::decode_op(&bytes).expect("decodes"), command);
@@ -341,7 +347,10 @@ async fn a_window_addressed_viewer_closes_to_its_terminal_empty_witness() {
 async fn the_viewer_speaks_both_languages_from_its_one_label_block() {
     use semio_s_artifact_bim_model_tests::viewer::bim::terminology::BimViewerLabels as Labels;
     let json = serde_json::to_string(&create_bim_viewer()).expect("viewer definition json");
-    let picks: [fn(&Labels) -> semio_ui_locale::LabelText; 10] = [
+    let picks: [fn(&Labels) -> semio_ui_locale::LabelText; 13] = [
+        |labels| labels.hide_elements,
+        |labels| labels.isolate_elements,
+        |labels| labels.show_all_elements,
         |labels| labels.mode_view,
         |labels| labels.window_world,
         |labels| labels.window_plan,
@@ -439,4 +448,21 @@ async fn exercise_addressed_viewer_catalogue() {
     }.await;
     artifact_app_laws::close_registered_fixture_app(&mut *app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("viewer terminal close");
     outcome.expect("addressed Viewer catalogue");
+}
+
+#[test]
+fn the_viewer_has_the_shortcuts_of_the_editor_and_says_how_much_it_hides() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🙈️hidden.json")).unwrap();
+    let def = create_bim_viewer();
+    for (keys, action) in fixture["keys"].as_object().unwrap() {
+        assert!(def.keybindings.iter().any(|binding| binding.keys == *keys && binding.action.action == action.as_str().unwrap()), "{keys}");
+    }
+    let model = parse_dsl(BIM_EXAMPLE_TEXT).expect("the committed demo parses");
+    for case in fixture["cases"].as_array().unwrap() {
+        let list = |name: &str| case[name].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_string()).collect::<Vec<_>>();
+        for (name, locale) in [("en", Locale::En), ("de", Locale::De)] {
+            let status = hidden_status(&model, &list("hidden"), &list("isolated"), &ViewModel::new(locale, Terminology::Native));
+            assert_eq!(status.as_deref(), case[name].as_str(), "{case}");
+        }
+    }
 }

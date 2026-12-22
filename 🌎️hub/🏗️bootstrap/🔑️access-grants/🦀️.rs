@@ -96,8 +96,8 @@ async fn authenticate_document_socket_subject(state: &HubState, scope: &Document
 }
 
 /// 🪪️ One document credential — session or share token — to its socket subject and the actor a
-/// grant issued now would carry: a session's actor is bound to the session (stable across plans, so
-/// per-actor undo spans reconnects), a share holder's actor is minted per plan (two viewers of one link
+/// grant issued now would carry: a session's actor is bound to its signed-in principal (stable across plans and
+/// sessions, so per-actor undo spans reconnects and restarts), a share holder's actor is minted per plan (two viewers of one link
 /// stay two presences). The socket upgrade resolves the same subject and admits the pending grant
 /// issued to its binding, so the actor always comes from the hub, never from the caller.
 pub async fn authenticate_document_credential(state: &HubState, scope: &DocumentScope, bearer: &str) -> Result<(SocketSubjectV1, String), DocumentOpenPlanErrorCodeV1> {
@@ -114,7 +114,7 @@ pub async fn authenticate_document_credential(state: &HubState, scope: &Document
                 .map_err(|_| DocumentOpenPlanErrorCodeV1::DeadlineExceeded)?
                 .map_err(|_| DocumentOpenPlanErrorCodeV1::DeadlineExceeded)?
                 .ok_or(DocumentOpenPlanErrorCodeV1::Denied)?;
-            let actor_id = socket_actor_id(&session.secret_digest, true);
+            let actor_id = session_actor_id(&state.actor_key, &scope.space_id, session.principal());
             let subject = SocketSubjectV1::Session { session_id: session.id, user_id: session.user_id, authorization_generation: session.authorization_generation, role: Some(role), expires_at_ms: session.expires_at, session_kind: session.session_kind, device_instance_id: session.device_instance_id };
             (subject, actor_id)
         }
@@ -126,7 +126,7 @@ pub async fn authenticate_document_credential(state: &HubState, scope: &Document
                 .ok_or(DocumentOpenPlanErrorCodeV1::Denied)?;
             let mut ephemeral_actor_material = [0u8; 32];
             directory::os_identity::fill_entropy(&mut ephemeral_actor_material).map_err(|_| DocumentOpenPlanErrorCodeV1::DeadlineExceeded)?;
-            let actor_id = socket_actor_id(&ephemeral_actor_material, false);
+            let actor_id = share_actor_id(&ephemeral_actor_material);
             ephemeral_actor_material.fill(0);
             (SocketSubjectV1::Share { share_id: share.id, selector: share.selector, scope: scope.clone(), expires_at_ms: share.expires_at }, actor_id)
         }
@@ -521,7 +521,7 @@ pub async fn issue_document_plan_socket_grant(
 
 #[cfg(any(test, feature = "testkit"))]
 use semio_hub_directory_service::CommandResult;
-use semio_hub_ledgers::access_grants::{DOCUMENT_EXECUTION_TARGET_DEADLINE_MS, DOCUMENT_EXECUTION_TARGET_REQUEST_MAX_BYTES, DOCUMENT_OPEN_PLAN_DEADLINE_MS, DOCUMENT_OPEN_PLAN_EXCHANGE_REQUEST_MAX_BYTES, DOCUMENT_OPEN_PLAN_REQUEST_MAX_BYTES, DOCUMENT_SOCKET_GRANT_SCHEMA_V1, DocumentExecutionTargetAssetV1, DocumentOpenPlanRouteError, DocumentSocketGrantReceiptV1, SocketGrantReceiptV1, document_execution_target_bytes, document_execution_target_stream, document_open_checkpoint, document_open_plan_exchange_error, document_open_plan_route_error, socket_actor_id, socket_issue_bearer, socket_text_bounded};
+use semio_hub_ledgers::access_grants::{DOCUMENT_EXECUTION_TARGET_DEADLINE_MS, DOCUMENT_EXECUTION_TARGET_REQUEST_MAX_BYTES, DOCUMENT_OPEN_PLAN_DEADLINE_MS, DOCUMENT_OPEN_PLAN_EXCHANGE_REQUEST_MAX_BYTES, DOCUMENT_OPEN_PLAN_REQUEST_MAX_BYTES, DOCUMENT_SOCKET_GRANT_SCHEMA_V1, DocumentExecutionTargetAssetV1, DocumentOpenPlanRouteError, DocumentSocketGrantReceiptV1, SocketGrantReceiptV1, document_execution_target_bytes, document_execution_target_stream, document_open_checkpoint, document_open_plan_exchange_error, document_open_plan_route_error, session_actor_id, share_actor_id, socket_issue_bearer, socket_text_bounded};
 
 /// 🧪️ A document socket grant without the open-plan route: the credential's subject and actor, a
 /// descriptor-only plan-free admission for socket laws that are not about plan revalidation.
@@ -616,7 +616,7 @@ pub async fn issue_directory_socket_grant(headers: HeaderMap, State(state): Stat
     let capability = SessionCapability::parse(&socket_issue_bearer(&headers)?).map_err(|_| StatusCode::UNAUTHORIZED)?;
     let session =
         tokio::time::timeout(std::time::Duration::from_secs(2), state.directory.authenticate_session(&capability)).await.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?.ok_or(StatusCode::UNAUTHORIZED)?;
-    let actor_id = socket_actor_id(&session.secret_digest, true);
+    let actor_id = session_actor_id(&state.actor_key, "", session.principal());
     let audience = SocketAudienceV1::Directory { auth_session_id: session.id.clone(), authorization_generation: session.authorization_generation };
     let subject = SocketSubjectV1::Session { session_id: session.id, user_id: session.user_id, authorization_generation: session.authorization_generation, role: None, expires_at_ms: session.expires_at, session_kind: session.session_kind, device_instance_id: session.device_instance_id };
     issue_socket_grant(&state, subject, audience, actor_id).await
@@ -640,7 +640,7 @@ pub async fn issue_scoped_directory_socket_grant(Path((space_id, document_id)): 
         Ok(Ok(None)) => return Err(StatusCode::NOT_FOUND),
         Ok(Err(_)) | Err(_) => return Err(StatusCode::SERVICE_UNAVAILABLE),
     }
-    let actor_id = socket_actor_id(&session.secret_digest, true);
+    let actor_id = session_actor_id(&state.actor_key, &scope.space_id, session.principal());
     let subject = SocketSubjectV1::Session { session_id: session.id, user_id: session.user_id, authorization_generation: session.authorization_generation, role: Some(role), expires_at_ms: session.expires_at, session_kind: session.session_kind, device_instance_id: session.device_instance_id };
     issue_socket_grant(&state, subject, SocketAudienceV1::DirectoryScoped(scope), actor_id).await
 }

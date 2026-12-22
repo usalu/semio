@@ -98,10 +98,31 @@ fn runtime_live_cleanup_publish_turn<PA: PluginApp>(cell: &RuntimeAppCell<PA>, s
     cell.maintenance_fault_us.store(quoted_us, Ordering::SeqCst);
     cell.maintenance_status.store(verdict.repr(), Ordering::SeqCst);
 }
+/// 🎡️ The caller events one maintenance step costs its live pump: step, publish, acknowledge, resume and retire.
+pub const RUNTIME_LIVE_CLEANUP_PUMP_CYCLE_EVENTS: usize = 5;
+/// 🧺️ The most pump cycles one turn takes; the turn's time slice ends it first.
+pub const RUNTIME_LIVE_CLEANUP_PUMP_CYCLES_PER_TURN: usize = LIVE_CLEANUP_PRESSURE_STEPS_PER_TURN;
+/// 🚦️ Whether the live pump takes its caller event number `event` in this turn. A turn always takes the first, then completes one cycle while the pump stays ready and the turn can still pay, so one maintenance step does not cost [`RUNTIME_LIVE_CLEANUP_PUMP_CYCLE_EVENTS`] host turns. A `further` cycle needs a step that moved items, an open session and an open time slice.
+#[doc(hidden)]
+pub fn runtime_live_cleanup_cycle_open(event: usize, ready: bool, cancelled: bool, yielding: bool, items: usize, depth: usize, further: bool) -> bool {
+    event == 0 || ready && !cancelled && !yielding && items > 0 && depth > 0 && (event < RUNTIME_LIVE_CLEANUP_PUMP_CYCLE_EVENTS || further && event < RUNTIME_LIVE_CLEANUP_PUMP_CYCLE_EVENTS * RUNTIME_LIVE_CLEANUP_PUMP_CYCLES_PER_TURN)
+}
+fn runtime_live_cleanup_pump_cycle<PA: PluginApp + 'static>(cell: &std::sync::Arc<RuntimeAppCell<PA>>, generation: semio_framework_job::Generation, pump: &mut RuntimeLiveCleanupPump<PA>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<RuntimeMaintenanceStatus, semio_framework_job::OriginalTurnFailure> {
+    let mut status = RuntimeMaintenanceStatus::Ready;
+    let mut event = 0;
+    let started = cx.now_us();
+    let slice = runtime_cleanup_step_budget_now_us(cx);
+    pump.moved = false;
+    while runtime_live_cleanup_cycle_open(event, status == RuntimeMaintenanceStatus::Ready, cx.is_cancelled(), cx.should_yield(), cx.retained_grant().maximum_items, cx.retained_grant().maximum_depth, pump.moved && !pump.terminal && started.zip(cx.now_us()).is_some_and(|(start, now)| now.saturating_sub(start) < slice)) {
+        status = runtime_live_cleanup_pump_one(cell, generation, pump, cx)?;
+        event += 1;
+    }
+    Ok(status)
+}
 fn run_runtime_live_cleanup_turn<PA:PluginApp+'static>(cell:&std::sync::Arc<RuntimeAppCell<PA>>,generation:semio_framework_job::Generation,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
     if cx.retirement_should_yield(){return Ok(())}
     let mut clock_source=cx.clock_source();let clock=runtime_callback_clock_begin(&mut clock_source);
-    let status=cx.with_original_native_weak_parent(cell,|cx|match cell.maintenance_pump.try_lock(){Ok(mut pump)=>runtime_live_cleanup_pump_one(cell,generation,&mut pump,cx),Err(_)=>Ok(RuntimeMaintenanceStatus::Ready)})?;
+    let status=cx.with_original_native_weak_parent(cell,|cx|match cell.maintenance_pump.try_lock(){Ok(mut pump)=>runtime_live_cleanup_pump_cycle(cell,generation,&mut pump,cx),Err(_)=>Ok(RuntimeMaintenanceStatus::Ready)})?;
     let elapsed=clock.and_then(|clock|runtime_callback_clock_elapsed(&mut clock_source,clock));
     runtime_live_cleanup_publish_turn(cell,status,elapsed);Ok(())
 }
@@ -128,6 +149,7 @@ fn runtime_live_cleanup_pump_one<PA: PluginApp + 'static>(cell: &std::sync::Arc<
         if let Ok(mut reading) = cell.maintenance_last_reading.lock() { runtime_live_cleanup_observe_reading(&mut reading, pump.faulted, job.progress); }
         let (status, credit_us) = runtime_live_cleanup_nonterminal_status(job.contended || cell.maintenance_repeat.load(Ordering::SeqCst), job.progress, &cell.maintenance_stalled_steps, &cell.maintenance_stall_since_us, semio_framework_job::default_now_us(), cell.instance_progress_epoch.load(Ordering::SeqCst), &cell.maintenance_seen_progress_epoch);
         pump.pending_status = status;
+        pump.moved = matches!(job.progress, Some(PluginLifecycleStep::Progress(receipt)) if receipt.copied_items != 0);
         cell.maintenance_starved.store(runtime_maintenance_reading(job.contended, job.progress) == RuntimeMaintenanceReading::Starved, Ordering::SeqCst);
         if matches!(status, RuntimeMaintenanceStatus::Fault(_)) {
             cell.maintenance_stall_credit_spent_us.store(credit_us, Ordering::SeqCst);
@@ -566,6 +588,53 @@ fn plugin_step_live_cleanup_cell<PA:PluginApp+'static>(cell:&std::sync::Arc<Runt
     cell.maintenance_repeat.store(repeat,Ordering::SeqCst);
     let generation=semio_framework_job::Generation(cell.maintenance_generation.load(Ordering::SeqCst));
     run_runtime_live_cleanup_turn(cell,generation,cx)?;Ok(true)
+}
+
+#[cfg(test)]
+mod pump_cycle_laws {
+    use super::*;
+    use semio_framework_value::serde_json;
+
+    #[test]
+    fn one_turn_completes_its_pump_cycles_while_it_can_pay() {
+        let law: serde_json::Value = serde_json::from_str(include_str!("pump-cycle-cases.json")).unwrap();
+        assert_eq!(law["cycle"].as_array().unwrap().len(), RUNTIME_LIVE_CLEANUP_PUMP_CYCLE_EVENTS);
+        let count = |value: &serde_json::Value| value.as_u64().unwrap() as usize;
+        assert_eq!(count(&law["cyclesPerTurn"]), RUNTIME_LIVE_CLEANUP_PUMP_CYCLES_PER_TURN);
+        for row in law["gate"].as_array().unwrap() {
+            let flag = |name: &str| row[name].as_bool().unwrap();
+            assert_eq!(runtime_live_cleanup_cycle_open(count(&row["event"]), flag("ready"), flag("cancelled"), flag("yielding"), count(&row["items"]), count(&row["depth"]), flag("further")), flag("open"), "{}", row["id"]);
+        }
+    }
+}
+
+#[cfg(test)]
+mod pump_cycle_load_laws {
+    use super::*;
+    use semio_framework_value::serde_json;
+
+    /// ⚖️ LAW: a document load costs at most the fixture's turns, because a turn completes the pump cycle it starts instead of taking one caller event.
+    #[test]
+    fn a_load_takes_no_more_turns_than_its_pump_cycles_need() {
+        let law: serde_json::Value = serde_json::from_str(include_str!("pump-cycle-load-cases.json")).unwrap();
+        for row in law["rows"].as_array().unwrap() {
+            let number = |name: &str| row[name].as_u64().unwrap();
+            let (mut position, mut done, mut turns) = (0, 0, 0_u64);
+            while done < number("units") {
+                turns += 1;
+                let (mut event, mut elapsed, mut moved) = (0, 0, false);
+                while done < number("units") && runtime_live_cleanup_cycle_open(event, true, false, false, 64, 8, moved && elapsed < number("sliceUs")) {
+                    let step = position == 2;
+                    elapsed += number(if step { "stepUs" } else { "eventUs" });
+                    done += if step { number("unitsPerStep") } else { 0 };
+                    moved |= position == 3;
+                    position = (position + 1) % RUNTIME_LIVE_CLEANUP_PUMP_CYCLE_EVENTS;
+                    event += 1;
+                }
+            }
+            assert!(turns <= number("turns"), "{}: {turns} turns", row["id"]);
+        }
+    }
 }
 
 #[cfg(test)]

@@ -15,6 +15,10 @@
       "en": "This shell has no format catalog, so “{file}” cannot be matched to an editor.",
       "de": "Diese Shell hat keinen Formatkatalog, daher kann „{file}“ keinem Editor zugeordnet werden."
     },
+    "file-too-large": {
+      "en": "“{file}” is larger than 8 MiB, the largest file that can be imported at once. Nothing was opened.",
+      "de": "„{file}“ ist größer als 8 MiB, die größte Datei, die auf einmal importiert werden kann. Es wurde nichts geöffnet."
+    },
     "owner-unavailable": {
       "en": "No editor for “{file}” is available in this workspace.",
       "de": "Für „{file}“ ist in diesem Arbeitsbereich kein Editor verfügbar."

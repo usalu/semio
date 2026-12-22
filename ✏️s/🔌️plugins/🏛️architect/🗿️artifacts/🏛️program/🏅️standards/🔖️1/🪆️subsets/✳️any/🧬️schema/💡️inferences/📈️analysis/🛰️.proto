@@ -1,0 +1,7 @@
+// 📈️ Every analysis of an architect program.
+syntax = "proto3";
+package semio.architect.program.analysis;
+message ProgramAnalysisInference { repeated AnalysisResult analyses = 1; }
+message AnalysisResult { string kind = 1; string title = 2; string summary = 3; repeated string findings = 4; repeated Metric metrics = 5; repeated Diagnostic diagnostics = 6; repeated string entity_ids = 7; }
+message Metric { string name = 1; double value = 2; optional string unit = 3; }
+message Diagnostic { string severity = 1; string code = 2; string message = 3; optional string entity_id = 4; optional string register = 5; }

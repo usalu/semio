@@ -25,7 +25,7 @@ pub use neural_engine as neural;
 //#endregion 🔖️DagCanvasNeural
 
 pub use semio_os_flow_vcs::forms;
-pub use semio_os_flow_operators::{bridge, catalogue, registry};
+pub use semio_os_flow_operators::{authoring, bridge, catalogue, immediate_operator, registry};
 pub use semio_os_flow_mesh as mesh;
 pub use semio_os_flow_geometry as geometry;
 

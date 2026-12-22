@@ -59,7 +59,7 @@ impl RasterCommandProofs {
         contract: ToolExecutionContract::bounded_first_step(65_536, 4_096, 1, 262_144, 7_500),
         tools: [
             "addLayer", "dropLayerKind", "setLayerVisible", "toggleLayerVisible", "deleteLayer", "duplicateLayer", "patchLayer", "patchLayers", "moveLayer",
-            "setBrushSize", "setBrushOpacity", "setCompositeViewport", "setCamera", "setCameraZoom", "setActiveExample", "setBrushColor", "setBrushHardness", "setPaintTarget", "setMaskValue", "setFillTolerance", "setFilterKind", "setFilterAmount", "setImageGrid", "setSelectionMerge", "recenterComposite", "importPng"
+            "setBrushSize", "setBrushOpacity", "setCompositeViewport", "setCamera", "setCameraZoom", "setActiveExample", "setBrushColor", "setBrushHardness", "setPaintTarget", "setMaskValue", "setFillTolerance", "setFilterKind", "setFilterAmount", "setImageGrid", "setSelectionMerge", "setSelectionRadius", "recenterComposite", "importPng", "deleteSelection", "duplicateSelection", "selectAllPixels", "deselectPixels", "invertPixelSelection", "increaseBrushSize", "decreaseBrushSize", "swapColors", "setSecondaryColor"
         ]
     }
 
@@ -146,9 +146,9 @@ mod host_event_birth_tests;
 
 impl ArtifactEditor for RasterPlayApp {
     type Members=semio_s_artifact_stdio_semio::SemioMembers;
-    /// 📢️ The localized notices of the raster tool refusals (design §20.12).
+    /// 📢️ The localized notices of the raster refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
-        semio_s_artifact_raster_raster_editor_commands::commands::paint_stroke::raster_fault_notices()
+        semio_s_artifact_raster_raster_fault_notices::raster_refusal_fault_notices()
     }
 
     /// ⏳️ The layers panel renders the live operations with their Cancel controls; nothing else shows them.
@@ -407,6 +407,7 @@ impl ArtifactEditor for RasterPlayApp {
     /// through `dispatch_import_media` → `build_artifact_reserved_media_job`, which fails closed
     /// unless this builder hands back a concrete resumable importer — see [`RasterImportJob`].
     fn build_reserved_tool_job(request:&mut Option<ArtifactReservedToolJobRequest<EditorApp<Self>>>,output:&mut Option<Box<dyn semio_plugin::ArtifactReservedJob+Send>>,construction:&mut semio_framework_job::OriginalConstructionAdmission,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+        if let Some(admitted)=semio_s_artifact_raster_raster_editor_clipboard::admit::<EditorApp<Self>,{crate::raster_mounted_owner_policy().turn_release_share()}>(request,output,construction,cx)?{return Ok(admitted)}
         if output.is_some(){return semio_plugin::app::admit_reserved_work::<EditorApp<Self>,RasterImportJob>(request,output,construction,cx)}
         let original=request.as_ref().ok_or_else(||semio_framework_value::ValueError::invariant("Raster original reserved request is absent"))?;
         if original.tool_id.as_str()!=RASTER_IMPORT_TOOL_ID{return Ok(false)}
@@ -415,8 +416,17 @@ impl ArtifactEditor for RasterPlayApp {
         semio_plugin::app::admit_reserved_work::<EditorApp<Self>,RasterImportJob>(request,output,construction,cx)
     }
 
+    fn clipboard_media_type() -> Option<MediaType> {
+        Some(MediaType { class: MediaClass::TwoD, form: MediaForm::Raster })
+    }
+
     fn command_id(command: &RasterCommand) -> &'static str {
         command.command_id()
+    }
+
+    /// 📏️ The picked data URL is staged up to exactly what the import command accepts.
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importPngFile" { crate::commands::import_png::MAX_PAYLOAD_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
     }
 
     fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<RasterCommand>> {

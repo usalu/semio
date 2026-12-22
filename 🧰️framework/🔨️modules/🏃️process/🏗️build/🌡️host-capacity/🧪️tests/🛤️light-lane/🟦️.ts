@@ -1,4 +1,4 @@
-/** 🛤️ Contract: a small request (the declared `lightLane`) starts at once against a reserved lane of memory even while heavy requests wait; without a declared lane nothing changes. The lane decisions equal the independent Python oracle, and the TypeScript and Rust evaluators agree on every request that starts.
+/** 🛤️ Contract: a small request (the declared `lightLane`) starts at once against a reserved lane of memory even while heavy requests wait; without a declared lane nothing changes, and a small request then starts past a heavy head only as one of the at most `wait.maximumBypasses` bypasses of a far head past its batch deadline. The lane decisions equal the independent Python oracle, and the TypeScript and Rust evaluators agree on every request that starts.
  * @see ./🐍️.py
  * @see ./🦀️.rs
  * @see ./🧫️fixtures/🔣️.json
@@ -12,7 +12,7 @@ import shipped from "../../../../../../🛍️products/🦑️repo/🔨️module
 import fixture from "./🧫️fixtures/🔣️.json";
 
 const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
-const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as {laneAdmits:string[];heavyView:number}[];})();
+const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as {laneAdmits:string[];heavyView:number;farAdmits:string[]}[];})();
 const now=1000000000,hostCapacity=(buildPolicy as unknown as {hostCapacity:object}).hostCapacity;
 const policyOf=(lane:boolean)=>readHostCapacityPolicyV1(lane?{...hostCapacity,lightLane:fixture.lane}:hostCapacity);
 
@@ -35,13 +35,17 @@ test("the lane admits and withholds exactly what the independent Python oracle s
 /** 🛤️ The ids a vector row declares as idle-lane loans; rows without loans declare none. */
 const loanAdmitsV1=(row:object):string[]=>"loanAdmits" in row&&Array.isArray(row.loanAdmits)?row.loanAdmits.filter((id):id is string=>typeof id==="string"):[];
 test("the shared vectors distinguish reserved-lane admissions from idle-lane loans",()=>{
- fixture.cases.forEach(row=>{
+ fixture.cases.forEach((row,index)=>{
   const {ledger,host,queue}=setup(row),decisions=evaluateHostCapacityV1(policyOf(row.lane),host,ledger,queue,now).decisions;
   const started=decisions.filter(decision=>decision.verdict==="admit").map(decision=>decision.id).sort();
   const loans=decisions.filter(decision=>decision.reason==="lane-loan");
   expect(loans.map(decision=>decision.id).sort(),row.name).toEqual(loanAdmitsV1(row).sort());
   expect(loans.every(decision=>decision.verdict==="admit"&&decision.trace?.rule!==undefined&&decision.trace.rule!=="lane-loan" as string),row.name).toBe(true);
   expect(started,row.name).toEqual([...row.admitted].sort());
+  const bypassed=expected[index]!.farAdmits;
+  expect(bypassed.length,`at most maximumBypasses run ahead of a far head: ${row.name}`).toBeLessThanOrEqual(policyOf(row.lane).wait.maximumBypasses);
+  expect(started,row.name).toEqual(expect.arrayContaining(bypassed));
+  if(!row.lane&&bypassed.length>0) expect(started,row.name).toEqual([...bypassed].sort());
  });
 });
 

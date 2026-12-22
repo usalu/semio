@@ -8,8 +8,10 @@ use semio_plugin::WindowMeasure;
 pub fn measures(tool: &str, config: &RasterConfig, labels: &RasterPlayLabels) -> Vec<WindowMeasure> {
     match tool {
         "paintBrush" | "paintEraser" => vec![brush::measure(config, labels, tool == "paintEraser"), target::measure(config, labels)],
-        "paintBucket" | "selectWand" => vec![fill::measure(config, labels, tool == "paintBucket"), target::measure(config, labels)],
-        "selectMarquee" | "selectEllipse" | "selectLasso" | "sampleColor" => vec![target::measure(config, labels)],
+        "paintBucket" => vec![fill::measure(config, labels, true), target::measure(config, labels)],
+        "selectWand" => vec![fill::measure(config, labels, false), selection::measure(config, labels), target::measure(config, labels)],
+        "selectMarquee" | "selectEllipse" | "selectLasso" => vec![selection::measure(config, labels), target::measure(config, labels)],
+        "sampleColor" => vec![target::measure(config, labels)],
         _ => Vec::new(),
     }
 }
@@ -20,3 +22,5 @@ mod brush;
 mod fill;
 #[path = "🎭️target/🦀️.rs"]
 mod target;
+#[path = "🎯️selection/🦀️.rs"]
+mod selection;

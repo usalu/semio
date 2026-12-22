@@ -1,0 +1,278 @@
+{
+  "swapOutPages": 240,
+  "swapInPages": 16,
+  "cases": [
+    {
+      "name": "x64 little endian base page",
+      "arch": "x64",
+      "wordBytes": 8,
+      "order": "LE",
+      "entries": [
+        [
+          3,
+          123
+        ],
+        [
+          6,
+          4096
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "pageBytes": 4096,
+      "swapBytes": 1048576
+    },
+    {
+      "name": "arm64 16 KiB base page",
+      "arch": "arm64",
+      "wordBytes": 8,
+      "order": "LE",
+      "entries": [
+        [
+          6,
+          16384
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "pageBytes": 16384,
+      "swapBytes": 4194304
+    },
+    {
+      "name": "arm64 64 KiB base page",
+      "arch": "arm64",
+      "wordBytes": 8,
+      "order": "LE",
+      "entries": [
+        [
+          6,
+          65536
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "pageBytes": 65536,
+      "swapBytes": 16777216
+    },
+    {
+      "name": "s390x big endian base page",
+      "arch": "s390x",
+      "wordBytes": 8,
+      "order": "BE",
+      "entries": [
+        [
+          3,
+          123
+        ],
+        [
+          6,
+          4096
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "pageBytes": 4096,
+      "swapBytes": 1048576
+    },
+    {
+      "name": "arm 32-bit auxiliary vector",
+      "arch": "arm",
+      "wordBytes": 4,
+      "order": "LE",
+      "entries": [
+        [
+          6,
+          65536
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "pageBytes": 65536,
+      "swapBytes": 16777216
+    },
+    {
+      "name": "missing page entry",
+      "arch": "x64",
+      "wordBytes": 8,
+      "order": "LE",
+      "entries": [
+        [
+          3,
+          123
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "pageBytes": null,
+      "swapBytes": null
+    },
+    {
+      "name": "incomplete terminator pair",
+      "arch": "x64",
+      "wordBytes": 8,
+      "order": "LE",
+      "entries": [
+        [
+          6,
+          4096
+        ],
+        [
+          0
+        ]
+      ],
+      "pageBytes": null,
+      "swapBytes": null
+    },
+    {
+      "name": "missing terminator",
+      "arch": "x64",
+      "wordBytes": 8,
+      "order": "LE",
+      "entries": [
+        [
+          6,
+          4096
+        ]
+      ],
+      "pageBytes": null,
+      "swapBytes": null
+    },
+    {
+      "name": "zero page length",
+      "arch": "x64",
+      "wordBytes": 8,
+      "order": "LE",
+      "entries": [
+        [
+          6,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "pageBytes": null,
+      "swapBytes": null
+    },
+    {
+      "name": "nonpower page length",
+      "arch": "x64",
+      "wordBytes": 8,
+      "order": "LE",
+      "entries": [
+        [
+          6,
+          6000
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "pageBytes": null,
+      "swapBytes": null
+    },
+    {
+      "name": "nonzero terminator value",
+      "arch": "x64",
+      "wordBytes": 8,
+      "order": "LE",
+      "entries": [
+        [
+          6,
+          4096
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "pageBytes": null,
+      "swapBytes": null
+    },
+    {
+      "name": "trailing complete pair after terminator",
+      "arch": "x64",
+      "wordBytes": 8,
+      "order": "LE",
+      "entries": [
+        [
+          6,
+          4096
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          8
+        ]
+      ],
+      "pageBytes": null,
+      "swapBytes": null
+    },
+    {
+      "name": "duplicate page length",
+      "arch": "x64",
+      "wordBytes": 8,
+      "order": "LE",
+      "entries": [
+        [
+          6,
+          4096
+        ],
+        [
+          6,
+          4096
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "pageBytes": null,
+      "swapBytes": null
+    },
+    {
+      "name": "unsupported word width does not open proc",
+      "arch": "unknown-abi",
+      "wordBytes": 8,
+      "order": "LE",
+      "entries": [
+        [
+          6,
+          4096
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "pageBytes": 4096,
+      "swapBytes": null
+    },
+    {
+      "name": "unavailable proc file",
+      "arch": "x64",
+      "wordBytes": 8,
+      "order": "LE",
+      "entries": [],
+      "pageBytes": null,
+      "swapBytes": null
+    }
+  ]
+}

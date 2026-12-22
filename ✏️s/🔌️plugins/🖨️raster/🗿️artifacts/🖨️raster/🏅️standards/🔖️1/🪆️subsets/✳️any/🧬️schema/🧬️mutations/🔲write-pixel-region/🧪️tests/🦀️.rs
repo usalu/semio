@@ -23,7 +23,7 @@ fn mutation(snapshot: &RasterSnapshot, invert: bool) -> WritePixelRegion {
     let (layer_id, _, image) = shown_pixels(snapshot);
     let current = &image.frames[0].rgba8[..4];
     let samples = if invert { current.iter().map(|byte| !byte).collect() } else { current.to_vec() };
-    WritePixelRegion { layer_id, target: "pixels".into(), x: 0, y: 0, width: 1, height: 1, samples }
+    WritePixelRegion { layer_id, target: "pixels".into(), x: 0, y: 0, width: 1, height: 1, samples, runs: Vec::new() }
 }
 
 fn retire(snapshot: RasterSnapshot) {

@@ -6,7 +6,7 @@ const root = process.cwd();
 const read = (path: string) => Bun.file(path).arrayBuffer().then(buffer => new Uint8Array(buffer), () => null);
 const cfg = Bun.spawnSync(["rustc", "--print", "cfg"]).stdout.toString().split("\n").filter(Boolean);
 const members: string[] = [], shared: Record<string, any> = {};
-for (const workspace of [".", "🌎️hub"]) {
+for (const workspace of [".", "🌎️hub", "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx"]) {
   const table = (Bun.TOML.parse(readFileSync(join(workspace, "Cargo.toml"), "utf8")) as any).workspace;
   for (const pattern of table.members as string[]) members.push(...[...new Bun.Glob(join(workspace, pattern, "Cargo.toml")).scanSync({ cwd: root, dot: true })]);
   for (const [name, value] of Object.entries(table.dependencies ?? {}) as [string, any][]) if (value?.path) shared[name] ??= { path: resolve(workspace, value.path) };
@@ -27,7 +27,7 @@ const closure = (start: string) => {
   }
   return seen;
 };
-const scopes = { hub: closure("🌎️hub/🧩️compositions/🗄️stdio/📦️packages/🦀️rust"), repo: closure("🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📦️packages/🦀️rust") };
+const scopes = { xlsx: closure("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust"), hub: closure("🌎️hub/🧩️compositions/🗄️stdio/📦️packages/🦀️rust"), repo: closure("🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📦️packages/🦀️rust") };
 const entries = new Map<string, string>();
 for (const [base, toml] of manifests) {
   for (const target of [toml.lib, ...(toml.bin ?? []), ...(toml.test ?? [])]) if (target?.path) entries.set(resolve(base, target.path), base);
@@ -40,6 +40,8 @@ for (const [entry, base] of entries) {
   catch (error: any) { faults.push(`[${Object.entries(scopes).filter(([, set]) => set.has(base)).map(([name]) => name).join(",")}] ${String(error?.message ?? error)} <- ${entry}`.replaceAll(root + "/", "")); }
   if (++done % 200 === 0) console.error(`${done}/${entries.size}`);
 }
-console.log(`hub=${scopes.hub.size} repo=${scopes.repo.size}`);
+console.log(`xlsx=${scopes.xlsx.size} hub=${scopes.hub.size} repo=${scopes.repo.size}`);
 console.log(`members=${members.length} roots=${entries.size}`);
 for (const fault of faults) console.log(fault);
+const required = process.argv.find(argument => argument.startsWith("--require="))?.slice(10);
+if (required && faults.some(fault => fault.slice(1, fault.indexOf("]")).split(",").includes(required))) process.exit(3);

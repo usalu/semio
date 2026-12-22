@@ -90,6 +90,19 @@ pub fn encode_app_command(command: &AppCommand) -> serde_json::Value {
             serde_json::json!({ "kind": "exportMedia", "port": port, "document": encode_base64(document), "documentSpr": encode_base64(document_spr) })
         }
         AppCommand::Infer(_) => serde_json::json!({ "kind": "infer" }),
+        AppCommand::View(_) => serde_json::json!({ "kind": "view" }),
+        AppCommand::ReplaceDocument { pack, spr } => serde_json::json!({ "kind": "replaceDocument", "pack": encode_base64(pack), "spr": encode_base64(spr) }),
+        AppCommand::ApproveReplacement { txn_id } => serde_json::json!({ "kind": "approveReplacement", "txnId": txn_id }),
+        AppCommand::ReadChildHeads => serde_json::json!({ "kind": "readChildHeads" }),
+        AppCommand::ReadHistoryPatch => serde_json::json!({ "kind": "readHistoryPatch" }),
+        AppCommand::HistoryVerb { verb, args } => serde_json::json!({ "kind": "historyVerb", "verb": verb, "args": args }),
+        AppCommand::ReadConfigState => serde_json::json!({ "kind": "readConfigState" }),
+        AppCommand::ReadDraftState => serde_json::json!({ "kind": "readDraftState" }),
+        AppCommand::ReadDecodedState { query } => serde_json::json!({ "kind": "readDecodedState", "query": query }),
+        AppCommand::ReadWindowConfigState => serde_json::json!({ "kind": "readWindowConfigState" }),
+        AppCommand::ReadConflictState => serde_json::json!({ "kind": "readConflictState" }),
+        AppCommand::ResolveConflict { conflict_id, resolution } => serde_json::json!({ "kind": "resolveConflict", "conflictId": conflict_id, "resolution": resolution }),
+        AppCommand::SetMergePolicy { policy } => serde_json::json!({ "kind": "setMergePolicy", "policy": policy }),
     };
     let mut payload = body;
     if let Some(object) = payload.as_object_mut() {
@@ -159,6 +172,7 @@ pub fn decode_app_frame(value: &serde_json::Value) -> Result<AppFrame, String> {
         "transactionRedone" => Ok(AppFrame::TransactionRedone { group_id: field_str(value, "groupId")? }),
         "artifact" => Ok(AppFrame::Artifact { pack: field_bytes(value, "pack")?, spr: field_bytes(value, "spr")? }),
         "exported" => Ok(AppFrame::Exported { port: field_str(value, "port")?, descriptor: field_bytes(value, "descriptor")?, data: field_bytes(value, "data")? }),
+        "state" => Ok(AppFrame::State(value.get("state").cloned().ok_or_else(|| "state payload has no `state`".to_string())?)),
         "error" => Ok(AppFrame::Error(Fault { code: field_str(value, "code")?, message: field_str(value, "message")? })),
         other => Err(format!("shell AppFrame payload declares unknown kind `{other}`")),
     }
@@ -294,6 +308,36 @@ pub fn read_shell_local_interaction(handle: &BridgeHandle, connection: ShellConn
 
 fn fault(code: &str, message: impl Into<String>) -> Fault {
     Fault { code: code.to_string(), message: message.into() }
+}
+
+/// 📤️ One correlated request/response round trip with one shell instance over the bridge. A timed-out or cancelled
+/// command is cancelled in the shell too, so it never commits after the agent gave up on it.
+pub fn shell_app_request(handle: &BridgeHandle, connection: ShellConnectionId, instance_id: &str, payload: serde_json::Value, timeout: Duration, scope: &ActivationScope) -> Result<Vec<AppFrame>, Fault> {
+    scope.checkpoint()?;
+    let seq = next_app_command_seq();
+    let payload = serde_json::to_vec(&payload).map_err(|error| fault("channel.not-wired", format!("encoding an AppCommand for the shell: {error}")))?;
+    let mut waiter = handle.register_app_frames(connection, seq, instance_id).ok_or_else(|| fault("plugin.unavailable", "shell reply capacity unavailable"))?;
+    if !handle.send_to(connection, GatewayToShell::AppCommand { seq, instance_id: instance_id.to_string(), command: payload }) {
+        return Err(fault("plugin.unavailable", "the attached shell's connection closed while dispatching this command"));
+    }
+    let deadline = Instant::now() + timeout;
+    loop {
+        if let Some(frames) = waiter.take() {
+                return frames
+                    .iter()
+                    .map(|bytes| {
+                        let value: serde_json::Value = serde_json::from_slice(bytes).map_err(|error| fault("channel.not-wired", format!("the shell's reply frame is not JSON: {error}")))?;
+                        decode_app_frame(&value).map_err(|message| fault("channel.not-wired", message))
+                    })
+                    .collect();
+        }
+        let stopped = scope.checkpoint().err().or_else(|| (Instant::now() >= deadline).then(|| fault("budget.exceeded", format!("the attached shell did not answer this command within {}ms", timeout.as_millis()))));
+        if let Some(stopped) = stopped {
+            handle.send_to(connection, GatewayToShell::AppCommand { seq, instance_id: instance_id.to_string(), command: serde_json::to_vec(&serde_json::json!({ "version": SHELL_CHANNEL_PAYLOAD_VERSION, "kind": "cancel", "cancelSeq": seq })).unwrap_or_default() });
+            return Err(stopped);
+        }
+        std::thread::sleep(Duration::from_millis(SHELL_APP_COMMAND_POLL_INTERVAL_MS));
+    }
 }
 
 /// 🐚️ The `ArtifactChannel` whose other end is the human's shell. [Design notes](README.md#source-notes-284).
@@ -458,38 +502,8 @@ impl ShellArtifactChannel {
         ))
     }
 
-    /// 📤️ One correlated request/response round trip over the bridge.
-    ///
-    /// 🛑️ A timed-out command is cancelled in the shell, not left running: the same
-    /// cooperative flag the human's own Cancel button flips, so a shell that is still
-    /// grinding on an abandoned command stops instead of committing it after the agent
-    /// gave up on it.
     fn round_trip(&self, handle: &BridgeHandle, connection: ShellConnectionId, instance_id: &str, payload: serde_json::Value, scope: &ActivationScope) -> Result<Vec<AppFrame>, Fault> {
-        scope.checkpoint()?;
-        let seq = next_app_command_seq();
-        let payload = serde_json::to_vec(&payload).map_err(|error| fault("channel.not-wired", format!("encoding an AppCommand for the shell: {error}")))?;
-        let mut waiter = handle.register_app_frames(connection, seq, instance_id).ok_or_else(|| fault("plugin.unavailable", "shell reply capacity unavailable"))?;
-        if !handle.send_to(connection, GatewayToShell::AppCommand { seq, instance_id: instance_id.to_string(), command: payload }) {
-            return Err(fault("plugin.unavailable", "the attached shell's connection closed while dispatching this command"));
-        }
-        let deadline = Instant::now() + self.timeout;
-        loop {
-            if let Some(frames) = waiter.take() {
-                    return frames
-                        .iter()
-                        .map(|bytes| {
-                            let value: serde_json::Value = serde_json::from_slice(bytes).map_err(|error| fault("channel.not-wired", format!("the shell's reply frame is not JSON: {error}")))?;
-                            decode_app_frame(&value).map_err(|message| fault("channel.not-wired", message))
-                        })
-                        .collect();
-            }
-            let stopped = scope.checkpoint().err().or_else(|| (Instant::now() >= deadline).then(|| fault("budget.exceeded", format!("the attached shell did not answer this command within {}ms", self.timeout.as_millis()))));
-            if let Some(stopped) = stopped {
-                handle.send_to(connection, GatewayToShell::AppCommand { seq, instance_id: instance_id.to_string(), command: serde_json::to_vec(&serde_json::json!({ "version": SHELL_CHANNEL_PAYLOAD_VERSION, "kind": "cancel", "cancelSeq": seq })).unwrap_or_default() });
-                return Err(stopped);
-            }
-            std::thread::sleep(Duration::from_millis(SHELL_APP_COMMAND_POLL_INTERVAL_MS));
-        }
+        shell_app_request(handle, connection, instance_id, payload, self.timeout, scope)
     }
 
     /// 📤️ Dispatches a shell-owned export through its correlated command and cancellation lane.
@@ -497,6 +511,9 @@ impl ShellArtifactChannel {
         scope.checkpoint()?;
         if matches!(command, AppCommand::Infer(_)) {
             return Err(fault("plugin.unavailable", "inference never travels the shell route — the gateway owns its own inference guest; resolve a headless session for inference work"));
+        }
+        if matches!(command, AppCommand::View(_)) {
+            return Err(fault("plugin.unavailable", "the headless view session never travels the shell route — an attached shell owns its own view state"));
         }
         let Some((handle, connection)) = self.binding.relay_connection() else {
             return Err(fault(

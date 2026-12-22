@@ -218,7 +218,7 @@ impl<'a> FormulaFrame<'a> {
                 self.steps.extend(arguments.into_iter().flatten().map(Step::All));
             }
             Expr::Call(name, mut arguments) if super::eta_reducer_position(&name).is_some() => {
-                if let Some(position) = super::eta_reducer_position(&name) && arguments.get(position).and_then(Option::as_ref).is_some_and(|expr| super::is_eta_reducer(&name, position, expr)) { arguments[position] = None; }
+                if let Some(position) = super::eta_reducer_position(&name).filter(|position| arguments.get(*position).and_then(Option::as_ref).is_some_and(|expr| super::is_eta_reducer(&name, *position, expr))) { arguments[position] = None; }
                 self.steps.push(Step::Arguments(arguments));
             }
             Expr::Call(name, arguments) if super::functions::function(&name).is_some_and(|entry| entry.dependencies) => match (name.as_str(), arguments.first()) {

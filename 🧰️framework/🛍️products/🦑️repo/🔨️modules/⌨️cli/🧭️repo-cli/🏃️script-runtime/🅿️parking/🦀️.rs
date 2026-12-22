@@ -24,9 +24,25 @@ impl Limits {
     }
 }
 
-/// 🧾️ One waiter of the ledger queue as far as the door needs it: the session that asked.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Row { pub session: Option<String> }
+/// 🧾️ The queue totals needed to decide one request without retaining other requests' records.
+#[derive(Default, Debug, PartialEq, Eq)]
+pub struct Occupancy { pub queued: usize, pub mine: usize, pub ahead: usize }
+
+impl Occupancy {
+    fn queued(&mut self, session: Option<&str>, me: &Ticket) {
+        self.queued += 1;
+        self.mine += usize::from(session == Some(me.session.as_str()));
+    }
+
+    fn parked(&mut self, ticket: &Ticket, me: &Ticket) {
+        if ticket.pid == me.pid { return; }
+        self.mine += usize::from(ticket.session == me.session);
+        self.ahead += usize::from((ticket.arrived_ms, ticket.pid) < (me.arrived_ms, me.pid));
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ObservationFailure { Cancelled, Unavailable, Limit }
 
 /// 🎟️ The ticket of a parked request: its owner process, its session and when it arrived; the file name orders the line.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,9 +59,8 @@ impl Ticket {
 
 /// 🧰️ What the door reads and changes: the queue, the parked tickets, the liveness of the requester and the clock.
 pub trait Ports {
-    fn queued(&self) -> Vec<Row>;
-    fn parked(&self) -> Vec<Ticket>;
-    fn park(&self, ticket: &Ticket);
+    fn occupancy(&self, me: &Ticket, cancelled: &dyn Fn() -> bool) -> Result<Occupancy, ObservationFailure>;
+    fn park(&self, ticket: &Ticket) -> std::io::Result<()>;
     fn unpark(&self, ticket: &Ticket);
     fn abandoned(&self) -> bool;
     fn announce(&self) {}
@@ -56,16 +71,13 @@ pub trait Ports {
 pub enum Verdict { Go, Wait, Refuse { limit: usize } }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Outcome { Go, Refused { limit: usize }, Cancelled, Abandoned }
+pub enum Outcome { Go, Refused { limit: usize }, PublicationFailed, ObservationFailed, Cancelled, Abandoned }
 
 /// ⚖️ Decides one request: refused past the session cap (queued and parked of its session), started when its place among the live parked tickets is within the room the spawned waiters leave, else it waits.
-pub fn verdict(queued: &[Row], parked: &[Ticket], me: &Ticket, limits: &Limits) -> Verdict {
-    let mine = queued.iter().filter(|row| row.session.as_deref() == Some(me.session.as_str())).count()
-        + parked.iter().filter(|ticket| ticket.pid != me.pid && ticket.session == me.session).count();
-    if mine >= limits.per_session { return Verdict::Refuse { limit: limits.per_session }; }
-    let room = limits.spawned.saturating_sub(queued.len());
-    let ahead = parked.iter().filter(|ticket| ticket.pid != me.pid && (ticket.arrived_ms, ticket.pid) < (me.arrived_ms, me.pid)).count();
-    if ahead < room { Verdict::Go } else { Verdict::Wait }
+pub fn verdict(occupancy: &Occupancy, limits: &Limits) -> Verdict {
+    if occupancy.mine >= limits.per_session { return Verdict::Refuse { limit: limits.per_session }; }
+    let room = limits.spawned.saturating_sub(occupancy.queued);
+    if occupancy.ahead < room { Verdict::Go } else { Verdict::Wait }
 }
 
 /// 🅿️ Waits for a place without spawning anything: no ticket while there is room, a ticket while parked, always given back; stops at once when the requester is gone or the request is cancelled.
@@ -76,11 +88,22 @@ pub fn wait(ports: &dyn Ports, limits: &Limits, me: &Ticket, cancelled: &dyn Fn(
     loop {
         if ports.abandoned() { return Outcome::Abandoned; }
         if cancelled() { return Outcome::Cancelled; }
-        match verdict(&ports.queued(), &ports.parked(), me, limits) {
+        let occupancy = ports.occupancy(me, cancelled);
+        if cancelled() { return Outcome::Cancelled; }
+        let occupancy = match occupancy {
+            Ok(occupancy) => occupancy,
+            Err(ObservationFailure::Cancelled) => return Outcome::Cancelled,
+            Err(_) => return Outcome::ObservationFailed,
+        };
+        match verdict(&occupancy, limits) {
             Verdict::Go => return Outcome::Go,
             Verdict::Refuse { limit } => return Outcome::Refused { limit },
             Verdict::Wait => {
-                if !parked.held { ports.park(me); parked.held = true; ports.announce(); }
+                if !parked.held {
+                    if ports.park(me).is_err() { return Outcome::PublicationFailed; }
+                    parked.held = true;
+                    ports.announce();
+                }
                 ports.sleep(limits.poll_milliseconds);
             }
         }

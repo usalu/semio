@@ -21,10 +21,15 @@ const MAX_STEPS: usize = 64;
 
 /// 🔎️ The wall of `storey` closest to `at`, within half its thickness plus `reach` metres, with the side of the pointer (positive left of travel).
 pub fn nearest_wall<'a>(snapshot: &'a ModelSnapshot, storey: &str, at: P, reach: f64) -> Option<(&'a String, &'a Wall, f64)> {
+    nearest_wall_where(snapshot, storey, at, reach, &|_| true)
+}
+
+/// 👁️ [`nearest_wall`] among the walls `keep` admits.
+fn nearest_wall_where<'a>(snapshot: &'a ModelSnapshot, storey: &str, at: P, reach: f64, keep: &dyn Fn(&str) -> bool) -> Option<(&'a String, &'a Wall, f64)> {
     snapshot
         .walls
         .iter()
-        .filter(|(_, wall)| wall.storey == storey)
+        .filter(|(id, wall)| wall.storey == storey && keep(id))
         .filter_map(|(id, wall)| {
             let found = project(&wall.axis, at);
             (found.distance <= thickness_of(snapshot, wall) / 2.0 + reach).then_some((found.distance, id, wall, found.side))
@@ -36,6 +41,10 @@ pub fn nearest_wall<'a>(snapshot: &'a ModelSnapshot, storey: &str, at: P, reach:
 /// 🔎️ [`nearest_wall`] for the context's storey: through the [`HostIndex`] of the model once the context knows its identity, else by scanning.
 pub fn nearest_wall_of<'a>(ctx: &ToolContext<'a>, at: P, reach: f64) -> Option<(&'a String, &'a Wall, f64)> {
     let storey = ctx.storey()?;
+    if !ctx.hidden.is_empty() || !ctx.isolated.is_empty() {
+        let shown = ctx.shown();
+        return nearest_wall_where(ctx.snapshot, storey, at, reach, &|id| shown.element(id));
+    }
     if ctx.identity.is_none() {
         return nearest_wall(ctx.snapshot, storey, at, reach);
     }

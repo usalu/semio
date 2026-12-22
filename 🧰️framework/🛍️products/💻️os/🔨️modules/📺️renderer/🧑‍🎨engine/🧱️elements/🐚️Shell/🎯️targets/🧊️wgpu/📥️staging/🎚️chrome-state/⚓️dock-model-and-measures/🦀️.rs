@@ -56,11 +56,13 @@ pub struct DockUiState {
     pub version: u8,
     #[serde(default)]
     pub anchors: BTreeMap<String, DockUiPanelState>,
+    #[serde(rename = "pathMemory", default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub path_memory: BTreeMap<String, String>,
 }
 
 impl Default for DockUiState {
     fn default() -> Self {
-        Self { version: DOCK_SKELETON_VERSION, anchors: BTreeMap::new() }
+        Self { version: DOCK_SKELETON_VERSION, anchors: BTreeMap::new(), path_memory: BTreeMap::new() }
     }
 }
 

@@ -148,3 +148,25 @@ fn every_heuristic_solves_the_corridor_and_invalid_settings_fail() {
     broken.solver.max_attempts = 0;
     assert!(solve_with_clock(&broken, semio_framework_job::logical_now_us).is_err());
 }
+
+/// 🚧️ The language-neutral restriction fixture: a restricted slot only ever receives an allowed tile, and the job is handed one domain per slot.
+#[test]
+fn a_restricted_slot_only_receives_an_allowed_tile() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚧️restricted-solve/🔣️.json")).expect("the restricted-solve fixture is JSON");
+    let base: Wfc2dSnapshot = semio_framework_pack_json::from_json_str(&fixture["snapshot"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the fixture snapshot decodes");
+    assert!(crate::inferences::slot_initial_domains(&base).is_none(), "an unrestricted document hands the engine no domains");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let mut document = base.clone();
+        for slot in &mut document.slots {
+            if let Some(ids) = case["allowedTileIds"].get(&slot.id).and_then(serde_json::Value::as_array) {
+                slot.allowed_tile_ids = ids.iter().filter_map(serde_json::Value::as_str).map(str::to_string).collect();
+            }
+        }
+        assert_eq!(crate::inferences::slot_initial_domains(&document).map(|domains| domains.len()), Some(document.slots.len()));
+        let commit = solve_with_clock(&document, semio_framework_job::logical_now_us).expect("a restricted spec commits a verdict");
+        let assignments: std::collections::BTreeMap<String, String> = commit.assignments.iter().map(|(slot, tile)| (slot.clone(), tile.clone())).collect();
+        let expected: std::collections::BTreeMap<String, String> = case["assignments"].as_object().into_iter().flatten().map(|(slot, tile)| (slot.clone(), tile.as_str().unwrap_or_default().to_string())).collect();
+        assert_eq!(commit.contradiction, case["assignments"].is_null(), "{}", case["name"]);
+        assert_eq!(assignments, expected, "{}", case["name"]);
+    }
+}

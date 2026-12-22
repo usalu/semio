@@ -133,6 +133,8 @@ macro_rules! bim_label_rows_review {
     cmd_view_clash: "View Clash", "Kollision ansehen";
     cmd_view_clash_describe: "Frames the pair of a clash in the 3D window and shows only that pair with a section box around it; the mode clear shows everything again.", "Rahmt das Paar einer Kollision im 3D-Fenster ein und zeigt nur dieses Paar mit einer Schnittbox darum; der Modus clear zeigt wieder alles.";
     cmd_raise_issue: "Raise Issue", "Hinweis erstellen";
+    cmd_import_issues: "Import Issues", "Hinweise importieren";
+    cmd_import_issues_describe: "Reads a BCF file and takes over its issues, comments and viewpoints as one undo step. Issues already in the model are skipped.", "Liest eine BCF-Datei und übernimmt ihre Hinweise, Kommentare und Blickpunkte als einen Rückgängig-Schritt. Bereits vorhandene Hinweise werden übersprungen.";
     cmd_raise_issue_describe: "Writes an issue for a clash: the two elements, the clash, and a viewpoint with the camera, a section box and the isolated pair.", "Schreibt einen Hinweis zu einer Kollision: die beiden Bauteile, die Kollision und einen Blickpunkt mit Kamera, Schnittbox und freigestelltem Paar.";
     cmd_capture_viewpoint: "Capture Viewpoint", "Blickpunkt übernehmen";
     cmd_capture_viewpoint_describe: "Stores the camera, the section box and the isolated elements of the 3D window in an issue.", "Speichert Kamera, Schnittbox und freigestellte Bauteile des 3D-Fensters in einem Hinweis.";
@@ -313,6 +315,8 @@ macro_rules! bim_label_rows_review {
     fault_clash_missing: "The model has no such clash.", "Das Modell hat keine solche Kollision.";
     fault_clash_inference: "The clashes could not be inferred.", "Die Kollisionen konnten nicht abgeleitet werden.";
     fault_issue_missing: "The issue does not exist.", "Den Hinweis gibt es nicht.";
+    fault_selection_hidden: "Everything selected is hidden in this window. Show it first.", "Alles Ausgewählte ist in diesem Fenster ausgeblendet. Zuerst einblenden.";
+    fault_issue_import: "The file is not a readable BCF file.", "Die Datei ist keine lesbare BCF-Datei.";
     fault_issue_viewpoint_missing: "The issue has no viewpoint.", "Der Hinweis hat keinen Blickpunkt.";
     fault_create_issue_missing: "Create an issue first.", "Legen Sie zuerst einen Hinweis an.";
     fault_create_component_family_missing: "A component needs a family to place first.", "Eine Komponente braucht zuerst eine Familie zum Platzieren.";

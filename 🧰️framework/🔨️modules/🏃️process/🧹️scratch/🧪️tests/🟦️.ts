@@ -3,7 +3,7 @@
  * @see ../🟦️.ts
  * @see ../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🧹️scratch/🟦️.ts */
 import {afterAll,expect,test} from "bun:test";
-import {existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {basename,dirname,join,parse} from "node:path";
 import {spawnSync} from "node:child_process";
@@ -21,7 +21,19 @@ test("the home is the declared directory of the checkout, and the operating syst
  const root=checkout();
  expect(scratchHomeV1({root})).toBe(join(root,protocol.root,protocol.directory));
  expect(scratchHomeV1({root:join(root,"deeper","still")})).toBe(join(root,protocol.root,protocol.directory));
- expect(scratchHomeV1({root:parse(root).root}),"outside a checkout").toBe(join(tmpdir(),protocol.fallbackDirectory));
+ expect(scratchHomeV1({root:parse(root).root}),"outside a checkout").toBe(join(realpathSync.native(tmpdir()),protocol.fallbackDirectory));
+});
+
+test("the home is a physical path: a checkout reached through a symbolic link and a linked temporary directory resolve to their target",()=>{
+ const root=checkout(),linked=join(mkdtempSync(join(tmpdir(),"scr-link-")),"checkout");checkouts.push(dirname(linked));
+ try{symlinkSync(root,linked,"junction");}catch{return;}
+ expect(scratchHomeV1({root:linked})).toBe(join(realpathSync.native(root),protocol.root,protocol.directory));
+ const outside=join(dirname(linked),"temporary");mkdirSync(join(root,"real-temporary"));symlinkSync(join(root,"real-temporary"),outside,"junction");
+ const previous={TMPDIR:process.env.TMPDIR,TMP:process.env.TMP,TEMP:process.env.TEMP};
+ try{
+  for(const name of ["TMPDIR","TMP","TEMP"])process.env[name]=outside;
+  expect(scratchHomeV1({root:parse(root).root})).toBe(join(realpathSync.native(join(root,"real-temporary")),protocol.fallbackDirectory));
+ }finally{for(const [name,value] of Object.entries(previous))if(value===undefined)delete process.env[name];else process.env[name]=value;}
 });
 
 for(const item of cases.machineState)test(`scratch uses the cache ledger root: ${item.name}`,()=>{
@@ -72,7 +84,7 @@ test("the test preload gives a bun process a private temporary directory on disk
  for(const name of protocol.environment)delete environment[name];
  const run=spawnSync(process.execPath,["--preload",script,"-e","console.log(require('node:os').tmpdir());console.log(process.env.TMPDIR===require('node:os').tmpdir())"],{encoding:"utf8",env:environment,cwd:import.meta.dir});
  expect(run.status,run.stderr).toBe(0);
- const [seen,same]=run.stdout.trim().split("\n") as [string,string];
- expect(same).toBe("true");expect(units.test(basename(seen)),seen).toBe(true);expect(basename(dirname(seen))).toBe(protocol.directory);
+ const [seen,same]=run.stdout.trim().split("\n") as [string,string],home=spawnSync(process.execPath,["-e",`console.log(require(${JSON.stringify(join(import.meta.dir,"..","🟦️.ts"))}).scratchHomeV1())`],{encoding:"utf8",env:environment,cwd:import.meta.dir}).stdout.trim();
+ expect(same).toBe("true");expect(units.test(basename(seen)),seen).toBe(true);expect(dirname(seen),"below the home the process computes, the checkout's or the declared fallback").toBe(home);expect([protocol.directory,protocol.fallbackDirectory]).toContain(basename(home));
  expect(existsSync(seen),"removed at exit").toBe(false);expect(pythonExists(seen),"independent check").toBe(false);
 });

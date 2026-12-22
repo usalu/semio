@@ -14,7 +14,7 @@ fn prepare_fixture_surface(surface_id: &str) {
     PENDING_RASTER_STATE.with(|cell| {
         let mut state = cell.borrow_mut();
         let map = state.get_or_insert_with(AdmittedSurfaceMap::default);
-        assert!(map.get_or_insert_with(surface_id.to_owned(), PendingRasterSurface::default).is_some());
+        assert!(map.get_or_insert_with(surface_id.to_owned(), || Box::new(PendingRasterSurface::default())).is_some());
     });
 }
 
@@ -330,6 +330,7 @@ fn push_linear_gradient_fill_emits_banded_triangle_fan_geometry() {
     let inner = Rect::new(0.0, 0.0, 200.0, 200.0);
     let clip = Rect::new(50.0, 50.0, 100.0, 40.0);
     let fill = CanvasFillJson {
+        ink: None,
         kind: Some("linearGradient".into()),
         x1: 0.0,
         y1: 0.0,
@@ -350,6 +351,7 @@ fn push_radial_gradient_fill_emits_concentric_ring_geometry() {
     let inner = Rect::new(0.0, 0.0, 200.0, 200.0);
     let clip = Rect::new(0.0, 0.0, 80.0, 80.0);
     let fill = CanvasFillJson {
+        ink: None,
         kind: Some("radialGradient".into()),
         cx: 40.0,
         cy: 40.0,

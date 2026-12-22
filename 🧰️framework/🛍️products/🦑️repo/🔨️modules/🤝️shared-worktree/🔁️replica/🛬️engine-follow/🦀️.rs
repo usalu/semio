@@ -6,7 +6,7 @@ use semio_framework_replica_engine_base::{absolute, executable_of, mtime_of, pol
 use semio_framework_replica_journal::{faults::{Fault, Faults}, lineage::Lineage};
 use semio_framework_replica_apply::durable::{Durability, TornLedger};
 use partial::ApplyState;
-use semio_framework_replica_tiers::{base_guard_verdict, incoming_fate, lineage_relation, BaseGuard, EchoRecord, Relation};
+use semio_framework_replica_tiers::{base_guard_verdict, incoming_fate, kept_clash_verdict, lineage_relation, BaseGuard, EchoRecord, Relation};
 use semio_framework_replica_boundary::{case::{case_rename_plan, fold_path, rename_case}, hash::hash_file, policy::local_only_path};
 use semio_framework_replica_apply::merge::{merge_text, Outcome as Merged};
 use semio_framework_replica_journal::{blob::{self, blob_path, copy_verified, CopyOptions, Sync}, event::{Entry, Operation}};
@@ -186,7 +186,7 @@ fn keep_local(replica: &mut impl Follower, path: &str) -> Result<Step, Error> {
     let head = replica.manifest().get(path).and_then(|entry| match &entry.operation { Operation::Put { sha256, .. } => Some(sha256.clone()), _ => None });
     let applied: Option<Option<String>> = match replica.files().get(path) {
         None => Some(None),
-        Some(known) => match &known.entry.operation { Operation::Delete => Some(None), Operation::Put { sha256, .. } if !known.unverified && Some(sha256) != head.as_ref() => Some(Some(sha256.clone())), _ => None },
+        Some(known) => match &known.entry.operation { Operation::Delete => Some(None), Operation::Put { sha256, .. } if !known.unverified => Some(Some(sha256.clone())), _ => None },
     };
     if let Some(mtime) = kept {
         replica.kept_edits_mut().insert(path.to_owned(), mtime);
@@ -214,13 +214,14 @@ fn merge_local(replica: &impl Follower, path: &str, target: &Path, known: Option
 }
 
 /// 🪡️ Writes the clean merge over the inbound content just installed; the merge becomes a local edit and publishes on top.
-fn install_merged(replica: &mut impl Follower, path: &str, target: &Path, merged: &[u8], executable: bool) -> Result<(), Error> {
+fn install_merged(replica: &mut impl Follower, path: &str, target: &Path, merged: &[u8], executable: bool, head: &str) -> Result<(), Error> {
     let staged = replica.settings().worktree.join(".cache").join("f").join("tmp").join(token(replica, &format!("{path}-merged")));
     { use std::io::Write; let mut file = fs::File::create(&staged)?; file.write_all(merged)?; file.sync_all()?; }
     #[cfg(unix)]
     { use std::os::unix::fs::PermissionsExt; fs::set_permissions(&staged, fs::Permissions::from_mode(if !replica.settings().modeless && executable { 0o755 } else { 0o644 }))?; }
     if fs::rename(&staged, target).is_err() { let _ = fs::remove_file(&staged); return Ok(()); }
     if let Some(parent) = target.parent() { replica.durability_mut().note(parent); }
+    if let Some(mtime) = fs::symlink_metadata(target).ok().map(|meta| mtime_of(&meta) as u64) { replica.kept_marks_mut().insert(path.to_owned(), (mtime, Some(head.to_owned()))); }
     learn(replica, path, 0.0, None, true);
     Ok(())
 }
@@ -311,10 +312,34 @@ pub fn holds_published_bytes(target: &Path, store: &Path, lineage: &Lineage, pat
     hash_file(target).is_ok_and(|hashed| lineage.knows(path, &hashed.sha256) || blob_path(store, &hashed.sha256).is_ok_and(|blob| blob.exists()))
 }
 
+/// 📐️ Where known content stands against the digest this replica applied (schema `KeptClashCase`): `ahead` when the chain of the path puts it after the applied version (never applied here, a replay), `behind` when it is older or only known elsewhere (a person's undo wins), `unknown` for new content.
+/// @see ../🎣️tiers/🧬️schema/🔣️.json `KeptClashCase`
+pub fn content_standing(replica: &impl Follower, path: &str, content: &str, applied: Option<&str>, known_elsewhere: bool) -> &'static str {
+    let chain = replica.lineage().chain(path);
+    let position = |sha: &str| chain.iter().position(|each| each == sha);
+    match (position(content), applied.and_then(position)) {
+        (Some(one), Some(two)) => if one > two { "ahead" } else { "behind" },
+        (Some(_), None) => "behind",
+        (None, _) => if known_elsewhere { "behind" } else { "unknown" },
+    }
+}
+
+/// 📣️ Records the file this replica is about to replace by the inbound head (the old copy of the path or a file older than the head): the bytes are a verified blob in the store and the record is in the ledger before anything is replaced, a ledger that cannot take it stops the replacement and the path stays queued.
+/// @see ../📣️conflicts/🦀️.rs
+fn record_replaced(replica: &impl Follower, path: &str, target: &Path, hlc: &str, sha256: &str, applied: Option<&str>) -> Result<(), Error> {
+    let settings = replica.settings();
+    let Ok(local) = hash_file(target) else { return Ok(()) };
+    if local.sha256 == sha256 { return Ok(()); }
+    let home = conflicts::Home { directory: settings.worktree.join(".cache").join("f"), store: settings.store.clone(), origin: settings.origin.clone(), now: settings.now.clone() };
+    let winner = hlc.rsplit('-').next().unwrap_or_default();
+    let input = conflicts::Input { path, loser_origin: &settings.origin, loser_sha256: &local.sha256, loser_bytes: local.bytes, winner_origin: winner, winner_hlc: hlc, winner_operation: conflicts::WinnerOperation::Put, winner_sha256: Some(sha256), base_sha256: applied, reason: conflicts::Reason::StaleFile, losing: conflicts::Losing::File(target) };
+    conflicts::record_conflict(&home, &input).map(|_| ()).map_err(|error| Error::Io(io::Error::other(error.to_string())))
+}
+
 /// 🛡️ Whether the inbound put of `incoming` may replace the local file at `target` that differs from the `applied` row (the base-content guard, schema `BaseGuardCase`, the TypeScript `replacesLocalV1`): its bytes are published ones, or `stale_tree` declares the file the stale tree of a receive-only restart. Any other content is a local edit and conflicts: age decides nothing.
 pub fn replaces_local(replica: &impl Follower, path: &str, target: &Path, incoming: &str, applied: Option<&str>, stale_tree: bool) -> bool {
     let Some(local) = fs::symlink_metadata(target).ok().filter(|meta| meta.is_file()).and_then(|_| hash_file(target).ok()).map(|hashed| hashed.sha256) else { return false };
-    let published = holds_published_bytes(target, &replica.settings().store, replica.lineage(), path) && (applied.is_some() || replica.event_knows(&local));
+    let published = holds_published_bytes(target, &replica.settings().store, replica.lineage(), path) && (applied.is_some() || replica.event_knows(&local)) && applied.is_none_or(|applied| kept_clash_verdict("conflict", "differs", content_standing(replica, path, &local, Some(applied), false), false, false, "on-top") == "replay");
     matches!(base_guard_verdict(Some(&local), applied, None, Some(incoming), Relation::Behind, published, stale_tree), BaseGuard::Apply | BaseGuard::SetBack)
 }
 
@@ -427,6 +452,7 @@ pub fn put(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, byt
         let local_bytes = fs::symlink_metadata(&target).map_or(0, |meta| meta.len());
         if (older || (!same && !is_base && !object)) && !(budget.room)(local_bytes.max(bytes)) { replica.stuck_mut().insert(path.to_owned(), (hlc.to_owned(), "no-room")); return Ok(Step::Skipped); }
         if fate == "lost-apply" || (fate == "apply" && !same && known.is_none() && is_base) { keep_lost(replica, path, &target, hlc)?; }
+        if fate == "lost-apply" || (fate == "apply" && !same && !object && is_base) { record_replaced(replica, path, &target, hlc, sha256, applied.as_deref())?; }
         if fate == "merge-or-hold" {
             let echo = known.as_ref().is_some_and(|held| matches!(&held.entry.operation, Operation::Put { sha256: held_sha, .. } if held_sha == sha256));
             if echo { return keep_local(replica, path); }
@@ -480,7 +506,7 @@ pub fn put(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, byt
     spelling_added(&replica.settings().worktree, path);
     let meta = fs::symlink_metadata(&target)?;
     { let seen = Some(wall(replica.settings()) as f64); learn(replica, path, mtime_of(&meta), seen, false); }
-    if let Some(bytes) = merged { install_merged(replica, path, &target, &bytes, executable)?; }
+    if let Some(bytes) = merged { install_merged(replica, path, &target, &bytes, executable, sha256)?; }
     note_echo(replica, path, known.as_ref(), sha256, restoring);
     Ok(Step::Applied)
 }

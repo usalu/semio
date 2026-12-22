@@ -13,13 +13,13 @@ fn with_effect<T>(grant:RetainedCloneGrant,budget:u64,run:impl FnOnce(&mut Retai
     result
 }
 use semio_s_artifact_raster_raster_mutations_pixels::paint_stroke;
-use semio_framework_pixels::{RasterImage,editing::{PixelBrush,PixelEditJob,PixelOperation}};
+use semio_framework_pixels::{RasterImage,editing::{paint_stroke_in_place,PixelBrush,PixelEditJob,PixelOperation}};
 
 fn canvas(side:u32)->RasterSnapshot{
     let mut source=empty_raster_document();
     let image=semio_s_artifact_raster_raster_model::semio_image_from_rgba8(side,side,vec![0;side as usize*side as usize*4]);
     source.assets.insert("source".into(),semio_s_artifact_raster_raster_model::mint_raster_image_child("source",&image)).unwrap();
-    source.layers.push(RasterLayerNode::Pixel{id:"paint".into(),name:"Paint".into(),visible:true,locked:false,opacity:1.0,blend_mode:"normal".into(),transform:RasterTransform::default(),mask:None,width:Some(side),height:Some(side),image_key:Some("source".into())});
+    source.layers.push(RasterLayerNode::Pixel{id:"paint".into(),name:"Paint".into(),visible:true,locked:false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:None,width:Some(side),height:Some(side),image_key:Some("source".into())});
     source
 }
 
@@ -61,19 +61,71 @@ fn long_stroke_commit_is_pixel_identical_to_the_whole_image_rasterizer(){
     retire(post);retire_raster_value_cold(source);retire_raster_value_cold(mutation);
 }
 
+/// ✂️ What one tick paints: the sample before it and the samples it adds.
+fn tick(points:&[paint_stroke::RasterStrokePoint],end:usize)->RasterMutation{stroke(&points[end.saturating_sub(17)..end])}
+
 #[test]
 fn incremental_preview_ticks_equal_the_whole_stroke_preview(){
     let side=256;let points=snake(640,f64::from(side));let source=canvas(side);
     let mut seed:Option<RasterPreviewSeed>=None;
     for end in (16..=points.len()).step_by(16){
-        let mutation=stroke(&points[..end]);
+        let mutation=tick(&points,end);
         let mut apply=RasterOneItemApply::for_preview_seeded(seed.take());
         let post=run(&mut apply,&source,&mutation);
         assert_eq!(layer_pixels(&post.snapshot),oracle(side,&points[..end]),"tick ending at {end}");
-        seed=Some(RasterPreviewSeed::from_preview(&post.snapshot,&source,leaf_of(&mutation),end));
+        seed=Some(RasterPreviewSeed::from_preview(&post.snapshot,leaf_of(&mutation)));
         retire(post);retire_raster_value_cold(mutation);
     }
     retire_raster_value_cold(source);
+}
+
+/// 🧵️ The unbroken stroke on a blank canvas, found without chunks: every segment painted on its own, each pixel keeping
+/// its strongest alpha.
+fn segments(side:u32,brush:&paint_stroke::RasterBrush,points:&[paint_stroke::RasterStrokePoint])->Vec<u8>{
+    let mut image=vec![0_u8;side as usize*side as usize*4];
+    for pair in points.windows(2){
+        let operation=paint_stroke::operation_with_points(&paint_stroke::PaintStroke{layer_id:"paint".into(),target:"pixels".into(),tool:"brush".into(),brush:brush.clone(),points:Vec::new(),selection:None},pair.iter().map(|point|[point.x,point.y]).collect());
+        let mut one=RasterImage{width:side,height:side,pixels:vec![0;image.len()]};
+        let Some(rect)=paint_stroke_in_place(&mut one,&operation,None).unwrap()else{continue};
+        for y in rect.y..rect.y+rect.height{for x in rect.x..rect.x+rect.width{let at=(y as usize*side as usize+x as usize)*4;if one.pixels[at+3]>image[at+3]{image[at..at+4].copy_from_slice(&one.pixels[at..at+4]);}}}
+    }
+    image
+}
+
+/// 🐍️ The fixture's serpentine: `count` samples along rows of a `width`-pixel canvas.
+fn serpentine(count:usize,width:usize)->Vec<paint_stroke::RasterStrokePoint>{
+    let span=width-8;
+    (0..count).map(|index|{let(row,at)=(index/span,index%span);paint_stroke::RasterStrokePoint{x:4.5+((if row%2==0{at}else{span-1-at}) as f64),y:4.5+((row*3%span) as f64)}}).collect()
+}
+
+#[test]
+fn long_strokes_of_the_fixture_preview_and_commit_as_one_unbroken_stroke(){
+    let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🧵️long-strokes/🔣️.json")).unwrap();
+    let side=law["side"].as_u64().unwrap()as u32;let tick_points=law["tick"].as_u64().unwrap()as usize;
+    for row in law["cases"].as_array().unwrap(){
+        let name=row["name"].as_str().unwrap();
+        let brush=paint_stroke::RasterBrush{size:row["size"].as_f64().unwrap(),hardness:row["hardness"].as_f64().unwrap(),opacity:row["opacity"].as_f64().unwrap(),color:vec![1.0,0.0,0.0,1.0]};
+        let points=serpentine(row["samples"].as_u64().unwrap()as usize,side as usize);
+        assert_eq!(paint_stroke::stroke_chunks(points.len()).map(|chunk|chunk.len()).collect::<Vec<_>>(),row["chunks"].as_array().unwrap().iter().map(|count|count.as_u64().unwrap()as usize).collect::<Vec<_>>(),"{name}");
+        let expected=segments(side,&brush,&points);
+        let source=canvas(side);
+        let make=|run:&[paint_stroke::RasterStrokePoint]|->RasterMutation{paint_stroke::paint_stroke("paint","pixels","brush",brush.clone(),run.to_vec())};
+        let whole=make(&points);
+        let post=run(&mut RasterOneItemApply::new(),&source,&whole);
+        assert_eq!(layer_pixels(&post.snapshot),expected,"{name}: commit");
+        retire(post);
+        let mut seed:Option<RasterPreviewSeed>=None;let mut shown=Vec::new();let mut start=0;
+        while start<points.len(){
+            let end=points.len().min(start+tick_points);
+            let mutation=make(&points[start.saturating_sub(1)..end]);
+            let post=run(&mut RasterOneItemApply::for_preview_seeded(seed.take()),&source,&mutation);
+            seed=Some(RasterPreviewSeed::from_preview(&post.snapshot,leaf_of(&mutation)));
+            shown=layer_pixels(&post.snapshot);
+            retire(post);retire_raster_value_cold(mutation);start=end;
+        }
+        assert_eq!(shown,expected,"{name}: preview");
+        retire_raster_value_cold(whole);retire_raster_value_cold(source);
+    }
 }
 
 #[test]
@@ -83,10 +135,10 @@ fn stroke_timing_2000_points_on_2048_squared(){
     let started=std::time::Instant::now();let mut ticks=0;
     let mut seed:Option<RasterPreviewSeed>=None;
     for end in (16..=points.len()).step_by(16){
-        let mutation=stroke(&points[..end]);
+        let mutation=tick(&points,end);
         let mut apply=RasterOneItemApply::for_preview_seeded(seed.take());
         let post=run(&mut apply,&source,&mutation);
-        seed=Some(RasterPreviewSeed::from_preview(&post.snapshot,&source,leaf_of(&mutation),end));
+        seed=Some(RasterPreviewSeed::from_preview(&post.snapshot,leaf_of(&mutation)));
         retire(post);retire_raster_value_cold(mutation);ticks+=1;
     }
     let preview=started.elapsed();

@@ -1686,21 +1686,21 @@
       "files": [
         {
           "role": "expected-before",
-          "path": "../🧫️fixtures/🏁️commit-reconstruction/⬅️before.json",
+          "path": "../🧪️tests/🧫️fixtures/🏁️commit-reconstruction/⬅️before.json",
           "mediaType": "application/json",
           "sha256": "sha256:89482afc5f77a7a0194387b6642d7718050dcdf1199f6c13cbe4002dad378935",
           "bytes": 7786
         },
         {
           "role": "mutation-payload",
-          "path": "../🧫️fixtures/🏁️commit-reconstruction/🦠️mutation.json",
+          "path": "../🧪️tests/🧫️fixtures/🏁️commit-reconstruction/🦠️mutation.json",
           "mediaType": "application/json",
           "sha256": "sha256:51c2ef1fc294dc74b5bb9a5c221ce041578b5a57966a1dd5d9dc589015641df5",
           "bytes": 242
         },
         {
           "role": "expected-after",
-          "path": "../🧫️fixtures/🏁️commit-reconstruction/➡️after.json",
+          "path": "../🧪️tests/🧫️fixtures/🏁️commit-reconstruction/➡️after.json",
           "mediaType": "application/json",
           "sha256": "sha256:89482afc5f77a7a0194387b6642d7718050dcdf1199f6c13cbe4002dad378935",
           "bytes": 7786

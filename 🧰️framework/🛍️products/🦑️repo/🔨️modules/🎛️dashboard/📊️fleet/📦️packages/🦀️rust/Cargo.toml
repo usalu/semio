@@ -29,3 +29,6 @@ semio-framework-repo-fleet-readiness = { path = "../../../../📚️library/🏗
 semio-framework-schema-validator = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+
+[dev-dependencies]
+semio-framework-test-fixture-update = { path = "../../../../../../../🔨️modules/🧪️test/🧫️fixture-update/📦️packages/🦀️rust" }

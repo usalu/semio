@@ -32,7 +32,7 @@ test("an untracked file with a content two versions older than the queued head d
 
 test("an untracked file with a content another machine already published, none of the path's own history, does not publish in any turn (the ring is not the evidence)",async()=>{expect(await publishedOver("a copy kept elsewhere\n","a copy kept elsewhere\n")).toBe(0);},120_000);
 
-test("an untracked file with new content on a queued path is a concurrent edit and still publishes",async()=>{expect(await publishedOver("work nobody had\n","a copy kept elsewhere\n",Date.now()/1000)).toBeGreaterThan(0);},120_000);
+test("an untracked file with new content on a queued path is held over a head this replica never applied, whatever its stamp: nothing is published",async()=>{expect(await publishedOver("work nobody had\n","a copy kept elsewhere\n",Date.now()/1000)).toBe(0);},120_000);
 
 test("an untracked file with new content and a stamp forty days before the head is a stale copy, however old, and does not publish",async()=>{expect(await publishedOver("work nobody had\n","a copy kept elsewhere\n",Date.now()/1000-3_456_000)).toBe(0);},120_000);
 

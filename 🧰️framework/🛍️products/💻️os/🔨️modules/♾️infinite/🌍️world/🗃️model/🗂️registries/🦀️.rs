@@ -621,6 +621,8 @@ pub struct World3dMeshAppearance {
     pub primitives: Vec<World3dPrimitiveMaterial>,
     pub textures: Vec<(String, WorldSceneRaster)>,
     projected_curve_source: Vec<u8>,
+    source_layers: World3dSourceLayers,
+    borrowed_mesh: bool,
 }
 
 impl World3dMeshAppearance {
@@ -632,7 +634,7 @@ impl World3dMeshAppearance {
             return Err((primitives, textures));
         }
         let textures = textures.into_iter().map(|(key, lease)| (key, WorldSceneRaster { identity: lease.identity(), pending: Mutex::new(Some(lease)) })).collect();
-        Ok(Self { primitives, textures, projected_curve_source: Vec::new() })
+        Ok(Self { primitives, textures, projected_curve_source: Vec::new(), source_layers: World3dSourceLayers::default(), borrowed_mesh: false })
     }
 
     pub fn untextured(primitives: Vec<World3dPrimitiveMaterial>) -> Result<Self, Vec<World3dPrimitiveMaterial>> {
@@ -661,6 +663,16 @@ impl World3dMeshAppearance {
         (!self.projected_curve_source.is_empty()).then_some(self.projected_curve_source.as_slice())
     }
 
+    /// 🏷️ Retains the source layers decoded with this mesh.
+    pub fn retain_source_layers(&mut self, layers: World3dSourceLayers) {
+        self.source_layers = layers;
+    }
+
+    /// 🏷️ The source layers of this mesh; empty, hence unnamed everywhere, for a mesh that was decoded without any.
+    pub fn source_layers(&self) -> &World3dSourceLayers {
+        &self.source_layers
+    }
+
     pub fn primitives(&self) -> &[World3dPrimitiveMaterial] {
         &self.primitives
     }
@@ -681,12 +693,12 @@ impl World3dMeshAppearance {
         if self.textures.pop().is_some() {
             return false;
         }
-        true
+        self.source_layers.close_step()
     }
 
     /// 🧾️ Exact terminal witness for request-owned appearance retirement.
     pub fn terminal_is_empty(&self) -> bool {
-        self.primitives.is_empty() && self.textures.is_empty() && self.projected_curve_source.is_empty()
+        self.primitives.is_empty() && self.textures.is_empty() && self.projected_curve_source.is_empty() && self.source_layers.is_empty()
     }
 }
 
@@ -702,6 +714,9 @@ impl World3dMeshAsset {
         if !self.appearance.close_step() {
             return false;
         }
+        if self.appearance.borrowed_mesh {
+            return true;
+        }
         match mesh3d_begin_close(self.mesh) {
             Ok(()) | Err(ui_scene::math::Mesh3dFault::Closing) => {}
             Err(ui_scene::math::Mesh3dFault::Stale) => return true,
@@ -712,7 +727,13 @@ impl World3dMeshAsset {
 
     /// 🧾️ Exact terminal witness for cancellation before World publication.
     pub fn terminal_is_empty(&self) -> bool {
-        self.appearance.terminal_is_empty() && mesh3d_terminal_is_empty(self.mesh)
+        self.appearance.terminal_is_empty() && (self.appearance.borrowed_mesh || mesh3d_terminal_is_empty(self.mesh))
+    }
+
+    /// 🤝️ A second read view of the same decoded mesh for one consumer that finishes before the owner retires it; closing the view releases only its own appearance copy.
+    pub fn lend(&self) -> Self {
+        let appearance = World3dMeshAppearance { primitives: self.appearance.primitives.clone(), textures: Vec::new(), projected_curve_source: self.appearance.projected_curve_source.clone(), source_layers: self.appearance.source_layers.clone(), borrowed_mesh: true };
+        Self { mesh: self.mesh, appearance }
     }
 }
 

@@ -75,9 +75,13 @@ fn text_field(mut folded: DslValue, key: &str) -> DslValue {
     folded
 }
 
-fn ids_as_list(mut folded: DslValue) -> DslValue {
+fn ids_as_list(folded: DslValue) -> DslValue {
+    list_field(folded, "ids")
+}
+
+fn list_field(mut folded: DslValue, name: &str) -> DslValue {
     if let DslValue::Object(entries) = &mut folded {
-        if let Some(slot) = entries.iter_mut().find(|(key, _)| key == "ids") {
+        if let Some(slot) = entries.iter_mut().find(|(key, _)| key == name) {
             if let DslValue::String(single) = &slot.1 {
                 slot.1 = DslValue::Array(vec![DslValue::String(single.clone())]);
             }
@@ -119,8 +123,10 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<BimC
         "renameEntity" => BimCommand::RenameEntity(decode(action, fold(args, &[("value", "name")], &[]))?),
         "setField" => BimCommand::SetField(decode(action, ids_as_list(value_as_text(fold(args, &[("id", "ids"), (semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::DRAG_ELEMENT_MIME, "ids")], &[("ids", DslValue::Array(Vec::new()))]))))?),
         "setView" => BimCommand::SetView(decode(action, value_as_text(fold(args, &[], &[("value", text(""))])))?),
+        "setToolOption" => BimCommand::SetToolOption(decode(action, value_as_text(fold(args, &[], &[("value", text(""))])))?),
         "editFamily" => BimCommand::EditFamily(decode(action, fold(args, &[], &[("key", text("")), ("value", text(""))]))?),
         "editSchedule" => BimCommand::EditSchedule(decode(action, fold(args, &[], &[("key", text("")), ("value", text(""))]))?),
+        "importIssues" => BimCommand::ImportIssues(decode(action, only(fold(args, &[], &[("payload", text(""))]), &["payload"]))?),
         "exportScheduleCsv" => BimCommand::ExportScheduleCsv(decode(action, only(fold(args, &[], &[("id", text(""))]), &["id", "pressed"]))?),
         "analyseModel" => BimCommand::AnalyseModel(decode(action, only(fold(args, &[], &[]), &["pressed"]))?),
         "exportModel" => BimCommand::ExportModel(decode(action, only(fold(args, &[], &[("format", text("ifc2x3"))]), &["format", "pressed"]))?),
@@ -134,6 +140,7 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<BimC
         "canvasEscape" => BimCommand::CanvasEscape(decode(action, fold(args, &[], &[]))?),
         "worldPointerDown" => BimCommand::WorldPointerDown(decode(action, fold(args, &[], &[]))?),
         "worldPointerMove" => BimCommand::WorldPointerMove(decode(action, fold(args, &[], &[]))?),
+        "worldPointerUp" => BimCommand::WorldPointerUp(decode(action, fold(args, &[], &[]))?),
         "armSupport" => BimCommand::ArmSupport(decode(action, fold(args, &[], &[]))?),
         "armLoadPoint" => BimCommand::ArmLoadPoint(decode(action, fold(args, &[], &[]))?),
         "armLoadLine" => BimCommand::ArmLoadLine(decode(action, fold(args, &[], &[]))?),
@@ -170,6 +177,7 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<BimC
         "gesturePrevious" => BimCommand::GesturePrevious(decode(action, fold(args, &[], &[]))?),
         "gestureRaise" => BimCommand::GestureRaise(decode(action, fold(args, &[], &[]))?),
         "gestureLower" => BimCommand::GestureLower(decode(action, fold(args, &[], &[]))?),
+        "gestureBack" => BimCommand::GestureBack(decode(action, fold(args, &[], &[]))?),
         "gestureSystem" => BimCommand::GestureSystem(decode(action, fold(args, &[], &[]))?),
         "armSpace" => BimCommand::ArmSpace(decode(action, fold(args, &[], &[]))?),
         "armGrid" => BimCommand::ArmGrid(decode(action, fold(args, &[], &[]))?),
@@ -193,10 +201,31 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<BimC
         "armTag" => BimCommand::ArmTag(decode(action, fold(args, &[], &[]))?),
         "armTextNote" => BimCommand::ArmTextNote(decode(action, fold(args, &[], &[]))?),
         "armLeader" => BimCommand::ArmLeader(decode(action, fold(args, &[], &[]))?),
+        "armDrawSection" => BimCommand::ArmDrawSection(decode(action, fold(args, &[], &[]))?),
+        "armDrawElevation" => BimCommand::ArmDrawElevation(decode(action, fold(args, &[], &[]))?),
         "armViewport" => BimCommand::ArmViewport(decode(action, fold(args, &[], &[]))?),
         "armSweep" => BimCommand::ArmSweep(decode(action, fold(args, &[], &[]))?),
         "placeGridColumns" => BimCommand::PlaceGridColumns(decode(action, ids_as_list(fold(args, &[("id", "ids")], &[("ids", DslValue::Array(Vec::new())), ("storey", text(""))])))?),
         "flipWalls" => BimCommand::FlipWalls(decode(action, ids_as_list(fold(args, &[("id", "ids")], &[("ids", DslValue::Array(Vec::new()))])))?),
+        "armCorner" => BimCommand::ArmCorner(decode(action, fold(args, &[], &[]))?),
+        "armMatch" => BimCommand::ArmMatch(decode(action, fold(args, &[], &[]))?),
+        "armPaste" => BimCommand::ArmPaste(decode(action, fold(args, &[], &[]))?),
+        "pasteInPlace" => BimCommand::PasteInPlace(decode(action, only(fold(args, &[], &[]), &[]))?),
+        "duplicateSelection" => BimCommand::DuplicateSelection(decode(action, only(fold(args, &[], &[]), &[]))?),
+        "selectPlaced" => BimCommand::SelectPlaced(decode(action, only(fold(args, &[], &[]), &[]))?),
+        "selectSimilar" => BimCommand::SelectSimilar(decode(action, only(fold(args, &[], &[]), &[]))?),
+        "copyToStoreys" => BimCommand::CopyToStoreys(decode(action, list_field(ids_as_list(fold(args, &[("id", "ids"), ("value", "range")], &[("ids", DslValue::Array(Vec::new())), ("storeys", DslValue::Array(Vec::new())), ("range", text(""))])), "storeys"))?),
+        "toggleSnap" => BimCommand::ToggleSnap(decode(action, only(fold(args, &[("value", "kind")], &[("kind", text(""))]), &["kind"]))?),
+        "flipOpenings" => BimCommand::FlipOpenings(decode(action, ids_as_list(fold(args, &[("id", "ids"), ("value", "axis")], &[("ids", DslValue::Array(Vec::new())), ("axis", text(""))])))?),
+        "isolateElements" => BimCommand::IsolateElements(decode(action, only(fold(args, &[], &[]), &[]))?),
+        "hideElements" => BimCommand::HideElements(decode(action, only(fold(args, &[], &[]), &[]))?),
+        "showAllElements" => BimCommand::ShowAllElements(decode(action, only(fold(args, &[], &[]), &[]))?),
+        "viewStoreyUp" => BimCommand::ViewStoreyUp(decode(action, only(fold(args, &[], &[]), &[]))?),
+        "viewStoreyDown" => BimCommand::ViewStoreyDown(decode(action, only(fold(args, &[], &[]), &[]))?),
+        "joinWalls" => BimCommand::JoinWalls(decode(action, ids_as_list(fold(args, &[("id", "ids"), ("value", "ids")], &[("ids", DslValue::Array(Vec::new()))])))?),
+        "unjoinWalls" => BimCommand::UnjoinWalls(decode(action, ids_as_list(fold(args, &[("id", "ids"), ("value", "ids")], &[("ids", DslValue::Array(Vec::new()))])))?),
+        "attachWallBases" => BimCommand::AttachWallBases(decode(action, ids_as_list(fold(args, &[("id", "ids"), ("value", "target")], &[("ids", DslValue::Array(Vec::new())), ("target", text(""))])))?),
+        "detachWalls" => BimCommand::DetachWalls(decode(action, ids_as_list(fold(args, &[("id", "ids"), ("value", "ids")], &[("ids", DslValue::Array(Vec::new()))])))?),
         "attachWalls" => BimCommand::AttachWalls(decode(action, ids_as_list(fold(args, &[("id", "ids"), ("value", "target")], &[("ids", DslValue::Array(Vec::new())), ("target", text(""))])))?),
         "storeyUp" => BimCommand::StoreyUp(decode(action, ids_as_list(fold(args, &[("id", "ids")], &[("ids", DslValue::Array(Vec::new()))])))?),
         "storeyDown" => BimCommand::StoreyDown(decode(action, ids_as_list(fold(args, &[("id", "ids")], &[("ids", DslValue::Array(Vec::new()))])))?),

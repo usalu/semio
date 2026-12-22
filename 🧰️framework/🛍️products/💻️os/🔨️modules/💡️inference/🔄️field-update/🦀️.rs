@@ -149,6 +149,24 @@ impl<K: Eq + std::hash::Hash, V> FieldUpdate<K, V> {
         self.gated || self.cursor.is_done()
     }
 
+    /// 🎯 Moves the entities `wanted` accepts and their ancestors to the front of what is left of the plan (planning on the first call) and stops the following steps behind them until
+    /// [`release`](Self::release): step until [`is_ready`](Self::is_ready), not until a report says done. An update that ends before the rest ran is picked up by the next one.
+    pub fn demand<P, F: InferredField<P, Key = K, Value = V>>(&mut self, snapshot: &P, wanted: impl Fn(&K) -> bool) {
+        if !self.gated {
+            self.cursor.demand(|| F::plan(snapshot), wanted);
+        }
+    }
+
+    /// 🔓 Lets the following steps run the whole plan again.
+    pub fn release(&mut self) {
+        self.cursor.release();
+    }
+
+    /// 🚥 Whether everything demanded is current (without a demand: the whole plan).
+    pub fn is_ready(&self) -> bool {
+        self.gated || self.cursor.is_ready()
+    }
+
     /// 📈 Finished entities as a fraction of the plan (one when the diff touched nothing of the field).
     pub fn fraction(&self) -> f32 {
         if self.gated { 1.0 } else { self.cursor.fraction() }

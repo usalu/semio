@@ -7,8 +7,9 @@ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema:
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 #[allow(unused_imports)]
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
-use semio_s_artifact_bim_model_gestures::editor::bim::commands::gesture_keys::{handle, Keyed, GestureTurn, GestureTurnBack, GestureQuarter, GestureMirror, GestureNext, GesturePrevious, GestureRaise, GestureLower, GestureSystem, KEYBINDINGS};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
+use semio_s_artifact_bim_model_gestures::editor::bim::commands::gesture_keys::{handle, Keyed, GestureTurn, GestureTurnBack, GestureQuarter, GestureMirror, GestureNext, GesturePrevious, GestureRaise, GestureLower, GestureSystem, GestureBack, KEYBINDINGS};
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::view;
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{demo, run};
 use semio_plugin::ArtifactEditor;
@@ -27,6 +28,7 @@ async fn each_command_is_one_key_of_the_gesture() {
     use std::f64::consts::{FRAC_PI_2, PI};
     assert_eq!([GestureTurn::KEY, GestureTurnBack::KEY, GestureQuarter::KEY], [GestureKey::Turn(PI / 12.0), GestureKey::Turn(-PI / 12.0), GestureKey::Turn(FRAC_PI_2)]);
     assert_eq!([GestureMirror::KEY, GestureNext::KEY, GesturePrevious::KEY, GestureRaise::KEY, GestureLower::KEY, GestureSystem::KEY], [GestureKey::Mirror, GestureKey::Next, GestureKey::Previous, GestureKey::Raise, GestureKey::Lower, GestureKey::System]);
+    assert_eq!(GestureBack::KEY, GestureKey::Back);
 }
 
 #[semio_framework_async_macros::async_test]

@@ -1,10 +1,12 @@
+import{createHash}from"node:crypto";
 /** 🏛️ Fixture for build sealed. */
 import{mkdirSync,mkdtempSync,readFileSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join,resolve}from"node:path";
 import{captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBytesV1,nxAuthorizerCapturedHeldV1,nxAuthorizerCapturedImportsV1,nxAuthorizerCapturedStructureV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
 import{sourceClosureLoaderV1}from"../../../📥️source/🔏️closure/🍞️bun/🟦️.ts";
-import{sealedPolicyV1,type SealedPolicyV1}from"../../🟦️.ts";
+import{sealedPolicyV1,type SealedEntryV1,type SealedPolicyV1}from"../../🟦️.ts";
+import{ContentStoreV1,manifestTextV1}from"../../🌳️state/🟦️.ts";
 import type{SealedCandidateV1}from"../../📤️promotion/🟦️.ts";
 
 /** 🧫️ A policy for laws: no settle wait, fast polling, nothing collected by age. */
@@ -25,11 +27,17 @@ export function makeFixtureWorkspaceV1(label="A",base=process.env.SEMIO_TEST_ART
 }
 /** ✍️ Writes the content state of a label into the live tree. */
 export function setFixtureTreeV1(root:string,label:string):void{writeFileSync(join(root,"tool/helper.ts"),labelContentV1[label]!);}
+/** 🗃️ Writes the contents of a hand-made closure into the content store of an entry and answers its manifest text and digest: the shape every stored snapshot has. */
+export function writeFixtureManifestV1(store:SealedEntryV1,root:string,entry:string,files:readonly Readonly<{path:string;content:string;imports?:Readonly<Record<string,string>>}>[]):Readonly<{text:string;digest:string}>{
+ const contents=new ContentStoreV1(store.store);
+ const rows=files.map(file=>{const bytes=Buffer.from(file.content),sha256=createHash("sha256").update(bytes).digest("hex");contents.put(sha256,bytes);return{path:file.path,sha256,size:bytes.length,imports:file.imports??{}};});
+ const text=manifestTextV1({version:1,root,entry,files:rows});
+ return{text,digest:createHash("sha256").update(text).digest("hex")};
+}
 /** 🧲️ The label of a snapshot text or of a live tree: the marker of its helper. */
 export function labelOfTextV1(text:string):string|undefined{
- const value=JSON.parse(text) as{files:{path:string;base64:string}[]},helper=value.files.find(file=>file.path==="tool/helper.ts");
- const content=helper?Buffer.from(helper.base64,"base64").toString("utf8"):undefined;
- return Object.entries(labelContentV1).find(([,body])=>body===content)?.[0];
+ const value=JSON.parse(text) as{files:{path:string;sha256:string}[]},helper=value.files.find(file=>file.path==="tool/helper.ts");
+ return Object.entries(labelContentV1).find(([,body])=>createHash("sha256").update(body).digest("hex")===helper?.sha256)?.[0];
 }
 export const liveLabelV1=(root:string):string|undefined=>{const content=readFileSync(join(root,"tool/helper.ts"),"utf8");return Object.entries(labelContentV1).find(([,body])=>body===content)?.[0];};
 /** 📸️ The capture dependency of a fixture workspace: the real capture and its memo, assembled exactly like the compiler capture assembles a snapshot. */
@@ -37,9 +45,9 @@ export function fixtureCaptureV1(root:string,entry=fixtureEntryV1,count?:()=>voi
  const file=memoPath;
  return async(signal,proven)=>{
   count?.();
-  const captured=await captureNxAuthorizerSourcesV1(root,entry,signal,{installed,...proven?{proven}:{},memo:{file}}),bytes=nxAuthorizerCapturedBytesV1(captured),imports=nxAuthorizerCapturedImportsV1(root,captured),files=captured.manifest.sources.map(row=>({...row,base64:Buffer.from(bytes.get(row.path)!).toString("base64"),imports:imports.get(row.path)!}));
+  const captured=await captureNxAuthorizerSourcesV1(root,entry,signal,{installed,...proven?{proven}:{},memo:{file}}),bytes=nxAuthorizerCapturedBytesV1(captured),imports=nxAuthorizerCapturedImportsV1(root,captured),files=captured.manifest.sources.map(row=>({...row,size:bytes.get(row.path)!.byteLength,bytes:()=>Buffer.from(bytes.get(row.path)!),imports:imports.get(row.path)!}));
   const structure=nxAuthorizerCapturedStructureV1(captured);
-  const kept=[...nxAuthorizerCapturedHeldV1(captured)].map(([path,live])=>({path,base64:Buffer.from(live).toString("base64")}));
+  const kept=[...nxAuthorizerCapturedHeldV1(captured)].map(([path,live])=>({path,bytes:()=>Buffer.from(live)}));
   return{snapshot:{version:1,root:resolve(root),entry,files},...(kept.length?{held:kept}:{}),...(structure?{structure}:{})};
  };
 }

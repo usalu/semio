@@ -602,3 +602,52 @@ fn verification_requires_probed_native_watcher() {
         assert_eq!(actual, row["verified"].as_bool().unwrap(), "{}", row["name"]);
     }
 }
+
+#[test]
+fn the_seal_recheck_vectors_hold_for_the_daemon() {
+    let vectors: Value = serde_json::from_str(include_str!("🔏️seal-recheck.json")).unwrap();
+    for row in vectors.as_array().unwrap() { assert_eq!(super::seal_recheck_due(row["sealedOnly"].as_bool().unwrap(), row["unsealed"].as_bool().unwrap(), row["reachable"].as_bool().unwrap(), row["nowMs"].as_u64().unwrap(), row["dueMs"].as_u64().unwrap()), row["due"].as_bool().unwrap(), "{}", row["name"]); }
+    assert!(pace("sealRecheckMilliseconds") >= pace("storeProbeMilliseconds") && pace("sealRecheckMilliseconds") < pace("stallMilliseconds"));
+}
+
+#[test]
+fn an_unsealed_daemon_leaves_receive_only_once_the_store_becomes_readable_and_holds_its_seal() {
+    let store = temp("seal-store");
+    let (binary, snapshot) = ("c".repeat(64), "d".repeat(64));
+    let folder = store.join("v1").join("bootstrap").join("code").join(&snapshot);
+    fs::create_dir_all(&folder).unwrap();
+    let path = semio_framework_replica_native::snapshot_name(&semio_framework_replica_native::target());
+    let seal = serde_json::json!({"version": 1, "digest": snapshot, "createdMs": 1, "moduleRoot": "m", "files": [{"path": path, "bytes": 6, "sha256": binary, "executable": true}]});
+    let check: Arc<dyn Fn() -> bool + Send + Sync> = { let (store, binary) = (store.clone(), binary.clone()); Arc::new(move || semio_framework_replica_native::sealed(&store, &binary)) };
+    let mut recheck = super::SealRecheck::new(0, 100, check);
+    let mut unsealed = true;
+    let mut said: Vec<Value> = Vec::new();
+    let play = |recheck: &mut super::SealRecheck, unsealed: &mut bool, now: u64, said: &mut Vec<Value>| { recheck.turn(true, unsealed, true, now, &mut |line| said.push(line)); let began = std::time::Instant::now(); while began.elapsed() < Duration::from_secs(10) { std::thread::sleep(Duration::from_millis(10)); recheck.turn(true, unsealed, true, now, &mut |line| said.push(line)); if recheck.pending.is_none() { break; } } };
+    play(&mut recheck, &mut unsealed, 50, &mut said);
+    assert!(unsealed && said.is_empty(), "nothing is asked before the period: {said:?}");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::write(folder.join("sealed.json"), seal.to_string()).unwrap();
+        fs::set_permissions(folder.join("sealed.json"), fs::Permissions::from_mode(0o000)).unwrap();
+        play(&mut recheck, &mut unsealed, 100, &mut said);
+        assert!(unsealed && said.is_empty(), "an unreadable store keeps the daemon receive-only: {said:?}");
+        play(&mut recheck, &mut unsealed, 150, &mut said);
+        assert!(unsealed && said.is_empty(), "no second look before the next period: {said:?}");
+        fs::set_permissions(folder.join("sealed.json"), fs::Permissions::from_mode(0o644)).unwrap();
+        play(&mut recheck, &mut unsealed, 200, &mut said);
+    }
+    #[cfg(not(unix))]
+    {
+        play(&mut recheck, &mut unsealed, 100, &mut said);
+        assert!(unsealed && said.is_empty(), "a store without the seal keeps the daemon receive-only: {said:?}");
+        fs::write(folder.join("sealed.json"), seal.to_string()).unwrap();
+        play(&mut recheck, &mut unsealed, 200, &mut said);
+    }
+    assert!(!unsealed, "the seal in the store ends receive-only: {said:?}");
+    assert_eq!(said.iter().filter(|line| line["event"] == "sealed").count(), 1, "{said:?}");
+    assert!(said[0]["en"].as_str().is_some_and(|text| text.contains("leaves receive-only")) && said[0]["de"].as_str().is_some_and(|text| text.contains("Nur-Empfangen")), "{said:?}");
+    play(&mut recheck, &mut unsealed, 10_000, &mut said);
+    assert_eq!(said.len(), 1, "a sealed daemon never asks or says it again: {said:?}");
+    let _ = fs::remove_dir_all(&store);
+}

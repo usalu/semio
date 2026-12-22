@@ -1,0 +1,1705 @@
+{
+ "waits": [
+  {
+   "name": "the real g1-m16 door line",
+   "lines": [
+    "stage repo-mcp (process 35266) started 2026-12-21T00:52:22.026Z",
+    "Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 1610 s vergangen (Strg-C bricht ab)."
+   ],
+   "expected": 1610
+  },
+  {
+   "name": "a heartbeat of the repo command after the door line keeps the wait current",
+   "lines": [
+    "Waiting for the repo install, 600 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 600 s vergangen (Strg-C bricht ab).",
+    "[repo] still working after 605 s",
+    "[repo] still working after 606 s"
+   ],
+   "expected": 600
+  },
+  {
+   "name": "the newest door line wins",
+   "lines": [
+    "Waiting for the repo install, 10 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 10 s vergangen (Strg-C bricht ab).",
+    "Waiting for the repo install, 20 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 20 s vergangen (Strg-C bricht ab).",
+    "Waiting for the repo install, 30 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 30 s vergangen (Strg-C bricht ab)."
+   ],
+   "expected": 30
+  },
+  {
+   "name": "a door line that scrolled out of the last four lines is no current wait",
+   "lines": [
+    "Waiting for the repo install, 600 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 600 s vergangen (Strg-C bricht ab).",
+    "compiling a",
+    "compiling b",
+    "compiling c",
+    "compiling d"
+   ],
+   "expected": null
+  },
+  {
+   "name": "the German half alone is a door line",
+   "lines": [
+    "Warte auf die repo-Installation, 70 s vergangen (Strg-C bricht ab)."
+   ],
+   "expected": 70
+  },
+  {
+   "name": "a CRLF ending is ignored",
+   "lines": [
+    "Waiting for the repo install, 40 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 40 s vergangen (Strg-C bricht ab).\r"
+   ],
+   "expected": 40
+  },
+  {
+   "name": "the door's STALLED line is no wait line",
+   "lines": [
+    "The repo install (process 16917) has made no progress for 300 s: its process tree used no CPU, whatever it prints; it may be stuck, and every caller waits behind it. / Die repo-Installation (Prozess 16917) macht seit 300 s keinen Fortschritt"
+   ],
+   "expected": null
+  },
+  {
+   "name": "a wait on the dependency store is no door wait",
+   "lines": [
+    "Process 30880 (x show projects) holds the dependency store since 2026-11-18T03:28:01.557Z; waiting for it (346 s of at most 21600 s)"
+   ],
+   "expected": null
+  },
+  {
+   "name": "no lines",
+   "lines": [],
+   "expected": null
+  }
+ ],
+ "cpu": [
+  {
+   "name": "the first sample starts the clock",
+   "prior": null,
+   "sample": {
+    "pid": 500,
+    "cpuMs": 5000,
+    "nowMs": 1800000000000
+   },
+   "expected": {
+    "pid": 500,
+    "cpuMs": 5000,
+    "sinceMs": 1800000000000
+   }
+  },
+  {
+   "name": "a gain below the step is no progress",
+   "prior": {
+    "pid": 500,
+    "cpuMs": 5000,
+    "sinceMs": 1800000000000
+   },
+   "sample": {
+    "pid": 500,
+    "cpuMs": 6999,
+    "nowMs": 1800000005000
+   },
+   "expected": {
+    "pid": 500,
+    "cpuMs": 5000,
+    "sinceMs": 1800000000000
+   }
+  },
+  {
+   "name": "a gain of the step is progress",
+   "prior": {
+    "pid": 500,
+    "cpuMs": 5000,
+    "sinceMs": 1800000000000
+   },
+   "sample": {
+    "pid": 500,
+    "cpuMs": 7000,
+    "nowMs": 1800000005000
+   },
+   "expected": {
+    "pid": 500,
+    "cpuMs": 7000,
+    "sinceMs": 1800000005000
+   }
+  },
+  {
+   "name": "another holder starts its own clock",
+   "prior": {
+    "pid": 500,
+    "cpuMs": 90000,
+    "sinceMs": 1800000000000
+   },
+   "sample": {
+    "pid": 700,
+    "cpuMs": 10,
+    "nowMs": 1800000005000
+   },
+   "expected": {
+    "pid": 700,
+    "cpuMs": 10,
+    "sinceMs": 1800000005000
+   }
+  },
+  {
+   "name": "a smaller CPU (a reused pid read late) is no progress",
+   "prior": {
+    "pid": 500,
+    "cpuMs": 5000,
+    "sinceMs": 1800000000000
+   },
+   "sample": {
+    "pid": 500,
+    "cpuMs": 10,
+    "nowMs": 1800000005000
+   },
+   "expected": {
+    "pid": 500,
+    "cpuMs": 5000,
+    "sinceMs": 1800000000000
+   }
+  }
+ ],
+ "subtree": [
+  {
+   "name": "the holder with its child and grandchild, an unrelated process left out",
+   "rows": "    1     0   1000   1:00.00\n  500     1  42000   0:10.00\n  501   500 900000   1:00.50\n  502   501  10000   0:00.25\n  600     1   5000  12:00.00\n",
+   "pid": 500,
+   "expected": 70750
+  },
+  {
+   "name": "a child alone",
+   "rows": "    1     0   1000   1:00.00\n  500     1  42000   0:10.00\n  501   500 900000   1:00.50\n  502   501  10000   0:00.25\n  600     1   5000  12:00.00\n",
+   "pid": 501,
+   "expected": 60750
+  },
+  {
+   "name": "a pid the listing does not know",
+   "rows": "    1     0   1000   1:00.00\n  500     1  42000   0:10.00\n  501   500 900000   1:00.50\n  502   501  10000   0:00.25\n  600     1   5000  12:00.00\n",
+   "pid": 999,
+   "expected": null
+  },
+  {
+   "name": "Windows: the CIM ticks of the holder's tree",
+   "table": [
+    {
+     "pid": 500,
+     "ppid": 4,
+     "startMs": 1799999999000,
+     "windows": {
+      "birth": "1",
+      "cpu": {
+       "kernel": 10000000,
+       "user": 20000000
+      }
+     }
+    },
+    {
+     "pid": 501,
+     "ppid": 500,
+     "startMs": 1799999999100,
+     "windows": {
+      "birth": "2",
+      "cpu": {
+       "kernel": 5000000,
+       "user": 5000000
+      }
+     }
+    },
+    {
+     "pid": 502,
+     "ppid": 4,
+     "startMs": 1799999999200,
+     "windows": {
+      "birth": "3",
+      "cpu": {
+       "kernel": 99000000,
+       "user": 0
+      }
+     }
+    }
+   ],
+   "pid": 500,
+   "expected": 4000
+  },
+  {
+   "name": "Windows: a holder without CPU ticks is not known",
+   "table": [
+    {
+     "pid": 500,
+     "ppid": 4,
+     "startMs": 1799999999000,
+     "windows": {
+      "birth": "1"
+     }
+    }
+   ],
+   "pid": 500,
+   "expected": null
+  }
+ ],
+ "custody": [
+  {
+   "name": "a fresh record with a CPU step 20 s ago: progressing",
+   "files": {
+    "holder": {
+     "pid": 500,
+     "nonce": "9f2c"
+    },
+    "holderWrittenMs": 1799997000000,
+    "progress": {
+     "pid": 500,
+     "sinceMs": 1799999980000,
+     "cpuMs": 123000,
+     "atMs": 1799999996000,
+     "waitingForCapacity": false
+    }
+   },
+   "waitedSeconds": 1610,
+   "table": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "startMs": 1799910000000,
+     "name": "launchd"
+    },
+    {
+     "pid": 500,
+     "ppid": 1,
+     "startMs": 1799996900000,
+     "name": "repo"
+    },
+    {
+     "pid": 501,
+     "ppid": 500,
+     "startMs": 1799997000000,
+     "name": "cargo"
+    },
+    {
+     "pid": 600,
+     "ppid": 1,
+     "startMs": 1799999950000,
+     "name": "bun"
+    }
+   ],
+   "cpu": null,
+   "nowMs": 1800000000000,
+   "expected": {
+    "kind": "progressing",
+    "pid": 500,
+    "silentMs": 20000,
+    "capacity": false
+   }
+  },
+  {
+   "name": "a fresh record that waits in the capacity queue: progressing, however long it used no CPU",
+   "files": {
+    "holder": {
+     "pid": 500,
+     "nonce": "9f2c"
+    },
+    "holderWrittenMs": 1799997000000,
+    "progress": {
+     "pid": 500,
+     "sinceMs": 1799998000000,
+     "cpuMs": 123000,
+     "atMs": 1799999996000,
+     "waitingForCapacity": true
+    }
+   },
+   "waitedSeconds": 1610,
+   "table": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "startMs": 1799910000000,
+     "name": "launchd"
+    },
+    {
+     "pid": 500,
+     "ppid": 1,
+     "startMs": 1799996900000,
+     "name": "repo"
+    },
+    {
+     "pid": 501,
+     "ppid": 500,
+     "startMs": 1799997000000,
+     "name": "cargo"
+    },
+    {
+     "pid": 600,
+     "ppid": 1,
+     "startMs": 1799999950000,
+     "name": "bun"
+    }
+   ],
+   "cpu": null,
+   "nowMs": 1800000000000,
+   "expected": {
+    "kind": "progressing",
+    "pid": 500,
+    "silentMs": 0,
+    "capacity": true
+   }
+  },
+  {
+   "name": "a fresh record without a CPU step for 1000 s: silent",
+   "files": {
+    "holder": {
+     "pid": 500,
+     "nonce": "9f2c"
+    },
+    "holderWrittenMs": 1799997000000,
+    "progress": {
+     "pid": 500,
+     "sinceMs": 1799999000000,
+     "cpuMs": 123000,
+     "atMs": 1799999996000,
+     "waitingForCapacity": false
+    }
+   },
+   "waitedSeconds": 1610,
+   "table": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "startMs": 1799910000000,
+     "name": "launchd"
+    },
+    {
+     "pid": 500,
+     "ppid": 1,
+     "startMs": 1799996900000,
+     "name": "repo"
+    },
+    {
+     "pid": 501,
+     "ppid": 500,
+     "startMs": 1799997000000,
+     "name": "cargo"
+    },
+    {
+     "pid": 600,
+     "ppid": 1,
+     "startMs": 1799999950000,
+     "name": "bun"
+    }
+   ],
+   "cpu": null,
+   "nowMs": 1800000000000,
+   "expected": {
+    "kind": "silent",
+    "pid": 500,
+    "silentMs": 1000000,
+    "capacity": false
+   }
+  },
+  {
+   "name": "exactly the stuck window: silent",
+   "files": {
+    "holder": {
+     "pid": 500,
+     "nonce": "9f2c"
+    },
+    "holderWrittenMs": 1799997000000,
+    "progress": {
+     "pid": 500,
+     "sinceMs": 1799999100000,
+     "cpuMs": 123000,
+     "atMs": 1799999996000,
+     "waitingForCapacity": false
+    }
+   },
+   "waitedSeconds": 1610,
+   "table": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "startMs": 1799910000000,
+     "name": "launchd"
+    },
+    {
+     "pid": 500,
+     "ppid": 1,
+     "startMs": 1799996900000,
+     "name": "repo"
+    },
+    {
+     "pid": 501,
+     "ppid": 500,
+     "startMs": 1799997000000,
+     "name": "cargo"
+    },
+    {
+     "pid": 600,
+     "ppid": 1,
+     "startMs": 1799999950000,
+     "name": "bun"
+    }
+   ],
+   "cpu": null,
+   "nowMs": 1800000000000,
+   "expected": {
+    "kind": "silent",
+    "pid": 500,
+    "silentMs": 900000,
+    "capacity": false
+   }
+  },
+  {
+   "name": "a stale record, but the supervisor saw the holder's tree gain CPU 100 s ago: progressing",
+   "files": {
+    "holder": {
+     "pid": 500,
+     "nonce": "9f2c"
+    },
+    "holderWrittenMs": 1799997000000,
+    "progress": {
+     "pid": 500,
+     "sinceMs": 1799998000000,
+     "cpuMs": 123000,
+     "atMs": 1799999940000,
+     "waitingForCapacity": false
+    }
+   },
+   "waitedSeconds": 1610,
+   "table": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "startMs": 1799910000000,
+     "name": "launchd"
+    },
+    {
+     "pid": 500,
+     "ppid": 1,
+     "startMs": 1799996900000,
+     "name": "repo"
+    },
+    {
+     "pid": 501,
+     "ppid": 500,
+     "startMs": 1799997000000,
+     "name": "cargo"
+    },
+    {
+     "pid": 600,
+     "ppid": 1,
+     "startMs": 1799999950000,
+     "name": "bun"
+    }
+   ],
+   "cpu": {
+    "pid": 500,
+    "cpuMs": 1,
+    "sinceMs": 1799999900000
+   },
+   "nowMs": 1800000000000,
+   "expected": {
+    "kind": "progressing",
+    "pid": 500,
+    "silentMs": 100000,
+    "capacity": false
+   }
+  },
+  {
+   "name": "no record, the holder's tree last gained CPU 950 s ago: silent",
+   "files": {
+    "holder": {
+     "pid": 500,
+     "nonce": "9f2c"
+    },
+    "holderWrittenMs": 1799997000000,
+    "progress": null
+   },
+   "waitedSeconds": 1610,
+   "table": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "startMs": 1799910000000,
+     "name": "launchd"
+    },
+    {
+     "pid": 500,
+     "ppid": 1,
+     "startMs": 1799996900000,
+     "name": "repo"
+    },
+    {
+     "pid": 501,
+     "ppid": 500,
+     "startMs": 1799997000000,
+     "name": "cargo"
+    },
+    {
+     "pid": 600,
+     "ppid": 1,
+     "startMs": 1799999950000,
+     "name": "bun"
+    }
+   ],
+   "cpu": {
+    "pid": 500,
+    "cpuMs": 1,
+    "sinceMs": 1799999050000
+   },
+   "nowMs": 1800000000000,
+   "expected": {
+    "kind": "silent",
+    "pid": 500,
+    "silentMs": 950000,
+    "capacity": false
+   }
+  },
+  {
+   "name": "no record and no CPU seen yet, the lock was taken 200 s ago (a quiet phase): progressing",
+   "files": {
+    "holder": {
+     "pid": 500,
+     "nonce": "9f2c"
+    },
+    "holderWrittenMs": 1799999800000,
+    "progress": null
+   },
+   "waitedSeconds": 1610,
+   "table": [
+    {
+     "pid": 500,
+     "ppid": 1,
+     "startMs": 1799999740000,
+     "name": "repo"
+    }
+   ],
+   "cpu": null,
+   "nowMs": 1800000000000,
+   "expected": {
+    "kind": "progressing",
+    "pid": 500,
+    "silentMs": 200000,
+    "capacity": false
+   }
+  },
+  {
+   "name": "a CPU clock of an earlier holder does not count",
+   "files": {
+    "holder": {
+     "pid": 500,
+     "nonce": "9f2c"
+    },
+    "holderWrittenMs": 1799997000000,
+    "progress": null
+   },
+   "waitedSeconds": 1610,
+   "table": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "startMs": 1799910000000,
+     "name": "launchd"
+    },
+    {
+     "pid": 500,
+     "ppid": 1,
+     "startMs": 1799996900000,
+     "name": "repo"
+    },
+    {
+     "pid": 501,
+     "ppid": 500,
+     "startMs": 1799997000000,
+     "name": "cargo"
+    },
+    {
+     "pid": 600,
+     "ppid": 1,
+     "startMs": 1799999950000,
+     "name": "bun"
+    }
+   ],
+   "cpu": {
+    "pid": 777,
+    "cpuMs": 1,
+    "sinceMs": 1799999999000
+   },
+   "nowMs": 1800000000000,
+   "expected": {
+    "kind": "silent",
+    "pid": 500,
+    "silentMs": 3000000,
+    "capacity": false
+   }
+  },
+  {
+   "name": "a record of another process does not count",
+   "files": {
+    "holder": {
+     "pid": 500,
+     "nonce": "9f2c"
+    },
+    "holderWrittenMs": 1799997000000,
+    "progress": {
+     "pid": 777,
+     "sinceMs": 1799999999000,
+     "cpuMs": 123000,
+     "atMs": 1799999999000,
+     "waitingForCapacity": false
+    }
+   },
+   "waitedSeconds": 1610,
+   "table": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "startMs": 1799910000000,
+     "name": "launchd"
+    },
+    {
+     "pid": 500,
+     "ppid": 1,
+     "startMs": 1799996900000,
+     "name": "repo"
+    },
+    {
+     "pid": 501,
+     "ppid": 500,
+     "startMs": 1799997000000,
+     "name": "cargo"
+    },
+    {
+     "pid": 600,
+     "ppid": 1,
+     "startMs": 1799999950000,
+     "name": "bun"
+    }
+   ],
+   "cpu": null,
+   "nowMs": 1800000000000,
+   "expected": {
+    "kind": "silent",
+    "pid": 500,
+    "silentMs": 3000000,
+    "capacity": false
+   }
+  },
+  {
+   "name": "the holder pid is gone while the lock is held: gone",
+   "files": {
+    "holder": {
+     "pid": 500,
+     "nonce": "9f2c"
+    },
+    "holderWrittenMs": 1799997000000,
+    "progress": {
+     "pid": 500,
+     "sinceMs": 1799999980000,
+     "cpuMs": 123000,
+     "atMs": 1799999996000,
+     "waitingForCapacity": false
+    }
+   },
+   "waitedSeconds": 1610,
+   "table": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "startMs": 1799910000000,
+     "name": "repo"
+    },
+    {
+     "pid": 600,
+     "ppid": 1,
+     "startMs": 1799999950000,
+     "name": "repo"
+    }
+   ],
+   "cpu": null,
+   "nowMs": 1800000000000,
+   "expected": {
+    "kind": "gone",
+    "pid": 500,
+    "silentMs": 0,
+    "capacity": false
+   }
+  },
+  {
+   "name": "the pid belongs to a process that started after the record: gone",
+   "files": {
+    "holder": {
+     "pid": 500,
+     "nonce": "9f2c"
+    },
+    "holderWrittenMs": 1799997000000,
+    "progress": null
+   },
+   "waitedSeconds": 1610,
+   "table": [
+    {
+     "pid": 500,
+     "ppid": 1,
+     "startMs": 1799999990000,
+     "name": "repo"
+    }
+   ],
+   "cpu": null,
+   "nowMs": 1800000000000,
+   "expected": {
+    "kind": "gone",
+    "pid": 500,
+    "silentMs": 0,
+    "capacity": false
+   }
+  },
+  {
+   "name": "a start within the tolerance of the record is the holder",
+   "files": {
+    "holder": {
+     "pid": 500,
+     "nonce": "9f2c"
+    },
+    "holderWrittenMs": 1799999900000,
+    "progress": null
+   },
+   "waitedSeconds": 1610,
+   "table": [
+    {
+     "pid": 500,
+     "ppid": 1,
+     "startMs": 1799999910000,
+     "name": "repo"
+    }
+   ],
+   "cpu": null,
+   "nowMs": 1800000000000,
+   "expected": {
+    "kind": "progressing",
+    "pid": 500,
+    "silentMs": 100000,
+    "capacity": false
+   }
+  },
+  {
+   "name": "the waiter waited the door's bound: bound",
+   "files": {
+    "holder": {
+     "pid": 500,
+     "nonce": "9f2c"
+    },
+    "holderWrittenMs": 1799997000000,
+    "progress": {
+     "pid": 500,
+     "sinceMs": 1799999980000,
+     "cpuMs": 123000,
+     "atMs": 1799999996000,
+     "waitingForCapacity": false
+    }
+   },
+   "waitedSeconds": 3600,
+   "table": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "startMs": 1799910000000,
+     "name": "launchd"
+    },
+    {
+     "pid": 500,
+     "ppid": 1,
+     "startMs": 1799996900000,
+     "name": "repo"
+    },
+    {
+     "pid": 501,
+     "ppid": 500,
+     "startMs": 1799997000000,
+     "name": "cargo"
+    },
+    {
+     "pid": 600,
+     "ppid": 1,
+     "startMs": 1799999950000,
+     "name": "bun"
+    }
+   ],
+   "cpu": null,
+   "nowMs": 1800000000000,
+   "expected": {
+    "kind": "bound",
+    "pid": 500,
+    "silentMs": 0,
+    "capacity": false
+   }
+  },
+  {
+   "name": "no process table: unknown",
+   "files": {
+    "holder": {
+     "pid": 500,
+     "nonce": "9f2c"
+    },
+    "holderWrittenMs": 1799997000000,
+    "progress": {
+     "pid": 500,
+     "sinceMs": 1799999980000,
+     "cpuMs": 123000,
+     "atMs": 1799999996000,
+     "waitingForCapacity": false
+    }
+   },
+   "waitedSeconds": 1610,
+   "table": [],
+   "cpu": null,
+   "nowMs": 1800000000000,
+   "expected": {
+    "kind": "unknown",
+    "pid": 500,
+    "silentMs": 0,
+    "capacity": false
+   }
+  },
+  {
+   "name": "an empty lock record (between two holders): unknown",
+   "files": {
+    "holder": null,
+    "holderWrittenMs": null,
+    "progress": null
+   },
+   "waitedSeconds": 1610,
+   "table": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "startMs": 1799910000000,
+     "name": "launchd"
+    },
+    {
+     "pid": 500,
+     "ppid": 1,
+     "startMs": 1799996900000,
+     "name": "repo"
+    },
+    {
+     "pid": 501,
+     "ppid": 500,
+     "startMs": 1799997000000,
+     "name": "cargo"
+    },
+    {
+     "pid": 600,
+     "ppid": 1,
+     "startMs": 1799999950000,
+     "name": "bun"
+    }
+   ],
+   "cpu": null,
+   "nowMs": 1800000000000,
+   "expected": {
+    "kind": "unknown",
+    "pid": null,
+    "silentMs": 0,
+    "capacity": false
+   }
+  },
+  {
+   "name": "no record time, no progress and no CPU: unknown",
+   "files": {
+    "holder": {
+     "pid": 500,
+     "nonce": "n"
+    },
+    "holderWrittenMs": null,
+    "progress": null
+   },
+   "waitedSeconds": 1610,
+   "table": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "startMs": 1799910000000,
+     "name": "launchd"
+    },
+    {
+     "pid": 500,
+     "ppid": 1,
+     "startMs": 1799996900000,
+     "name": "repo"
+    },
+    {
+     "pid": 501,
+     "ppid": 500,
+     "startMs": 1799997000000,
+     "name": "cargo"
+    },
+    {
+     "pid": 600,
+     "ppid": 1,
+     "startMs": 1799999950000,
+     "name": "bun"
+    }
+   ],
+   "cpu": null,
+   "nowMs": 1800000000000,
+   "expected": {
+    "kind": "unknown",
+    "pid": 500,
+    "silentMs": 0,
+    "capacity": false
+   }
+  }
+ ],
+ "rounds": [
+  {
+   "name": "a live holder whose tree gains CPU: the waiter is never stopped at 600, 1200 or 1800 s although its line only counts seconds",
+   "steps": [
+    {
+     "atS": 0,
+     "lines": [
+      "Waiting for the repo install, 10 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 10 s vergangen (Strg-C bricht ab).",
+      "[repo] still working after 11 s"
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 10000
+    },
+    {
+     "atS": 300,
+     "lines": [
+      "Waiting for the repo install, 310 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 310 s vergangen (Strg-C bricht ab).",
+      "[repo] still working after 311 s"
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 20000
+    },
+    {
+     "atS": 600,
+     "lines": [
+      "Waiting for the repo install, 610 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 610 s vergangen (Strg-C bricht ab).",
+      "[repo] still working after 611 s"
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 30000
+    },
+    {
+     "atS": 900,
+     "lines": [
+      "Waiting for the repo install, 910 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 910 s vergangen (Strg-C bricht ab).",
+      "[repo] still working after 911 s"
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 40000
+    },
+    {
+     "atS": 1200,
+     "lines": [
+      "Waiting for the repo install, 1210 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 1210 s vergangen (Strg-C bricht ab).",
+      "[repo] still working after 1211 s"
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 50000
+    },
+    {
+     "atS": 1500,
+     "lines": [
+      "Waiting for the repo install, 1510 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 1510 s vergangen (Strg-C bricht ab).",
+      "[repo] still working after 1511 s"
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 60000
+    },
+    {
+     "atS": 1800,
+     "lines": [
+      "Waiting for the repo install, 1810 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 1810 s vergangen (Strg-C bricht ab).",
+      "[repo] still working after 1811 s"
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 70000
+    }
+   ],
+   "expected": [
+    {
+     "kind": "progressing",
+     "stop": false
+    },
+    {
+     "kind": "progressing",
+     "stop": false
+    },
+    {
+     "kind": "progressing",
+     "stop": false
+    },
+    {
+     "kind": "progressing",
+     "stop": false
+    },
+    {
+     "kind": "progressing",
+     "stop": false
+    },
+    {
+     "kind": "progressing",
+     "stop": false
+    },
+    {
+     "kind": "progressing",
+     "stop": false
+    }
+   ]
+  },
+  {
+   "name": "the holder's tree stops gaining CPU after 300 s: progressing until the stuck window, then stopped as silent",
+   "steps": [
+    {
+     "atS": 0,
+     "lines": [
+      "Waiting for the repo install, 10 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 10 s vergangen (Strg-C bricht ab)."
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 5000
+    },
+    {
+     "atS": 300,
+     "lines": [
+      "Waiting for the repo install, 310 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 310 s vergangen (Strg-C bricht ab)."
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 10000
+    },
+    {
+     "atS": 600,
+     "lines": [
+      "Waiting for the repo install, 610 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 610 s vergangen (Strg-C bricht ab)."
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 10000
+    },
+    {
+     "atS": 900,
+     "lines": [
+      "Waiting for the repo install, 910 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 910 s vergangen (Strg-C bricht ab)."
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 10000
+    },
+    {
+     "atS": 1200,
+     "lines": [
+      "Waiting for the repo install, 1210 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 1210 s vergangen (Strg-C bricht ab)."
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 10000
+    },
+    {
+     "atS": 1500,
+     "lines": [
+      "Waiting for the repo install, 1510 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 1510 s vergangen (Strg-C bricht ab)."
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 10000
+    }
+   ],
+   "expected": [
+    {
+     "kind": "progressing",
+     "stop": false
+    },
+    {
+     "kind": "progressing",
+     "stop": false
+    },
+    {
+     "kind": "progressing",
+     "stop": false
+    },
+    {
+     "kind": "progressing",
+     "stop": false
+    },
+    {
+     "kind": "silent",
+     "stop": true
+    },
+    {
+     "kind": "silent",
+     "stop": true
+    }
+   ]
+  },
+  {
+   "name": "the holder is killed at 900 s while a survivor keeps the lock: stopped as gone",
+   "steps": [
+    {
+     "atS": 0,
+     "lines": [
+      "Waiting for the repo install, 10 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 10 s vergangen (Strg-C bricht ab)."
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 10000
+    },
+    {
+     "atS": 300,
+     "lines": [
+      "Waiting for the repo install, 310 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 310 s vergangen (Strg-C bricht ab)."
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 20000
+    },
+    {
+     "atS": 600,
+     "lines": [
+      "Waiting for the repo install, 610 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 610 s vergangen (Strg-C bricht ab)."
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 30000
+    },
+    {
+     "atS": 900,
+     "lines": [
+      "Waiting for the repo install, 910 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 910 s vergangen (Strg-C bricht ab)."
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 600,
+       "ppid": 1,
+       "startMs": 1799999950000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 40000
+    }
+   ],
+   "expected": [
+    {
+     "kind": "progressing",
+     "stop": false
+    },
+    {
+     "kind": "progressing",
+     "stop": false
+    },
+    {
+     "kind": "progressing",
+     "stop": false
+    },
+    {
+     "kind": "gone",
+     "stop": true
+    }
+   ]
+  },
+  {
+   "name": "a holder queued for machine capacity uses no CPU and is never stopped",
+   "steps": [
+    {
+     "atS": 0,
+     "lines": [
+      "Waiting for the repo install, 10 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 10 s vergangen (Strg-C bricht ab)."
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": {
+       "pid": 500,
+       "sinceMs": 1800000000000,
+       "cpuMs": 5,
+       "atMs": 1799999997000,
+       "waitingForCapacity": true
+      }
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 5
+    },
+    {
+     "atS": 600,
+     "lines": [
+      "Waiting for the repo install, 610 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 610 s vergangen (Strg-C bricht ab)."
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": {
+       "pid": 500,
+       "sinceMs": 1800000000000,
+       "cpuMs": 5,
+       "atMs": 1800000597000,
+       "waitingForCapacity": true
+      }
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 5
+    },
+    {
+     "atS": 1200,
+     "lines": [
+      "Waiting for the repo install, 1210 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 1210 s vergangen (Strg-C bricht ab)."
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": {
+       "pid": 500,
+       "sinceMs": 1800000000000,
+       "cpuMs": 5,
+       "atMs": 1800001197000,
+       "waitingForCapacity": true
+      }
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 5
+    },
+    {
+     "atS": 1800,
+     "lines": [
+      "Waiting for the repo install, 1810 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 1810 s vergangen (Strg-C bricht ab)."
+     ],
+     "files": {
+      "holder": {
+       "pid": 500,
+       "nonce": "n"
+      },
+      "holderWrittenMs": 1799999940000,
+      "progress": {
+       "pid": 500,
+       "sinceMs": 1800000000000,
+       "cpuMs": 5,
+       "atMs": 1800001797000,
+       "waitingForCapacity": true
+      }
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": 5
+    }
+   ],
+   "expected": [
+    {
+     "kind": "progressing",
+     "stop": false
+    },
+    {
+     "kind": "progressing",
+     "stop": false
+    },
+    {
+     "kind": "progressing",
+     "stop": false
+    },
+    {
+     "kind": "progressing",
+     "stop": false
+    }
+   ]
+  },
+  {
+   "name": "no door wait: the plain stall rule stops a log that stood still for 600 s",
+   "steps": [
+    {
+     "atS": 0,
+     "lines": [
+      "Compiling crate 1 of 30"
+     ],
+     "files": {
+      "holder": null,
+      "holderWrittenMs": null,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": null
+    },
+    {
+     "atS": 300,
+     "lines": [
+      "Compiling crate 2 of 30"
+     ],
+     "files": {
+      "holder": null,
+      "holderWrittenMs": null,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": null
+    },
+    {
+     "atS": 600,
+     "lines": [
+      "Compiling crate 3 of 30"
+     ],
+     "files": {
+      "holder": null,
+      "holderWrittenMs": null,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": null
+    },
+    {
+     "atS": 900,
+     "lines": [
+      "Compiling crate 3 of 30"
+     ],
+     "files": {
+      "holder": null,
+      "holderWrittenMs": null,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": null
+    },
+    {
+     "atS": 1200,
+     "lines": [
+      "Compiling crate 3 of 30"
+     ],
+     "files": {
+      "holder": null,
+      "holderWrittenMs": null,
+      "progress": null
+     },
+     "table": [
+      {
+       "pid": 500,
+       "ppid": 1,
+       "startMs": 1799999880000,
+       "name": "repo"
+      }
+     ],
+     "cpuMs": null
+    }
+   ],
+   "expected": [
+    {
+     "kind": null,
+     "stop": false
+    },
+    {
+     "kind": null,
+     "stop": false
+    },
+    {
+     "kind": null,
+     "stop": false
+    },
+    {
+     "kind": null,
+     "stop": false
+    },
+    {
+     "kind": null,
+     "stop": true
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [],
+    "baseUrl": "../../../../../../..",
+    "paths": { "@semio-tech/ui-styling": ["./🧰️framework/🔨️modules/🖱️ui/🎨️styling/🌓️theme/🧊️icon-render/🟦️.ts"] }
+  },
+  "files": ["../../../../../../../🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖼️raster/🟦️.ts"]
+}

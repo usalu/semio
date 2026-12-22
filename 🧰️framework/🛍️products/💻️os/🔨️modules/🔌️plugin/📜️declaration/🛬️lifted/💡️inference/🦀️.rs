@@ -9,6 +9,14 @@ use semio_framework_value::ValueError;
 use semio_framework_value::retained_clone::RetainedCloneGrant;
 use semio_framework_value::retained_clone::RetainedCloneProgress;
 use semio_plugin_identity::ArtifactExecutableIdentity;
+#[path = "📸️snapshot-service/🦀️.rs"]
+mod snapshot_service;
+pub use snapshot_service::{require_inference_children, snapshot_inference_service, RequestChildren};
+/// 🪆️ The `dependencies` key under which a composed document's owned child at `slot`/`child_id` travels with an inference
+/// request (design §20.15): its head snapshot pack.
+pub fn inference_child_dependency(slot: &str, child_id: &str) -> String {
+    format!("child:{slot}/{child_id}")
+}
 /// 🪪️ Stable native identity and version contract for one executable artifact inference.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ArtifactInferenceServiceMetadata {

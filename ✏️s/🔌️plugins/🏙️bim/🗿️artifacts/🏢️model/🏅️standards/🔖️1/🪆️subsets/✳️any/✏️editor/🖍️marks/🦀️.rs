@@ -24,7 +24,8 @@ pub enum Shape {
     Snap,
 }
 
-/// 🫧️ One mark over a window: a path (flat `x, y` pairs), a dot, a text label at the first point or a snap marker named by its kind in `text`.
+/// 🫧️ One mark over a window: a path (flat `x, y` pairs), a dot, a text label at the first point or a snap marker named by its kind in `text`. A 3D window lifts a path to the `heights`
+/// of its points when it has one per point, else lays it on the working plane.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, ToValue, FromValue)]
 #[value(rename_all = "camelCase")]
 pub struct Mark {
@@ -33,19 +34,26 @@ pub struct Mark {
     pub closed: bool,
     pub points: Vec<f64>,
     pub text: String,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub heights: Vec<f64>,
 }
 
 impl Mark {
     pub fn path(points: &[P], closed: bool, style: Style) -> Self {
-        Self { shape: Shape::Path, style, closed, points: points.iter().flatten().copied().collect(), text: String::new() }
+        Self { shape: Shape::Path, style, closed, points: points.iter().flatten().copied().collect(), text: String::new(), heights: Vec::new() }
     }
 
     pub fn dot(at: P, style: Style) -> Self {
-        Self { shape: Shape::Dot, style, closed: false, points: at.to_vec(), text: String::new() }
+        Self { shape: Shape::Dot, style, closed: false, points: at.to_vec(), text: String::new(), heights: Vec::new() }
     }
 
     pub fn label(at: P, text: impl Into<String>) -> Self {
-        Self { shape: Shape::Label, style: Style::Guide, closed: false, points: at.to_vec(), text: text.into() }
+        Self { shape: Shape::Label, style: Style::Guide, closed: false, points: at.to_vec(), text: text.into(), heights: Vec::new() }
+    }
+
+    /// 🗼️ An upright line over the plan point `at` from the height `low` to `high`, for a 3D window.
+    pub fn post(at: P, low: f64, high: f64, style: Style) -> Self {
+        Self { shape: Shape::Path, style, closed: false, points: [at, at].iter().flatten().copied().collect(), text: String::new(), heights: vec![low, high] }
     }
 
     pub fn corners(&self) -> Vec<P> {
@@ -53,16 +61,18 @@ impl Mark {
     }
 }
 
-/// 🫧️ The marks a tool shows over its window.
+/// 🫧️ The marks a tool shows over its window, and whether a gesture is running: a step is placed or something is held, so the shell's gesture keys belong to the window.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, ToValue, FromValue)]
 #[value(rename_all = "camelCase")]
 pub struct Preview {
     pub marks: Vec<Mark>,
+    #[value(default)]
+    pub running: bool,
 }
 
 impl Preview {
     pub fn of(marks: Vec<Mark>) -> Self {
-        Self { marks }
+        Self { marks, running: false }
     }
 
     pub fn is_empty(&self) -> bool {

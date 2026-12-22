@@ -4,6 +4,13 @@ import json
 import os
 import re
 import sys
+import importlib.util
+import pathlib
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixtures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixtures)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCHEMA = os.environ.get("GIT_SCHEMA") or os.path.join(HERE, "..", "..", "🧬️schema", "🔣️.json")
@@ -45,8 +52,7 @@ def build():
 
 if __name__ == "__main__":
     text = json.dumps(build(), ensure_ascii=False, indent=1) + "\n"
-    if "--check" in sys.argv:
-        if open(TARGET, encoding="utf-8").read() != text:
-            sys.exit("stale vectors")
-    else:
-        open(TARGET, "w", encoding="utf-8").write(text)
+    try:
+        fixtures.expect_fixture(TARGET, text)
+    except fixtures.FixtureMismatch as mismatch:
+        sys.exit(str(mismatch))

@@ -1,4 +1,4 @@
-import {REMOTE_OPERATION_PROPERTY_V1,remoteOperationUsableMegabytesV1} from "../../🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts";
+import {REMOTE_OPERATION_POLICY_V1,REMOTE_OPERATION_PROPERTY_V1,remoteOperationUsableMegabytesV1} from "../../🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts";
 import {remoteExecutionMatchPropertiesV1,remoteExecutionPlatformMatchesV1,type RemoteExecutionPropertyV1} from "../../🟦️.ts";
 import type {RemoteExecutionLoadReportV1} from "../../🌡️load/🟦️.ts";
 import {checkoutTestCapabilityRequestedV1} from "../../🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
@@ -119,10 +119,17 @@ export function placementScoreV1(worker:PlacementWorkerV1,entry:RemoteExecutionL
  return (local+worker.running)/cores+(report.pressure==="warn"?1:0)+0.25*(report.load??0)/cores;
 }
 
-/** 🤝️ Whether the worker may take the action by platform, exclusion and requester (headroom is a separate question). */
+/** 🛟️ Whether a worker takes this action by what it serves: a worker that offers the recovery property of the remote-operation policy (it serves nothing but the operations that bring it back) takes only an operation of a recovery capability; any other worker takes any action. Pure.
+ * @see ../../🚀️offload/🔬️checkout-test/🍽️serves/🧬️schema/🔣️.json */
+export function placementServesV1(platform:readonly RemoteExecutionPropertyV1[],offered:readonly RemoteExecutionPropertyV1[]):boolean{
+ const recovery=REMOTE_OPERATION_POLICY_V1.recovery,capabilities:readonly string[]=recovery.capabilities;
+ return !offered.some(row=>row.name===recovery.property&&row.value===recovery.value)||platform.some(row=>row.name===REMOTE_OPERATION_PROPERTY_V1&&capabilities.includes(row.value));
+}
+
+/** 🤝️ Whether the worker may take the action by platform, by what it serves ({@link placementServesV1}), exclusion and requester (headroom is a separate question). */
 export function placementCompatibleV1(operation:PlacementOperationV1,worker:PlacementWorkerV1,required:readonly RemoteExecutionPropertyV1[],nowMs:number=Date.now()):boolean{
  const key=placementKeyV1(worker);
- return !operation.tried.has(key)&&key!==operation.requester&&remoteExecutionPlatformMatchesV1(required,worker.properties,nowMs);
+ return !operation.tried.has(key)&&key!==operation.requester&&remoteExecutionPlatformMatchesV1(required,worker.properties,nowMs)&&placementServesV1(operation.platform,worker.properties);
 }
 
 /** 🎯️ One decision of a dispatch round. */

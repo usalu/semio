@@ -2,7 +2,9 @@ import { expect, test } from "bun:test";
 import { EllipseCurve, Vector4 } from "three";
 import { NURBSCurve } from "three/examples/jsm/curves/NURBSCurve.js";
 import { decodePayload, evaluate, Sampler, type TrimmedCurve } from "../../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🟦️.ts";
+import Ajv from "ajv";
 import fixtures from "./🔣️.json";
+import schema from "../🔣️.json";
 
 test("shared curve vectors and Three.js oracles", () => {
   for (const entry of fixtures.cases) {
@@ -138,5 +140,16 @@ test("perspective depth of a screen-straight BRep curve matches the rational ora
     const [a, b] = segments[edge];
     const actualDepth = a[2] + (b[2] - a[2]) * (point.x - a[0]) / (b[0] - a[0]);
     expect(Math.abs(actualDepth - point.z)).toBeLessThan(2e-8);
+  }
+});
+
+test("edge layers follow the shared vectors and the schema as Ajv reads it", () => {
+  const validate = new Ajv({ strict: false }).compile(schema);
+  for (const entry of fixtures.layers) {
+    const payload = { version: 1, edges: [entry.edge] };
+    expect(validate(payload)).toBe(entry.valid);
+    const decode = () => decodePayload(new TextEncoder().encode(JSON.stringify(payload)));
+    if (entry.valid) expect(decode().edges[0]).toEqual(entry.edge as never);
+    else expect(decode).toThrow();
   }
 });

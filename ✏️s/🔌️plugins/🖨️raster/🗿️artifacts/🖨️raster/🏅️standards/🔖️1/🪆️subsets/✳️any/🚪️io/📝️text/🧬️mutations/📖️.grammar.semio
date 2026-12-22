@@ -23,7 +23,7 @@ reorder-layers = "reorder-layers" SP "id=" id SP index SP ("parent=" id)?
 rename-layer = "rename-layer" SP "id=" id SP text
 change-layer-visible = "change-layer-visible" SP "id=" id SP bool
 change-layer-opacity = "change-layer-opacity" SP "id=" id SP number
-change-layer-blend-mode = "change-layer-blend-mode" SP "id=" id SP text
+change-layer-blend-mode = "change-layer-blend-mode" SP "id=" id SP blend
 move-layer = "move-layer" SP "id=" id SP number SP number
 resize-layer = "resize-layer" SP "id=" id SP number SP number
 change-layer-adjustment-kind = "change-layer-adjustment-kind" SP "id=" id SP text
@@ -34,9 +34,10 @@ remove-layer-asset = "remove-layer-asset" SP "id=" id
 # (🗿️artifacts/🖨️raster/🦀️.rs:444-506) — own leading keyword per variant, distinct from
 # the hex/bracket `p[...]`/`g[...]`/`a[...]` shape `raster.document`'s whole-snapshot codec uses.
 layer = pixel-layer / group-layer / adjustment-layer
-pixel-layer = "pixel" SP id SP text SP bool SP number SP transform-block SP mask-block? SP number? SP number? SP ("blend=" text)? SP ("image=" id)?
-group-layer = "group" SP id SP text SP bool SP number SP transform-block SP mask-block? SP layer* SP ("blend=" text)?
-adjustment-layer = "adjustment" SP id SP text SP bool SP number SP transform-block SP ("blend=" text)? SP ("kind=" text)? SP param*
+blend = "normal" / "multiply" / "screen" / "overlay" / "darken" / "lighten" / "colorDodge" / "colorBurn" / "hardLight" / "softLight" / "difference" / "exclusion" / "hue" / "saturation" / "color" / "luminosity"
+pixel-layer = "pixel" SP id SP text SP bool SP number SP transform-block SP mask-block? SP number? SP number? SP ("blend=" blend)? SP ("image=" id)?
+group-layer = "group" SP id SP text SP bool SP number SP transform-block SP mask-block? SP layer* SP ("blend=" blend)?
+adjustment-layer = "adjustment" SP id SP text SP bool SP number SP transform-block SP ("blend=" blend)? SP ("kind=" text)? SP param*
 # `RasterTransform.rotation` carries `#[dsl(angle = "deg")]` (🦀️.rs:420) — same bare
 # unit-suffix convention `draw.document`'s fixture confirms for its own `#[dsl(angle="rad")]`
 # (`rotation=0rad`); raster's own unit is degrees, so `<number>deg`.
@@ -79,7 +80,7 @@ transform-image = "transform-image" SP "id=" id SP text SP number SP number SP n
 # One fill over the selection: the target, the four unit colour channels, the optional selection runs.
 fill-selection = "fill-selection" SP "id=" id SP text SP numbers SP ("selection=" selection-spans)?
 # One rectangle of RGBA8 samples, carried as standard quoted base64 octets.
-write-pixel-region = "write-pixel-region" SP "id=" id SP text SP number SP number SP number SP number SP octets
+write-pixel-region = "write-pixel-region" SP "id=" id SP text SP number SP number SP number SP number SP octets SP octets
 selection-spans = "[" (SP selection-span)* SP "]"
 selection-span = "{" SP "selection-span" SP uint SP uint SP uint SP "}"
 numbers = "[" (number ("," number)*)? "]"

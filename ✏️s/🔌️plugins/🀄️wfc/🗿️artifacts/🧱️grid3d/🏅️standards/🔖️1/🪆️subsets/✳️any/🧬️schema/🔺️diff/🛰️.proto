@@ -147,6 +147,38 @@ message Grid3dMaskedDelta {
   repeated Grid3dMaskedModification modified = 4;
 }
 
+message Grid3dRestrictedPatch {
+  repeated string tile_ids = 1;
+}
+
+message Grid3dRestrictedRemoval {
+  string id = 1;
+  uint32 index = 2;
+}
+
+message Grid3dRestrictedInsertion {
+  uint32 index = 1;
+  semio.s.wfc.grid3d.v1.Grid3dRestrictedCell row = 2;
+}
+
+message Grid3dRestrictedRelocation {
+  string id = 1;
+  uint32 from = 2;
+  uint32 to = 3;
+}
+
+message Grid3dRestrictedModification {
+  string id = 1;
+  Grid3dRestrictedPatch patch = 2;
+}
+
+message Grid3dRestrictedDelta {
+  repeated Grid3dRestrictedRemoval removed = 1;
+  repeated Grid3dRestrictedInsertion inserted = 2;
+  repeated Grid3dRestrictedRelocation moved = 3;
+  repeated Grid3dRestrictedModification modified = 4;
+}
+
 message Grid3dDiff {
   optional string schema = 1;
   optional uint64 seed = 2;
@@ -164,4 +196,5 @@ message Grid3dDiff {
   Grid3dPinnedDelta pinned = 14;
   Grid3dMaskedDelta masked = 15;
   optional semio.s.wfc.grid3d.v1.Grid3dSolver solver = 16;
+  Grid3dRestrictedDelta restricted = 17;
 }

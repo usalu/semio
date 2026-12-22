@@ -16,6 +16,12 @@ export const createNxAuthorizerReadSessionV1=(maximumBytes:number=Number.MAX_SAF
  let used=0,failed=false;
  return {files:new Map(),directories:new Map(),listings:new Map(),kinds:new Map(),charge:bytes=>{if(failed||bytes>maximumBytes-used){failed=true;throw Error("Authorizer generation byte budget exhausted");}used+=bytes;},exhausted:()=>failed};
 };
+/** 🧹️ Releases the observations retained by a settled read generation. */
+export function releaseNxAuthorizerReadSessionV1(session:NxAuthorizerReadSessionV1):void{
+ session.files.clear();
+ session.listings.clear();
+ session.kinds.clear();
+}
 /** 🔒️ Runs `body` (and everything it awaits) inside the generation. */
 export const withNxAuthorizerReadSessionV1=<T>(session:NxAuthorizerReadSessionV1,body:()=>Promise<T>):Promise<T>=>sessions.run(session,body);
 /** 🔒️ The generation the caller runs in, if any. */

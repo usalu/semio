@@ -2,13 +2,13 @@
 
 use super::{COMPONENT_PROTOCOL_SEMIO, OpBinary};
 use crate::schema::mutations::{
-    Grid2dMutation, change_cell_size::ChangeCellSize, change_periodicity::ChangePeriodicity,
+    Grid2dMutation, assign_cells::AssignCells, change_cell_size::ChangeCellSize, change_periodicity::ChangePeriodicity,
     change_seed::ChangeSeed, change_tile_media::ChangeTileMedia, change_tile_weight::ChangeTileWeight,
     create_rule::CreateRule, create_tile::CreateTile, delete_rule::DeleteRule, delete_tile::DeleteTile,
     mask_cell::MaskCell, change_solver::ChangeSolver, change_tile_symmetry::ChangeTileSymmetry, change_tile_label::ChangeTileLabel, change_rule::ChangeRule, pin_cell::PinCell, resize_grid::ResizeGrid, unmask_cell::UnmaskCell,
     unpin_cell::UnpinCell,
 };
-use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcDirection2d, WfcTile2d, WfcTileMedia2d};
+use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcCellAssignment2d, WfcDirection2d, WfcTile2d, WfcTileMedia2d};
 use crate::standards::v1::subsets::any::io::text::snapshot::direction_token;
 use semio_framework_dsl_record::{
     BorrowedDslField, BorrowedShape, DslField, FieldValue, Shape,
@@ -126,6 +126,14 @@ pub struct Grid2dWireRule {
     allowed: bool,
 }
 
+#[derive(DslRecord, DslOwnedReceiving, RetireOwned)]
+pub struct Grid2dWireAssignment {
+    x: u32,
+    y: u32,
+    pinned: Option<String>,
+    allowed: Vec<String>,
+}
+
 #[derive(DslEnum, DslOwnedReceiving, RetireOwned)]
 pub enum Grid2dWireOperation {
     ChangeSeed { seed: u64 },
@@ -146,6 +154,7 @@ pub enum Grid2dWireOperation {
     ChangeTileSymmetry { id: String, symmetry: crate::schema::snapshot::WfcTileSymmetry2d },
     ChangeRule { id: String, direction: Grid2dWireDirection, allowed: bool },
     ChangeSolver { #[dsl(block)] solver: crate::schema::snapshot::WfcSolver2d },
+    AssignCells { #[dsl(table)] cells: Vec<Grid2dWireAssignment> },
 }
 
 impl OpBinary for Grid2dWireOperation {
@@ -182,6 +191,7 @@ fn receive_operation(operation: Grid2dWireOperation) -> Grid2dMutation {
         Grid2dWireOperation::ChangeTileSymmetry { id, symmetry } => Grid2dMutation::ChangeTileSymmetry(ChangeTileSymmetry { id, symmetry }),
         Grid2dWireOperation::ChangeSolver { solver } => Grid2dMutation::ChangeSolver(ChangeSolver::from(solver)),
         Grid2dWireOperation::ChangeRule { id, direction, allowed } => Grid2dMutation::ChangeRule(ChangeRule { id, direction: direction.0, allowed }),
+        Grid2dWireOperation::AssignCells { cells } => Grid2dMutation::AssignCells(AssignCells { cells: cells.into_iter().map(|Grid2dWireAssignment { x, y, pinned, allowed }| WfcCellAssignment2d { x, y, pinned, allowed }).collect() }),
     }
 }
 

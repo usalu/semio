@@ -481,7 +481,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(crate::standards::v1_2::subsets::any::schema::png_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::standards::v1_2::subsets::any::schema::inferences::png_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::standards::v1_2::subsets::any::schema::inferences::PngInference, _>(crate::standards::v1_2::subsets::any::schema::inferences::png_artifact_inference_descriptor())
         .composers(crate::standards::v1_2::subsets::any::io::facets::io_registry::entries())
         .languages(pilot_languages())
         .document_codec_bare::<PngSnapshot, PngMutation>(STDIO_PNG_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.png", standard: StandardId("1.2"), subset: SubsetId("*") })

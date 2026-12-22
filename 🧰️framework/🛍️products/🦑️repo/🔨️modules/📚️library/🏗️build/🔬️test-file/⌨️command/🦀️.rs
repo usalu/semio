@@ -111,7 +111,7 @@ fn arguments(args: &[String]) -> Option<Result<Options<'_>, ArgumentRefusal<'_>>
             },
             "--language" => return None,
             "--level" if first => match value.or_else(|| words.next()) { Some(chosen @ ("quick" | "long")) => level = Some(chosen), _ => return None },
-            "--level" => return None,
+            "--level" => return Some(Err(ArgumentRefusal::Repeated(key))),
             _ => {
                 static CATALOGUE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(BUILD_CATALOGUE).expect("build operation catalogue"));
                 if CATALOGUE["flags"].as_array()?.iter().any(|flag| flag["name"].as_str() == Some(key)

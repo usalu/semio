@@ -31,11 +31,17 @@ pub struct Modifiers {
     pub shift: bool,
     pub ctrl: bool,
     pub meta: bool,
+    pub alt: bool,
 }
 
 impl Modifiers {
     pub fn subtractive(&self) -> bool {
         self.ctrl || self.meta
+    }
+
+    /// 👯️ Whether a drag copies what it moves: alt, control or command held.
+    pub fn copies(&self) -> bool {
+        self.alt || self.ctrl || self.meta
     }
 
     /// 🔀️ The framework merge mode of the held modifiers.
@@ -85,6 +91,15 @@ pub enum GestureKey {
     System,
     Back,
 }
+/// 🎛️ Which dimension of a gesture a typed number fills: the length or angle of the segment from the anchor, or the height or base offset of what is drawn.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Field {
+    #[default]
+    Length,
+    Angle,
+    Height,
+    Offset,
+}
 //#endregion 🔖️Events
 
 //#region 🔖️Context
@@ -95,6 +110,38 @@ pub enum Surface {
     World { storey: String },
     Section { start: P, end: P },
     Sheet { sheet: String },
+}
+
+/// 🎥️ The camera of a 3D window, as far as a tool needs it to read a height from a point of the working plane: where it stands, the one direction of its rays when the projection is parallel,
+/// and the height of the working plane. The ray of a point runs through that point of the plane and the camera.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Eye {
+    pub position: [f64; 3],
+    pub direction: Option<[f64; 3]>,
+    pub floor: f64,
+}
+
+impl Eye {
+    fn ray(&self, at: P) -> ([f64; 3], [f64; 3]) {
+        let origin = [at[0], at[1], self.floor];
+        (origin, self.direction.unwrap_or_else(|| std::array::from_fn(|axis| origin[axis] - self.position[axis])))
+    }
+
+    /// ↕️ The height at which the ray of the plane point `at` passes the vertical line over `over`, measured where the ray is closest to it in plan; none when the ray is vertical.
+    pub fn height(&self, at: P, over: P) -> Option<f64> {
+        let (origin, direction) = self.ray(at);
+        let flat = direction[0] * direction[0] + direction[1] * direction[1];
+        (flat > 1e-12).then(|| origin[2] + direction[2] * ((over[0] - origin[0]) * direction[0] + (over[1] - origin[1]) * direction[1]) / flat)
+    }
+
+    /// 📏️ How far the ray of the plane point `at` passes from `point`.
+    pub fn distance(&self, at: P, point: [f64; 3]) -> f64 {
+        let (origin, direction) = self.ray(at);
+        let squared: f64 = direction.iter().map(|d| d * d).sum();
+        let to: [f64; 3] = std::array::from_fn(|axis| point[axis] - origin[axis]);
+        let along = if squared > 0.0 { (0..3).map(|axis| to[axis] * direction[axis]).sum::<f64>() / squared } else { 0.0 };
+        (0..3).map(|axis| (to[axis] - along * direction[axis]).powi(2)).sum::<f64>().sqrt()
+    }
 }
 
 /// 👁️ What a tool reads while it advances.
@@ -109,11 +156,17 @@ pub struct ToolContext<'a> {
     pub instance: semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::Instance<'a>,
     pub identity: Option<u64>,
     pub caches: std::cell::RefCell<ToolCaches>,
+    pub entry: &'a str,
+    pub snaps_off: u16,
+    pub options: &'a [(String, String)],
+    pub hidden: &'a [String],
+    pub isolated: &'a [String],
+    pub eye: Option<Eye>,
 }
 
 impl<'a> ToolContext<'a> {
     pub fn new(snapshot: &'a ModelSnapshot, inference: &'a ModelInference, surface: Surface, authoring_seed: &str) -> Self {
-        Self { snapshot, inference, surface, selected: &[], library: &[], labels: None, mint: IdMint::seeded(authoring_seed), instance: None, identity: None, caches: Default::default() }
+        Self { snapshot, inference, surface, selected: &[], library: &[], labels: None, mint: IdMint::seeded(authoring_seed), instance: None, identity: None, caches: Default::default(), entry: "", snaps_off: 0, options: &[], hidden: &[], isolated: &[], eye: None }
     }
 
     /// 🪜️ The storey a plan or world tool draws on.
@@ -133,6 +186,11 @@ impl<'a> ToolContext<'a> {
         self.mint.mint(prefix, |id| id_taken(snapshot, id))
     }
 
+    /// 🎛️ The value of a tool option the window remembers; none when it is unset or empty.
+    pub fn option(&self, key: &str) -> Option<&str> {
+        self.options.iter().find(|(name, _)| name == key).map(|(_, value)| value.as_str()).filter(|value| !value.is_empty())
+    }
+
     /// 📚️ The type a placement uses: the selected library entry of the family when there is one, else the first of the family.
     pub fn library_type<T>(&self, family: &semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap<String, T>) -> Option<String> {
         self.library.iter().find(|id| family.contains_key(*id)).or_else(|| family.keys().next()).cloned()
@@ -148,15 +206,49 @@ impl<'a> ToolContext<'a> {
         self.caches.borrow_mut().memo.get(self.identity, family, key, make)
     }
 
+    /// 👁️ What the window shows under its hide and isolate lists.
+    pub fn shown(&self) -> semio_s_artifact_bim_model_kit::editor::bim::kit::Shown<'a> {
+        semio_s_artifact_bim_model_kit::editor::bim::kit::Shown::of(self.snapshot, self.hidden, self.isolated)
+    }
+
+    /// 🗝️ The key of a memo of `storey` that depends on what the window shows.
+    pub fn view_key(&self, storey: &str) -> String {
+        if self.hidden.is_empty() && self.isolated.is_empty() {
+            storey.to_string()
+        } else {
+            format!("{storey}|{:?}|{:?}", self.hidden, self.isolated)
+        }
+    }
+
+    /// 🙈️ Every element and grid line the window does not show, listed once per model and lists.
+    fn unseen(&self) -> std::sync::Arc<Vec<String>> {
+        let key = format!("{:?}|{:?}", self.hidden, self.isolated);
+        self.memo("unseen", &key, || {
+            let shown = self.shown();
+            let elements = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::authored::option_rules::element_ids(self.snapshot);
+            elements.iter().map(|id| id.to_string()).chain(self.snapshot.grids.keys().cloned()).filter(|id| !shown.element(id)).collect()
+        })
+    }
+
     /// 🎯️ The element of the plan of the storey under the pointer within `reach` metres: a cut region containing it, else the nearest stroked line. With a model identity the plan is flattened and gridded once ([`PlanPick`]) and a move tests only
     /// the elements near the pointer; without one the plan is scanned.
     pub fn pick_element(&self, at: P, reach: f64) -> Option<String> {
         let storey = self.storey()?;
         let linework = self.inference.plan_linework.get(storey)?;
+        let filtered = || {
+            let (mut linework, shown) = (linework.clone(), self.shown());
+            linework.regions.retain(|region| region.element.is_empty() || shown.element(&region.element));
+            linework.polylines.retain(|line| line.element.is_empty() || shown.element(&line.element));
+            linework
+        };
+        let all = self.hidden.is_empty() && self.isolated.is_empty();
         if self.identity.is_none() {
-            return semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::pick(linework, (at[0], at[1]), reach);
+            let pick = |linework| semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::pick(linework, (at[0], at[1]), reach);
+            return if all { pick(linework) } else { pick(&filtered()) };
         }
-        self.memo("plan-pick", storey, || semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::PlanPick::of(linework)).at((at[0], at[1]), reach).0
+        let key = self.view_key(storey);
+        let build = || semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::PlanPick::of(&if all { linework.clone() } else { filtered() });
+        self.memo("plan-pick", &key, build).at((at[0], at[1]), reach).0
     }
 
     /// 🏷️ The default name of the next element of a kind: the kind's label in the viewer's language and the next ordinal. Without a viewer (no view addressed) the label set is the first
@@ -170,7 +262,16 @@ impl<'a> ToolContext<'a> {
         if matches!(self.surface, Surface::Section { .. } | Surface::Sheet { .. }) {
             return SnapHit { point: pointer.at, kind: SnapKind::Free, source: String::new() };
         }
-        self.caches.borrow_mut().snap.snap(self.snapshot, self.identity, pointer.at, &SnapRequest { storey: self.storey(), tolerance: pointer.tolerance * SNAP_PIXELS, anchor, lock_orthogonal: pointer.modifiers.shift && anchor.is_some(), exclude, extra })
+        let unseen = (!self.hidden.is_empty() || !self.isolated.is_empty()).then(|| self.unseen());
+        let exclude: std::borrow::Cow<'_, [String]> = match &unseen {
+            Some(unseen) if exclude.is_empty() => std::borrow::Cow::Borrowed(unseen.as_slice()),
+            Some(unseen) => std::borrow::Cow::Owned(exclude.iter().chain(unseen.iter()).cloned().collect()),
+            None => std::borrow::Cow::Borrowed(exclude),
+        };
+        let mut caches = self.caches.borrow_mut();
+        let hit = caches.snap.snap(self.snapshot, self.identity, pointer.at, &SnapRequest { storey: self.storey(), tolerance: pointer.tolerance * SNAP_PIXELS, anchor, lock_orthogonal: pointer.modifiers.shift && anchor.is_some(), exclude: &exclude, extra, off: self.snaps_off });
+        caches.hit = Some(hit.clone());
+        hit
     }
 }
 
@@ -179,6 +280,7 @@ impl<'a> ToolContext<'a> {
 pub struct ToolCaches {
     pub snap: crate::editor::bim::gestures::snap::SnapCache,
     pub memo: Memo,
+    pub hit: Option<SnapHit>,
 }
 
 /// 🪪️ The identity of the model a command reads, folded from its authenticated content revision: equal for the same content, so what was derived from it stays valid.
@@ -286,7 +388,7 @@ pub fn length_label(a: P, b: P) -> Mark {
 
 /// 🧲️ The marker a snap hit shows: a snap mark named by the kind of the hit.
 pub fn snap_mark(hit: &SnapHit) -> Mark {
-    Mark { shape: Shape::Snap, style: Style::Snap, closed: false, points: hit.point.to_vec(), text: format!("{:?}", hit.kind).to_lowercase() }
+    Mark { shape: Shape::Snap, style: Style::Snap, closed: false, points: hit.point.to_vec(), text: format!("{:?}", hit.kind).to_lowercase(), heights: Vec::new() }
 }
 //#endregion 🔖️Preview
 
@@ -300,6 +402,41 @@ pub trait Tool: Send {
     /// ⚓️ The point the gesture in progress hangs on (the last corner of a chain, the pivot of a turn): what a typed offset, polar offset or length is measured from.
     fn anchor(&self) -> Option<P> {
         None
+    }
+
+    /// ⏳️ Whether a step of the gesture is in progress, so Escape ends that step and not the tool.
+    fn busy(&self) -> bool {
+        self.anchor().is_some()
+    }
+
+    /// 🪜️ How far the gesture has come: 0 with nothing placed, 1 with the first point placed, 2 with the next.
+    fn stage(&self) -> u8 {
+        u8::from(self.anchor().is_some())
+    }
+
+    /// 📏️ Whether the segment from the anchor to the pointer has a length and an angle the author reads and types.
+    fn dimensioned(&self) -> bool {
+        true
+    }
+
+    /// 🎛️ The dimensions of the step in progress that can be typed, the one a number fills first leading; Tab moves through them.
+    fn fields(&self) -> &'static [Field] {
+        &[Field::Length, Field::Angle]
+    }
+
+    /// 📐️ The current value of a height or offset dimension, in metres.
+    fn dimension(&self, _ctx: &ToolContext<'_>, _field: Field) -> Option<f64> {
+        None
+    }
+
+    /// ✍️ Takes a typed height or offset; false when the value is none the dimension allows.
+    fn set_dimension(&mut self, _field: Field, _value: f64) -> bool {
+        false
+    }
+
+    /// 🫳️ Whether something is held and dragged, so a typed point releases it rather than clicking anew.
+    fn dragging(&self) -> bool {
+        false
     }
 
     /// 🔑️ A key of the gesture; `None` when the tool has no use for it, so the key keeps its other meaning.

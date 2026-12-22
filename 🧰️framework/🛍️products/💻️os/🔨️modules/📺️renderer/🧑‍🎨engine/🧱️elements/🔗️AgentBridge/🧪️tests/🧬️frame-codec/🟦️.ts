@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { type AgentBridgeConfig, useAgentBridge, bridgeProtocols, createDefaultShellState } from "../../🟦️.tsx";
-import { applyInboundShellCommand, buildShellStateFrame, decodeJsonPayload, encodeJsonPayload } from "../../🟢️shared/🟦️.tsx";
+import { applyInboundShellCommand, buildShellStateFrame, createReducerShellPortV1, createShellStateStampV1, decodeJsonPayload, encodeJsonPayload } from "../../🟢️shared/🟦️.tsx";
 import { bytesToHex, decodeShellToGateway, decodeGatewayToShell, encodeShellToGateway, encodeGatewayToShell, type GatewayToShell, type ShellToGateway } from "@semio-tech/framework/mcp/bridge";
 import { documentInferencePortFixtureUrl } from "@semio-tech/framework-os-shell/testing/fixtures";
 // #endregion 🔌️Adapters
@@ -72,43 +72,37 @@ function normalizeBigints<T>(value: T): T {
 
 //#region 🔖️ApplyInboundShellCommand
 describe("applyInboundShellCommand", () => {
-  it("applies a valid ShellCommand and emits an ok shellCommandResult frame with the bumped revision", () => {
-    const state = createDefaultShellState();
-    const commandBytes = encodeJsonPayload({ type: "setSearchOpen", open: true });
-    const { command, result, resultFrame } = applyInboundShellCommand(state, 42n, commandBytes, 1_700_000_000_000);
+  it("runs a valid ShellCommand on the port and emits an ok shellCommandResult frame", () => {
+    const port = createReducerShellPortV1();
+    const { command, resultFrame } = applyInboundShellCommand(port, 42n, encodeJsonPayload({ type: "setSearchOpen", open: true }));
 
     expect(command).toEqual({ type: "setSearchOpen", open: true });
-    expect(result).not.toBeNull();
-    if (!result?.ok) throw new Error("unreachable");
-    expect(result.state.searchOpen).toBe(true);
-    expect(result.state.revision).toBe(state.revision + 1);
-    expect(state.searchOpen).toBe(false);
+    expect(port.observe()).toMatchObject({ searchOpen: true, revision: 1 });
     expect(resultFrame).toEqual({ variant: "shellCommandResult", inReplyTo: 42n, ok: true, fault: null });
   });
 
-  it("rejects a ShellCommand the reducer itself rejects and emits an ok:false frame carrying the error kind", () => {
-    const state = createDefaultShellState();
-    const commandBytes = encodeJsonPayload({ type: "selectConflict", conflictId: "missing" });
-    const { result, resultFrame } = applyInboundShellCommand(state, 7n, commandBytes, 1_700_000_000_000);
+  it("emits an ok:false frame carrying the port's fault and leaves the state untouched", () => {
+    const port = createReducerShellPortV1();
+    const { resultFrame } = applyInboundShellCommand(port, 7n, encodeJsonPayload({ type: "selectConflict", conflictId: "missing" }));
 
-    expect(result).not.toBeNull();
-    if (!result || result.ok) throw new Error("unreachable");
-    expect(result.error).toEqual({ kind: "unknownConflict", conflictId: "missing" });
+    expect(port.observe()).toEqual(createDefaultShellState());
     expect(resultFrame).toEqual({ variant: "shellCommandResult", inReplyTo: 7n, ok: false, fault: "unknownConflict" });
   });
 
-  it("rejects a malformed payload without throwing, and never invents a command or reduce result", () => {
-    const state = createDefaultShellState();
-    const commandBytes = new TextEncoder().encode("not json");
-    const { command, result, resultFrame } = applyInboundShellCommand(state, 1n, commandBytes, 1_700_000_000_000);
+  it("rejects a malformed payload without throwing, and never invents a command", () => {
+    const { command, resultFrame } = applyInboundShellCommand(createReducerShellPortV1(), 1n, new TextEncoder().encode("not json"));
 
     expect(command).toBeNull();
-    expect(result).toBeNull();
-    expect(resultFrame.variant).toBe("shellCommandResult");
-    if (resultFrame.variant === "shellCommandResult") {
-      expect(resultFrame.ok).toBe(false);
-      expect(resultFrame.fault).toBeTruthy();
-    }
+    expect(resultFrame.ok).toBe(false);
+    expect(resultFrame.fault).toBeTruthy();
+  });
+
+  it("stamps a new revision exactly when the observed content changes", () => {
+    const stamp = createShellStateStampV1();
+    const state = createDefaultShellState();
+    expect(stamp(state)).toMatchObject({ changed: true, state: { revision: 1 } });
+    expect(stamp({ ...state, revision: 9 })).toMatchObject({ changed: false, state: { revision: 1 } });
+    expect(stamp({ ...state, searchOpen: true })).toMatchObject({ changed: true, state: { revision: 2 } });
   });
 });
 
@@ -131,10 +125,10 @@ describe("AgentBridge inference state parity", () => {
     const state = createDefaultShellState();
     expect(equal(state, fixture.state)).toBe(true);
     expect(state).toEqual(fixture.state);
-    const applied = applyInboundShellCommand(state, 8n, encodeJsonPayload(fixture.command), 1000);
-    if (!applied.result?.ok) throw new Error("inference port command was rejected");
-    expect(equal(applied.result.state, fixture.expected.state)).toBe(true);
-    expect(applied.result.state).toEqual(fixture.expected.state);
+    const port = createReducerShellPortV1(state);
+    expect(applyInboundShellCommand(port, 8n, encodeJsonPayload(fixture.command)).resultFrame.ok).toBe(true);
+    expect(equal(port.observe(), fixture.expected.state)).toBe(true);
+    expect(port.observe()).toEqual(fixture.expected.state);
     expect(state.inferencePortByDocument).toEqual({});
   });
 

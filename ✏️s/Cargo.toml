@@ -27,6 +27,7 @@ members = [
     "🔨️modules/🏗️fem/⚙️engine/🧱️elements3d/📦️packages/🦀️rust",
     "🔨️modules/📜️imperative/📦️packages/🦀️rust",
     "🔨️modules/📜️imperative/🧩️extension_sdk/📦️packages/🦀️rust",
+    "🧪️tests/💡️declared-inference/📦️packages/🦀️rust",
     "🧪️tests/🧪️mutation-vectors/📦️packages/🦀️rust",
 ]
 exclude = [

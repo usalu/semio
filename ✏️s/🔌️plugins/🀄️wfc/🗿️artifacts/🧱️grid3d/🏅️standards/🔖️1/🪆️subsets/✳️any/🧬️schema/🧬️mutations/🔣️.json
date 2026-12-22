@@ -219,6 +219,30 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid3d/1/any/mutation/change-solver/schema.json"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "RestrictCell"
+      ],
+      "properties": {
+        "RestrictCell": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid3d/1/any/mutation/restrict-cell/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "UnrestrictCell"
+      ],
+      "properties": {
+        "UnrestrictCell": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid3d/1/any/mutation/unrestrict-cell/schema.json"
+        }
+      }
     }
   ]
 }

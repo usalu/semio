@@ -8,3 +8,5 @@ test("Source result pages preserve exact byte order until paid capsule return",(
 });
 
 test("fault result retains primary, original receipt and settlement causes independently",()=>{const db=new Database(":memory:");try{const causes=[fixture.fault.primary,fixture.fault.receipt,fixture.fault.settlement];expect(db.query("SELECT count(DISTINCT value) AS count FROM json_each(?)").get(JSON.stringify(causes))).toEqual({count:fixture.fault.expectedCauses});expect(causes.length).toBe(fixture.fault.expectedCauses);}finally{db.close();}});
+
+test("only the last output of a job is not intermediate",()=>{expect(fixture.rounds.map(round=>round.intermediate)).toEqual(fixture.rounds.map((_,index)=>index+1<fixture.rounds.length));});

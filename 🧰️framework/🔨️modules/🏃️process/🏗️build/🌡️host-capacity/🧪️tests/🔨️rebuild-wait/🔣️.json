@@ -15,7 +15,8 @@
     "swapOutMegabytesPerSecond": 0,
     "load": 1,
     "openFiles": 8000,
-    "openFilesMaximum": 245760,"attachedImages": null
+    "openFilesMaximum": 245760,
+    "attachedImages": null
    },
    "grant": {
     "id": "servicexx1",
@@ -66,7 +67,8 @@
     "swapOutMegabytesPerSecond": 0,
     "load": 1,
     "openFiles": 8000,
-    "openFilesMaximum": 245760,"attachedImages": null
+    "openFilesMaximum": 245760,
+    "attachedImages": null
    },
    "grant": {
     "id": "servicexx1",
@@ -130,7 +132,8 @@
     "swapOutMegabytesPerSecond": 0,
     "load": 1,
     "openFiles": 8000,
-    "openFilesMaximum": 245760,"attachedImages": null
+    "openFilesMaximum": 245760,
+    "attachedImages": null
    },
    "grant": {
     "id": "servicexx1",
@@ -197,7 +200,8 @@
     "swapOutMegabytesPerSecond": 0,
     "load": 1,
     "openFiles": 8000,
-    "openFilesMaximum": 245760,"attachedImages": null
+    "openFilesMaximum": 245760,
+    "attachedImages": null
    },
    "grant": {
     "id": "servicexx1",
@@ -246,7 +250,8 @@
     "swapOutMegabytesPerSecond": 0,
     "load": 1,
     "openFiles": 8000,
-    "openFilesMaximum": 245760,"attachedImages": null
+    "openFilesMaximum": 245760,
+    "attachedImages": null
    },
    "grant": {
     "id": "servicexx1",

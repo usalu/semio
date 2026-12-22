@@ -1,100 +1,153 @@
 use super::*;
-use flow_extension_sdk::{build_manifest_json, evaluate_json, FlowExtensionSetting};
+use flow_extension_sdk::evaluate_json;
+use neural_engine::{inject_channel_defaults, ColdOwner, Dictionary, OperatorInfo};
+use semio_framework_pack_json::{self as json, Value as Json};
+use semio_framework_value::{FromValue, ToValue};
 
-#[semio_framework_async_macros::async_test]
-async fn add_sums_number_dictionaries() {
-    let mut reg = Registry::new();
-    register(&mut reg);
-    let reg = neural_engine::ColdOwner::new(reg);
-    let input = Dictionary::new().insert("a", Value::Dictionary(number_dictionary(3.0))).insert("b", Value::Dictionary(number_dictionary(1.1)));
-    let out = reg.dispatch_cold("math.add", input).unwrap();
-    let sum = out.get("sum").and_then(|v| v.as_dictionary()).expect("sum channel");
-    assert_eq!(sum.schema(), Some("number"));
-    assert_eq!(sum.get("value").and_then(|v| v.as_atom()).and_then(|a| a.as_f64()), Some(4.1));
+fn parse(text: &str) -> Json {
+    json::parse(text, json::JsonMemberPolicy::Reject).unwrap()
 }
 
-#[semio_framework_async_macros::async_test]
-async fn construct_vector_uses_xyz_channels() {
-    let mut reg = Registry::new();
-    register(&mut reg);
-    let reg = neural_engine::ColdOwner::new(reg);
-    let input = Dictionary::new().insert("x", Value::Dictionary(number_dictionary(1.0))).insert("y", Value::Dictionary(number_dictionary(2.0))).insert("z", Value::Dictionary(number_dictionary(3.0)));
-    let out = reg.dispatch_cold("math.vector", input).unwrap();
-    let vector = out.get("vectorOut").and_then(|v| v.as_dictionary()).expect("vectorOut channel");
-    assert_eq!(vector.schema(), Some("vector"));
-    assert_eq!(vector.get("z").and_then(|v| v.as_atom()).and_then(|a| a.as_f64()), Some(3.0));
+fn cases() -> Vec<Json> {
+    parse(include_str!("../🧫️fixtures/🔣️.json")).get("cases").and_then(Json::as_array).unwrap().to_vec()
 }
 
-#[semio_framework_async_macros::async_test]
-async fn schema_component_round_trips_vector() {
-    let reg = neural_engine::ColdOwner::new(module_registry());
-    let built = reg.dispatch_cold("math.vector", Dictionary::new().insert("x", Value::Dictionary(number_dictionary(1.0))).insert("y", Value::Dictionary(number_dictionary(2.0))).insert("z", Value::Dictionary(number_dictionary(3.0)))).unwrap();
-    let vector = built.get("vectorOut").and_then(|value| value.as_dictionary()).expect("vectorOut");
-    let deconstructed = reg.dispatch_cold("math.vector", Dictionary::new().insert("vector", Value::Dictionary(vector.clone()))).unwrap();
-    assert_eq!(deconstructed.get("yOut").and_then(|value| value.as_dictionary()).and_then(|dictionary| dictionary.get("value")).and_then(|value| value.as_atom()).and_then(|atom| atom.as_f64()), Some(2.0));
+fn dictionary(value: &Json) -> Dictionary {
+    Dictionary::from_value(json::to_dsl_value(value)).unwrap()
 }
 
-#[semio_framework_async_macros::async_test]
-async fn move_translates_point() {
-    let mut reg = Registry::new();
-    register(&mut reg);
-    let reg = neural_engine::ColdOwner::new(reg);
-    let input = Dictionary::new().insert("subject", Value::Dictionary(xyz_dictionary("point", Vec3::new(1.0, 2.0, 3.0)))).insert("offset", Value::Dictionary(xyz_dictionary("vector", Vec3::new(4.0, 5.0, 6.0))));
-    let out = reg.dispatch_cold("math.move", input).unwrap();
-    let point = out.get("point").and_then(|v| v.as_dictionary()).expect("point channel");
-    assert_eq!(point.schema(), Some("point"));
-    assert_eq!(point.get("x").and_then(|v| v.as_atom()).and_then(|a| a.as_f64()), Some(5.0));
+fn text_of<'a>(value: &'a Json, key: &str) -> &'a str {
+    value.get(key).and_then(Json::as_str).unwrap_or_else(|| panic!("{key} is missing"))
 }
 
-#[semio_framework_async_macros::async_test]
-async fn manifest_lists_math_operators_and_schemas() {
-    let json = build_manifest_json(
-        "math",
-        "Math",
-        env!("CARGO_PKG_VERSION"),
-        &neural_engine::ColdOwner::new(module_registry()),
-        vec!["onStartup".into()],
-        vec![],
-        vec![],
-        vec![FlowExtensionSetting { id: "math.defaultPrecision".into(), setting_type: "number".into(), default: flow_extension_sdk::integer_setting_default(1), description: "Decimal places for number preview".into() }],
-    );
-    assert!(json.contains("flow.extension"));
-    assert!(json.contains("math.vector"));
-    assert!(json.contains("vector"));
+pub(super) fn assert_value(actual: &Json, expected: &Json, partial: bool, context: &str) {
+    if let Some(expected) = expected.as_object() {
+        let actual = actual.as_object().unwrap_or_else(|| panic!("{context}: expected an object"));
+        if !partial {
+            assert_eq!(actual.len(), expected.len(), "{context}: {actual:?}");
+        }
+        for (key, value) in expected.iter() {
+            assert_value(actual.get(key).unwrap_or_else(|| panic!("{context}: output lacks {key}")), value, partial, context);
+        }
+    } else if let (Some(expected), Some(actual)) = (expected.as_f64(), actual.as_f64()) {
+        assert!((actual - expected).abs() <= 1e-9 * expected.abs().max(1.0), "{context}: {actual} differs from {expected}");
+    } else {
+        assert_eq!(actual, expected, "{context}");
+    }
 }
 
-#[semio_framework_async_macros::async_test]
-async fn evaluate_json_adds_numbers() {
-    let reg = neural_engine::ColdOwner::new(module_registry());
-    let json_number = |value: f64| semio_framework_pack_json::object([("$schema".to_string(), semio_framework_pack_json::Value::from("number")), ("value".to_string(), semio_framework_pack_json::Value::from(value))]);
-    let input_json = semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("a".to_string(), json_number(2.0)), ("b".to_string(), json_number(1.0))]));
-    let out_json = evaluate_json(&reg, "math.add", &input_json);
-    let out = semio_framework_pack_json::parse(&out_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    let sum = out.get("sum").expect("sum channel");
-    assert_eq!(sum.get("$schema").and_then(semio_framework_pack_json::Value::as_str), Some("number"));
-    assert_eq!(sum.get("value").and_then(semio_framework_pack_json::Value::as_f64), Some(3.0));
+fn is_component(info: &OperatorInfo) -> bool {
+    info.group.first().is_some_and(|group| group == "Schemas")
 }
 
-#[semio_framework_async_macros::async_test]
-async fn random_is_deterministic_with_seed() {
-    let mut reg = Registry::new();
-    register(&mut reg);
-    let reg = neural_engine::ColdOwner::new(reg);
-    let input = Dictionary::new().insert("seed", Value::Dictionary(number_dictionary(42.0))).insert("min", Value::Dictionary(number_dictionary(0.0))).insert("max", Value::Dictionary(number_dictionary(1.0)));
-    let first = reg.dispatch_cold("math.random", input.clone()).unwrap();
-    let second = reg.dispatch_cold("math.random", input).unwrap();
-    let first_value = first.get("random").and_then(|v| v.as_dictionary()).and_then(|d| d.get("value")).and_then(|v| v.as_atom()).and_then(|a| a.as_f64());
-    let second_value = second.get("random").and_then(|v| v.as_dictionary()).and_then(|d| d.get("value")).and_then(|v| v.as_atom()).and_then(|a| a.as_f64());
-    assert_eq!(first_value, second_value);
+#[test]
+fn every_shared_case_matches_the_registry() {
+    let registry = ColdOwner::new(module_registry());
+    for case in cases() {
+        let operator = text_of(&case, "operator");
+        let context = format!("{operator} {}", json::to_string(case.get("input").unwrap()));
+        let outcome = registry.dispatch_cold(operator, dictionary(case.get("input").unwrap()));
+        match (case.get("output"), outcome) {
+            (Some(expected), Ok(output)) => assert_value(&json::from_dsl_value(&output.to_value()), expected, case.get("partial").is_some(), &context),
+            (Some(_), Err(error)) => panic!("{context}: {error}"),
+            (None, Ok(_)) => panic!("{context}: must be refused"),
+            (None, Err(error)) => assert!(error.to_string().contains(text_of(&case, "error")), "{context}: {error}"),
+        }
+    }
 }
 
-#[semio_framework_async_macros::async_test]
-async fn divide_rejects_zero() {
-    let mut reg = Registry::new();
-    register(&mut reg);
-    let reg = neural_engine::ColdOwner::new(reg);
-    let input = Dictionary::new().insert("a", Value::Dictionary(number_dictionary(1.0))).insert("b", Value::Dictionary(number_dictionary(0.0)));
-    assert!(reg.dispatch_cold("math.divide", input).is_err());
+#[test]
+fn every_operator_has_normal_edge_and_refusal_cases() {
+    let cases = cases();
+    let registry = ColdOwner::new(module_registry());
+    for info in registry.operator_infos() {
+        let kinds: Vec<&str> = cases.iter().filter(|case| text_of(case, "operator") == info.id).map(|case| text_of(case, "kind")).collect();
+        let required: &[&str] = if is_component(info) || info.group.iter().any(|group| group == "Constants") { &["normal"] } else { &["normal", "edge", "refusal"] };
+        for kind in required {
+            assert!(kinds.contains(kind), "{} has no {kind} case", info.id);
+        }
+    }
+}
+
+#[test]
+fn every_operator_and_channel_is_translated() {
+    let translations = parse(include_str!("../../🌐️translations/🔣️.json"));
+    let translations = translations.as_object().unwrap();
+    let registry = ColdOwner::new(module_registry());
+    assert_eq!(translations.len(), registry.operator_infos().len(), "a translation has no operator or an operator has none");
+    let check = |entry: &Json, id: &str, context: &str| {
+        for language in ["en", "de"] {
+            let text = text_of(entry, language);
+            assert!(!text.is_empty() && text != id, "{context} {language}");
+        }
+    };
+    for info in registry.operator_infos() {
+        let entry = translations.get(&info.id).unwrap_or_else(|| panic!("{} is not translated", info.id));
+        check(entry.get("name").unwrap(), &info.id, &info.id);
+        check(entry.get("summary").unwrap(), &info.id, &info.id);
+        let channels = entry.get("channels").and_then(Json::as_object).unwrap();
+        for channel in info.inputs.iter().chain(&info.outputs) {
+            let translated = channels.get(&channel.name).unwrap_or_else(|| panic!("{} {} is not translated", info.id, channel.name));
+            check(translated, "", &format!("{} {}", info.id, channel.name));
+        }
+        assert!(channels.iter().all(|(name, _)| info.inputs.iter().chain(&info.outputs).any(|channel| channel.name == *name)), "{} translates an unknown channel", info.id);
+    }
+}
+
+#[test]
+fn every_operator_has_an_icon_value_types_and_unique_short_names() {
+    let registry = ColdOwner::new(module_registry());
+    let mut icons = std::collections::BTreeSet::new();
+    for info in registry.operator_infos() {
+        assert!(info.icon.starts_with("emoji:"), "{}", info.id);
+        assert!(!info.group.is_empty(), "{}", info.id);
+        if !is_component(info) {
+            assert!(icons.insert(info.icon.clone()), "{} shares its icon {}", info.id, info.icon);
+            assert!(info.summary.chars().count() <= 80 && info.summary.ends_with('.'), "{}", info.id);
+        }
+        for side in [&info.inputs, &info.outputs] {
+            for (at, channel) in side.iter().enumerate() {
+                assert!(!channel.value_types.is_empty(), "{} {}", info.id, channel.name);
+                assert_eq!(channel.value_types.iter().any(|schema| schema == "list"), !channel.item_types.is_empty() || channel.name == "errors", "{} {}", info.id, channel.name);
+                assert!(channel.code.chars().count() <= 2 && channel.abbreviation.chars().count() <= 4, "{} {}", info.id, channel.name);
+                for other in &side[at + 1..] {
+                    assert!(channel.code != other.code && channel.abbreviation != other.abbreviation && channel.name != other.name && channel.full_name != other.full_name, "{} {} and {}", info.id, channel.name, other.name);
+                }
+            }
+        }
+        assert!(info.outputs.iter().all(|output| info.inputs.iter().all(|input| input.name != output.name)), "{} reuses an input name", info.id);
+    }
+}
+
+#[test]
+fn a_freshly_placed_operator_shows_a_result_unless_it_needs_a_list() {
+    const NEEDS_A_LIST: [&str; 8] = ["math.mean", "math.median", "math.variance", "math.standardDeviation", "math.minimumOf", "math.maximumOf", "math.histogram", "math.addVariadic"];
+    let registry = ColdOwner::new(module_registry());
+    for info in registry.operator_infos().filter(|info| !is_component(info)) {
+        let mut input = inject_channel_defaults(Dictionary::new(), info);
+        for channel in &info.inputs {
+            if channel.value_types.iter().any(|schema| schema == "list") {
+                input = input.insert(channel.name.clone(), neural_engine::Value::Dictionary(Dictionary::with_schema("list")));
+            }
+        }
+        let outcome = registry.dispatch_cold(&info.id, input);
+        assert_eq!(outcome.is_err(), NEEDS_A_LIST.contains(&info.id.as_str()), "{}: {:?}", info.id, outcome.err().map(|error| error.to_string()));
+    }
+}
+
+#[test]
+fn manifest_lists_math_operators_and_schemas() {
+    let manifest = extension_manifest_json();
+    for expected in ["flow.extension", "math.vector", "math.domain", "math.expression", "math.defaultPrecision"] {
+        assert!(manifest.contains(expected), "{expected}");
+    }
+}
+
+#[test]
+fn evaluate_json_adds_numbers() {
+    let registry = ColdOwner::new(module_registry());
+    let output = parse(&evaluate_json(&registry, "math.add", r#"{"a":{"$schema":"number","value":2},"b":{"$schema":"number","value":1}}"#));
+    assert_value(&output, &parse(r#"{"sum":{"$schema":"number","value":3}}"#), false, "math.add");
 }
 
 #[path = "⏱️retained.rs"]

@@ -377,7 +377,7 @@ impl OsHost {
         #[cfg(not(target_arch="wasm32"))]{let _=self.runtime.pump_native_asset();let _=self.with_asset_decode_context(|runtime,asset_cx|runtime.asset_decode_step(asset_cx))?;}
         if self.advance_component_surface_close(cx)?{self.scheduler.invalidate(InvalidationReason::RESOURCE_READY);}
         #[cfg(not(target_os = "wasi"))]
-        if !crate::os_host::component_surface_close_pending() && !cx.should_yield() && self.runtime.pump_icon_svg_preview(self.clock.now_seconds()) {
+        if !crate::os_host::component_surface_close_pending() && !cx.should_yield() && self.runtime.pump_icon_svg_preview(self.clock.now_seconds(), cx) {
             cx.consume_fuel(1);
             self.scheduler.invalidate(InvalidationReason::RESOURCE_READY);
         }

@@ -56,7 +56,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(semio_s_artifact_stdio_dwg_model::standards::v_ac1024::subsets::any::schema::dwg_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([semio_s_artifact_stdio_dwg_inferences::standards::v_ac1024::subsets::any::schema::inferences::dwg_artifact_inference_descriptor()])
+        .snapshot_inference::<semio_s_artifact_stdio_dwg_inferences::standards::v_ac1024::subsets::any::schema::inferences::DwgInference, _>(semio_s_artifact_stdio_dwg_inferences::standards::v_ac1024::subsets::any::schema::inferences::dwg_artifact_inference_descriptor())
         .composers(dwg_combined_composer_entries())
         .languages(pilot_languages())
         .document_codec_bare::<DwgSnapshot, DwgMutation>(STDIO_DWG_DOCUMENT_SCHEMA, semio_framework_artifact_reference::Dialect { artifact_kind: "s.stdio.dwg", standard: semio_framework_artifact_reference::StandardId("ac1018"), subset: semio_framework_artifact_reference::SubsetId("*") })

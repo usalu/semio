@@ -1,7 +1,12 @@
 """🪜️ Independent Python oracle of the phased estimates: the cut of a run's readings into phase segments, recording by phase (the graph build leaves the run's own classes), the estimate and the reservation by phase, the re-sizing of a grant at a phase boundary and the compute slots of a rebuild; it builds on the oracle of the estimates (whose weighted quantile is checked against numpy) and writes the shared vectors for every language. Run `python3 🐍️.py` to regenerate `../🧫️fixtures/🔣️.json`; `python3 🐍️.py --check` verifies the stored vectors."""
+from pathlib import Path
 import importlib.util,json,math,os,random,sys
 
 HERE=os.path.dirname(os.path.abspath(__file__))
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 _spec=importlib.util.spec_from_file_location("estimates_oracle",os.path.join(HERE,"..","..","📐️estimates","🐍️oracle","🐍️.py"))
 base=importlib.util.module_from_spec(_spec);_spec.loader.exec_module(base)
 MINIMUM_RAMP=60000
@@ -280,12 +285,4 @@ def generate():
 if __name__=="__main__":
     target=os.path.join(HERE,"..","🧫️fixtures","🔣️.json")
     value=generate()
-    if sys.argv[1:]==["--check"]:
-        stored=json.load(open(target,encoding="utf8"))
-        assert stored==json.loads(json.dumps(value)),"stored vectors differ from the oracle"
-        print("vectors equal the oracle")
-    else:
-        os.makedirs(os.path.dirname(target),exist_ok=True)
-        with open(target,"w",encoding="utf8") as handle:
-            json.dump(value,handle,separators=(",",":"),ensure_ascii=False);handle.write("\n")
-        print("wrote",{k:len(v) for k,v in value.items() if isinstance(v,list)})
+    print(fixture_update.expect_fixture(target,json.dumps(value,separators=(",",":"),ensure_ascii=False)+"\n"),{k:len(v) for k,v in value.items() if isinstance(v,list)})

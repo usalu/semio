@@ -174,6 +174,7 @@ impl<T: Topology + Clone + Send> InteractiveJob for WfcRestore<T> {
             pop_owner!(self.trail);
             pop_owner!(self.decisions);
             pop_owner!(self.observed);
+            pop_owner!(self.scope);
             pop_owner!(self.domain_counts);
             pop_owner!(self.weight_sums);
             pop_owner!(self.weighted_log_sums);
@@ -216,6 +217,7 @@ impl<T: Topology + Clone + Send> InteractiveJob for WfcRestore<T> {
             && self.trail.is_empty()
             && self.decisions.is_empty()
             && self.observed.is_empty()
+            && self.scope.is_empty()
             && self.domain_counts.is_empty()
             && self.weight_sums.is_empty()
             && self.weighted_log_sums.is_empty()

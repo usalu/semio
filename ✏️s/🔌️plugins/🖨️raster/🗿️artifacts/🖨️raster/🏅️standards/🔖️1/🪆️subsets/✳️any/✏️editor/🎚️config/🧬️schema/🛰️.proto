@@ -22,6 +22,9 @@ message RasterConfig {
   // @state config
   RasterImageGrid image_grid = 15;
   // @state config
+  uint32 selection_radius = 16;
+  // @state config
+  string secondary_color = 17;
 }
 
 message RasterPixelSelection {

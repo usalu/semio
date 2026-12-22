@@ -92,6 +92,10 @@ pub fn program_artifact_inference_descriptor() -> semio_framework_schema_registr
 }
 //#endregion 🔖️Descriptor
 
+#[path = "📈️analysis/🦀️.rs"]
+mod analysis;
+pub use analysis::*;
+
 #[path = "🔀️adjacency-and-validation/🦀️.rs"]
 mod adjacency_and_validation;
 pub use adjacency_and_validation::*;

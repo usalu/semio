@@ -19,7 +19,11 @@ pub(super) fn inference_events_handler(context: &InferenceToolContext<'_>, argum
                 hub_events_page(&handle_service(&payload), &payload.document_id, &page)
             }
         };
-        Ok((page_text(&page), serde_json::json!({ "jobHandle": handle, "job": page_value(&page), "baseBinding": payload.hub.as_ref().and_then(|hub| hub.base.clone()) })))
+        let mut reply = serde_json::json!({ "jobHandle": handle, "job": page_value(&page), "baseBinding": payload.hub.as_ref().and_then(|hub| hub.base.clone()) });
+        if let Some(partial) = job_registry().snapshot(&payload.job_id).and_then(|snapshot| snapshot.partial) {
+            reply["partial"] = partial;
+        }
+        Ok((page_text(&page), reply))
     })();
     match read {
         Ok((text, structured)) => job_reply(text, structured),

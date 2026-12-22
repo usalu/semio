@@ -213,6 +213,9 @@ pub struct ToolOperations<A: ArtifactApp> {
     pub tool_job_controller_id: String,
     pub tool_jobs: ToolActionBus,
     pub agent_lane_preview:Option<semio_plugin_job::AgentLanePreview<A>>,
+    /// 🧷️ The held lanes of previewed verbs awaiting their `ApplyViewOps`, oldest first.
+    pub held_view_lanes: std::collections::VecDeque<semio_plugin_job::HeldViewLanes<A>>,
+    pub held_view_lane_ticket: u64,
     pub bounded_tool_proofs: BTreeMap<String, QualifiedBoundedFirstStepProof>,
     pub bounded_tool_contracts: Vec<ArtifactToolPublicContract>,
     pub framework_tool_registrations: BTreeMap<String, ArtifactToolRegistration>,
@@ -410,6 +413,8 @@ impl<A: ArtifactApp> ToolOperations<A> {
             tool_job_controller_id,
             tool_jobs,
             agent_lane_preview: None,
+            held_view_lanes: std::collections::VecDeque::new(),
+            held_view_lane_ticket: 0,
             bounded_tool_proofs,
             bounded_tool_contracts,
             framework_tool_registrations,

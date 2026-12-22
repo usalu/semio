@@ -8,7 +8,7 @@ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 //#region 🔖️Inverse
 pub fn inverse<Op: From<crate::change_layer_blend_mode::mutation::ChangeLayerBlendMode>>(payload: &crate::change_layer_blend_mode::mutation::ChangeLayerBlendMode, base: &RasterSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok(match find_layer(&base.layers, &payload.layer_id) {
-        Some(layer) => vec![Op::from(crate::change_layer_blend_mode::mutation::ChangeLayerBlendMode { layer_id: payload.layer_id.clone(), new_blend_mode: layer_blend_mode(layer).to_string() })],
+        Some(layer) => vec![Op::from(crate::change_layer_blend_mode::mutation::ChangeLayerBlendMode { layer_id: payload.layer_id.clone(), new_blend_mode: layer_blend_mode(layer) })],
         None => Vec::new(),
     })
 }

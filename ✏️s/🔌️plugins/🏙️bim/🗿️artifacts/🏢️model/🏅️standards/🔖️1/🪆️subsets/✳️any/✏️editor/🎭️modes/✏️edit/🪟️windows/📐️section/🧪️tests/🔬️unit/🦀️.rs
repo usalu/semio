@@ -75,10 +75,10 @@ async fn a_plane_beside_the_model_cuts_nothing() {
 async fn the_records_carry_the_layers_of_the_drawing_and_an_empty_window_a_prompt() {
     let (snapshot, inference) = demo();
     let drawing = &inference.view_linework["v-section-a"];
-    let painted = records(Some(drawing), &[], "select", &BimLabels::NATIVE_EN);
+    let painted = records(Some(drawing), "select", &BimLabels::NATIVE_EN);
     assert_eq!(painted.len(), 1 + drawing.lines.regions.len() + drawing.lines.polylines.len() + drawing.lines.texts.len());
     assert!(render(&snapshot, &inference, &through_the_house(), &[], "select", 1, &BimLabels::NATIVE_EN, semio_plugin::Locale::En).is_ok());
-    assert_eq!(records(None, &[], "select", &BimLabels::NATIVE_EN).len(), 2, "the meta record and the prompt");
+    assert_eq!(records(None, "select", &BimLabels::NATIVE_EN).len(), 2, "the meta record and the prompt");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -86,7 +86,7 @@ async fn large_section_uses_bounded_scene_resources() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("📄️paging.json")).unwrap();
     let (snapshot, inference) = demo();
     let overlay = vec![DslValue::String("x".repeat(fixture["largePayloadBytes"].as_u64().unwrap() as usize))];
-    let mut expected = records(Some(&inference.view_linework["v-section-a"]), &[], "select", &BimLabels::NATIVE_EN);
+    let mut expected = records(Some(&inference.view_linework["v-section-a"]), "select", &BimLabels::NATIVE_EN);
     expected.extend(overlay.iter().cloned());
     let expected = semio_framework_pack_json::to_json_string(&expected);
     let requests = semio_plugin::WindowResourceRequests { window_id: "window", body_key: "bim.edit.section", requests: &[] };

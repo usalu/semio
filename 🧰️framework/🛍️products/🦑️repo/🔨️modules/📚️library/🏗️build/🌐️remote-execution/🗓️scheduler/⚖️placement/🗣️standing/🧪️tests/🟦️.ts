@@ -1,8 +1,8 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {join} from "node:path";
-import {placementHasHeadroomV1,placementIdleCountV1,placementKeyV1,placementRequiredV1,type PlacementOperationV1,type PlacementWorkerV1,type RemoteExecutionLoadEntryV1} from "../../🟦️.ts";
-import {placementStandingTextV1,placementStandingV1} from "../🟦️.ts";
+import {placementHasHeadroomV1,placementIdleCountV1,placementKeyV1,placementRequiredV1,placementServesV1,type PlacementOperationV1,type PlacementWorkerV1,type RemoteExecutionLoadEntryV1} from "../../🟦️.ts";
+import {placementStandingPinClauseV1,placementStandingTextV1,placementStandingV1} from "../🟦️.ts";
 import {remoteExecutionPlatformMatchesV1,type RemoteExecutionPropertyV1} from "../../../../🟦️.ts";
 
 /** 🗣️ Contract: the standing of the fleet for one action names, for every worker, whether identity, platform or room excludes it; the pin of one attempt never lowers the count of compatible workers; and an independent Python derivation of the states agrees on 600 random fleets. */
@@ -21,7 +21,7 @@ function generated(seed:number):Case{
  const rand=random(seed),now=1_000_000,workers:PlacementWorkerV1[]=[],table:Record<string,RemoteExecutionLoadEntryV1>={},count=1+Math.floor(rand()*9);
  for(let index=0;index<count;index++){
   const origin=ORIGINS[index]!,toolchain=TOOLCHAINS[rand()<0.8?0:1]!,concurrency=1+Math.floor(rand()*3);
-  workers.push({id:`w${index}`,name:`host-${index}`,origin,properties:[{name:"Arch",value:"arm64"},{name:"OSFamily",value:"macos"},{name:"semio-toolchain",value:toolchain},{name:"semio-target",value:"aarch64-apple-darwin"},{name:"semio-pin",value:origin}],concurrency,running:Math.floor(rand()*(concurrency+1)),waiting:true,draining:rand()<0.08,refusedUntilMs:rand()<0.1?now+7000:0,committedMegabytes:rand()<0.3?Math.floor(rand()*6000):0,...rand()<0.15?{cooldowns:[{untilMs:now+3000,peakMegabytes:Math.floor(rand()*8000)}]}:{}});
+  workers.push({id:`w${index}`,name:`host-${index}`,origin,properties:[{name:"Arch",value:"arm64"},{name:"OSFamily",value:"macos"},{name:"semio-toolchain",value:toolchain},{name:"semio-target",value:"aarch64-apple-darwin"},{name:"semio-pin",value:origin},...["tools","doctor","test"].filter(()=>rand()<0.7).map(value=>({name:"semio-operation",value})),...rand()<0.25?[{name:"semio-serving",value:"recovery"}]:[]],concurrency,running:Math.floor(rand()*(concurrency+1)),waiting:true,draining:rand()<0.08,refusedUntilMs:rand()<0.1?now+7000:0,committedMegabytes:rand()<0.3?Math.floor(rand()*6000):0,...rand()<0.15?{cooldowns:[{untilMs:now+3000,peakMegabytes:Math.floor(rand()*8000)}]}:{}});
   if(rand()<0.85)table[origin]=entry(origin,rand,toolchain);
  }
  const platform:RemoteExecutionPropertyV1[]=[];
@@ -29,6 +29,7 @@ function generated(seed:number):Case{
  if(rand()<0.4)platform.push({name:"semio-offload",value:"if-idle"});
  if(rand()<0.4)platform.push({name:"semio-peak-mb",value:String(1024+Math.floor(rand()*8000))});
  if(rand()<0.6)platform.push({name:"semio-pin",value:ORIGINS[Math.floor(rand()*10)]!});
+ if(rand()<0.6)platform.push({name:"semio-operation",value:["tools","doctor","test"][Math.floor(rand()*3)]!});
  const requester=rand()<0.7?ORIGINS[Math.floor(rand()*count)]!:null;
  return {now,workers,table,operation:{platform,tried:ORIGINS.filter(()=>rand()<0.1),requester}};
 }
@@ -46,11 +47,11 @@ test("the pin of one attempt never lowers the compatible count: the same fleet c
  }
 });
 
-test("a worker is open exactly when it is not tried, not the requester, fits the platform (the pin left out) and has headroom, and every worker has one row",()=>{
+test("a worker is open exactly when it is not tried, not the requester, fits the platform (the pin left out), serves the action and has headroom, and every worker has one row",()=>{
  for(let seed=1;seed<=600;seed++){
   const value=generated(seed),operation=operationOf(value),get={get:(origin:string)=>value.table[origin]},standing=placementStandingV1(operation,value.workers,get,value.now),required=placementRequiredV1(operation.platform,operation.requester===undefined?undefined:value.table[operation.requester]).filter(row=>row.name!=="semio-pin");
   for(const worker of value.workers){
-   const key=placementKeyV1(worker),open=!operation.tried.has(key)&&key!==operation.requester&&remoteExecutionPlatformMatchesV1(required,worker.properties)&&placementHasHeadroomV1(worker,value.table[worker.origin],value.now,operation.peakMegabytes??0);
+   const key=placementKeyV1(worker),open=!operation.tried.has(key)&&key!==operation.requester&&remoteExecutionPlatformMatchesV1(required,worker.properties)&&placementServesV1(operation.platform,worker.properties)&&placementHasHeadroomV1(worker,value.table[worker.origin],value.now,operation.peakMegabytes??0,undefined,operation.platform);
    expect(standing.rows.find(row=>row.key===key)?.state==="open",`seed ${seed} ${key}`).toBe(open);
   }
   expect(standing.rows.filter(row=>row.state!=="absent").length,`seed ${seed}`).toBe(value.workers.length);
@@ -58,16 +59,18 @@ test("a worker is open exactly when it is not tried, not the requester, fits the
  }
 });
 
-test("an independent Python derivation gives the same states, platform gaps, counts and pin on 600 random fleets",()=>{
- const cases=Array.from({length:600},(_,index)=>generated(20_000+index)),run=spawnSync("python3",["-I",join(here,"🐍️.py")],{input:JSON.stringify(cases),encoding:"utf8",maxBuffer:1<<26});
+test("an independent Python derivation gives the same states, platform gaps, what a recovery-only worker takes, counts and pin on 600 random fleets",()=>{
+ const states=new Set<string>();
+ const cases=Array.from({length:600},(_,index)=>generated(20_000+index)),run=spawnSync("python3",["-I",join(here,"🐍️.py"),join(here,"..","..","..","..","🚀️offload","🛰️remote-operation","🧬️schema","🔣️.json")],{input:JSON.stringify(cases),encoding:"utf8",maxBuffer:1<<26});
  expect(run.status,run.stderr).toBe(0);
  const expected=JSON.parse(run.stdout) as {workers:number;compatible:number;headroom:number;fit:number;pin:string|null;rows:[string,string,string|null][]}[];
  cases.forEach((value,index)=>{
   const standing=placementStandingV1(operationOf(value),value.workers,{get:origin=>value.table[origin]},value.now),want=expected[index]!;
   expect(standing.workers,`case ${index}`).toBe(want.workers);expect(standing.compatible,`case ${index}`).toBe(want.compatible);expect(standing.headroom,`case ${index}`).toBe(want.headroom);expect(standing.fit,`case ${index}`).toBe(want.fit);expect(standing.pin??null,`case ${index}`).toBe(want.pin);
-  expect(standing.rows.map(row=>[row.key,row.state]),`case ${index}`).toEqual(want.rows.map(row=>[row[0],row[1]]));
+  expect(standing.rows.map(row=>[row.key,row.state]),`case ${index}`).toEqual(want.rows.map(row=>[row[0],row[1]]));for(const row of standing.rows)states.add(row.state);
   standing.rows.forEach((row,at)=>{const missing=want.rows[at]![2];if(missing!==null){expect(row.why,`case ${index} ${row.key}`).toContain(`lacks ${missing}=`);expect(row.why).toContain(`bietet ${missing}=`);}});
  });
+ expect(states,"the random fleets reach a recovery-only worker").toContain("not-serving");
 });
 
 test("the real shape of the evidence: 15 workers of one toolchain, the asker, a pin on a busy machine: 14 are compatible, the pinned one is named, every worker has a reason in English and German",()=>{
@@ -90,4 +93,16 @@ test("another toolchain build names what it lacks and offers, a pinned origin wi
  expect(standing.rows).toEqual([{key:"g1-m01",state:"open",why:"has room / hat Platz"},{key:"g1-m02",state:"platform",why:"lacks semio-toolchain=aaaaaaaaaaaaaaaa (offers bbbbbbbbbbbbbbbb) / bietet semio-toolchain=aaaaaaaaaaaaaaaa nicht (hat bbbbbbbbbbbbbbbb)"},{key:"g1-m03",state:"tried",why:"refused or failed this action before / hat diese Aktion schon abgelehnt oder verfehlt"},{key:"g1-m10",state:"absent",why:"is pinned but has no registered worker / ist fixiert, hat aber keinen angemeldeten Worker"}]);
  expect(standing.compatible).toBe(1);
  const cut=placementStandingTextV1(standing,100);expect(cut).toContain("g1-m01: has room");expect(cut).toMatch(/; 3 more worker\(s\) \/ 3 weitere\(r\) Worker$/u);
+});
+
+test("a worker that serves only recovery takes tools setup and doctor and declines test-file with not-serving in both languages, and the placement agrees",()=>{
+ const properties=[{name:"Arch",value:"arm64"},{name:"semio-operation",value:"tools"},{name:"semio-operation",value:"doctor"},{name:"semio-operation",value:"test"},{name:"semio-serving",value:"recovery"}],worker:PlacementWorkerV1={id:"w",name:"g1-m11",origin:"g1-m11",properties,concurrency:2,running:0,waiting:true,draining:false,refusedUntilMs:0};
+ const base=entry("g1-m11",random(3),"aaaaaaaaaaaaaaaa"),table={"g1-m11":{...base,report:{...base.report,pressure:"normal" as const,headroom:true,freeMegabytes:9000}}};
+ const stand=(capability:string)=>placementStandingV1({id:capability,platform:[{name:"semio-operation",value:capability},{name:"semio-pin",value:"g1-m11"}],tried:new Set(),requester:undefined},[worker],{get:origin=>table[origin as "g1-m11"]},1_000_000);
+ for(const capability of["tools","doctor"]){expect(stand(capability).rows[0]!.state,capability).toBe("open");expect(placementIdleCountV1({id:"x",platform:[{name:"semio-operation",value:capability}],tried:new Set()},[worker],{get:origin=>table[origin as "g1-m11"]},1_000_000).candidates).toBe(1);}
+ const refused=stand("test");
+ expect(refused.rows[0]).toMatchObject({state:"not-serving"});expect(refused.compatible).toBe(0);
+ expect(refused.rows[0]!.why).toContain("serves only recovery operations");expect(refused.rows[0]!.why).toContain("nur Erholungsoperationen");
+ expect(placementStandingPinClauseV1(refused)).toBe("g1-m11 excluded by not-serving");
+ expect(placementIdleCountV1({id:"x",platform:[{name:"semio-operation",value:"test"}],tried:new Set()},[worker],{get:origin=>table[origin as "g1-m11"]},1_000_000).candidates).toBe(0);
 });

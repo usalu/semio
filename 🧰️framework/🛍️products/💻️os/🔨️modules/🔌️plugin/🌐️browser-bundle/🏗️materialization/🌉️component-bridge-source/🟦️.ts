@@ -119,6 +119,8 @@ function lifecycleReceipt(raw, activationGeneration) {
 function normalizeCommandIngress(status) {
   const originalMediaAck = optionValue(status.originalMediaAck);
   if (originalMediaAck !== undefined && originalMediaAck !== null) return { tag: "original-media-ack", val: originalMediaAck };
+  const naturalSourceAck = optionValue(status.naturalSourceAck);
+  if (naturalSourceAck !== undefined && naturalSourceAck !== null) return { tag: "natural-source-ack", val: naturalSourceAck };
 
   const tag = commandIngressKinds.get(status.kind);
   if (!tag) throw new Error(\`unknown command ingress kind: \${status.kind}\`);

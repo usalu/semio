@@ -11,6 +11,7 @@ pub const COMPONENT_GRAMMAR_SEMIO: &str = include_str!("📖️.grammar.semio");
 pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.grammar.semio");
 //#endregion 📖️SemioGrammar
 
+use crate::schema::mutations::assign_cells::AssignCells;
 use crate::schema::mutations::change_cell_size::ChangeCellSize;
 use crate::schema::mutations::change_periodicity::ChangePeriodicity;
 use crate::schema::mutations::change_seed::ChangeSeed;
@@ -31,7 +32,7 @@ use crate::schema::mutations::resize_grid::ResizeGrid;
 use crate::schema::mutations::unmask_cell::UnmaskCell;
 use crate::schema::mutations::unpin_cell::UnpinCell;
 use crate::schema::mutations::Grid2dMutation;
-use crate::standards::v1::subsets::any::io::text::snapshot::{direction_from_token, direction_token, rule_from_dsl, rule_to_dsl, tile_from_dsl, tile_to_dsl, WfcAdjacencyRule2dDsl, WfcTile2dDsl};
+use crate::standards::v1::subsets::any::io::text::snapshot::{direction_from_token, direction_token, assignment_from_dsl, assignment_to_dsl, rule_from_dsl, rule_to_dsl, tile_from_dsl, tile_to_dsl, WfcAdjacencyRule2dDsl, WfcCellAssignment2dDsl, WfcTile2dDsl};
 use crate::schema::snapshot::WfcTileMedia2d;
 
 //#region 🔖️OpTextMirror
@@ -102,6 +103,7 @@ pub enum Grid2dOperationDsl {
         allowed: bool,
     },
     ChangeSolver { #[dsl(block)] solver: WfcSolver2d },
+    AssignCells { #[dsl(table)] cells: Vec<WfcCellAssignment2dDsl> },
 }
 
 pub fn operation_to_dsl(operation: &Grid2dMutation) -> Grid2dOperationDsl {
@@ -124,6 +126,7 @@ pub fn operation_to_dsl(operation: &Grid2dMutation) -> Grid2dOperationDsl {
         Grid2dMutation::ChangeTileSymmetry(ChangeTileSymmetry { id, symmetry }) => Grid2dOperationDsl::ChangeTileSymmetry { id: id.clone(), symmetry: *symmetry },
         Grid2dMutation::ChangeSolver(change) => Grid2dOperationDsl::ChangeSolver { solver: change.settings() },
         Grid2dMutation::ChangeRule(ChangeRule { id, direction, allowed }) => Grid2dOperationDsl::ChangeRule { id: id.clone(), direction: direction_token(*direction).to_owned(), allowed: *allowed },
+        Grid2dMutation::AssignCells(AssignCells { cells }) => Grid2dOperationDsl::AssignCells { cells: cells.iter().map(assignment_to_dsl).collect() },
     }
 }
 
@@ -153,6 +156,7 @@ pub fn operation_from_dsl(operation: Grid2dOperationDsl) -> Result<Grid2dMutatio
         Grid2dOperationDsl::ChangeTileSymmetry { id, symmetry } => Grid2dMutation::ChangeTileSymmetry(ChangeTileSymmetry { id, symmetry }),
         Grid2dOperationDsl::ChangeSolver { solver } => Grid2dMutation::ChangeSolver(ChangeSolver::from(solver)),
         Grid2dOperationDsl::ChangeRule { id, direction, allowed } => Grid2dMutation::ChangeRule(ChangeRule { id, direction: direction_from_token(&direction)?, allowed }),
+        Grid2dOperationDsl::AssignCells { cells } => Grid2dMutation::AssignCells(AssignCells { cells: cells.into_iter().map(assignment_from_dsl).collect() }),
     })
 }
 //#endregion 🔖️OpTextMirror

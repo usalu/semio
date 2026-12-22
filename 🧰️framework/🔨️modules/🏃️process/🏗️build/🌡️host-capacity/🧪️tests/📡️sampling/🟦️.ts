@@ -6,6 +6,7 @@ import Ajv from "ajv";
 import {formatHostCapacityErrorV1,readHostCapacityPolicyV1,resolveHostCapacityLanguageV1,type HostCommandRunnerV1} from "../../🟦️.ts";
 import {requireHostCapacityV1} from "../../📏️decision/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json";
+import swapBaseline from "./swap-baseline.json" with {type:"json"};
 import {effectiveCgroupMemoryV1,observeTreeMegabytesV1,windowsCountersV1,parseDarwinCountersV1,parseLinuxCountersV1,parseProcessTableV1,readHostCountersV1,readHostSampleV1,reduceHostSampleV1,simulatedHostTotalV1,treeMegabytesV1,wholeHostProbeV1} from "../../📡️sampling/🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
@@ -22,7 +23,21 @@ test("Windows counters are the native machine facts: free physical memory bounde
 });
 
 test("Linux counters parse from meminfo, vmstat, PSI and the cgroup v2 limit files exactly",()=>{
- for(const item of fixture.linux)expect(parseLinuxCountersV1(item.meminfo,item.vmstat,item.pressure,effectiveCgroupMemoryV1([{maximum:item.cgroupMaximum,current:item.cgroupCurrent}]),item.fileNr),item.name).toEqual(item.expect as never);
+ for(const item of fixture.linux)expect(parseLinuxCountersV1(item.meminfo,item.vmstat,item.pressure,effectiveCgroupMemoryV1([{maximum:item.cgroupMaximum,current:item.cgroupCurrent}]),item.fileNr,item.pageBytes),item.name).toEqual(item.expect as never);
+});
+
+test("Linux swap traffic and rates share the native measured baseline vectors",()=>{
+ const bounds={limit:null,room:null};
+ for(const row of swapBaseline.pages){
+  const vmstat=[["pswpin",row.swapIn],["pswpout",row.swapOut]].filter(([,value])=>value!==null).map(([field,value])=>`${field} ${value}`).join("\n");
+  expect(parseLinuxCountersV1("MemAvailable: 8192 kB",vmstat,null,bounds,null,row.page).swappedOutBytes,row.name).toBe(row.bytes);
+ }
+ for(const row of swapBaseline.rates){
+  const counters={availableBytes:8192*1048576,compressedBytes:null,constrainedBytes:null,swapUsedBytes:null,
+   swappedOutBytes:row.mib===null?null:row.mib*1048576,pressureLevel:null,stallPercent:null,openFiles:null,openFilesMaximum:null,attachedImages:null};
+  const facts={platform:"linux" as const,cores:4,totalMegabytes:16384,atMs:row.at,load:null};
+  expect(reduceHostSampleV1(policy,facts,counters,{atMs:row.oldAt,swappedOutMegabytes:row.oldMib}).swapOutMegabytesPerSecond,row.name).toBe(row.rate);
+ }
 });
 
 test("Counters reduce to one host sample: the worst of the platform level and the free share wins, the container limit caps the host and the swap rate needs a predecessor",()=>{
@@ -69,8 +84,8 @@ test("A process measured alone leaves its descendants out and is null once it ha
 });
 
 test("Every platform reads through injected ports, so Linux and Windows parse on any machine",async()=>{
- const files=new Map<string,string>([["/proc/meminfo",fixture.linux[0]!.meminfo],["/proc/vmstat",fixture.linux[0]!.vmstat],["/proc/pressure/memory",fixture.linux[0]!.pressure!],["/sys/fs/cgroup/memory.max",fixture.linux[0]!.cgroupMaximum!],["/sys/fs/cgroup/memory.current",fixture.linux[0]!.cgroupCurrent!],["/proc/sys/fs/file-nr",fixture.linux[0]!.fileNr!]]);
- const counters=await readHostCountersV1({platform:"linux",run:async()=>{throw Error("no command expected");},read:async path=>files.get(path)??null});
+ const files=new Map<string,string>([["/proc/self/cgroup","0::/"],["/proc/self/mountinfo","15 9 0:27 / /sys/fs/cgroup rw - cgroup2 none rw"],["/proc/meminfo",fixture.linux[0]!.meminfo],["/proc/vmstat",fixture.linux[0]!.vmstat],["/proc/pressure/memory",fixture.linux[0]!.pressure!],["/sys/fs/cgroup/memory.max",fixture.linux[0]!.cgroupMaximum!],["/sys/fs/cgroup/memory.current",fixture.linux[0]!.cgroupCurrent!],["/proc/sys/fs/file-nr",fixture.linux[0]!.fileNr!]]);
+ const counters=await readHostCountersV1({platform:"linux",run:async()=>{throw Error("no command expected");},read:async path=>files.get(path)??null,linuxPageBytes:async()=>fixture.linux[0]!.pageBytes});
  expect(counters).toEqual(fixture.linux[0]!.expect as never);
  const calls:string[]=[],run:HostCommandRunnerV1=async(command,args)=>{calls.push([command,...args].join(" "));return command==="vm_stat"?fixture.darwin[0]!.vmStat:args.includes("kern.num_files")?fixture.darwin[0]!.filesTable:args.includes("vm.swapusage")?fixture.darwin[0]!.swapUsage:fixture.darwin[0]!.pressureLevel;};
  expect(await readHostCountersV1({platform:"darwin",run,read:async()=>null,attachedImages:async()=>null})).toEqual(fixture.darwin[0]!.expect as never);
@@ -82,7 +97,7 @@ test("Every platform reads through injected ports, so Linux and Windows parse on
 test("The optional open file table falls back to unknown when its probe fails, and never fail the sample",async()=>{
  const run:HostCommandRunnerV1=async(command,args)=>{if(args.includes("kern.num_files"))throw Error("stalled");return command==="vm_stat"?fixture.darwin[0]!.vmStat:args.includes("vm.swapusage")?fixture.darwin[0]!.swapUsage:fixture.darwin[0]!.pressureLevel;};
  expect(await readHostCountersV1({platform:"darwin",run,read:async()=>null,attachedImages:async()=>null})).toMatchObject({openFiles:null,openFilesMaximum:null,availableBytes:fixture.darwin[0]!.expect.availableBytes});
- const only=new Map<string,string>([["/proc/meminfo",fixture.linux[0]!.meminfo],["/proc/vmstat",fixture.linux[0]!.vmstat]]);
+ const only=new Map<string,string>([["/proc/self/cgroup",""],["/proc/meminfo",fixture.linux[0]!.meminfo],["/proc/vmstat",fixture.linux[0]!.vmstat]]);
  expect(await readHostCountersV1({platform:"linux",run:async()=>"",read:async path=>only.get(path)??null})).toMatchObject({openFiles:null,openFilesMaximum:null,attachedImages:null});
  expect(await readHostCountersV1({platform:"win32",run:async()=>{throw Error("no command");},read:async()=>null,windows:{memory:()=>({known:false,reason:"platform",call:"x",error:0,detail:"",text:{en:"x",de:"x"}}),processes:()=>({known:false,reason:"platform",call:"x",error:0,detail:"",text:{en:"x",de:"x"}})},notify:()=>undefined})).toMatchObject({openFiles:null,openFilesMaximum:null,swapUsedBytes:null});
 });
@@ -114,7 +129,7 @@ test.skipIf(process.platform!=="darwin")("macOS live sample is conservative agai
 test("A simulated host total shrinks the host: total is the smaller size, the available memory is capped at it, malformed values mean the real host",async()=>{
  const key="SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES";
  for(const [text,expected] of [["16384",16384],["1000",1000],["999",null],["016384",null],["16 GB",null],["-1",null],["",null],[undefined,null]] as const)expect(simulatedHostTotalV1({[key]:text}),String(text)).toBe(expected);
- const item=fixture.linux[0]!,probe={platform:"linux" as const,run:async()=>"",read:async(path:string)=>path==="/proc/meminfo"?item.meminfo:path==="/proc/vmstat"?item.vmstat:path==="/proc/pressure/memory"?item.pressure:path==="/proc/sys/fs/file-nr"?item.fileNr:null};
+ const item=fixture.linux[0]!,probe={platform:"linux" as const,run:async()=>"",read:async(path:string)=>path==="/proc/self/cgroup"?"":path==="/proc/meminfo"?item.meminfo:path==="/proc/vmstat"?item.vmstat:path==="/proc/pressure/memory"?item.pressure:path==="/proc/sys/fs/file-nr"?item.fileNr:null};
  const real=Math.floor(totalmem()/1048576),limit=Math.floor(real/2),plain=(await readHostSampleV1(policy,probe,undefined,()=>0,{})).host,small=(await readHostSampleV1(policy,probe,undefined,()=>0,{[key]:String(limit)})).host,larger=(await readHostSampleV1(policy,probe,undefined,()=>0,{[key]:String(real*2)})).host;
  expect(small.totalMegabytes).toBe(limit);
  expect(small.availableMegabytes).toBe(Math.min(limit,plain.availableMegabytes));
@@ -123,7 +138,7 @@ test("A simulated host total shrinks the host: total is the smaller size, the av
 });
 
 test("A process in a memory-limited cgroup samples the whole machine through the whole-host probe: the limit that bounds the caller is not read, so a reservation is measured against the host",async()=>{
- const gigabyte=1073741824,files=new Map<string,string>([["/proc/meminfo",fixture.linux[0]!.meminfo],["/proc/vmstat",fixture.linux[0]!.vmstat],["/proc/self/cgroup","0::/service"],["/sys/fs/cgroup/service/memory.max",String(4*gigabyte)],["/sys/fs/cgroup/service/memory.current",String(gigabyte)],["/sys/fs/cgroup/memory.max","max"],["/sys/fs/cgroup/memory.current",String(gigabyte)]]);
+ const gigabyte=1073741824,files=new Map<string,string>([["/proc/meminfo",fixture.linux[0]!.meminfo],["/proc/vmstat",fixture.linux[0]!.vmstat],["/proc/self/cgroup","0::/service"],["/proc/self/mountinfo","15 9 0:27 / /sys/fs/cgroup rw - cgroup2 none rw"],["/sys/fs/cgroup/service/memory.max",String(4*gigabyte)],["/sys/fs/cgroup/service/memory.current",String(gigabyte)],["/sys/fs/cgroup/memory.max","max"],["/sys/fs/cgroup/memory.current",String(gigabyte)]]);
  const probe={platform:"linux" as const,run:async()=>{throw Error("no command expected");},read:async(path:string)=>files.get(path)??null};
  const limited=await readHostCountersV1(probe),whole=await readHostCountersV1(wholeHostProbeV1(probe));
  expect(limited.constrainedBytes).not.toBeNull();expect(whole.constrainedBytes).toBeNull();

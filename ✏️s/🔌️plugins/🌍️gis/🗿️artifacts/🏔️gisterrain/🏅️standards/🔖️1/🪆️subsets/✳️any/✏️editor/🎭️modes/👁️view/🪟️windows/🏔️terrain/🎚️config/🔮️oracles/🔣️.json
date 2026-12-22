@@ -100,14 +100,14 @@
       "files": [
         {
           "role": "expected-before-json",
-          "path": "../🧫️fixtures/📷️set-camera-applied/⬅️before.json",
+          "path": "../🧪️tests/🧫️fixtures/📷️set-camera-applied/⬅️before.json",
           "mediaType": "application/json",
           "sha256": "sha256:ea37d4ac94d3ade9fcdcac73a7076413d86990d273ef5cd995d6eeff8d809256",
           "bytes": 45
         },
         {
           "role": "expected-after-json",
-          "path": "../🧫️fixtures/📷️set-camera-applied/➡️after.json",
+          "path": "../🧪️tests/🧫️fixtures/📷️set-camera-applied/➡️after.json",
           "mediaType": "application/json",
           "sha256": "sha256:234d2819be57edf905e603fc19890dd35421da045b797970eeae529f40b8549a",
           "bytes": 45

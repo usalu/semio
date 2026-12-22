@@ -1,6 +1,7 @@
 import {spawn,spawnSync} from "node:child_process";
 import {createWorkerPropertyRefreshV1,workerPropertyBaseV1} from "./🔁️properties/🟦️.ts";
 import processReadinessSchema from "../🚀️offload/🛰️remote-operation/🧾️process-matrix/🚦️readiness/🔣️.json" with {type:"json"};
+import remoteOperationSchema from "../🚀️offload/🛰️remote-operation/🧬️schema/🔣️.json" with {type:"json"};
 import {ownProcessIdentityV1,processRecordAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts"
 import {createHash,randomBytes,randomUUID} from "node:crypto";
 import {accessSync,constants,createReadStream,createWriteStream,statSync} from "node:fs";
@@ -736,7 +737,7 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
  const register=(signal:AbortSignal=options.signal):Promise<void>=>{registering??=registerOnce(signal).finally(()=>{registering=undefined;});return registering;};
  await register();
  if(!registered||!content)return;
- const checkout=options.checkoutTests,marker=CHECKOUT_TEST_POLICY_V1.property,readiness=processReadinessSchema.policy,base=checkout?workerPropertyBaseV1(properties,{name:marker.format,value:marker.formatValue},[readiness.capabilityProperty,readiness.expiryProperty]):undefined,refreshStop=new AbortController(),refreshSignal=AbortSignal.any([options.signal,refreshStop.signal]);
+ const checkout=options.checkoutTests,marker=CHECKOUT_TEST_POLICY_V1.property,readiness=processReadinessSchema.policy,base=checkout?workerPropertyBaseV1(properties,{name:marker.format,value:marker.formatValue},[readiness.capabilityProperty,readiness.expiryProperty,remoteOperationSchema.policy.recovery.property]):undefined,refreshStop=new AbortController(),refreshSignal=AbortSignal.any([options.signal,refreshStop.signal]);
  const renewal=checkout?.refreshProperties&&base?createWorkerPropertyRefreshV1({signal:refreshSignal,read:async()=>{await checkout.refreshProperties!(refreshSignal);return [...base,...checkout.properties];},apply:value=>{properties=value;},published:()=>registeredProperties,register:()=>register(refreshSignal)}):undefined;
  const renewalTimer=renewal?setInterval(()=>{void renewal.refresh().catch(()=>{});},processReadinessSchema.policy.refreshMilliseconds):undefined;renewalTimer?.unref?.();
  const local=casRootV1(),keepWorkBytes=remoteExecutionDiskNeedBytesV1(workerPolicy.disk,options.concurrency);

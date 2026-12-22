@@ -1,8 +1,13 @@
 """🧾️ Independent Python oracle of what a waiting request stands behind (`hostBlockersV1`): the runs of ours that hold the resource its reason names (memory: what they commit, load: the cores they book, ramp: the grants ramping in a slot, each with the requests admitted before it in the same evaluation; quiet-limit: the quiet grants) or the requests served before it that wait (queue order), largest first, at most three, never its own or a lent grant; nothing for a reason that is the host's own. It reads the stored worlds of the upgrade oracle (decisions and agent-session worlds), decides them with that oracle's port of the decision and names the blockers of every waiting request. Run `python3 🐍️.py` to regenerate `../🧫️fixtures/🔣️.json`, `python3 🐍️.py --check` to prove the stored vectors are what the oracle produces."""
+from pathlib import Path
 import importlib.util, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TARGET = os.path.join(HERE, "..", "🧫️fixtures", "🔣️.json")
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 UPGRADE = os.path.join(HERE, "..", "..", "🔼️upgrade")
 DECISION = os.path.join(HERE, "..", "..", "🧫️fixtures", "🔣️.json")
 spec = importlib.util.spec_from_file_location("upgrade_oracle", os.path.join(UPGRADE, "🐍️oracle", "🐍️.py"))
@@ -67,8 +72,4 @@ def generate():
 
 if __name__ == "__main__":
     value = generate(); text = json.dumps(value, separators=(",", ":"), ensure_ascii=False) + "\n"
-    if sys.argv[1:] == ["--check"]:
-        stored = open(TARGET, encoding="utf8").read()
-        print("vectors equal the oracle" if stored == text else "STALE vectors"); sys.exit(0 if stored == text else 1)
-    open(TARGET, "w", encoding="utf8").write(text)
-    print("wrote", len(value["vectors"]), "blocker vectors", value["coverage"])
+    print(fixture_update.expect_fixture(TARGET, text), len(value["vectors"]), "blocker vectors", value["coverage"])

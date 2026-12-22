@@ -45,6 +45,11 @@ message Wfc2dUnpinSlot {
   string id = 1;
 }
 
+message Wfc2dRestrictSlot {
+  string id = 1;
+  repeated string tile_ids = 2;
+}
+
 message Wfc2dCreateTile {
   Wfc2dTile tile = 1;
 }
@@ -132,5 +137,6 @@ message Wfc2dMutation {
     Wfc2dChangeRule change_rule = 19;
     Wfc2dChangeEdgeRelation change_edge_relation = 20;
     Wfc2dChangeSolver change_solver = 21;
+    Wfc2dRestrictSlot restrict_slot = 22;
   }
 }

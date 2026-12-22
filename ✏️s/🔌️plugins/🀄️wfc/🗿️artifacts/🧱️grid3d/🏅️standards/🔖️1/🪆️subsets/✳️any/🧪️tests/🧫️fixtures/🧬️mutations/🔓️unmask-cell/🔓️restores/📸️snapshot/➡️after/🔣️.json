@@ -104,6 +104,7 @@
     }
   ],
   "masked": [],
+  "restricted": [],
   "solver": {
     "heuristic": "weighted-entropy",
     "restart": {

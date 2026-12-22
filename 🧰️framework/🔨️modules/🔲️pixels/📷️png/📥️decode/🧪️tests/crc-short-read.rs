@@ -12,11 +12,10 @@ impl ByteReadSource for BrokenSource {
 fn crc_block_preserves_short_read_prefix_and_failure_receipt(){
  let mut bytes=[0u8;33];bytes[..8].copy_from_slice(&[137,80,78,71,13,10,26,10]);bytes[8..12].copy_from_slice(&13u32.to_be_bytes());bytes[12..16].copy_from_slice(b"IHDR");
  let limits=PngDecodeLimits{max_pixels:100,max_bytes:100,max_chunks:10};let mut job=PngDecodeJob::from_source(BrokenSource{bytes,missing:18},limits);
- let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32,maximum_depth:1,..Default::default()};
- effect::with_effect(grant,1,&mut None,|effect|job.advance_while(effect,&mut||true).unwrap());let before=job.progress();
- let denied=RetainedCloneGrant{maximum_copy_bytes:31,..grant};let result=effect::with_effect(denied,64,&mut None,|effect|job.advance_while(effect,&mut||true).unwrap());assert_eq!(result,(before,Default::default()));
- let (result,performed)=effect::with_effect(grant,64,&mut None,|effect|{let result=job.advance_while(effect,&mut||true);(result,effect.performed_work())});
- assert!(matches!(result,Err(PngDecodeError::Invalid("Truncated PNG chunk"))));assert_eq!(performed,7);assert_eq!(job.last_turn_work(),7);assert_eq!(job.progress().work-before.work,6);assert_eq!(job.progress().bytes,18);assert_eq!((job.last_turn_progress().copied_items,job.last_turn_progress().copied_bytes),(1,32));
+ job.phase="chunks";
+ let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32+size_of::<Chunk>(),maximum_depth:1,..Default::default()};let before=job.progress();
+ let denied=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-1,..grant};let result=effect::with_effect(denied,64,&mut None,|effect|job.advance_while(effect,&mut||true).unwrap());assert_eq!(result,(before,Default::default()));
+ let mut refused=false;for _ in 0..100{let (result,performed)=effect::with_effect(grant,64,&mut None,|effect|{let result=job.advance_while(effect,&mut||true);(result,effect.performed_work())});match result{Ok((_,receipt))=>assert!(receipt.fits(grant)),Err(PngDecodeError::Invalid("Truncated PNG chunk"))=>{assert_eq!(job.last_turn_work() as u128,performed);assert_eq!(job.progress().bytes,18);assert_eq!((job.last_turn_progress().copied_items,job.last_turn_progress().copied_bytes),(1,grant.maximum_copy_bytes));refused=true;break},Err(error)=>panic!("unexpected PNG refusal: {error}")}}assert!(refused);
  let mut owner=ControlledRetirement::retain(job);for _ in 0..10000{if owner.terminal_is_empty(){break}let body=65536;let demand=owner.next_demand(body).unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:body.max(demand.copy_bytes),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};let turn=effect::with_effect(grant,1<<20,&mut None,|effect|owner.step(grant.maximum_copy_bytes,effect));let RetainedWorkPoll::Complete(turn)=turn else{panic!("short-read close remained pending")};turn.result.unwrap();}assert!(owner.terminal_is_empty());
 }
 

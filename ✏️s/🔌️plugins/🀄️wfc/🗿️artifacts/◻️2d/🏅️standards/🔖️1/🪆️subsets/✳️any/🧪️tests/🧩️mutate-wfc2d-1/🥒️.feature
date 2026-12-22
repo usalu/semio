@@ -4,9 +4,9 @@
 @mutations-wfc2d-1-any
 Feature: Apply every typed wfc2d mutation twice — once in Rust, once in Python — and require the same answer
   This case is a CROSS-LANGUAGE DIFFERENTIAL. The reference is `🐍️.py` in this directory: a second
-  implementation of the `s.wfc.wfc2d` document and all seventeen typed mutations, written in Python
+  implementation of the `s.wfc.wfc2d` document and all twenty-two typed mutations, written in Python
   from `🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json`, from the per-kind payload
-  schemas under `🧬️schema/🧬️mutations/<kind>/🧬️schema/🔣️.json`, and from the eighteen committed
+  schemas under `🧬️schema/🧬️mutations/<kind>/🧬️schema/🔣️.json`, and from the committed
   quintets. It imports nothing from this repository's Rust and can be replayed on its own
   (`python3 🐍️.py`), which is how it is run when the repo test host is not available.
 
@@ -22,11 +22,11 @@ Feature: Apply every typed wfc2d mutation twice — once in Rust, once in Python
   name as the single key. Every create inserts at the CANONICAL ASCENDING-`id` position, never at the
   end, which is what makes a create/delete pair restore a row's POSITION as well as its value.
   `delete-slot` cascades into the edges naming the slot, and `delete-tile` cascades into BOTH the
-  rules naming the tile and the slot pins holding it — each announcing itself with one `info`-level
+  rules naming the tile, the slot pins holding it and the slot restrictions allowing it — each announcing itself with one `info`-level
   `mutation.cascade`. And a diff is TOTAL: every lane is an explicit key, an untouched one carrying
   `null` or `[]`, never an omitted key.
 
-  ✅️ ALL FIFTEEN KINDS ARE ADJUDICATED AND NONE IS REFUSED: the tile media is only ever carried here,
+  ✅️ EVERY LISTED KIND IS ADJUDICATED AND NONE IS REFUSED: the tile media is only ever carried here,
   never re-derived, so nothing depends on a rendering function no specification states.
 
   @id-mutate
@@ -59,6 +59,7 @@ Feature: Apply every typed wfc2d mutation twice — once in Rust, once in Python
       | unpin-slot         | 🔓️unpin-slot/🔓️releases-the-slot-c-pin                            |
       | create-tile        | 🀄️create-tile/🀄️adds-the-window-tile                              |
       | delete-tile        | 🗑️delete-tile/🚫️removes |
+      | delete-tile        | 🗑️delete-tile/🚧️narrows-restrictions                              |
       | change-tile-weight | ⚖️change-tile-weight/⚖️raises                  |
       | change-tile-media  | 🎨️change-tile-media/🎨️repaints          |
       | create-rule        | 🚦️create-rule/⛔️forbids-roof-over-roof                            |
@@ -69,6 +70,7 @@ Feature: Apply every typed wfc2d mutation twice — once in Rust, once in Python
       | change-tile-label  | 📛️change-tile-label/📛️relabels                                |
       | change-rule        | 🔀️change-rule/🔀️forbids                                       |
       | change-edge-relation | 🧷️change-edge-relation/🧷️reclassifies                         |
+      | restrict-slot      | 🚧️restrict-slot/🚧️restricts-slot-a-to-the-roof-tile               |
 
   @id-inverse
   @level-exhaustive
@@ -101,6 +103,7 @@ Feature: Apply every typed wfc2d mutation twice — once in Rust, once in Python
       | unpin-slot         | 🔓️unpin-slot/🔓️releases-the-slot-c-pin                            |
       | create-tile        | 🀄️create-tile/🀄️adds-the-window-tile                              |
       | delete-tile        | 🗑️delete-tile/🚫️removes |
+      | delete-tile        | 🗑️delete-tile/🚧️narrows-restrictions                              |
       | change-tile-weight | ⚖️change-tile-weight/⚖️raises                  |
       | change-tile-media  | 🎨️change-tile-media/🎨️repaints          |
       | create-rule        | 🚦️create-rule/⛔️forbids-roof-over-roof                            |
@@ -111,3 +114,4 @@ Feature: Apply every typed wfc2d mutation twice — once in Rust, once in Python
       | change-tile-label  | 📛️change-tile-label/📛️relabels                                |
       | change-rule        | 🔀️change-rule/🔀️forbids                                       |
       | change-edge-relation | 🧷️change-edge-relation/🧷️reclassifies                         |
+      | restrict-slot      | 🚧️restrict-slot/🚧️restricts-slot-a-to-the-roof-tile               |

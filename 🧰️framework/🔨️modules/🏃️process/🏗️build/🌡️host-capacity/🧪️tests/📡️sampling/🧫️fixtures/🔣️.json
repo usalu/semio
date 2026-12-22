@@ -80,6 +80,7 @@
   "linux": [
     {
       "name": "psi-warn-with-container-limit",
+      "pageBytes": 4096,
       "meminfo": "MemTotal:       32768000 kB\nMemFree:         1048576 kB\nMemAvailable:   20971520 kB\nBuffers:          524288 kB\nCached:          8388608 kB\nSwapCached:            0 kB\nSwapTotal:       8388608 kB\nSwapFree:        6291456 kB\n",
       "vmstat": "nr_free_pages 262144\npgpgin 1000\npswpin 10\npswpout 524288\npgfault 99\n",
       "pressure": "some avg10=12.50 avg60=3.00 avg300=1.00 total=123456\nfull avg10=0.50 avg60=0.10 avg300=0.00 total=1234\n",
@@ -101,6 +102,7 @@
     },
     {
       "name": "no-container-limit-no-psi",
+      "pageBytes": 4096,
       "meminfo": "MemTotal:       32768000 kB\nMemFree:         1048576 kB\nMemAvailable:   20971520 kB\nBuffers:          524288 kB\nCached:          8388608 kB\nSwapCached:            0 kB\nSwapTotal:       8388608 kB\nSwapFree:        6291456 kB\n",
       "vmstat": "nr_free_pages 262144\npgpgin 1000\npswpin 10\npswpout 524288\npgfault 99\n",
       "pressure": null,
@@ -122,6 +124,7 @@
     },
     {
       "name": "telemetry-fixture-small-counts",
+      "pageBytes": 4096,
       "meminfo": "MemAvailable: 33 kB\nSwapTotal: 100 kB\nSwapFree: 40 kB\n",
       "vmstat": "pswpout 4\n",
       "pressure": null,
@@ -131,7 +134,7 @@
         "availableBytes": 33792,
         "constrainedBytes": null,
         "swapUsedBytes": 61440,
-        "swappedOutBytes": 16384,
+        "swappedOutBytes": null,
         "pressureLevel": null,
         "stallPercent": null,
         "openFiles": null,

@@ -111,13 +111,13 @@ export function implementationModeV1(environment:Readonly<Record<string,string|u
 }
 
 /** 🗂️ The layout of one entry of the store. */
-export interface SealedEntryV1{readonly entry:string;readonly source:string;readonly directory:string;readonly pointer:string;readonly blocked:string;readonly checked:string;readonly lock:string;snapshot(digest:string):string;receipt(digest:string):string;loader(digest:string):string}
+export interface SealedEntryV1{readonly entry:string;readonly source:string;readonly store:string;readonly directory:string;readonly pointer:string;readonly blocked:string;readonly checked:string;readonly lock:string;snapshot(digest:string):string;receipt(digest:string):string;loader(digest:string):string}
 /** 🔑️ The directory name of an entry: the first 16 hexadecimal digits of the digest of its repository path. */
 export const sealedEntryKeyV1=(entry:string):string=>sealedHashV1(entry).slice(0,16);
 /** 🗺️ Resolves the store of a workspace (outside every checkout copy: it lives in the repository cache root) and the layout of one entry in it. */
 export function sealedEntryOfV1(workspace:string,entry:string,policy:SealedPolicyV1=sealedPolicyV1,source:string=workspace):SealedEntryV1{
  const directory=join(resolve(workspace),...policy.cacheDirectory.split("/"),sealedEntryKeyV1(entry));
- return Object.freeze({entry,source:resolve(source),directory,pointer:join(directory,"current.json"),blocked:join(directory,"blocked.json"),checked:join(directory,"checked.json"),lock:join(directory,"lock.sqlite"),snapshot:(digest:string)=>join(directory,digest+".json"),receipt:(digest:string)=>join(directory,digest+".seal.json"),loader:(digest:string)=>join(directory,digest+".loader.js")});
+ return Object.freeze({entry,source:resolve(source),store:sealedStoreDirectoryV1(workspace,policy),directory,pointer:join(directory,"current.json"),blocked:join(directory,"blocked.json"),checked:join(directory,"checked.json"),lock:join(directory,"lock.sqlite"),snapshot:(digest:string)=>join(directory,digest+".json"),receipt:(digest:string)=>join(directory,digest+".seal.json"),loader:(digest:string)=>join(directory,digest+".loader.js")});
 }
 /** 📁️ The directory that holds every entry of the store. */
 export const sealedStoreDirectoryV1=(workspace:string,policy:SealedPolicyV1=sealedPolicyV1):string=>join(resolve(workspace),...policy.cacheDirectory.split("/"));

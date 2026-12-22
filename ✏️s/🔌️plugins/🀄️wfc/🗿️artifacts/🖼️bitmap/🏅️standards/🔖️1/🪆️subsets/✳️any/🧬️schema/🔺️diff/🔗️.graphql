@@ -82,6 +82,12 @@ type BitmapPinnedDelta {
   modified: [BitmapPinnedModification!]!
 }
 
+type BitmapRestrictedPixel {
+  x: Int!
+  y: Int!
+  color: Int!
+}
+
 type BitmapDiff {
   schema: String @state(class: ARTIFACT)
   seed: Float @state(class: ARTIFACT)
@@ -91,4 +97,5 @@ type BitmapDiff {
   output: BitmapOutputSpec @state(class: ARTIFACT)
   model: BitmapOverlappingModel @state(class: ARTIFACT)
   pinned: BitmapPinnedDelta! @state(class: ARTIFACT)
+  restricted: [BitmapRestrictedPixel!] @state(class: ARTIFACT)
 }

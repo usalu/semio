@@ -134,7 +134,7 @@ test("the line that closes the live log of a failed stage names stage, code and 
  for(const[stage,code,exit,signal]of rows){
   const line=readyFailureReasonLineV1(stage,code,readyEndingV1(exit,signal));
   expect(line).toContain(" / ");expect(line).toContain(`stage ${stage} failed (${code}`);expect(line).toContain(`Stufe ${stage} fehlgeschlagen (${code}`);
-  const oracle=spawnSync("python3",["-I","-c","import sys\nstage,code,en,de=sys.argv[1:5]\nprint(f'stage {stage} failed ({code}, {en}); the lines above are its last output, the cause is the last error among them / Stufe {stage} fehlgeschlagen ({code}, {de}); die Zeilen darüber sind ihre letzte Ausgabe, die Ursache ist der letzte Fehler darunter',end='')",stage,code,readyEndingV1(exit,signal).en,readyEndingV1(exit,signal).de],{encoding:"utf8"});
+  const oracle=spawnSync("python3",["-I","-c","import sys\nstage,code,en,de=sys.argv[1:5]\nprint(f'stage {stage} failed ({code}, {en}); the lines above are its last output, the cause line just above names its first real error / Stufe {stage} fehlgeschlagen ({code}, {de}); die Zeilen darüber sind ihre letzte Ausgabe, die Ursachenzeile direkt darüber nennt ihren ersten echten Fehler',end='')",stage,code,readyEndingV1(exit,signal).en,readyEndingV1(exit,signal).de],{encoding:"utf8"});
   expect(oracle.status).toBe(0);expect(line).toBe(oracle.stdout);
  }
 });

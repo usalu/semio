@@ -13,6 +13,8 @@ pub type JackContentChild=store::os_store::artifact_child::ArtifactChild<JackCon
 /// 🏭️ The native installation's constructor of the graph capability child, the one composition behavior a snapshot needs to hold a working scene.
 pub trait JackContentFactory{
     fn child_from_working(nodes:Vec<Node>,edges:Vec<Edge>)->JackContentChild;
+    /// 📦️ Binds the graph capability of a child's head snapshot pack to `handle`, for a reader that holds no member store.
+    fn materialize_child(handle:&mut JackContentChild,head_pack:&[u8])->Result<(),ValueError>;
 }
 
 /// 🧳️ The original rich content behavior and address retire together under the original owner quote.

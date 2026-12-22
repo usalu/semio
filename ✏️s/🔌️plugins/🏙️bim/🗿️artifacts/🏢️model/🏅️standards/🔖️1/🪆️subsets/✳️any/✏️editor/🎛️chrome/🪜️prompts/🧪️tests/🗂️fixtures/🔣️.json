@@ -1,0 +1,11 @@
+{
+  "shortcuts": [["w", "W"], ["shift+u", "Shift+U"], ["alt+b", "Alt+B"], ["mod+v", "Mod+V"]],
+  "steps": [
+    { "utility": "wall", "stage": 0, "en": "Click the start point", "de": "Startpunkt anklicken" },
+    { "utility": "wall", "stage": 1, "en": "Click the next point or type a length", "de": "Nächsten Punkt anklicken oder Länge eingeben" },
+    { "utility": "wall", "stage": 7, "en": "Click the next point or type a length", "de": "Nächsten Punkt anklicken oder Länge eingeben" },
+    { "utility": "wall-arc", "stage": 2, "en": "Click a point on the arc", "de": "Punkt auf dem Bogen anklicken" },
+    { "utility": "rotate", "stage": 2, "en": "Click the new direction or type an angle", "de": "Neue Richtung anklicken oder Winkel eingeben" },
+    { "utility": "door", "stage": 0, "en": "Click a wall", "de": "Wand anklicken" }
+  ]
+}

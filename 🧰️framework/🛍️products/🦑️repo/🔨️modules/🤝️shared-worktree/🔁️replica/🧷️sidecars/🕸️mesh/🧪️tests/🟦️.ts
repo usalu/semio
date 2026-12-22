@@ -11,6 +11,7 @@ import {meshAdoptStdinV1,meshHealDependencyLinkV1,meshReleaseImageV1,meshRemoveI
 import {gateClosureV1 as entryGateClosureV1} from "../../../🥾️entry/🟨️.mjs";
 import {gateClosureV1 as meshGateClosureV1,gateClosureRowsV1} from "../🧩️gate-closure/🟨️.mjs";
 import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import {meshAclArgumentsV1,meshBinaryCandidatesV1,meshBinaryV1 as meshBinaryResolveV1,meshEnsureToolV1,meshHardenWindowsV1,meshManagedDirectoryReadV1,meshManagedDirectoryV1,meshRepoCandidatesV1,meshSshdConfigV1 as meshSshdConfigWindowsV1} from "../🟨️.mjs";
 
 const here=import.meta.dir,readerSource=join(import.meta.dir,"..","..","..","..","..","..","..","..","🔨️modules","🏃️process","🆓️free-space","📖️statfs-reader","🟨️.mjs"),fixture=JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")),scratch:string[]=[],children:ChildProcess[]=[];
@@ -24,7 +25,7 @@ const provisionSigned=(input:Parameters<typeof meshProvisionV1>[0])=>{const dire
 
 test("the fixture is valid against the schema and the gate, the rotation, authorized_keys and known_hosts give its expectations",()=>{
  expect(validate("Fixture",fixture)).toBe(true);
- for(const row of fixture.gate)expect(meshGateVerdictV1(row.command)).toEqual(row.expected);
+ for(const row of fixture.gate)expect(meshGateVerdictV1(row.command,row.disabled===undefined?meshPolicyV1:{...meshPolicyV1,verbs:{...meshPolicyV1.verbs,[row.disabled]:{...meshPolicyV1.verbs[row.disabled],enabled:false}}}),row.command).toEqual(row.expected);
  for(const row of fixture.rotation)expect(meshRotationV1(row.createdMs,fixture.nowMs)).toBe(row.expected);
  for(const row of fixture.rebaseline)expect(meshRebaselineMarkerV1(row.atMs)).toBe(row.marker);
  const input={roster:fixture.roster,revocations:fixture.revocations,nowMs:fixture.nowMs,gateCommand:fixture.gateCommand,policy:meshPolicyV1,originKeys:fixture.originKeys};
@@ -68,11 +69,30 @@ test("ssh-keygen computes the same fingerprint as the mesh for a fresh key",()=>
 
 test("every notice has an English and a German text, and a notice parameter is filled in its own language",()=>{
  for(const [key,row] of Object.entries(meshSchemaV1.definitions.Messages.const as Record<string,{en:string;de:string}>)){expect(row.en.length).toBeGreaterThan(0);expect(row.de.length).toBeGreaterThan(0);expect(key).toMatch(/^[a-z]+\.[a-z-]+$/u);}
- const notice=meshNoticeV1("gate.refused",{verb:"shell",caller:"g1-m02",reason:meshNoticeV1("reason.verb-refused")});
- expect(notice.en).toContain(meshNoticeV1("reason.verb-refused").en);
- expect(notice.de).toContain(meshNoticeV1("reason.verb-refused").de);
- expect(notice.de).not.toContain(meshNoticeV1("reason.verb-refused").en);
- expect(notice.params.reason).toBe("reason.verb-refused");
+ const notice=meshNoticeV1("gate.refused",{verb:"shell",caller:"g1-m02",reason:meshNoticeV1("reason.verb-unknown")});
+ expect(notice.en).toContain(meshNoticeV1("reason.verb-unknown").en);
+ expect(notice.de).toContain(meshNoticeV1("reason.verb-unknown").de);
+ expect(notice.de).not.toContain(meshNoticeV1("reason.verb-unknown").en);
+ expect(notice.params.reason).toBe("reason.verb-unknown");
+});
+
+test("the verb set of the gate is exactly the verbs of the policy, each with its kill switch: no shell verb exists, the policy schema accepts no shell entry and `shell` is refused as an unknown verb in English and German",()=>{
+ const verbs=meshSchemaV1.definitions.Verb.enum as string[],messages=meshSchemaV1.definitions.Messages.const as Record<string,{en:string;de:string}>;
+ expect(Object.keys(meshPolicyV1.verbs)).toEqual(verbs);
+ expect(Object.values(meshPolicyV1.verbs).every(rule=>rule.enabled===true)).toBe(true);
+ expect(verbs).not.toContain("shell");
+ expect(validate("Policy",meshPolicyV1)).toBe(true);
+ expect(validate("Policy",{...meshPolicyV1,verbs:{...meshPolicyV1.verbs,shell:{arguments:"none"}}})).toBe(false);
+ for(const command of ["shell","shell id"]){
+  const verdict=meshGateVerdictV1(command);
+  expect(verdict).toEqual({ok:false,verb:null,reason:"verb-unknown"});
+  expect(validate("GateVerdict",verdict)).toBe(true);
+  const notice=meshNoticeV1("gate.refused",{verb:"shell",caller:"g1-m02",reason:meshNoticeV1(`reason.${verdict.reason}`)});
+  expect(notice.en).toContain(messages["reason.verb-unknown"]!.en);
+  expect(notice.de).toContain(messages["reason.verb-unknown"]!.de);
+ }
+ expect(validate("GateVerdict",{ok:false,verb:"status",reason:"verb-refused"})).toBe(true);
+ expect(validate("GateVerdict",{ok:false,verb:"shell",reason:"verb-refused"})).toBe(false);
 });
 
 test("keys rotate after rotateDays with an overlap, a revoked key is replaced at once and retired keys leave with their files",()=>{
@@ -114,7 +134,7 @@ test("a revocation in the store removes the origin from authorized_keys and know
 
 const address=()=>Object.values(networkInterfaces()).flat().find(row=>row!==undefined&&row.family==="IPv4"&&!row.internal&&!row.address.startsWith("169.254."))?.address;
 
-test("end to end over a real sshd: status answers, a shell and an unknown verb are refused with typed notices, every stopped process of the user is found and resumed, a process of another user is not",async()=>{
+test("end to end over a real sshd: status answers, `shell` and every other unknown verb are refused with typed notices, every stopped process of the user is found and resumed, a process of another user is not",async()=>{
  const sshd=meshBinaryV1("sshd");
  if(sshd===undefined||meshPlatformV1()==="windows"||address()===undefined)return;
  const store=temporary(),directory=temporary(),port=30_000+Math.floor(Math.random()*20_000),policy={...meshPolicyV1,port};
@@ -131,8 +151,8 @@ test("end to end over a real sshd: status answers, a shell and an unknown verb a
  expect(status.answer.result.platform).toBe(meshPlatformV1());
  const shell=await call("shell",["id"]);
  expect(shell.status).toBe(77);
- expect(shell.answer.reason).toBe("verb-refused");
- expect(shell.answer.notice.de).toContain(meshNoticeV1("reason.verb-refused").de);
+ expect(shell.answer.reason).toBe("verb-unknown");
+ expect(shell.answer.notice.de).toContain(meshNoticeV1("reason.verb-unknown").de);
  const unknown=await call("rm",["-rf","/"]);
  expect(unknown.answer.reason).toBe("verb-unknown");
  const bad=await call("resume",["1;id"]);
@@ -226,29 +246,45 @@ test("restart-replica on Windows ends the logon task, ends the daemon tree and t
  expect(()=>mesh.meshRestartReplicaV1("windows",{...ports,run:(command:string)=>command==="schtasks"?{status:1,stdout:"",stderr:"denied"}:{status:0,stdout:"",stderr:""}})).toThrow("denied");
 });
 
-test("restart-ready ends the process tree of the build agent and the readiness process that outlived it, escalates to SIGKILL after the grace time, answers restarted only with a live agent of another pid, names the age of ready.json, and leaves a machine without a live agent alone",async()=>{
- const mesh=await import("../🟨️.mjs"),worktree=temporary(),store=temporary(),origin="g1-m01",sent:string[]=[],living=new Set<number>([100,200]);
+test("restart-ready ends the process tree of the build agent and the readiness process that outlived it, escalates to SIGKILL after the grace time, waits out the restart back-off of the supervisor for a live agent of another pid, judges the readiness role from the role-state record of that new agent, names the age of ready.json, and leaves a machine without a live agent alone",async()=>{
+ const mesh=await import("../🟨️.mjs"),worktree=temporary(),store=temporary(),origin="g1-m01",sent:string[]=[],living=new Set<number>([100,200]),policy=mesh.meshPolicyV1.restartReady,now=1_000_000+7_200_000;
  mkdirSync(join(worktree,".cache","f","sidecars"),{recursive:true});mkdirSync(join(store,"v1","origins",origin),{recursive:true});
  writeFileSync(join(worktree,".cache","f","machine.json"),JSON.stringify({version:1,originId:origin,storeRoot:store}));
  writeFileSync(join(store,"v1","origins",origin,"ready.json"),JSON.stringify({pid:200,updatedMs:1_000_000}));
  const agent=(pid:number)=>writeFileSync(join(worktree,".cache","f","sidecars","build-agent.json"),JSON.stringify({version:1,name:"build-agent",pid,startMs:1,startedMs:1,wallMs:1,entrySha256:"0".repeat(64)}));
- agent(100);
- let sleeps=0;
- const ports={worktree,alive:(pid:number)=>living.has(pid),now:()=>1_000_000+7_200_000,sleep:()=>{sleeps++;if(sleeps===1)agent(300),living.add(300);},signal:(pid:number,name:string)=>{sent.push(`${pid} ${name}`);if(name==="SIGKILL")living.delete(pid);else if(pid===100)living.delete(pid);}};
- expect(mesh.meshRestartReadyV1("macos",ports)).toEqual({before:100,after:300,ended:[100,200],recordAgeMs:7_200_000,restarted:true,readyStarted:false});
+ const roles=(pid:number,ready:object)=>writeFileSync(join(worktree,...policy.roles.split("/")),JSON.stringify({version:1,pid,agentVersion:"0123456789abcdef",wallMs:now,roles:{ready:{atMs:now,...ready}}}));
+ agent(100);roles(100,{state:"started"});
+ let slept=0;
+ const ports=(comeBackMs:number,decide:(pid:number)=>void)=>({worktree,alive:(pid:number)=>living.has(pid),now:()=>now,sleep:(milliseconds:number)=>{slept+=milliseconds;if(slept>=comeBackMs&&!living.has(300)){agent(300);living.add(300);}else if(living.has(300))decide(300);},signal:(pid:number,name:string)=>{sent.push(`${pid} ${name}`);if(name==="SIGKILL")living.delete(pid);else if(pid===100)living.delete(pid);}});
+ expect(mesh.meshRestartReadyV1("macos",ports(1,pid=>roles(pid,{state:"off",switch:"SEMIO_READY"})))).toEqual({before:100,after:300,ended:[100,200],recordAgeMs:7_200_000,restarted:true,readyState:"off",switch:"SEMIO_READY",failure:null});
  expect(sent,"the agent ends with the term, the stubborn readiness process needs the kill after the grace time").toEqual(["100 SIGTERM","200 SIGTERM","200 SIGKILL"]);
- const log=join(worktree,".cache","f","sidecars","build-agent.log");
- writeFileSync(log,"2026-12-18T22:19:28.590Z agent scheduling: class standard, nice 0, applied\n2026-12-18T22:19:29.147Z spool scheduling: class standard\n");
- expect(mesh.meshReadyStartedV1(log,Date.parse("2026-12-18T22:19:00Z")),"an agent whose roles are switched off logs no ready line").toBe(false);
- writeFileSync(log,"2026-12-18T22:12:14.934Z ready scheduling: class background, nice 10, applied\n2026-12-18T22:19:28.590Z agent scheduling: class standard\n");
- expect(mesh.meshReadyStartedV1(log,Date.parse("2026-12-18T22:19:00Z")),"a ready line of before the restart is not the start").toBe(false);
- writeFileSync(log,"2026-12-18T22:19:30.934Z ready scheduling: class background, nice 10, applied\n");
- expect(mesh.meshReadyStartedV1(log,Date.parse("2026-12-18T22:19:00Z"))).toBe(true);
- expect(mesh.meshReadyStartedV1(join(worktree,"missing.log"),0)).toBe(false);
+ const restart=(comeBackMs:number,decide:(pid:number)=>void)=>{living.clear();living.add(100);agent(100);roles(100,{state:"started"});slept=0;return mesh.meshRestartReadyV1("macos",ports(comeBackMs,decide));};
+ expect(restart(103_000,pid=>roles(pid,{state:"started"})),"a supervisor that starts the agent after 1 min 43 s is waited for, and the started role of the agent before is not its answer").toMatchObject({after:300,restarted:true,readyState:"started",switch:null});
+ expect(slept).toBeGreaterThanOrEqual(103_000);
+ expect(restart(1,pid=>roles(pid,{state:"failed",exit:1,reason:"Cannot find module x"}))).toMatchObject({readyState:"failed",failure:"Cannot find module x"});
+ expect(restart(1,()=>{}),"a new agent that decides nothing within the wait is unknown, never off").toMatchObject({restarted:true,readyState:"unknown",switch:null,failure:null});
+ expect(slept).toBeGreaterThanOrEqual(policy.roleWaitMilliseconds);
  living.clear();agent(400);rmSync(join(store,"v1","origins",origin,"ready.json"));
- expect(mesh.meshRestartReadyV1("macos",ports)).toEqual({before:null,after:null,ended:[],recordAgeMs:null,restarted:false,reason:"no-agent"});
- living.add(500);agent(500);
- expect(()=>mesh.meshRestartReadyV1("macos",{...ports,signal:()=>{},sleep:()=>{}}),"an agent that does not come back is no ok").toThrow("kein neuer Build-Agent");
+ expect(mesh.meshRestartReadyV1("macos",ports(1,()=>{}))).toEqual({before:null,after:null,ended:[],recordAgeMs:null,restarted:false,reason:"no-agent"});
+ living.add(500);agent(500);slept=0;
+ expect(()=>mesh.meshRestartReadyV1("macos",{...ports(Infinity,()=>{}),signal:()=>{}}),"an agent that does not come back is no ok").toThrow("kein neuer Build-Agent läuft 180 s");
+ expect(slept).toBeGreaterThanOrEqual(policy.agentWaitMilliseconds);
+});
+
+test("the readiness state of the gate equals the shared role-state vectors and the independent Python oracle, its policy names the record, the switches and the bound of the role-state schema, and its wait covers the restart back-off of the sidecar supervisor",async()=>{
+ const mesh=await import("../🟨️.mjs"),policy=mesh.meshPolicyV1.restartReady,rolesDirectory=join(here,"..","..","..","..","..","📚️library","🏗️build","🌐️remote-execution","🛰️sidecar","👷️agent","🎭️roles");
+ const cases=JSON.parse(readFileSync(join(rolesDirectory,"🧪️tests","🧫️cases.json"),"utf8")),rolesSchema=JSON.parse(readFileSync(join(rolesDirectory,"🧬️schema","🔣️.json"),"utf8")).definitions,topology=JSON.parse(readFileSync(join(here,"..","..","..","..","🗺️topology","🔣️.json"),"utf8"));
+ const {sidecarProtocolV1}=await import("../../🟦️.ts");
+ const oracle=spawnSync(testPythonV1()??"python3",["-I",join(rolesDirectory,"🧪️tests","🐍️.py")],{encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);
+ const model=JSON.parse(oracle.stdout).gate;
+ cases.gate.forEach((row:{name:string;record:unknown;pid:number;sinceMs:number;expected:unknown},index:number)=>{expect(mesh.meshReadyStateV1(row.record,row.pid,row.sinceMs),row.name).toEqual(row.expected);expect(model[index],row.name).toEqual(row.expected);});
+ expect(policy.roles).toBe(`.cache/f/sidecars/${rolesSchema.Policy.const.file}`);
+ expect([...policy.switches].sort()).toEqual([...rolesSchema.Switch.enum].sort());
+ expect(Object.values(rolesSchema.Policy.const.switches).sort()).toEqual([...rolesSchema.Switch.enum].sort());
+ expect(policy.reasonCharacters).toBe(rolesSchema.Policy.const.reasonCharacters);
+ expect(rolesSchema.ReadyState.enum).toEqual(["started","off","failed","unknown"]);
+ expect(policy.agentWaitMilliseconds).toBeGreaterThanOrEqual(Math.max(180_000,2*topology.sidecars.restart.maximumMilliseconds+sidecarProtocolV1.aliveMilliseconds));
 });
 
 test("a restart after which no live daemon appears is no ok: the pid of the killed daemon stays in its lock, so the answer fails and names the phase and the last outcome of the boot stage in both languages",async()=>{

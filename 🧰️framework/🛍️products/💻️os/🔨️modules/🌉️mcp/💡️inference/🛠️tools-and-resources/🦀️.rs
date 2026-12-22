@@ -11,15 +11,14 @@ const INFERENCE_PAGE_DEFAULT: usize = 20;
 
 const INFERENCE_PAGE_MAX: usize = 100;
 
-/// 📄️ One page of declared services. The full payload contract (input and output schema text) rides only
-/// when the call is already narrowed to one artifact or one service; the roster-wide listing is
-/// metadata, and `inference_get` or `capabilities_describe` return the contract of a single service.
+/// 📄️ One page of declared services. The full payload contract (input and output schema text) rides when the call is narrowed
+/// to one artifact or one service, and in the roster-wide listing only for a service that takes caller input.
 fn declared_page(mut declared: Vec<DeclaredInference>, arguments: &serde_json::Value, narrowed: bool) -> Result<(Vec<DeclaredInference>, usize, Option<String>), GatewayError> {
     let window = page_window(arguments, INFERENCE_PAGE_DEFAULT, INFERENCE_PAGE_MAX)?;
     let total = declared.len();
     let mut rows: Vec<DeclaredInference> = declared.drain(..).skip(window.offset).take(window.size).collect();
     if !narrowed {
-        rows.iter_mut().for_each(|row| row.payload = None);
+        rows.iter_mut().filter(|row| !row.payload.as_ref().is_some_and(contract_takes_caller_input)).for_each(|row| row.payload = None);
     }
     Ok((rows, total, window.next_cursor(total)))
 }
@@ -76,56 +75,74 @@ fn read_retained_guest_inference(workspace: &Arc<HeadlessWorkspace>, item: &Decl
     if !workspace.retained_guest_inferences.has_candidate(artifact_id, &item.inference_schema, item.route_plugin_id()) {
         return Ok(None);
     }
-    let (cancel, _watch) = request_cancel_token();
-    let scope = ActivationScope::new(cancel.clone(), |_, _| {});
-    let Some((pack, spr)) = workspace.bind_artifact_document_cancellably(artifact_id, scope)? else { return Ok(None) };
-    let source = guest_inference_source(workspace, item, artifact_id, &pack, &spr, || cancel.is_cancelled_now() || semio_os_mcp_wire::notify::active_request_cancel_requested())?;
-    Ok(workspace.retained_guest_inferences.read(&source))
+    Ok(current_guest_inference_source(workspace, item, artifact_id)?.and_then(|source| workspace.retained_guest_inferences.read(&source)))
 }
 
-fn inference_get_handler(workspace: Option<&Arc<HeadlessWorkspace>>, arguments: serde_json::Value) -> CallToolResult {
-    let Some(workspace) = workspace else {
-        return CallToolResult::tool_error(&workspace_binding_required("inference_get"));
+/// 🔏️ The source identity of the artifact as it is now; `None` when it has no readable document.
+fn current_guest_inference_source(workspace: &Arc<HeadlessWorkspace>, item: &DeclaredInference, artifact_id: &str) -> Result<Option<semio_os_mcp_workspace::inference_facade::GuestInferenceSource>, GatewayError> {
+    let (cancel, _watch) = request_cancel_token();
+    let scope = ActivationScope::new(cancel.clone(), |_, _| {});
+    let Some(document) = workspace.bind_artifact_composition_cancellably(artifact_id, scope)? else { return Ok(None) };
+    guest_inference_source(workspace, item, artifact_id, &document.pack, &document.spr, &document.children, || cancel.is_cancelled_now() || semio_os_mcp_wire::notify::active_request_cancel_requested()).map(Some)
+}
+
+/// 🔍️ The value of one guest inference over the artifact as it is now: the retained result of exactly this content, else the
+/// job already computing it, else a fresh run under server budgets. Reading never changes the artifact or its history.
+fn read_or_compute_guest_inference(owner: InferenceRunOwner<'_>, workspace: &Arc<HeadlessWorkspace>, service: InferenceService, artifact_id: &str, arguments: &serde_json::Value) -> Result<(String, serde_json::Value), GatewayError> {
+    let item = &service.declared;
+    let text = format!("`{}` on {artifact_id}", item.inference_schema);
+    if let Some(result) = read_retained_guest_inference(workspace, item, artifact_id)? {
+        return Ok((format!("retained result of {text}"), result));
+    }
+    if let Some((job_id, observed)) = workspace.retained_guest_inferences.running(artifact_id, &item.inference_schema, item.route_plugin_id()) {
+        let unchanged = match &observed {
+            Some(observed) => current_guest_inference_source(workspace, item, artifact_id)?.is_some_and(|source| source.snapshot == *observed),
+            None => true,
+        };
+        if unchanged {
+            let handle = mint_guest_job_handle(owner.actions.handles(), owner.session, &service, artifact_id, &job_id);
+            let base = inference_run_base(&service, artifact_id, &job_id, &job_id);
+            return Ok(running_inference_reply(&job_id, &handle, base).into_parts());
+        }
+    }
+    validate_inference_read(item, artifact_id)?;
+    start_guest_inference_run(owner, workspace, service, artifact_id, arguments).map(InferenceRunReply::into_parts)
+}
+
+/// 🧭️ The guest service `inference_schema` names on the stored artifact's own kind.
+fn readable_inference_service(workspace: &Arc<HeadlessWorkspace>, artifact_id: &str, inference_schema: &str, plugin_id: Option<&str>) -> Result<InferenceService, GatewayError> {
+    let (schema, declared) = declared_inferences_for_artifact(workspace, artifact_id)?;
+    select_inference_service(&declared, &[], &schema, Some(inference_schema), plugin_id)
+}
+
+pub(super) fn inference_get_handler(context: &InferenceToolContext<'_>, arguments: serde_json::Value) -> CallToolResult {
+    let workspace = match context.workspace("inference_get") {
+        Ok(workspace) => workspace,
+        Err(error) => return CallToolResult::tool_error(&error),
     };
-    let Some(artifact_id) = arguments.get("artifactId").and_then(serde_json::Value::as_str) else {
-        return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::InputInvalid, "artifactId is required"));
-    };
-    let Some(inference_schema) = arguments.get("inferenceSchema").and_then(serde_json::Value::as_str) else {
-        return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::InputInvalid, "inferenceSchema is required"));
-    };
-    match declared_inferences_for_artifact(workspace, artifact_id) {
+    let read = (|| {
+        authorize_inference(context.policy(), context.principal, &inference_get_capability())?;
+        let artifact_id = arguments.get("artifactId").and_then(serde_json::Value::as_str).ok_or_else(|| inference_input_invalid("artifactId is required"))?;
+        let inference_schema = arguments.get("inferenceSchema").and_then(serde_json::Value::as_str).ok_or_else(|| inference_input_invalid("inferenceSchema is required"))?;
+        let service = readable_inference_service(workspace, artifact_id, inference_schema, arguments.get("pluginId").and_then(serde_json::Value::as_str))?;
+        if let Some(outcome) = hub_inference_read(workspace, artifact_id, inference_schema, Some(service.declared.route_plugin_id())) {
+            return outcome.map(|body| (format!("hub inference job for `{inference_schema}` on {artifact_id}"), body));
+        }
+        read_or_compute_guest_inference(InferenceRunOwner { actions: context.actions, session: &context.session }, workspace, service, artifact_id, &arguments)
+    })();
+    match read {
+        Ok((text, structured)) => CallToolResult::ok(vec![ContentBlock::Text { text }], Some(paged_inference_answer(&context.session, structured))),
         Err(error) => CallToolResult::tool_error(&error),
-        Ok((schema, declared)) => match select_inference_service(&declared, &[], &schema, Some(inference_schema), arguments.get("pluginId").and_then(serde_json::Value::as_str)) {
-            Err(error) => CallToolResult::tool_error(&error),
-            Ok(service) => { let item = service.declared;
-                if let Some(outcome) = hub_inference_read(workspace, artifact_id, inference_schema, Some(item.route_plugin_id())) {
-                    return match outcome {
-                        Ok(body) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("hub inference job for `{inference_schema}` on {artifact_id}") }], Some(body)),
-                        Err(error) => CallToolResult::tool_error(&error),
-                    };
-                }
-                match read_retained_guest_inference(workspace, &item, artifact_id) {
-                Ok(Some(result)) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("retained result of `{inference_schema}` on {artifact_id}") }], Some(result)),
-                Ok(None) => CallToolResult::tool_error(&inference_not_run_error(&item, artifact_id)),
-                Err(error) => CallToolResult::tool_error(&error),
-            } },
-        },
     }
 }
 
-/// 💡️ Registers the inference tool(s) — always present in `tools/list` regardless of tier; only
-/// their RESULT varies by whether `workspace` is bound (`🦀️.rs`'s own
-/// `DECLARED_STUB_TOOL_NAMES` convention: presence never depends on tier).
+/// 💡️ Registers `inference_list` — present in `tools/list` regardless of tier; only its RESULT
+/// varies by whether `workspace` is bound. `inference_get` computes, so it registers with the
+/// execution tools in [`register_inference_job_tools`].
 pub fn register_inference_tools(registry: &mut InMemoryToolRegistry, workspace: Option<Arc<HeadlessWorkspace>>) {
     let list_capability = inference_list_capability();
     let list_tool = tool_from_capability(&list_capability, "inference_list");
-    let list_workspace = workspace.clone();
-    registry.register(list_tool, move |arguments| inference_list_handler(list_workspace.as_ref(), arguments)).expect("inference_list is a valid tool name");
-
-    let get_capability = inference_get_capability();
-    let get_tool = tool_from_capability(&get_capability, "inference_get");
-    let get_workspace = workspace.clone();
-    registry.register(get_tool, move |arguments| inference_get_handler(get_workspace.as_ref(), arguments)).expect("inference_get is a valid tool name");
+    registry.register(list_tool, move |arguments| inference_list_handler(workspace.as_ref(), arguments)).expect("inference_list is a valid tool name");
 }
 //#endregion 🔖️Tools
 
@@ -133,7 +150,7 @@ pub fn register_inference_tools(registry: &mut InMemoryToolRegistry, workspace: 
 /// 💡️ The `semio://artifact/{id}/inference…` resources this facet answers; `None` when `uri` is not
 /// one of ours (so the composing registry falls through to the next facet), `Some(Err(NOT_FOUND))`
 /// for a URI that IS clearly ours but malformed (empty artifact id, empty/nested field segment).
-pub fn read_inference_resource(uri: &str, workspace: Option<&Arc<HeadlessWorkspace>>) -> Option<Result<Vec<ResourceContent>, GatewayError>> {
+pub fn read_inference_resource(uri: &str, workspace: Option<&Arc<HeadlessWorkspace>>, session: Option<&SessionHandle>) -> Option<Result<Vec<ResourceContent>, GatewayError>> {
     let rest = uri.strip_prefix("semio://artifact/")?;
     let (artifact_id, sub) = rest.split_once('/')?;
     if sub != "inference" && !sub.starts_with("inference/") {
@@ -160,20 +177,29 @@ pub fn read_inference_resource(uri: &str, workspace: Option<&Arc<HeadlessWorkspa
                 let body = serde_json::json!({ "artifactId": artifact_id, "artifactKind": schema, "declared": declared });
                 Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }])
             }
-            Some(field) => match select_inference_service(&declared, &[], &schema, Some(field), None) {
-                Err(error) => Err(error),
-                Ok(service) => { let item = service.declared;
-                    if let Some(outcome) = hub_inference_read(workspace, artifact_id, field, Some(item.route_plugin_id())) {
-                        return Some(outcome.map(|body| vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }]));
-                    }
-                    match read_retained_guest_inference(workspace, &item, artifact_id) {
-                    Ok(Some(body)) => Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }]),
-                    Ok(None) => Err(execution_not_wired_error(&item)),
-                    Err(error) => Err(error),
-                } },
-            },
+            Some(field) => select_inference_service(&declared, &[], &schema, Some(field), None).and_then(|service| {
+                let body = match hub_inference_read(workspace, artifact_id, field, Some(service.declared.route_plugin_id())) {
+                    Some(outcome) => outcome?,
+                    None => compute_inference_resource(workspace, session, service, artifact_id)?,
+                };
+                let body = match session {
+                    Some(session) => paged_inference_answer(session, body),
+                    None => body,
+                };
+                Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }])
+            }),
         },
     })
+}
+
+/// 🧮️ A resource read computes exactly like `inference_get`; without a bound adapter and session it can only answer what is retained.
+fn compute_inference_resource(workspace: &Arc<HeadlessWorkspace>, session: Option<&SessionHandle>, service: InferenceService, artifact_id: &str) -> Result<serde_json::Value, GatewayError> {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let (Some(actions), Some(session)) = (workspace.root_action_adapter(), session) {
+        let arguments = serde_json::json!({ "artifactId": artifact_id, "inferenceSchema": service.declared.inference_schema });
+        return read_or_compute_guest_inference(InferenceRunOwner { actions: &actions, session }, workspace, service, artifact_id, &arguments).map(|(_, body)| body);
+    }
+    read_retained_guest_inference(workspace, &service.declared, artifact_id)?.ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, format!("`{}` needs a serving gateway to be computed", service.declared.inference_schema)).retryable())
 }
 
 /// 💡️ The inference resource entries to advertise in `resources/list` — one `.../inference` index

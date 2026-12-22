@@ -54,6 +54,15 @@ impl protocol::InferenceSpec<FlowSnapshot> for FlowInference {
     fn fields() -> &'static [protocol::InferenceFieldSpec] {
         &[protocol::InferenceFieldSpec { id: "s.flow.flow.inference.topology", reads: &["content"] }]
     }
+    fn infer_composed(snapshot: &FlowSnapshot, children: &dyn protocol::InferenceChildren, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        let content: semio_s_artifact_stdio_semio_flow::schema::snapshot::SemioFlowSnapshot = protocol::inference_child(children, "content", &snapshot.content.child_id)?;
+        checkpoint()?;
+        let (widgets, synapses, layout) = semio_s_artifact_flow_flow_schema::working_from_flow_content_snapshot(&content);
+        let host = semio_framework_artifact_flow_flow::FlowHostSnapshot { schema: snapshot.schema.clone(), camera: semio_s_artifact_flow_flow_schema::schema::snapshot::default_window_camera(), widgets, synapses, layout };
+        let topology = compute_flow_topology(&host.widgets, &host.synapses);
+        host.retire_cold();
+        Ok(Self { topology })
+    }
 }
 //#endregion 🔖️Inference
 

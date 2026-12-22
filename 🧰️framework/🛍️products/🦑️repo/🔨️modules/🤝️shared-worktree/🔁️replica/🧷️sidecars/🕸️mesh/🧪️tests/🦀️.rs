@@ -1,4 +1,4 @@
-//! 🧪️ Plays the language-agnostic mesh fixture (also played by `🟦️.ts` and the Python oracle): gate verdicts, rotation, fingerprints, `authorized_keys` and `known_hosts`, after validating the fixture against its schema.
+//! 🧪️ Plays the language-agnostic mesh fixtures (also played by `🟦️.ts` and the Python oracle): gate verdicts, rotation, fingerprints, `authorized_keys` and `known_hosts`, the binary resolution, the identity paths, the self-heal plan and the parsers of the verb `service`, after validating each fixture against its schema.
 
 use super::*;
 use semio_framework_schema_validator::OwnedJsonSchemaValidator;
@@ -11,7 +11,11 @@ fn the_rules_of_the_mesh_give_the_verdicts_and_texts_of_the_fixture() {
     root["$ref"] = json!("#/definitions/Fixture");
     OwnedJsonSchemaValidator::compile(&root.to_string()).unwrap().validate_json(&fixture.to_string()).unwrap();
     let (now, policy) = (fixture["nowMs"].as_i64().unwrap(), policy());
-    for case in fixture["gate"].as_array().unwrap() { assert_eq!(gate_verdict(case["command"].as_str().unwrap(), policy), case["expected"], "{}", case["command"]); }
+    for case in fixture["gate"].as_array().unwrap() {
+        let mut played = policy.clone();
+        if let Some(verb) = case["disabled"].as_str() { played["verbs"][verb]["enabled"] = json!(false); }
+        assert_eq!(gate_verdict(case["command"].as_str().unwrap(), &played), case["expected"], "{}", case["command"]);
+    }
     for case in fixture["rebaseline"].as_array().unwrap() { assert_eq!(rebaseline_marker(case["atMs"].as_i64().unwrap(), policy), case["marker"].as_str().unwrap()); }
     for case in fixture["mac"].as_array().unwrap() { assert_eq!(mac_verdict(case["mac"].as_str().unwrap(), policy), case["expected"].as_str().unwrap(), "{}", case["mac"]); }
     for case in fixture["rotation"].as_array().unwrap() { assert_eq!(rotation(case["createdMs"].as_i64().unwrap(), now, policy), case["expected"].as_str().unwrap()); }
@@ -54,4 +58,23 @@ fn the_self_heal_plan_for_stopped_processes_gives_the_cases_of_its_fixture() {
     root["$ref"] = json!("#/definitions/PausedFixture");
     OwnedJsonSchemaValidator::compile(&root.to_string()).unwrap().validate_json(&fixture.to_string()).unwrap();
     for case in fixture["cases"].as_array().unwrap() { assert_eq!(paused_plan(case, policy), case["expected"], "{}", case["name"]); }
+}
+
+#[test]
+fn the_parsers_of_the_service_verb_give_the_cases_of_their_fixture() {
+    let (fixture, mut root, policy) = (serde_json::from_str::<Value>(include_str!("🧫️fixtures/🩺️service.json")).unwrap(), ROOT.clone(), policy());
+    root["$ref"] = json!("#/definitions/ServiceFixture");
+    OwnedJsonSchemaValidator::compile(&root.to_string()).unwrap().validate_json(&fixture.to_string()).unwrap();
+    for case in fixture["launchd"].as_array().unwrap() { assert_eq!(service_launchd(case["text"].as_str().unwrap(), policy), case["expected"], "{}", case["name"]); }
+    for case in fixture["systemd"].as_array().unwrap() { assert_eq!(service_systemd(case["text"].as_str().unwrap(), policy), case["expected"], "{}", case["name"]); }
+    for case in fixture["codesign"].as_array().unwrap() { assert_eq!(service_signature(case["text"].as_str().unwrap(), policy), case["expected"], "{}", case["name"]); }
+    for case in fixture["tcc"].as_array().unwrap() {
+        let mut played = policy.clone();
+        if let Some(lines) = case.get("maximumLines") { played["serviceReport"]["tcc"]["maximumLines"] = lines.clone(); }
+        if let Some(characters) = case.get("textCharacters") { played["serviceReport"]["textCharacters"] = characters.clone(); }
+        assert_eq!(service_tcc_lines(case["text"].as_str().unwrap(), &played), case["expected"], "{}", case["name"]);
+    }
+    assert_eq!(service_tcc_predicate(policy), fixture["predicate"].as_str().unwrap());
+    assert_eq!(gate_verdict("service", policy), json!({"ok": true, "verb": "service", "args": []}));
+    assert_eq!(gate_verdict("service tech.semio.fleet.replica", policy), json!({"ok": false, "verb": "service", "reason": "argument-invalid"}));
 }

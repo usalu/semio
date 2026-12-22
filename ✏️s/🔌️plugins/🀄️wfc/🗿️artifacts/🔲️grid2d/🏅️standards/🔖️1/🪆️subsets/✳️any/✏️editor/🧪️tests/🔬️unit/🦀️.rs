@@ -198,6 +198,7 @@ fn switching_example_is_one_undoable_transaction_that_round_trips() {
     let mut authored = crate::examples::grid2d::pipes::document();
     authored.tiles.push(WfcTile2d { id: "zz-authored".into(), label: Some("Mine".into()), weight: 2.0, media: WfcTileMedia2d::default(), symmetry: Default::default() });
     authored.seed = 4242;
+    authored.solver.max_attempts += 6;
     let target = crate::examples::grid2d::terrain::document();
     let steps = example_load_mutations(&authored, &target);
     let mut state = authored.clone();
@@ -735,4 +736,17 @@ async fn the_artifact_panel_is_only_the_artifact_tree() {
     let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app, "wfc.grid2d.artifact", &view, scope.cx()).await.expect("the artifact body renders");
     semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("the app closes");
     assert!(json.contains("\"type\":\"tree\""), "{json}");
+}
+
+/// 📢️ The published notice table keeps every framework rule, so the component's `describe` never refuses it.
+#[test]
+fn the_fault_notice_table_is_publishable() {
+    let table = semio_framework::fault_notice_definitions(<Grid2dEditor as semio_plugin::ArtifactEditor>::fault_notices());
+    assert_eq!(semio_framework::validate_fault_notices(&table), []);
+}
+
+/// 🪪️ The component's own registration of this editor accepts its notices and every tool's cancellation proof, so `describe` never refuses it.
+#[test]
+fn the_editor_registers_like_the_component_does() {
+    assert!(semio_plugin::plugin_app_close_prelude::editor_registration::<crate::editor::grid2d::Grid2dEditor>(crate::editor::grid2d::create_grid2d_editor()).writable);
 }

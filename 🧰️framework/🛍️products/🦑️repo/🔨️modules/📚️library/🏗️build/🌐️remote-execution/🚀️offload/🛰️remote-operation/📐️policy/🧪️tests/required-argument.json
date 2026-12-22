@@ -1,0 +1,26 @@
+[
+  {
+    "name": "missing",
+    "args": {},
+    "en": "a required argument is missing for cargo build: workspace",
+    "de": "ein erforderliches Argument fehlt für cargo build: workspace"
+  },
+  {
+    "name": "invalid",
+    "args": {
+      "workspace": [
+        "../outside"
+      ]
+    },
+    "en": "the argument is not allowed for cargo build: workspace",
+    "de": "das Argument ist für cargo build nicht erlaubt: workspace"
+  },
+  {
+    "name": "unknown",
+    "args": {
+      "other": "x"
+    },
+    "en": "the argument is not allowed for cargo build: other",
+    "de": "das Argument ist für cargo build nicht erlaubt: other"
+  }
+]

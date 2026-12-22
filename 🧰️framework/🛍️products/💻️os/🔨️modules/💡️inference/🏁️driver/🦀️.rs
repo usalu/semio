@@ -214,12 +214,12 @@ fn drive<P, F: InferredField<P>>(snapshot: &P, mut cache: Option<&mut InferenceC
     
     }
     if cursor.plan.is_none(){cursor.plan=Some(F::plan(snapshot));}
-    let InferenceCursor { plan, next, hashes, pending, progress, .. } = &mut *cursor;
+    let InferenceCursor { plan, next, limit, hashes, pending, progress, .. } = &mut *cursor;
     let plan = plan.as_deref().expect("the plan is set above");
 
     let mut report = InferenceStepReport::default();
 
-    while *next < plan.len() && report.computed < maximum_computes {
+    while *next < plan.len().min(*limit) && report.computed < maximum_computes {
         
         let step = &plan[*next];
         if pending.is_none() && track.as_deref_mut().is_some_and(|track| track.carries::<P, F>(snapshot, step, values)) {
@@ -302,6 +302,19 @@ pub fn try_infer_field<P, F: InferredField<P>>(snapshot: &P, mut cache: Option<&
     let hashing = cache.as_deref().is_some_and(InferenceCache::enabled);
     loop {
         if drive::<P,F>(snapshot,cache.as_deref_mut(),&mut cursor,&mut values,hashing,None,usize::MAX).map_err(|original|match original{InferenceWorkFailure::Driver(primary)=>primary,_=>unreachable!("explicit pure inference does not invoke an original caller producer")})?.done {
+            return Ok(values);
+        }
+    }
+}
+
+/// ⏸️ [`try_infer_field`] without a cache, with a checkpoint before each planned entity so a caller can cancel between them; returns the same values.
+pub fn infer_field_checkpointed<P, F: InferredField<P>>(snapshot: &P, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<BTreeMap<F::Key, F::Value>, semio_framework_value::ValueError> {
+    let mut cursor = InferenceCursor::new();
+    let mut values = BTreeMap::new();
+    loop {
+        checkpoint()?;
+        let report = drive::<P,F>(snapshot,None,&mut cursor,&mut values,false,None,1).map_err(|failure| semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, match failure{InferenceWorkFailure::Driver(primary)=>primary.to_string(),_=>unreachable!("explicit pure inference does not invoke an original caller producer")}))?;
+        if report.done {
             return Ok(values);
         }
     }

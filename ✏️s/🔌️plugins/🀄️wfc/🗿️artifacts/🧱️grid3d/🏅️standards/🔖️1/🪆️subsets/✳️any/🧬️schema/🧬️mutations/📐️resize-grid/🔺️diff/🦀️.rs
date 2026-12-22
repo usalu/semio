@@ -21,6 +21,9 @@ pub fn diff(payload: &super::ResizeGrid, base: &Grid3dSnapshot) -> protocol::Mut
     if let Some(cell) = base.masked.iter().find(|cell| cell.x >= payload.width || cell.y >= payload.height || cell.z >= payload.depth) {
         return protocol::MutationOutcome::fatal("mutation.invariant", format!("Masked cell {} would fall outside the resized grid.", cell_key(cell.x, cell.y, cell.z)), [cell_key(cell.x, cell.y, cell.z)]);
     }
+    if let Some(cell) = base.restricted.iter().find(|cell| cell.x >= payload.width || cell.y >= payload.height || cell.z >= payload.depth) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", format!("Restricted cell {} would fall outside the resized grid.", cell_key(cell.x, cell.y, cell.z)), [cell_key(cell.x, cell.y, cell.z)]);
+    }
     protocol::MutationOutcome::new(Grid3dDiff {
         width: Some(payload.width),
         height: Some(payload.height),

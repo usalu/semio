@@ -385,6 +385,12 @@ pub fn prepare_plugin_component(plugin_id: &str, bytes: &[u8], scope: &Activatio
     scoped_compiled_component(runtime.as_ref(), plugin_id, ComponentBytes::Held(bytes), scope).map(drop)
 }
 
+/// 🧩️ The compiled code of the held component `bytes` of `plugin_id`, outside any cancellable activation.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn shared_compiled_component(runtime: &GuestRuntimes, plugin_id: &str, bytes: &[u8]) -> Result<semio_plugin_host::CompiledHandle, GatewayError> {
+    scoped_compiled_component(runtime, plugin_id, ComponentBytes::Held(bytes), &ActivationScope::detached())
+}
+
 /// 🔎️ Isolated compile workers alive right now — zero once every compile finished or was killed.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn live_component_compile_workers() -> usize {

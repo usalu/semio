@@ -1,0 +1,56 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:build:remote-execution:sidecar:agent:roles:v1",
+ "title": "Role states of the build agent / Rollenzustände des Build-Agenten",
+ "description": "EN: The build agent (the sidecar `build-agent`) runs four roles as children: `ready`, `graph`, `pool` and `spool`. Each role is decided once the agent knows it: `off` when its switch (`switches`) is `off` in the service environment of the agent (a restart cannot start it), `started` when its child was spawned, `failed` when its child could not be spawned or ended with a status that is no success and no request for new code (the agent starts it again after a back-off; the next spawn says `started` again). The agent keeps one record of these decisions per machine: `RoleState`, written atomically to `.cache/f/sidecars/<file>` of the worktree beside the record of the sidecar itself, and published to `<store>/v1/origins/<origin>/<storeName>` of the fleet store behind the store gate. A record names the pid of the agent that wrote it, its code version and the wall time of the write, so a reader tells the decisions of a new agent from those of the agent before. A role that is not decided yet is missing. The fleet gate (`restart-ready`), the healer and `repo fleet why-not-ready` read the record instead of inferring a switched-off role from a missing log line. DE: Der Build-Agent (der Sidecar `build-agent`) führt vier Rollen als Kinder: `ready`, `graph`, `pool` und `spool`. Jede Rolle wird entschieden, sobald der Agent es weiss: `off`, wenn ihr Schalter (`switches`) in der Dienstumgebung des Agenten auf `off` steht (ein Neustart kann sie nicht starten), `started`, wenn ihr Kind gestartet wurde, `failed`, wenn ihr Kind nicht gestartet werden konnte oder mit einem Status endete, der weder Erfolg noch eine Bitte um neuen Code ist (der Agent startet es nach einer Wartezeit wieder; der nächste Start sagt wieder `started`). Der Agent führt einen Satz dieser Entscheidungen je Maschine: `RoleState`, atomar geschrieben nach `.cache/f/sidecars/<file>` des Arbeitsbaums neben den Satz des Sidecars selbst und hinter dem Speichertor nach `<store>/v1/origins/<origin>/<storeName>` des Flottenspeichers veröffentlicht. Ein Satz nennt die PID des schreibenden Agenten, seine Codeversion und die Wanduhrzeit des Schreibens, so unterscheidet ein Leser die Entscheidungen eines neuen Agenten von denen des vorigen. Eine noch nicht entschiedene Rolle fehlt. Das Flottentor (`restart-ready`), der Heiler und `repo fleet why-not-ready` lesen den Satz, statt eine abgeschaltete Rolle aus einer fehlenden Protokollzeile zu schliessen.",
+ "definitions": {
+  "Policy": {
+   "description": "EN: `file` the local record below `.cache/f/sidecars/` of the worktree, `storeName` the published record below the origin folder of the fleet store, `maximumBytes` the read bound of a record, `reasonCharacters` the bound of the reason of a failed role, `switches` the switch of each role (a role is off when its switch is exactly `off`). DE: `file` der lokale Satz unter `.cache/f/sidecars/` des Arbeitsbaums, `storeName` der veröffentlichte Satz im Origin-Ordner des Flottenspeichers, `maximumBytes` die Lesegrenze eines Satzes, `reasonCharacters` die Grenze des Grundes einer gescheiterten Rolle, `switches` der Schalter jeder Rolle (eine Rolle ist aus, wenn ihr Schalter genau `off` ist).",
+   "const": {
+    "version": 1,
+    "file": "build-agent-roles.json",
+    "storeName": "roles.json",
+    "maximumBytes": 16384,
+    "reasonCharacters": 240,
+    "switches": {"ready": "SEMIO_READY", "graph": "SEMIO_GRAPH_SERVER", "pool": "SEMIO_OWNER_POOL", "spool": "SEMIO_SPOOL"}
+   }
+  },
+  "Role": {"enum": ["ready", "graph", "pool", "spool"]},
+  "Switch": {"enum": ["SEMIO_READY", "SEMIO_GRAPH_SERVER", "SEMIO_OWNER_POOL", "SEMIO_SPOOL"]},
+  "Timestamp": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+  "Decision": {
+   "description": "EN: The decision on one role at `atMs`: `started` (its child was spawned), `off` (its `switch` is off in the service environment) or `failed` (its child could not be spawned, `exit` null, or ended with the status `exit`; `reason` the end of its error output or the error of the spawn, cut to `reasonCharacters`). DE: Die Entscheidung über eine Rolle zu `atMs`: `started` (ihr Kind wurde gestartet), `off` (ihr `switch` ist in der Dienstumgebung aus) oder `failed` (ihr Kind konnte nicht gestartet werden, `exit` null, oder endete mit dem Status `exit`; `reason` das Ende seiner Fehlerausgabe oder der Fehler des Starts, gekürzt auf `reasonCharacters`).",
+   "oneOf": [
+    {"type": "object", "additionalProperties": false, "required": ["state", "atMs"], "properties": {"state": {"const": "started"}, "atMs": {"$ref": "#/definitions/Timestamp"}}},
+    {"type": "object", "additionalProperties": false, "required": ["state", "switch", "atMs"], "properties": {"state": {"const": "off"}, "switch": {"$ref": "#/definitions/Switch"}, "atMs": {"$ref": "#/definitions/Timestamp"}}},
+    {"type": "object", "additionalProperties": false, "required": ["state", "exit", "reason", "atMs"], "properties": {"state": {"const": "failed"}, "exit": {"type": ["integer", "null"]}, "reason": {"type": "string", "maxLength": 240}, "atMs": {"$ref": "#/definitions/Timestamp"}}}
+   ]
+  },
+  "RoleState": {
+   "description": "EN: The record of one agent: `pid` the agent, `agentVersion` the version of its code (the baseline digest of the agent closure), `wallMs` the wall time of the write, `roles` the decided roles. DE: Der Satz eines Agenten: `pid` der Agent, `agentVersion` die Version seines Codes (der Grundstand-Digest der Agenten-Closure), `wallMs` die Wanduhrzeit des Schreibens, `roles` die entschiedenen Rollen.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "pid", "agentVersion", "wallMs", "roles"],
+   "properties": {
+    "version": {"const": 1},
+    "pid": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+    "agentVersion": {"type": "string", "pattern": "^[0-9A-Za-z._-]{1,64}$"},
+    "wallMs": {"$ref": "#/definitions/Timestamp"},
+    "roles": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "ready": {"$ref": "#/definitions/Decision"},
+      "graph": {"$ref": "#/definitions/Decision"},
+      "pool": {"$ref": "#/definitions/Decision"},
+      "spool": {"$ref": "#/definitions/Decision"}
+     }
+    }
+   }
+  },
+  "ReadyState": {
+   "description": "EN: What a reader that restarted the agent learns about its readiness role from the record of the new agent (`pid` the new agent, decided at or after `sinceMs`): `started`, `off` (with the switch), `failed` (with the reason) or `unknown` (no record of the new agent decided the role within the wait). DE: Was ein Leser, der den Agenten neu startete, aus dem Satz des neuen Agenten über dessen Bereitschaftsrolle erfährt (`pid` der neue Agent, entschieden zu oder nach `sinceMs`): `started`, `off` (mit dem Schalter), `failed` (mit dem Grund) oder `unknown` (kein Satz des neuen Agenten entschied die Rolle innerhalb der Wartezeit).",
+   "enum": ["started", "off", "failed", "unknown"]
+  }
+ }
+}

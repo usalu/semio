@@ -1,5 +1,6 @@
 [
-  {"cancelAt":"during-sign","actions":["compile","sign"],"placed":false},
-  {"cancelAt":"during-silence","actions":["compile","sign","proof","place","bootstrap","kickstart","poll"],"placed":true},
-  {"cancelAt":"with-fresh-identity","actions":["compile","sign","proof","place","bootstrap","kickstart","answer"],"placed":true}
+  {"cancelAt":"during-sign","actions":["compile","sign"],"built":false,"placed":false},
+  {"cancelAt":"during-life","actions":["compile","sign","proof","life-bootstrap","poll","life-bootout"],"built":true,"placed":false},
+  {"cancelAt":"during-silence","actions":["compile","sign","proof","life-bootstrap","life-bootout","place","bootstrap","kickstart","poll"],"built":true,"placed":true},
+  {"cancelAt":"with-fresh-identity","actions":["compile","sign","proof","life-bootstrap","life-bootout","place","bootstrap","kickstart","answer"],"built":true,"placed":true}
 ]

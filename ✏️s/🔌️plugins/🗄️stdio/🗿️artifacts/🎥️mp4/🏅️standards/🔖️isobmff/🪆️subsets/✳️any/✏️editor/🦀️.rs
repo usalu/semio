@@ -506,7 +506,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(crate::standards::isobmff::subsets::any::schema::mp4_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::standards::isobmff::subsets::any::schema::inferences::mp4_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::standards::isobmff::subsets::any::schema::inferences::Mp4Inference, _>(crate::standards::isobmff::subsets::any::schema::inferences::mp4_artifact_inference_descriptor())
         .composers(crate::standards::isobmff::subsets::any::io::io_registry::entries())
         .document_codec_bare::<Mp4Snapshot, Mp4Mutation>(STDIO_MP4_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.mp4", standard: StandardId("isobmff"), subset: SubsetId("*") })
         .try_build()

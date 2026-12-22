@@ -76,6 +76,34 @@ fn check_projection(case:&serde_json::Value){
     if let Ok(execution)=outcome{assert_pinned_result(&execution.canonical_payload.unwrap(),expected);}
 }
 
+/// 🖼️ The request frame the guest reads: the record with its byte members as lengths, then the bytes.
+fn framed(request: &WireArtifactInferenceRequest) -> Vec<u8> {
+    let mut header: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(request)).unwrap();
+    header["policy"] = serde_json::json!(request.policy.len());
+    header["previousState"] = serde_json::json!(request.previous_state.as_ref().map(Vec::len));
+    header["canonicalPayload"] = serde_json::json!(request.canonical_payload.len());
+    header["dependencies"] = serde_json::json!(request.dependencies.iter().map(|(name, bytes)| (name, bytes.len())).collect::<Vec<_>>());
+    let mut segments: Vec<&[u8]> = vec![&request.policy, request.previous_state.as_deref().unwrap_or_default(), &request.canonical_payload];
+    segments.extend(request.dependencies.iter().map(|(_, bytes)| bytes.as_slice()));
+    semio_framework::encode_inference_frame(header.to_string().as_bytes(), &segments).unwrap()
+}
+
+/// 🖼️ The result frame as its record with the byte members read back from the body; dependency bytes are not echoed.
+fn unframed_value(frame: &[u8]) -> serde_json::Value {
+    let (header, mut body) = semio_framework::split_inference_frame(frame).expect("the result is framed");
+    let mut header: serde_json::Value = serde_json::from_slice(header).unwrap();
+    for member in ["policy", "previousState", "canonicalPayload"] {
+        if let Some(length) = header[member].as_u64() {
+            header[member] = serde_json::json!(semio_framework::take_inference_segment(&mut body, length).expect("declared segment"));
+        }
+    }
+    assert!(body.is_empty());
+    for row in header["dependencies"].as_array_mut().unwrap() {
+        row[1] = serde_json::json!([]);
+    }
+    header
+}
+
 #[test]
 fn registered_original_bitmap_inference_publishes_the_pinned_cold_result(){
     semio_plugin::app::register_artifact_inference_service(bitmap_inference_service()).unwrap();
@@ -90,7 +118,7 @@ fn registered_original_bitmap_inference_publishes_the_pinned_cold_result(){
         cancellation_id:"pinned-bitmap".into(),previous_state:None,requested_cache_mode:WireArtifactInferenceCacheMode::Cold,
         canonical_payload:payload,dependencies:Vec::new(),
     };
-    let input=semio_framework_pack_json::to_json_string(&request).into_bytes();
+    let input=framed(&request);
     let mut caller=OriginalJobFixtureCaller::admit(OperationId(88),Generation(request.generation),STOCK,||Some(0),1_000_000,BUDGET.work_units);
     let mut decoder=caller.admitted_decoder();
     let job=41;
@@ -114,7 +142,7 @@ fn registered_original_bitmap_inference_publishes_the_pinned_cold_result(){
         JobStep::Failed(bytes)=>panic!("registered original inference refused: {bytes:?}"),
         _=>unreachable!(),
     };
-    let result:serde_json::Value=serde_json::from_slice(&bytes).unwrap();
+    let result=unframed_value(&bytes);
     assert_eq!(result["complete"],true);
     assert_eq!(result["actualCacheMode"],"cold");
     assert_eq!(result["inferenceSchema"],request.inference_schema);

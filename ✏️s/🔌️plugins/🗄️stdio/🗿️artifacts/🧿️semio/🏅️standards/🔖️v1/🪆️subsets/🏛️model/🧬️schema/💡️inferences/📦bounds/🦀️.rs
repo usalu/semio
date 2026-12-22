@@ -42,19 +42,30 @@ fn expand(min: &mut SemioPoint3, max: &mut SemioPoint3, p: &SemioPoint3, seen_an
 /// documents.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn compute_semio_model_bounds(snapshot: &SemioModelSnapshot) -> SemioModelBounds {
+    compute_semio_model_bounds_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`compute_semio_model_bounds`] with a cancellation checkpoint every 4096 records.
+pub fn compute_semio_model_bounds_checkpointed(snapshot: &SemioModelSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<SemioModelBounds, semio_framework_value::ValueError> {
     let mut min = SemioPoint3::default();
     let mut max = SemioPoint3::default();
     let mut seen_any = false;
     let mut entity_count = 0u32;
-    for node in &snapshot.spatial {
+    for (at, node) in snapshot.spatial.iter().enumerate() {
+        if at % 4096 == 0 {
+            checkpoint()?;
+        }
         expand(&mut min, &mut max, &node.placement.translation, &mut seen_any);
         entity_count += 1;
     }
-    for element in &snapshot.elements {
+    for (at, element) in snapshot.elements.iter().enumerate() {
+        if at % 4096 == 0 {
+            checkpoint()?;
+        }
         expand(&mut min, &mut max, &element.placement.translation, &mut seen_any);
         entity_count += 1;
     }
-    SemioModelBounds { min, max, entity_count }
+    Ok(SemioModelBounds { min, max, entity_count })
 }
 //#endregion 🔖️Bounds
 

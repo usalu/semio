@@ -62,7 +62,7 @@ impl Wfc2dRow for Wfc2dSlot {
 }
 
 wfc_patch!(/// 📍 Field patch over a slot (its id is the row identity).
-    Wfc2dSlotPatch for Wfc2dSlot { plain { x: f64, y: f64, width: f64, height: f64 } optional { pinned_tile_id: Wfc2dOptionalText } });
+    Wfc2dSlotPatch for Wfc2dSlot { plain { x: f64, y: f64, width: f64, height: f64, allowed_tile_ids: Vec<String> } optional { pinned_tile_id: Wfc2dOptionalText } });
 
 protocol::list_delta! {
     /// 📂 Row delta over the slots.

@@ -38,6 +38,10 @@ pub use norm_error_and_family::*;
 pub mod incremental_evaluation;
 pub use incremental_evaluation::{EvaluationSource, LiveRequest};
 
+#[path = "💡️inferences/📑️report/🦀️.rs"]
+mod report_inference;
+pub use report_inference::{norm_report_descriptor, NormReport, NormReportFamily};
+
 pub use semio_s_plugin_norm_design_case::{design_case, spec_trace};
 
 #[path = "🗣️reasons/🦀️.rs"]

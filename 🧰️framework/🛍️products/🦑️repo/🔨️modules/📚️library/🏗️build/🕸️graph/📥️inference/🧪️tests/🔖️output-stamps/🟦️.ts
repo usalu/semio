@@ -7,6 +7,7 @@ import {tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import Ajv from "ajv";
+import {expectFixtureV1,fixtureModeV1} from "../../../../../../../../../🔨️modules/🧪️test/🧫️fixture-update/🟦️.ts";
 import fixture from "./🔣️.json";
 import fixtureSchema from "./🧬️schema/🔣️.json";
 import protocolSchema from "../../🔖️stamps/🧬️schema/🔣️.json";
@@ -48,7 +49,7 @@ export function outputStampViolations({probes,unprobed,golden,digests,inferrers}
  for(const id of probed){
   const stamp=inferrers[id]?.stamp;if(stamp===undefined)continue;
   const recorded=golden[stamp];
-  if(recorded===undefined){out.push(`stamp ${stamp} has no recorded output: refresh the record (SEMIO_UPDATE_OUTPUT_STAMPS=1) together with the bump`);continue;}
+  if(recorded===undefined){out.push(`stamp ${stamp} has no recorded output: refresh the record (SEMIO_FIXTURES_UPDATE=1) together with the bump`);continue;}
   for(const probe of probes.filter(probe=>probe.inferrer===id)){
    if(recorded[probe.id]===undefined)out.push(`stamp ${stamp} has no recorded output for ${probe.id}: refresh the record`);
    else if(recorded[probe.id]!==digests[probe.id])out.push(`inferrer ${id} changed the output of ${probe.id} under the same stamp ${stamp}: bump the stamp and refresh the record`);
@@ -79,13 +80,10 @@ test("the canonical form and the digests are the ones an independent implementat
 });
 
 test("the output of every probed inferrer is the recorded one under its declared stamp",()=>{
- if(process.env.SEMIO_UPDATE_OUTPUT_STAMPS==="1"){
-  const golden:Record<string,Record<string,string>>={};
-  for(const probe of fixture.probes){const stamp=protocol.inferrers[probe.inferrer]!.stamp;(golden[stamp]??={})[probe.id]=digests[probe.id]!;}
-  writeFileSync(fixturePath,JSON.stringify(sort({...fixture,golden}),null,1)+"\n");
-  return;
- }
- expect(outputStampViolations(current())).toEqual([]);
+ if(fixtureModeV1()==="normal"){expect(outputStampViolations(current())).toEqual([]);return;}
+ const golden:Record<string,Record<string,string>>={};
+ for(const probe of fixture.probes){const stamp=protocol.inferrers[probe.inferrer]!.stamp;(golden[stamp]??={})[probe.id]=digests[probe.id]!;}
+ expectFixtureV1(fixturePath,JSON.stringify(sort({...fixture,golden}),null,1)+"\n");
 });
 
 test("the law fails when an inferrer changes an output without a new stamp, and passes when the stamp and the record move together",()=>{
@@ -95,7 +93,7 @@ test("the law fails when an inferrer changes an output without a new stamp, and 
  const moved:Record<string,string>={...digests,"target-policy/policy-build":"0".repeat(64)};
  expect(outputStampViolations({...base,golden,digests:moved})).toEqual([`inferrer target-policy changed the output of target-policy/policy-build under the same stamp ${protocol.inferrers["target-policy"]!.stamp}: bump the stamp and refresh the record`]);
  const next=protocol.inferrers["target-policy"]!.stamp.replace(/\/(\d+)$/u,(_,n)=>`/${Number(n)+1}`),bumped={...protocol.inferrers,"target-policy":{...protocol.inferrers["target-policy"]!,stamp:next}};
- expect(outputStampViolations({...base,golden,digests:moved,inferrers:bumped}).sort()).toEqual([`stamp ${next} has no recorded output: refresh the record (SEMIO_UPDATE_OUTPUT_STAMPS=1) together with the bump`,`the record names the stamp ${protocol.inferrers["target-policy"]!.stamp}, which no inferrer declares: refresh the record`].sort());
+ expect(outputStampViolations({...base,golden,digests:moved,inferrers:bumped}).sort()).toEqual([`stamp ${next} has no recorded output: refresh the record (SEMIO_FIXTURES_UPDATE=1) together with the bump`,`the record names the stamp ${protocol.inferrers["target-policy"]!.stamp}, which no inferrer declares: refresh the record`].sort());
  const refreshed={...golden};delete refreshed[protocol.inferrers["target-policy"]!.stamp];refreshed[next]=Object.fromEntries(fixture.probes.filter(probe=>probe.inferrer==="target-policy").map(probe=>[probe.id,moved[probe.id]??digests[probe.id]!]));
  expect(outputStampViolations({...base,golden:refreshed,digests:moved,inferrers:bumped})).toEqual([]);
  expect(outputStampViolations({...base,golden,unprobed:{}})).toContain("inferrer coordinates has neither probes nor a reason in unprobed");

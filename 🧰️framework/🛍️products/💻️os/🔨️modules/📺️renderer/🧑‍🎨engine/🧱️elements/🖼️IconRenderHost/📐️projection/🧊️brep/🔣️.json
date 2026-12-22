@@ -145,6 +145,11 @@
         },
         "curve": {
           "$ref": "#/$defs/curve"
+        },
+        "layer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
         }
       },
       "additionalProperties": false

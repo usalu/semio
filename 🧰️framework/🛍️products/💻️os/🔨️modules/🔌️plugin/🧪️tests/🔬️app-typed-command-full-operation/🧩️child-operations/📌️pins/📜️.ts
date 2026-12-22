@@ -1,9 +1,10 @@
-/** 📌️ Child-group laws pins: records the laws, mounted source closure and lock edges of every `*-laws` crate beside it. `write` regenerates `📋️.json`, `check` fails on drift. Paths are repo-relative with forward slashes on every platform. See `🧬️.json`. */
-import{readFileSync,readdirSync,existsSync,writeFileSync}from"node:fs";
+/** 📌️ Child-group laws pins: records the laws, mounted source closure and lock edges of every `*-laws` crate beside it and holds them against `📋️.json` (a drift fails with the diff; `SEMIO_FIXTURES_UPDATE=1` rewrites it). Paths are repo-relative with forward slashes on every platform. See `🧬️.json`. */
+import{readFileSync,readdirSync,existsSync}from"node:fs";
 import{resolve,dirname,relative,sep}from"node:path";
 import{createHash}from"node:crypto";
 import{TOML}from"bun";
 import Parser from"web-tree-sitter";
+import{expectFixtureV1}from"../../../../../../../../🔨️modules/🧪️test/🧫️fixture-update/🟦️.ts";
 const plugin="🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin",hostRoot=plugin+"/🪝️mounts/👥️wp3-owners/🧪️test-hosts/🧵️retained-command/🦀️.rs",originalRoot=plugin+"/🧪️tests/🔬️app-typed-command-full-operation/🦀️.rs";
 const here=import.meta.dir,domain=resolve(here,".."),pinsFile=resolve(here,"📋️.json");
 const findRoot=(dir:string):string=>existsSync(resolve(dir,"AGENTS.md"))&&existsSync(resolve(dir,"Cargo.lock"))?dir:dirname(dir)===dir?(()=>{throw Error("Repository root required")})():findRoot(dirname(dir));
@@ -35,9 +36,4 @@ export async function generate(){
  }finally{p.delete();}
 }
 const render=(value:unknown)=>JSON.stringify(value,null,2)+"\n";
-if(import.meta.main){
- const mode=process.argv[2],next=render(await generate());
- if(mode==="write"){writeFileSync(pinsFile,next);console.log("wrote "+rel(pinsFile));}
- else if(mode==="check"){if(!existsSync(pinsFile)||read(pinsFile)!==next){console.error("Child-group pins drifted: run `repo run @semio-tech/framework-plugin:child-group-pins`");process.exit(1);}console.log("child-group pins current");}
- else{console.error("Usage: 📜️.ts write|check");process.exit(2);}
-}
+if(import.meta.main)console.log(expectFixtureV1(pinsFile,render(await generate()))+" "+rel(pinsFile));

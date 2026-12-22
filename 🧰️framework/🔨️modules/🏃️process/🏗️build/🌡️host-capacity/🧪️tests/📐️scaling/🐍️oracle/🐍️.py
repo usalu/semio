@@ -1,9 +1,15 @@
 """📐️ Independent Python oracle of the memory scaling of the host capacity gate: the free-memory floor, the cap, the cold request sizes clamped to a share of the room above the floor, and the swap stop, on hosts of 8, 16, 32 and 64 GB, read from the authored policy `hostCapacity` section of the build library. `python3 🐍️.py` rewrites the vectors, `--check` fails when they are stale."""
+import importlib.util
+from pathlib import Path
 import json,math,os,sys
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 POLICY=os.path.join(HERE,*([".."]*7),"🛍️products","🦑️repo","🔨️modules","📚️library","🏗️build","🔣️policy.json")
 TARGET=os.path.join(HERE,"..","🧫️fixtures","🔣️.json")
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 TOTALS=[8192,16384,32768,65536]
 OPERATIONS=[("run",["check"],[]),("run",["test"],["test-e2e-fleet"]),("run",["build"],[]),("show",[],[]),("graph",[],[]),("dependencies",[],[]),("command",[],[]),("tool-query",[],[])]
 
@@ -56,7 +62,4 @@ def dump(value):return json.dumps(value,separators=(",",":"),ensure_ascii=False)
 
 if __name__=="__main__":
     text=dump(generate())
-    if sys.argv[1:]==["--check"]:
-        stored=open(TARGET,encoding="utf8").read()
-        print("vectors equal the oracle" if stored==text else "STALE vectors");sys.exit(0 if stored==text else 1)
-    open(TARGET,"w",encoding="utf8").write(text);print("wrote",len(text),"bytes")
+    print(fixture_update.expect_fixture(TARGET,text),len(text),"bytes")

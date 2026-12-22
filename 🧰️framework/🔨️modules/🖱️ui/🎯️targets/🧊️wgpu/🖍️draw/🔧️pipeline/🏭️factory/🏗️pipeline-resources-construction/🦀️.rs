@@ -86,6 +86,7 @@ impl PipelineResources {
             glyph_bind_group,
             bind_group_layout: globals_bind_group_layout,
             surface_scale: 1.0,
+            sample_offset: [0.0; 2],
         }
     }
 

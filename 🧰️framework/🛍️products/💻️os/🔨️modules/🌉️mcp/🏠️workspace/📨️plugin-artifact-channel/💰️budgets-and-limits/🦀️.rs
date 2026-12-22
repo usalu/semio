@@ -94,7 +94,7 @@ pub(super) const INFERENCE_ACTOR_ORDINAL: u16 = u16::MAX;
 /// the caller (clamped to at least one); these two are host policy, not caller input, because an
 /// agent must not be able to widen a guest's memory or dependency-recursion envelope.
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) const INFERENCE_ALLOCATION_BYTES: u64 = 1 << 20;
+pub(super) const INFERENCE_ALLOCATION_BYTES: u64 = 1 << 30;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) const INFERENCE_RECURSION_DEPTH: u32 = 4;
@@ -140,9 +140,4 @@ pub(super) const INSTANCE_CLOSE_WALL_BUDGET: std::time::Duration = std::time::Du
 /// that cannot come up is reported as a bounded `budget.exceeded` instead of killing the tool call.
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) const INSTANCE_OPEN_WALL_BUDGET: std::time::Duration = std::time::Duration::from_secs(210);
-
-#[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn shared_compiled_component(runtime: &GuestRuntimes, plugin_id: &str, bytes: &[u8]) -> Result<semio_plugin_host::CompiledHandle, GatewayError> {
-    scoped_compiled_component(runtime, plugin_id, ComponentBytes::Held(bytes), &ActivationScope::detached())
-}
 //#endregion 🔖️ArtifactChannel

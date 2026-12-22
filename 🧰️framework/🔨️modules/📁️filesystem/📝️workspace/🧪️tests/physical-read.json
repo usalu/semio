@@ -82,6 +82,13 @@
       "offered": true
     }
   ],
+  "optionalFacts": [
+    { "path": "a/b/source", "maximum": 19, "expected": "present" },
+    { "path": "a/b/source", "maximum": 18, "expected": "TooLarge" },
+    { "path": "a/b/absent", "maximum": 19, "expected": "missing" },
+    { "path": "absent/source", "maximum": 19, "expected": "missing" },
+    { "path": "a/b", "maximum": 19, "expected": "NotFile" }
+  ],
   "openedRecordLengths": [
     {
       "initial": 0,

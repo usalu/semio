@@ -14,7 +14,8 @@
           "y": -0.5,
           "width": null,
           "height": null,
-          "pinnedTileId": null
+          "pinnedTileId": null,
+          "allowedTileIds": null
         }
       },
       {
@@ -24,7 +25,8 @@
           "y": -0.5,
           "width": null,
           "height": null,
-          "pinnedTileId": null
+          "pinnedTileId": null,
+          "allowedTileIds": null
         }
       }
     ]

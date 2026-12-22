@@ -63,12 +63,20 @@ fn coordinate_aggregate(args: &[StepValue]) -> Option<Vec<f64>> {
 /// (found via [`coordinate_aggregate`], honest about AP214's real leading-label arg shape).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn compute_step_bounds(snapshot: &StepSnapshot) -> StepBounds {
+    compute_step_bounds_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`compute_step_bounds`] with a cancellation checkpoint every 4096 records.
+pub fn compute_step_bounds_checkpointed(snapshot: &StepSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<StepBounds, semio_framework_value::ValueError> {
     let mut min = [0.0f64; 3];
     let mut max = [0.0f64; 3];
     let mut seen = false;
     let mut point_count = 0u32;
 
-    for entity in &snapshot.entities {
+    for (at, entity) in snapshot.entities.iter().enumerate() {
+        if at % 4096 == 0 {
+            checkpoint()?;
+        }
         if !entity.name.eq_ignore_ascii_case("CARTESIAN_POINT") {
             continue;
         }
@@ -87,7 +95,7 @@ pub fn compute_step_bounds(snapshot: &StepSnapshot) -> StepBounds {
         }
     }
 
-    StepBounds { min, max, point_count }
+    Ok(StepBounds { min, max, point_count })
 }
 //#endregion 🔖️Bounds
 

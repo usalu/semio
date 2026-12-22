@@ -34,6 +34,15 @@ impl MountedFixtureOracleV1 for Value {
     }
 }
 
+/// 🗂️ Native receipts for the independent TypeScript oracle live in the test artifact directory both processes resolve alike.
+fn result_path(file: &str) -> std::path::PathBuf {
+    let directory = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, std::path::PathBuf::from).join("mounted-owner");
+    let path = directory.join(file);
+    assert!(path.is_absolute() && path.to_string_lossy().encode_utf16().count() <= 256, "result path must be absolute and fit Windows");
+    std::fs::create_dir_all(directory).expect("owned result directory");
+    path
+}
+
 fn verdict(observation: &Value) -> Result<&'static str, ()> {
     let identity = observation["identity"].identity()?;
     let expected = observation["expectedIdentity"].identity()?;
@@ -85,11 +94,7 @@ fn complete_portable_mounted_turn_corpus() {
         results.push(serde_json::json!({ "id": vector["id"], "actual": actual }));
     }
     for vector in fixture["invalid"].as_array().expect("malformed vectors") { assert!(verdict(&vector["observation"]).is_err(), "malformed mounted vector {}", vector["id"]); }
-    let path = std::env::var_os("SEMIO_MOUNTED_OWNER_RESULTS").expect("explicit mounted result path");
-    let path = std::path::PathBuf::from(path);
-    assert!(path.is_absolute(), "result authority must be absolute");
-    assert!(path.to_string_lossy().encode_utf16().count() <= 256, "result path must fit Windows");
-    std::fs::create_dir_all(path.parent().expect("result parent")).expect("owned result directory");
+    let path = result_path("verdicts.json");
     std::fs::write(path, serde_json::to_vec(&results).expect("bounded native verdicts")).expect("owned native result output");
 }
 
@@ -156,9 +161,7 @@ fn nested_job_receipts_preserve_original_scheduling_debit() {
         assert_eq!(turn.context().fuel_remaining(), vector.word("expectedFuel").unwrap() as u64);
         results.push(serde_json::json!({ "id": vector["id"], "actual": actual, "remainingFuel": turn.context().fuel_remaining() }));
     }
-    let path = std::path::PathBuf::from(std::env::var_os("SEMIO_MOUNTED_OWNER_NESTED_RESULTS").expect("explicit nested mounted result path"));
-    assert!(path.is_absolute() && path.to_string_lossy().encode_utf16().count() <= 256, "nested result authority must be absolute and bounded");
-    std::fs::create_dir_all(path.parent().unwrap()).expect("owned nested result directory");
+    let path = result_path("nested.json");
     std::fs::write(path, serde_json::to_vec(&results).unwrap()).expect("owned nested result output");
 }
 
@@ -218,9 +221,7 @@ fn mounted_original_context_receipts_preserve_every_independent_axis() {
         if accepted { assert_eq!(turn.context().retained_progress(), receipt); assert_eq!(turn.progress(), receipt); }
         results.push(serde_json::json!({"id":vector["id"],"accepted":accepted}));
     }
-    let path = std::path::PathBuf::from(std::env::var_os("SEMIO_MOUNTED_OWNER_CONTEXT_RESULTS").expect("explicit original context result path"));
-    assert!(path.is_absolute() && path.to_string_lossy().encode_utf16().count() <= 256);
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let path = result_path("context.json");
     std::fs::write(path, serde_json::to_vec(&results).unwrap()).unwrap();
 }
 
@@ -245,7 +246,7 @@ fn original_actor_capture_uses_full_grant_and_retains_cancellation_custody(){
   while !slot.as_ref().unwrap().terminal_is_empty(){assert!(turns<1000);let owner=slot.as_mut().unwrap();let grant=RetainedCloneGrant{maximum_items:remaining.maximum_items.min(amount(0)),..remaining};let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{owner.next_copy_byte_demand().unwrap();owner.next_capacity_byte_demand(grant.maximum_copy_bytes).unwrap();owner.next_release_byte_demand().unwrap();owner.next_depth_demand().unwrap();});assert!(!heap.overflowed);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||close_actor(&mut bank,owner,RetainedCloneGrant{maximum_items:0,..grant}));assert_eq!(step.progress(),Default::default());assert_eq!(owner.last_turn_work(),0);assert!(!heap.overflowed);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||close_actor(&mut bank,owner,grant));fuel=fuel.checked_sub(owner.last_turn_work()).unwrap();let p=step.progress();assert!(p.fits(grant));assert!(!heap.overflowed);assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));births+=heap.requested_bytes;releases+=heap.released_bytes;remaining.maximum_items-=p.copied_items;remaining.maximum_copy_bytes-=p.copied_bytes;remaining.maximum_capacity_bytes-=p.retained_capacity_bytes;remaining.maximum_release_bytes-=p.released_bytes;turns+=1;}
   let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{drop(slot.take());drop(capture)});assert!(!heap.overflowed);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(births,releases);assert_eq!(source.as_ptr(),original_pointer);assert!(fuel<u128::from(profile["stock"]["work"].as_u64().unwrap()));observations.push(serde_json::json!({"id":vector["id"],"textBytes":source.len(),"copyBytes":total.copied_bytes,"capacityBytes":total.retained_capacity_bytes,"releaseBytes":total.released_bytes,"turns":turns,"births":births,"releases":releases,"deniedHeapBytes":0,"dropHeapBytes":0}));
  }
- let parent=std::path::PathBuf::from(std::env::var_os("SEMIO_MOUNTED_OWNER_RESULTS").expect("explicit original mounted output authority"));let path=parent.parent().unwrap().join("actor.json");assert!(path.is_absolute()&&path.to_string_lossy().encode_utf16().count()<=256);std::fs::create_dir_all(path.parent().unwrap()).unwrap();std::fs::write(path,serde_json::to_vec(&observations).unwrap()).unwrap();
+ std::fs::write(result_path("actor.json"),serde_json::to_vec(&observations).unwrap()).unwrap();
 }
 
 #[test]
@@ -326,7 +327,7 @@ fn original_mounted_alias_custody_measures_each_final_backing_payload_and_shell(
   let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cursor.step(policy,|owner|owner.bytes().is_none()).unwrap());assert!(cursor.terminal_is_empty());assert_eq!(step.progress().released_bytes,shell);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,shell));let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(cursor));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
   let backing=semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<MountedOwnerCellV1<dyn OriginalPayload>>();assert_eq!(born.requested_bytes,backing+64+shell);rows.push(serde_json::json!({"aliases":aliases,"birth":born.requested_bytes,"release":backing+64+shell,"arc":backing,"payload":64,"shell":shell,"constructor":0,"denied":0,"terminal":0,"sharedClosed":false}));
  }
- let parent=std::path::PathBuf::from(std::env::var_os("SEMIO_MOUNTED_OWNER_RESULTS").expect("explicit mounted output authority"));let path=parent.parent().unwrap().join("alias.json");assert!(path.to_string_lossy().encode_utf16().count()<=256);std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();
+ std::fs::write(result_path("alias.json"),serde_json::to_vec(&rows).unwrap()).unwrap();
 }
 
 #[test]
@@ -473,6 +474,15 @@ fn the_interactive_copy_grant_covers_the_largest_indivisible_step_with_power_of_
     for phase in [MountedOwnerPhaseV1::Preparation, MountedOwnerPhaseV1::Maintenance, MountedOwnerPhaseV1::Close] {
         assert_eq!(MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.grant(phase).maximum_copy_bytes, grant);
     }
+}
+
+/// 🧪️ LAW: only the time-sliced maintenance phase batches beyond the 64-item interactive batch, and its item count stays a finite safety bound.
+#[test]
+fn only_the_time_sliced_maintenance_phase_batches_beyond_the_interactive_items() {
+    let policy = MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    assert_eq!(policy.maintenance.maximum_items, MountedOwnerPolicyV1::MAINTENANCE_SAFETY_ITEMS);
+    assert_eq!((policy.preparation.maximum_items, policy.close.maximum_items), (64, 64));
+    assert!(MountedOwnerPolicyV1::MAINTENANCE_SAFETY_ITEMS > 64 && MountedOwnerPolicyV1::MAINTENANCE_SAFETY_ITEMS <= u32::MAX as usize);
 }
 
 fn fixture_grant(row: &Value) -> RetainedCloneGrant {

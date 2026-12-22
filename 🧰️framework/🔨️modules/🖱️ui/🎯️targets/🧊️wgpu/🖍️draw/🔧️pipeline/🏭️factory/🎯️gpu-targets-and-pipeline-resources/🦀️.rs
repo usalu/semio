@@ -499,6 +499,8 @@ pub struct PipelineResources {
     /// turns them into the physical rectangles `wgpu` demands. The projection itself needs no
     /// multiplication — `update_globals` is handed the logical extent, so the divide does the work.
     pub surface_scale: f32,
+    /// 🎲️ Clip-space offset of the current anti-aliasing sample, zero on live surfaces.
+    pub sample_offset: [f32; 2],
 }
 
 pub fn content_stencil_state() -> gpu_device::StencilState {

@@ -9,7 +9,9 @@ type Bounds = readonly [number, number, number, number];
 
 const DEPTH_TOLERANCE = 64 * Number.EPSILON;
 const PARAMETER_TOLERANCE = 1e-12;
-const TILE_LEVELS = 6;
+const FINEST_LEVEL = 9;
+const FINEST_CELL = 2;
+const CELL_PADDING = 1e-7;
 const FACES_PER_STEP = 1024;
 const OUTLINE_OFFSET = 0.25;
 const OUTLINE_MINIMUM = 2;
@@ -63,15 +65,21 @@ function intersectPositive(interval: Interval, a: number, b: number): boolean {
   return interval[1] - interval[0] > PARAMETER_TOLERANCE;
 }
 
-function hiddenInterval(edge: Edge, [a, b, c]: Triangle, area: number): Interval | undefined {
+function hiddenInterval(edge: Edge, occluder: Occluder): Interval | undefined {
+  const { points: [a, b, c], area, conditioning } = occluder;
   const weights = ([p, q]: Edge, u: Point, v: Point) => [signedArea(u, v, p) / area, signedArea(u, v, q) / area] as const;
   const wa = weights(edge, b, c), wb = weights(edge, c, a), wc = weights(edge, a, b);
   const interval: Interval = [0, 1];
   if (!intersectPositive(interval, ...wa) || !intersectPositive(interval, ...wb) || !intersectPositive(interval, ...wc)) return undefined;
-  const near = (i: 0 | 1) => edge[i][2] - (wa[i] * a[2] + wb[i] * b[2] + wc[i] * c[2]);
+  let magnitude = 1;
+  const near = (i: 0 | 1) => {
+    const depths = [wa[i] * a[2], wb[i] * b[2], wc[i] * c[2]] as const;
+    magnitude = Math.max(magnitude, Math.abs(edge[i][2]) + Math.abs(depths[0]) + Math.abs(depths[1]) + Math.abs(depths[2]));
+    return edge[i][2] - (depths[0] + depths[1] + depths[2]);
+  };
   const start = near(0), end = near(1);
   const maxGap = Math.max(...interval.map((t) => start + t * (end - start)));
-  return maxGap > DEPTH_TOLERANCE && intersectPositive(interval, start, end) ? interval : undefined;
+  return maxGap > DEPTH_TOLERANCE * (magnitude + conditioning) && intersectPositive(interval, start, end) ? interval : undefined;
 }
 
 function bounds(points: readonly Point[]): Bounds {
@@ -87,62 +95,119 @@ function overlaps(a: Bounds, b: Bounds): boolean {
   return a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
 }
 
-function contains(a: Bounds, b: Bounds): boolean {
-  return a[0] <= b[0] && a[1] <= b[1] && b[2] <= a[2] && b[3] <= a[3];
+interface Occluder {
+  readonly points: Triangle;
+  readonly box: Bounds;
+  readonly area: number;
+  readonly near: number;
+  readonly conditioning: number;
 }
 
-function tiles([minX, minY, maxX, maxY]: Bounds): Bounds[] {
-  const midX = (minX + maxX) * 0.5, midY = (minY + maxY) * 0.5;
-  return [[minX, minY, midX, midY], [midX, minY, maxX, midY], [minX, midY, midX, maxY], [midX, midY, maxX, maxY]];
+/** 🗂️ One resolution of the screen grid: per cell a chain of occluder references and the nearest depth among them. */
+interface Level {
+  readonly head: Int32Array;
+  readonly near: Float64Array;
 }
 
+/** 🗺️ Occluding faces in a hierarchy of screen grids; a face is referenced from at most four cells of the finest level that holds it so. */
 export class Occluders {
-  private readonly buckets = new Map<number, { points: Triangle; box: Bounds; area: number }[]>();
-  private readonly frame: Bounds;
+  private readonly triangles: Occluder[] = [];
+  private readonly references: number[] = [];
+  private readonly levels: (Level | undefined)[];
+  private readonly finest: number;
+  private readonly minimum: readonly [number, number];
+  private readonly scale: readonly [number, number];
 
   constructor(width: number, height: number) {
-    this.frame = [-width * 0.5, -height * 0.5, width * 0.5, height * 0.5];
+    const columns = Math.max(width, 1), rows = Math.max(height, 1);
+    this.finest = Math.min(FINEST_LEVEL, Math.max(1, Math.floor(Math.log2(Math.max(columns, rows) / FINEST_CELL))));
+    this.minimum = [columns * -0.5, rows * -0.5];
+    this.scale = [(1 << this.finest) / columns, (1 << this.finest) / rows];
+    this.levels = Array.from({ length: this.finest + 1 }, () => undefined);
+  }
+
+  private unit(value: number, axis: 0 | 1): number {
+    return (value - this.minimum[axis]) * this.scale[axis];
+  }
+
+  private cell(value: number, level: number): number {
+    return Math.min((1 << level) - 1, Math.max(0, Math.floor(value)));
+  }
+
+  private cells(box: Bounds, axis: 0 | 1, level: number): Interval {
+    const shrink = 1 << (this.finest - level);
+    return [this.cell((this.unit(box[axis], axis) - CELL_PADDING) / shrink, level), this.cell((this.unit(box[axis === 0 ? 2 : 3], axis) + CELL_PADDING) / shrink, level)];
   }
 
   add(points: Triangle) {
     const area = signedArea(...points);
     if (!Number.isFinite(area) || area === 0) return;
     const box = bounds(points);
-    let tile = this.frame, node = 0;
-    for (let level = 0; level < TILE_LEVELS; level++) {
-      const children = tiles(tile);
-      const child = children.findIndex((candidate) => contains(candidate, box));
-      if (child < 0) break;
-      if (!this.buckets.has(node)) this.buckets.set(node, []);
-      node = node * 4 + child + 1;
-      tile = children[child]!;
+    const near = Math.min(points[0][2], points[1][2], points[2][2]);
+    const extent = Math.max(box[2] - box[0], box[3] - box[1]);
+    const magnitude = Math.max(extent, Math.abs(box[0]), Math.abs(box[1]), Math.abs(box[2]), Math.abs(box[3]));
+    const conditioning = ((Math.max(points[0][2], points[1][2], points[2][2]) - near) * extent * magnitude) / Math.abs(area);
+    if (!Number.isFinite(conditioning)) return;
+    const columns = this.cells(box, 0, this.finest), rows = this.cells(box, 1, this.finest);
+    let shift = 0;
+    while (shift < this.finest && ((columns[1] >> shift) - (columns[0] >> shift) > 1 || (rows[1] >> shift) - (rows[0] >> shift) > 1)) shift++;
+    const level = this.finest - shift, side = 1 << level;
+    const grid = (this.levels[level] ??= { head: new Int32Array(side * side).fill(-1), near: new Float64Array(side * side).fill(Infinity) });
+    const index = this.triangles.push({ points, box, area, near, conditioning }) - 1;
+    for (let row = rows[0] >> shift; row <= rows[1] >> shift; row++) {
+      for (let column = columns[0] >> shift; column <= columns[1] >> shift; column++) {
+        const cell = row * side + column;
+        this.references.push(index, grid.head[cell]!);
+        grid.head[cell] = this.references.length - 2;
+        grid.near[cell] = Math.min(grid.near[cell]!, near);
+      }
     }
-    const bucket = this.buckets.get(node) ?? [];
-    bucket.push({ points, box, area });
-    this.buckets.set(node, bucket);
+  }
+
+  private columnRows([from, to]: Edge, level: number, column: number): Interval {
+    const shrink = 1 << (this.finest - level);
+    const x0 = this.unit(from[0], 0) / shrink, y0 = this.unit(from[1], 1) / shrink;
+    const x1 = this.unit(to[0], 0) / shrink, y1 = this.unit(to[1], 1) / shrink;
+    const low = column === 0 ? Math.min(x0, x1) : Math.max(Math.min(x0, x1), column - CELL_PADDING);
+    const high = column === (1 << level) - 1 ? Math.max(x0, x1) : Math.min(Math.max(x0, x1), column + 1 + CELL_PADDING);
+    const run = x1 - x0;
+    const at = (x: number) => y0 + Math.min(1, Math.max(0, (x - x0) / run)) * (y1 - y0);
+    const [a, b] = Math.abs(run) > CELL_PADDING ? [at(low), at(high)] : [y0, y1];
+    return [this.cell(Math.min(a, b) - CELL_PADDING, level), this.cell(Math.max(a, b) + CELL_PADDING, level)];
   }
 
   *classify(edge: Edge): Generator<void, { range: Interval; hidden: boolean }[]> {
     const box = bounds(edge);
+    const far = Math.max(edge[0][2], edge[1][2]);
     const events = new Map([[1, 0]]);
     let work = 0;
-    const visit: { node: number; tile: Bounds }[] = [{ node: 0, tile: this.frame }];
-    while (visit.length > 0) {
-      const { node, tile } = visit.pop()!;
-      const bucket = this.buckets.get(node);
-      if (!bucket) continue;
-      for (const face of bucket) {
-        if (++work % FACES_PER_STEP === 0) yield;
-        if (!overlaps(box, face.box)) continue;
-        const interval = hiddenInterval(edge, face.points, face.area);
-        if (!interval) continue;
-        const [start, end] = interval;
-        events.set(start, (events.get(start) ?? 0) + 1);
-        events.set(end, (events.get(end) ?? 0) - 1);
-      }
-      for (const [index, child] of tiles(tile).entries()) {
-        const childNode = node * 4 + index + 1;
-        if (this.buckets.has(childNode) && overlaps(box, child)) visit.push({ node: childNode, tile: child });
+    for (let level = 0; level <= this.finest; level++) {
+      const grid = this.levels[level];
+      if (!grid) continue;
+      const [firstColumn, lastColumn] = this.cells(box, 0, level);
+      let previous: Interval | undefined;
+      for (let column = firstColumn; column <= lastColumn; column++) {
+        const rows = this.columnRows(edge, level, column);
+        for (let row = rows[0]; row <= rows[1]; row++) {
+          if (++work % FACES_PER_STEP === 0) yield;
+          const cell = (row << level) + column;
+          if (grid.near[cell]! >= far) continue;
+          for (let reference = grid.head[cell]!; reference >= 0; reference = this.references[reference + 1]!) {
+            if (++work % FACES_PER_STEP === 0) yield;
+            const face = this.triangles[this.references[reference]!]!;
+            if (face.near >= far) continue;
+            const faceRows = this.cells(face.box, 1, level);
+            if (row > rows[0] && row > faceRows[0]) continue;
+            if (previous && previous[0] <= faceRows[1] && faceRows[0] <= previous[1] && column > this.cells(face.box, 0, level)[0]) continue;
+            if (!overlaps(box, face.box)) continue;
+            const interval = hiddenInterval(edge, face);
+            if (!interval) continue;
+            const [start, end] = interval;
+            events.set(start, (events.get(start) ?? 0) + 1);
+            events.set(end, (events.get(end) ?? 0) - 1);
+          }
+        }
+        previous = rows;
       }
     }
     const spans: { range: Interval; hidden: boolean }[] = [];

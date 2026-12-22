@@ -34,6 +34,7 @@ pub const ROW: Shape = Shape::Obj(&[
     ("refusal", Shape::Obj(&[("code", Shape::Leaf), ("en", Shape::Leaf), ("de", Shape::Leaf)])),
     ("fault", Shape::Leaf), ("recent", RECENT),
     ("degraded", Shape::Obj(&[("stage", Shape::Leaf), ("capabilitiesWithheld", Shape::Leaf)])),
+    ("serving", Shape::Obj(&[("serves", Shape::Leaf), ("reason", Shape::Leaf), ("detail", Shape::Leaf), ("en", Shape::Leaf), ("de", Shape::Leaf)])),
 ]);
 
 pub const RECENT: Shape = Shape::Obj(&[("hours", Shape::Leaf), ("ok", Shape::Leaf), ("failed", Shape::Leaf), ("stalled", Shape::Leaf), ("timedOut", Shape::Leaf), ("seconds", Shape::Leaf)]);

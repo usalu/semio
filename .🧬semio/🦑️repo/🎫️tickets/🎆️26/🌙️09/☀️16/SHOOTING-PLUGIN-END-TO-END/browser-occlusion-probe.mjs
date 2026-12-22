@@ -89,15 +89,17 @@ const exportSvg = async (shot, label) => {
   }, svg);
 };
 const spans = paths => paths.flatMap(path => {
-  const tokens = path.match(/[MmLl]|[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?|[^\s,]/g) ?? [];
-  const result = []; let command = null, x = 0, y = 0, i = 0;
+  const tokens = path.match(/[MmLlZz]|[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?|[^\s,]/g) ?? [];
+  const result = []; let command = null, x = 0, y = 0, startX = 0, startY = 0, i = 0;
   while (i < tokens.length) {
+    if (/^[Zz]$/.test(tokens[i])) { result.push([x, y, startX, startY]); x = startX; y = startY; command = null; i++; continue; }
     if (/^[MmLl]$/.test(tokens[i])) command = tokens[i++];
     if (!command || i + 1 >= tokens.length || !Number.isFinite(Number(tokens[i])) || !Number.isFinite(Number(tokens[i + 1]))) throw new Error(`Unsupported SVG path: ${path}`);
     let nextX = Number(tokens[i++]), nextY = Number(tokens[i++]);
     if (command === command.toLowerCase()) { nextX += x; nextY += y; }
     if (command.toLowerCase() === "l") result.push([x, y, nextX, nextY]);
     x = nextX; y = nextY;
+    if (command.toLowerCase() === "m") { startX = x; startY = y; }
     if (command === "M") command = "L"; else if (command === "m") command = "l";
   }
   return result;

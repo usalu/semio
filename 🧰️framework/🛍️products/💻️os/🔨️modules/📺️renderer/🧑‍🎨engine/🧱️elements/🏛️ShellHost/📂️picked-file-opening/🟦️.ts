@@ -82,12 +82,22 @@ export interface PickedFileFlowPortV1<TOwner, TPicked extends Readonly<{ name: s
   readonly release: () => void;
   readonly track: (name: string) => PickedFileTaskV1;
   readonly route: (picked: TPicked, signal: AbortSignal) => Promise<PickedFileRouteV1>;
-  readonly resolveOwner: (route: Extract<PickedFileRouteV1, { kind: "routed" }>) => Promise<TOwner | null>;
+  readonly resolveOwner: (route: Extract<PickedFileRouteV1, { kind: "routed" }>, picked: TPicked, task: PickedFileTaskV1) => Promise<TOwner | null>;
+  readonly admit?: (owner: TOwner, picked: TPicked) => PickedFileRefusalReasonV1 | null;
   readonly importInto: (owner: TOwner, picked: TPicked, task: PickedFileTaskV1) => Promise<number>;
   readonly commit: (owner: TOwner, instanceId: number, task: PickedFileTaskV1) => boolean | Promise<boolean>;
   readonly destroy: (owner: TOwner, instanceId: number) => Promise<void>;
   readonly report: (message: string, error: unknown) => void;
   readonly notify: (outcome: PickedFileOutcomeV1) => void;
+}
+
+/** 🚫️ A refusal the import itself discovers, told like one found before it. */
+export class PickedFileRefusedV1 extends Error {
+  readonly reason: PickedFileRefusalReasonV1;
+  constructor(reason: PickedFileRefusalReasonV1) {
+    super(`open-file.${reason}`);
+    this.reason = reason;
+  }
 }
 
 /** 💾️ Awaits admission before publishing opened; cancellation retires the caller even if storage is still settling. */
@@ -124,9 +134,11 @@ export async function openPickedFileV1<TOwner, TPicked extends Readonly<{ name: 
     task.signal.throwIfAborted();
     const route = await port.route(picked, task.signal);
     if (route.kind === "refused") return port.notify({ kind: "refused", reason: route.reason, name: picked.name });
-    const owner = await port.resolveOwner(route);
+    const owner = await port.resolveOwner(route, picked, task);
     if (owner === null) return port.notify({ kind: "refused", reason: "owner-unavailable", name: picked.name });
     task.signal.throwIfAborted();
+    const refusal = port.admit?.(owner, picked) ?? null;
+    if (refusal !== null) return port.notify({ kind: "refused", reason: refusal, name: picked.name });
     const instanceId = await port.importInto(owner, picked, task);
     created = { owner, instanceId };
     if (!await commitPickedFileV1(port, owner, instanceId, task)) throw new Error("open-file.commit-unavailable");
@@ -135,7 +147,8 @@ export async function openPickedFileV1<TOwner, TPicked extends Readonly<{ name: 
   } catch (error) {
     port.report("file open failed", error);
     if (created !== null) await port.destroy(created.owner, created.instanceId).catch((destroyError: unknown) => port.report("opened instance could not be closed", destroyError));
-    port.notify({ kind: task.signal.aborted ? "cancelled" : "failed", name: picked.name });
+    if (error instanceof PickedFileRefusedV1 && !task.signal.aborted) port.notify({ kind: "refused", reason: error.reason, name: picked.name });
+    else port.notify({ kind: task.signal.aborted ? "cancelled" : "failed", name: picked.name });
   } finally {
     task.finish();
     port.release();

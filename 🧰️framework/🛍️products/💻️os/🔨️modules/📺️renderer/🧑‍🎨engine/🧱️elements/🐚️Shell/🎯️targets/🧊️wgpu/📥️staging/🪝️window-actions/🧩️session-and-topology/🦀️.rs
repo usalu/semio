@@ -4,6 +4,24 @@
 
 use super::*;
 
+fn verified_roster_component(body: &str, authored_body: Option<&str>, produced: Option<[u8; 32]>, current: Option<[u8; 32]>, allowed: bool) -> Option<[u8; 32]> {
+    produced.filter(|pin| allowed && authored_body == Some(body) && current == Some(*pin))
+}
+
+#[cfg(test)]
+mod roster_provenance_tests {
+    use super::*;
+    #[test]
+    fn body_and_component_remain_bound_to_current_authority() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️roster-provenance.json")).unwrap();
+        for row in fixture["cases"].as_array().unwrap() {
+            let pin = |value: &serde_json::Value| value.as_str().map(|text| [text.as_bytes()[0]; 32]);
+            let result = verified_roster_component(row["body"].as_str().unwrap(), row["authoredBody"].as_str(), pin(&row["produced"]), pin(&row["current"]), row["allowed"].as_bool().unwrap());
+            assert_eq!(result.is_some(), row["trusted"].as_bool().unwrap(), "{row}");
+        }
+    }
+}
+
 //#region ShellLifecycle
 impl<'ctx> WindowActionsCtx<'ctx> {
     /// 🧩️ The guest answers `setContributions` with the effects it could not arm before
@@ -145,9 +163,13 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 if !scope.wants_window_body(&kind.body_key) {
                     continue;
                 }
+                if kind.surface_kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d {
+                    self.plugins.admit_verified_draw_roster_instance(&program, &session.plugin_id, session.instance_id, &session.app, &kind.id, &kind.body_key);
+                }
+                let authored = kind.surface_kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d && self.plugins.permits_draw_authored_raster_render(&program, &session.plugin_id, session.instance_id, &session.app, &kind.id, &kind.body_key);
                 let mut window_view = semio_renderer_wgpu_shell_session::LiveViewState(view_state.for_window_instance(&window_id).ok_or_else(|| format!("window '{}' is absent from the live view", window_id))?);
                 #[cfg(not(target_arch = "wasm32"))]
-                semio_renderer_wgpu_shell_dock::advertise_native_scene_resources(&mut window_view, &window_id, &kind.body_key, kind.surface_kind);
+                semio_renderer_wgpu_shell_dock::advertise_native_scene_resources(&mut window_view, &window_id, &kind.body_key, kind.surface_kind, authored);
                 let previous = self.docs.window_ui.remove(&window_id);
                 self.docs.retire_one_surface_document(previous)?;
                 rendered += 1;
@@ -155,15 +177,24 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 debug_log(&format!("[TRACE] wgpu-shell render begin surface={window_id} body={}", kind.body_key));
                 let render_started = instant_now_ms();
                 declare_boot_subphase(&format!("shell-boot:render:{window_id}"), "enter", 0.0);
-                let document = match read_ahead.surfaces.remove(&window_id) {
-                    Some((document, mut effects)) => {
+                let (document, authored_body, produced_pin) = match read_ahead.surfaces.remove(&window_id) {
+                    Some((document, mut effects, authored_body)) => {
+                        if authored_body.as_deref().is_some_and(|body| body != kind.body_key.as_str()) { return Err("authored raster roster body changed during detached rendering".into()); }
                         refresh_effects.append(&mut effects);
-                        document
+                        (document, authored_body, read_ahead.authored_roster_component)
                     }
-                    None => program.render_with_document(session.instance_id, &window_id, &kind.body_key, &window_view, None, Some(&mut refresh_effects)).await,
+                    None => {
+                        let produced_pin = authored.then(|| program.verified_instance_component(session.instance_id)).flatten();
+                        let document = program.render_with_document(session.instance_id, &window_id, &kind.body_key, &window_view, None, Some(&mut refresh_effects)).await;
+                        (document, authored.then(|| kind.body_key.clone()), produced_pin)
+                    }
                 };
                 match document {
                     Ok(document) => {
+                        let current = self.plugins.trusted_draw_roster_digest(session.instance_id).filter(|pin| program.verified_instance_component(session.instance_id) == Some(*pin));
+                        let allowed = kind.surface_kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d && self.plugins.permits_draw_authored_raster_render(&program, &session.plugin_id, session.instance_id, &session.app, &kind.id, &kind.body_key);
+                        let component = verified_roster_component(&kind.body_key, authored_body.as_deref(), produced_pin, current, allowed);
+                        self.docs.record_draw_roster_document(&document, &window_id, session.instance_id, component);
                         self.docs.window_ui.insert(window_id.clone(), document);
                     }
                     Err(error) => faults.push((window_id.clone(), kind.body_key.clone(), error.into())),
@@ -204,7 +235,8 @@ impl<'ctx> WindowActionsCtx<'ctx> {
             let render_started = instant_now_ms();
             declare_boot_subphase(&format!("shell-boot:render:{tab_id}"), "enter", 0.0);
             let document = match read_ahead.surfaces.remove(&tab_id) {
-                Some((document, mut effects)) => {
+                Some((document, mut effects, authored_body)) => {
+                    if authored_body.is_some() { return Err("panel document unexpectedly claimed an authored raster roster".into()); }
                     refresh_effects.append(&mut effects);
                     document
                 }
@@ -212,6 +244,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
             };
             match document {
                 Ok(document) => {
+                    self.docs.record_draw_roster_document(&document, &tab_id, session.instance_id, None);
                     let reveal = tab_id == FRAMEWORK_PANEL_TAB_TOOL_RUN_ID && tool_run_panel_reveals(&mut self.plugins.tool_run_panel_runs, &document)?;
                     if tab_id == FRAMEWORK_PANEL_TAB_TOOL_RUN_ID && self.opening.set_tool_runs(&session.plugin_id, tool_run_panel_tasks(&document)?) {
                         self.settle.owe_refresh(UiDirtyScope::Full);

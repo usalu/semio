@@ -1,7 +1,9 @@
 /** 🙋️ Contract: an ask is one claim of a read on the one budget of its machine, shaped by the schema, alive while its process lives and its heartbeat is kept, withdrawn on clear, and summed into one claim for the pool. Oracle: Ajv, an independent JSON-schema validator. */
 import{afterAll,expect,test}from"bun:test";
 import Ajv from"ajv";
-import{existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync,mkdirSync}from"node:fs";
+import{Database}from"bun:sqlite";
+import publicationCases from"./publication.json" with{type:"json"};
+import{existsSync,mkdtempSync,readFileSync,renameSync,rmSync,writeFileSync,mkdirSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{HOST_ASK_POLICY_V1 as P,createHostAskV1,hostAskClaimV1,hostAskDirectoryV1,hostAskLiveV1,readHostAsksV1}from"../🟦️.ts";
@@ -10,7 +12,7 @@ import{ownProcessIdentityV1}from"../../../../🔖️identity/🟦️.ts";
 
 const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
-const temp=()=>{const path=mkdtempSync(join(tmpdir(),"host-asks-"));scratch.push(path);return path;};
+const temp=()=>{const path=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"host-asks-"));scratch.push(path);return path;};
 const alive=()=>true;
 
 test("the ask schema agrees with Ajv on a good ask and on every broken field",()=>{
@@ -78,4 +80,40 @@ test("the ask files of dead processes and of stale heartbeats are removed when t
  expect(existsSync(join(asks,"3.json")),"stale heartbeat").toBe(false);
  expect(existsSync(join(asks,"4.json")),"a misshapen file is not ours to judge").toBe(true);
  expect(hostAskClaimV1(readHostAsksV1(dir,now,alive))).toEqual({megabytes:1000,alone:true});
+});
+
+test("worker capacity only uses bounded owner records at an observed heartbeat",()=>{
+ const db=new Database(":memory:"),now=5_000_000;
+ try{
+  for(const sample of publicationCases){
+   const directory=temp(),folder=hostAskDirectoryV1(directory);
+   mkdirSync(folder);
+   const path=join(folder,sample.file);
+   const message={version:1,pid:sample.pid,key:sample.utf8Padding?"界".repeat(sample.utf8Padding):"owner",
+    needMegabytes:1000,alone:true,sinceMs:now-5000,updatedMs:now-sample.age,heartbeatMilliseconds:P.heartbeatMilliseconds};
+   const wire=Buffer.from(JSON.stringify(message));
+   writeFileSync(path,wire);
+   const checked=db.query("select length(?1)<=?2 and ?3=(?4||'.json') and ?5 between 0 and ?6 as accepted")
+    .get(wire,P.maximumFileBytes,sample.file,sample.pid,sample.age,P.heartbeatMilliseconds*P.missedBeats) as {accepted:number};
+   expect(Boolean(checked.accepted),sample.name).toBe(sample.expected);
+   expect(readHostAsksV1(directory,now,alive).map(row=>row.pid),sample.name).toEqual(sample.expected?[sample.pid]:[]);
+   if(sample.age<0||sample.file!==`${sample.pid}.json`||sample.utf8Padding)expect(readFileSync(path)).toEqual(wire);
+  }
+ }finally{db.close();}
+});
+
+test("stale claim cleanup preserves a writer's replacement from the liveness check",()=>{
+ const directory=temp(),now=5_000_000,folder=hostAskDirectoryV1(directory),path=join(folder,"7.json");
+ mkdirSync(folder);
+ const row={version:1,pid:7,key:"old",needMegabytes:1000,alone:true,sinceMs:now-100,updatedMs:now-10,heartbeatMilliseconds:1000};
+ writeFileSync(path,JSON.stringify(row));
+ const newer=JSON.stringify({...row,key:"new",updatedMs:now});
+ expect(readHostAsksV1(directory,now,()=>{
+  const staged=path+".stage";
+  writeFileSync(staged,newer);
+  renameSync(staged,path);
+  return false;
+ })).toEqual([]);
+ expect(readFileSync(path,"utf8")).toBe(newer);
+ expect(readHostAsksV1(directory,now,alive).map(ask=>ask.key)).toEqual(["new"]);
 });

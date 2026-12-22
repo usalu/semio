@@ -5,6 +5,24 @@
  "gateCommand": "/bin/sh \"/Users/ueli/Library/Application Support/semio/fleet/mesh/mesh.sh\" gate {peer}",
  "gate": [
   {
+   "command": "log",
+   "disabled": "log",
+   "expected": {
+    "ok": false,
+    "verb": "log",
+    "reason": "verb-refused"
+   }
+  },
+  {
+   "command": "status",
+   "disabled": "log",
+   "expected": {
+    "ok": true,
+    "verb": "status",
+    "args": []
+   }
+  },
+  {
    "command": "status",
    "expected": {
     "ok": true,
@@ -165,16 +183,16 @@
    "command": "shell",
    "expected": {
     "ok": false,
-    "verb": "shell",
-    "reason": "verb-refused"
+    "verb": null,
+    "reason": "verb-unknown"
    }
   },
   {
    "command": "shell rm -rf /",
    "expected": {
     "ok": false,
-    "verb": "shell",
-    "reason": "verb-refused"
+    "verb": null,
+    "reason": "verb-unknown"
    }
   },
   {
@@ -247,6 +265,55 @@
     "ok": false,
     "verb": "ping",
     "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "service",
+   "expected": {
+    "ok": true,
+    "verb": "service",
+    "args": []
+   }
+  },
+  {
+   "command": " service ",
+   "expected": {
+    "ok": true,
+    "verb": "service",
+    "args": []
+   }
+  },
+  {
+   "command": "service tech.semio.fleet.replica",
+   "expected": {
+    "ok": false,
+    "verb": "service",
+    "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "service /etc/passwd",
+   "expected": {
+    "ok": false,
+    "verb": "service",
+    "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "service --input={}",
+   "expected": {
+    "ok": false,
+    "verb": "service",
+    "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "service",
+   "disabled": "service",
+   "expected": {
+    "ok": false,
+    "verb": "service",
+    "reason": "verb-refused"
    }
   },
   {

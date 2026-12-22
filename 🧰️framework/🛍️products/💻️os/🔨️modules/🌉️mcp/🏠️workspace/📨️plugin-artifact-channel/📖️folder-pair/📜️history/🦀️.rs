@@ -9,17 +9,14 @@ use semio_os_history::{HistoryLog, RetainedHistorySourceStep};
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use std::mem::size_of;
 use semio_os_store_document::persisted_document_hydration::OriginalDocumentHistoryFold;
-use semio_os_mcp_port::channel_port::HostOperationPolicy;
-use semio_plugin_host::{GuestRelayDriverPolicy, GuestRelayWakeDriver};
+use semio_plugin_host::{GuestRelayOperationCaps, GuestRelayOperationRequest, GuestRelayWakeDriver};
 
-/// 📂️ Reads applied IDs from one persisted Pack and SPR pair with request cancellation and paid close.
+/// 📂️ Reads applied IDs from one persisted Pack and SPR pair under the caller's operation caps and request, with cancellation and paid close.
 pub fn read_applied(
     folder: &store::sync::FolderEventLogStorage, document: &str, schema: &str,
-    host: GuestRelayDriverPolicy, policy: HostOperationPolicy, cancelled: fn() -> bool,
+    mut caps: GuestRelayOperationCaps, mut request: GuestRelayOperationRequest, cancelled: fn() -> bool,
     progress: fn(f64, &str) -> bool,
 ) -> Result<Option<Vec<String>>, GatewayError> {
-    let mut caps = super::super::channel_record::operation_caps(host, policy);
-    let mut request = super::super::budgets_and_limits::implicit_editor_request(caps.maximum_lifetime_microseconds);
     let effective = caps.admitted_request(request).map_err(|error| source_error("budget", error))?;
     let scan_bytes = effective.work_units / 4;
     request.work_units = effective.work_units - 2 * scan_bytes;

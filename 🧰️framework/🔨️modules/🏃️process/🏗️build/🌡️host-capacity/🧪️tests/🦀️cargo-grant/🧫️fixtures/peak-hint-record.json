@@ -1,0 +1,62 @@
+[
+  {
+    "name": "largest exactly portable JavaScript integer remains a valid written hint",
+    "stored": {
+      "version": 1,
+      "megabytes": 9007199254740990
+    },
+    "candidate": 9007199254740991,
+    "read": 9007199254740990,
+    "afterWrite": 9007199254740991
+  },
+  {
+    "name": "an excessive stored integer is ignored and can be replaced",
+    "stored": {
+      "version": 1,
+      "megabytes": 9007199254740992
+    },
+    "candidate": 1668,
+    "read": null,
+    "afterWrite": 1668
+  },
+  {
+    "name": "an excessive writer value leaves a valid stored estimate intact",
+    "stored": {
+      "version": 1,
+      "megabytes": 1668
+    },
+    "candidate": 9007199254740992,
+    "read": 1668,
+    "afterWrite": 1668
+  },
+  {
+    "name": "wrong record version is ignored and can be replaced",
+    "stored": {
+      "version": 2,
+      "megabytes": 5000
+    },
+    "candidate": 1668,
+    "read": null,
+    "afterWrite": 1668
+  },
+  {
+    "name": "a quoted estimate is ignored and can be replaced",
+    "stored": {
+      "version": 1,
+      "megabytes": "5000"
+    },
+    "candidate": 1668,
+    "read": null,
+    "afterWrite": 1668
+  },
+  {
+    "name": "a zero estimate is ignored and an excessive writer value cannot replace it",
+    "stored": {
+      "version": 1,
+      "megabytes": 0
+    },
+    "candidate": 9007199254740992,
+    "read": null,
+    "afterWrite": null
+  }
+]

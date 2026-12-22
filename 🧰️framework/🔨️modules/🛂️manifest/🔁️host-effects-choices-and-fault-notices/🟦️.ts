@@ -270,6 +270,26 @@ export function fillFaultNotice(text: string, params: Readonly<Record<string, st
   return filled + rest;
 }
 
+/** 🫙️ Fault codes that name no refusal and only carry one in the fault's message — TS twin of Rust `CARRIER_FAULT_CODES`. */
+export const CARRIER_FAULT_CODES: readonly string[] = ["app.message", "value.refusal", "interactive-job.worker-continuation"];
+
+/** 🧯️ An app's notice whose code ends like this is told for every carrier fault no other notice names. */
+export const INTERNAL_FAULT_NOTICE_SUFFIX = ".internal.invariant";
+
+/** 📨️ The text a carrier fault's message holds, without the `Kind: ` a worker continuation prefixes — TS twin of Rust
+ * `carried_refusal_identifier`. */
+export function carriedRefusalIdentifier(message: string): string {
+  return /^[A-Za-z]+: (.*)$/su.exec(message)?.[1] ?? message;
+}
+
+/** 🪪️ The notice code of a refusal identifier of three or more kebab words: its first two word boundaries are dots
+ * (`raster-layer-locked` is `raster.layer.locked`), `null` for any other text — TS twin of Rust `refusal_notice_code`. */
+export function refusalNoticeCode(identifier: string): string | null {
+  if (!/^[a-z0-9]+(?:[.-][a-z0-9]+){2,}$/u.test(identifier)) return null;
+  let boundaries = 0;
+  return identifier.replace(/[.-]/gu, (boundary) => (++boundaries <= 2 ? "." : boundary));
+}
+
 /** 🗣️ The notice text `code` names in `notices` for one shell axis pair, filled from `params`; `null` when undeclared or unfillable —
  * TS twin of Rust `fault_notice_text`. */
 export function faultNoticeText(notices: readonly FaultNoticeDefinition[], code: string, params: Readonly<Record<string, string>> | undefined, terminology: ShellTerminology, locale: ShellLocale): string | null {

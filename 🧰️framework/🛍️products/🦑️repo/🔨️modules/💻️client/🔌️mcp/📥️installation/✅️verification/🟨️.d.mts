@@ -13,6 +13,7 @@ export type NativeReleaseReceiptV1 = Readonly<{
     grantFormat?: number;
     binary: NativeReleaseExecutableV1;
     dispatcher?: NativeReleaseExecutableV1;
+    adopted?: Readonly<{ generation: string; binary: string; release: string }>;
 }>;
 
 type NativeRepoSelectionOptionsV1 = Readonly<{

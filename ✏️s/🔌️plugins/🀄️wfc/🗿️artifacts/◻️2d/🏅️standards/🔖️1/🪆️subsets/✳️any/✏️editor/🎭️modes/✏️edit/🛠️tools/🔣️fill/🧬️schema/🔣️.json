@@ -87,6 +87,34 @@
         "type": "string",
         "minLength": 1
       }
+    },
+    "open": {
+      "type": "object",
+      "description": "Slot id to the candidates of an undecided slot. A keyframe lists every open slot; a delta lists only those whose candidates changed. A count of 0 is a contradiction.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["count", "tiles"],
+        "properties": {
+          "count": { "type": "integer", "minimum": 0 },
+          "tiles": { "type": "array", "maxItems": 8, "items": { "type": "string", "minLength": 1 } }
+        }
+      }
+    },
+    "activity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "active": { "type": "string", "minLength": 1 },
+        "wave": { "type": "array", "maxItems": 64, "items": { "type": "string", "minLength": 1 } },
+        "conflict": { "type": "string", "minLength": 1 },
+        "undone": { "type": "array", "maxItems": 64, "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "scope": {
+      "type": "array",
+      "description": "Slot ids a collapse-selected run is limited to; empty for a run over every slot.",
+      "items": { "type": "string", "minLength": 1 }
     }
   }
 }

@@ -255,6 +255,7 @@
                   "width",
                   "height",
                   "depth",
+                  "restrictedTileIds",
                   "pinnedTileId"
                 ],
                 "properties": {
@@ -312,6 +313,19 @@
                     "anyOf": [
                       {
                         "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "restrictedTileIds": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
                       },
                       {
                         "type": "null"

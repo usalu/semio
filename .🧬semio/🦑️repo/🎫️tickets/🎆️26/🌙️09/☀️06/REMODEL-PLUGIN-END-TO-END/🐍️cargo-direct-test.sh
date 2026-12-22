@@ -5,4 +5,4 @@ ticket=".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMOD
 package=$1
 filter=$2
 shift 2
-CARGO_BUILD_JOBS=1 SEMIO_REPO_SELF_REINSTALL=off exec repo tools exec cargo --language en -- --config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""' --config build.incremental=false --config "build.target-dir=\"$ticket/🗑️generated/b\"" --config "build.build-dir=\"$ticket/🗑️generated/b\"" test --manifest-path "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/Cargo.toml" -p "$package" --lib -- "$filter" "$@"
+CARGO_BUILD_JOBS=1 SEMIO_REPO_SELF_REINSTALL=off exec repo tools exec cargo --language en -- --config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""' --config build.incremental=false --config profile.dev.debug=false --config profile.test.debug=false --config "build.target-dir=\"$ticket/🗑️generated/b\"" --config "build.build-dir=\"$ticket/🗑️generated/b\"" test --manifest-path "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/Cargo.toml" -p "$package" --lib -- "$filter" "$@"

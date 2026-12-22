@@ -1,5 +1,5 @@
 {
-  "note": "📢️ App fault notices (design §20.12): table validation (code grammar, unique codes, non-blank cells, one placeholder set per notice) and shell resolution (fault code then causes; framework table first, then the app table named by appNotices; {name} filled from Fault.params only). schemaValid is the verdict of the JSON Schema alone ($defs.FaultNoticeTable), which cannot state uniqueness or cross-locale placeholder equality.",
+  "note": "📢️ App fault notices (design §20.12): table validation (code grammar, unique codes, non-blank cells, one placeholder set per notice) and shell resolution (fault code, causes, then the identifier a carrier fault's message holds, each also under its refusal notice code; framework table first, then the app table named by the row's or the corpus appNotices; a carrier fault no notice names takes the app's .internal.invariant notice; {name} filled from Fault.params only). schemaValid is the verdict of the JSON Schema alone ($defs.FaultNoticeTable), which cannot state uniqueness or cross-locale placeholder equality.",
   "appNotices": "valid table",
   "tables": [
     {
@@ -419,6 +419,52 @@
           "locale": "de"
         }
       ]
+    },
+    {
+      "id": "carried table",
+      "schemaValid": true,
+      "notices": [
+        {
+          "code": "demo.layer.locked",
+          "label": {
+            "native": {
+              "en": "The layer is locked.",
+              "de": "Die Ebene ist gesperrt."
+            },
+            "reuse": {
+              "en": "The layer is locked.",
+              "de": "Die Ebene ist gesperrt."
+            }
+          }
+        },
+        {
+          "code": "demo.export.no-visible-pixels",
+          "label": {
+            "native": {
+              "en": "There is nothing to export.",
+              "de": "Es gibt nichts zu exportieren."
+            },
+            "reuse": {
+              "en": "There is nothing to export.",
+              "de": "Es gibt nichts zu exportieren."
+            }
+          }
+        },
+        {
+          "code": "demo.internal.invariant",
+          "label": {
+            "native": {
+              "en": "Something went wrong inside the app.",
+              "de": "In der App ist intern etwas schiefgelaufen."
+            },
+            "reuse": {
+              "en": "Something went wrong inside the app.",
+              "de": "In der App ist intern etwas schiefgelaufen."
+            }
+          }
+        }
+      ],
+      "errors": []
     }
   ],
   "resolutions": [
@@ -575,6 +621,113 @@
         "code": "mutation.too-large",
         "text": "This change is too large to record at once — split it into smaller steps."
       }
+    },
+    {
+      "id": "carried identifier in a message fault",
+      "appNotices": "carried table",
+      "fault": {
+        "code": "app.message",
+        "message": "demo-layer-locked"
+      },
+      "terminology": "native",
+      "locale": "de",
+      "expected": {
+        "code": "demo.layer.locked",
+        "text": "Die Ebene ist gesperrt."
+      }
+    },
+    {
+      "id": "carried identifier behind a refusal kind",
+      "appNotices": "carried table",
+      "fault": {
+        "code": "interactive-job.worker-continuation",
+        "message": "InvalidValue: demo.export-no-visible-pixels"
+      },
+      "terminology": "native",
+      "locale": "en",
+      "expected": {
+        "code": "demo.export.no-visible-pixels",
+        "text": "There is nothing to export."
+      }
+    },
+    {
+      "id": "carried identifier in a value refusal",
+      "appNotices": "carried table",
+      "fault": {
+        "code": "value.refusal",
+        "message": "demo.layer.locked"
+      },
+      "terminology": "native",
+      "locale": "en",
+      "expected": {
+        "code": "demo.layer.locked",
+        "text": "The layer is locked."
+      }
+    },
+    {
+      "id": "two segment code under its notice code",
+      "appNotices": "carried table",
+      "fault": {
+        "code": "demo.layer-locked"
+      },
+      "terminology": "native",
+      "locale": "en",
+      "expected": {
+        "code": "demo.layer.locked",
+        "text": "The layer is locked."
+      }
+    },
+    {
+      "id": "kebab code under its notice code",
+      "appNotices": "carried table",
+      "fault": {
+        "code": "demo-layer-locked"
+      },
+      "terminology": "native",
+      "locale": "en",
+      "expected": {
+        "code": "demo.layer.locked",
+        "text": "The layer is locked."
+      }
+    },
+    {
+      "id": "unnamed carried fault is the internal notice",
+      "appNotices": "carried table",
+      "fault": {
+        "code": "app.message",
+        "message": "demo-owner-slot-missing"
+      },
+      "terminology": "native",
+      "locale": "de",
+      "expected": {
+        "code": "demo.internal.invariant",
+        "text": "In der App ist intern etwas schiefgelaufen."
+      }
+    },
+    {
+      "id": "carried sentence is the internal notice",
+      "appNotices": "carried table",
+      "fault": {
+        "code": "value.refusal",
+        "message": "owner slot is missing"
+      },
+      "terminology": "native",
+      "locale": "en",
+      "expected": {
+        "code": "demo.internal.invariant",
+        "text": "Something went wrong inside the app."
+      }
+    },
+    {
+      "id": "unnamed real code stays unnamed",
+      "appNotices": "carried table",
+      "fault": {
+        "code": "demo.owner.slot-missing",
+        "message": "demo-layer-locked"
+      },
+      "terminology": "native",
+      "locale": "en",
+      "expected": null
     }
   ]
 }

@@ -42,7 +42,7 @@ use projection_commands::{arm_begin_projection_capture, arm_poll_projection_capt
 
 #[path = "⚙️config-commands/🦀️.rs"]
 mod config_commands;
-use config_commands::{arm_load_config, arm_read_config, arm_load_window_config, arm_read_window_configs};
+use config_commands::{arm_load_config, arm_read_config, arm_read_draft, arm_read_state, arm_load_window_config, arm_read_window_configs};
 
 #[path = "🎞️media-commands/🦀️.rs"]
 mod media_commands;
@@ -445,6 +445,8 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             protocol::AppCommand::ReadHistory { .. } => arm_read_history(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::LoadConfig { .. } => arm_load_config(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::ReadConfig { .. } => arm_read_config(runtime, instance_id, &mut frames, command).await?,
+            protocol::AppCommand::ReadDraft { .. } => arm_read_draft(runtime, instance_id, &mut frames, command).await?,
+            protocol::AppCommand::ReadState { .. } => arm_read_state(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::LoadWindowConfig { .. } => arm_load_window_config(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::ReadWindowConfigs { .. } => arm_read_window_configs(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::MediaIn { seq, ref descriptor, ref data, .. } if original_media_complete => {
@@ -485,7 +487,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             protocol::AppCommand::MediaFingerprint { .. } => arm_media_fingerprint(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::PureCommand{seq,..}=>{let(result,EmitWire{document:document_ops,config:config_ops,draft:draft_ops,children:child_ops})=state.preview.as_mut().expect("original preview completes before decoded command donation");flags.mutated=true;frames.push(protocol::AppFrame::Emit{in_reply_to:*seq,document_ops:std::mem::take(document_ops),config_ops:std::mem::take(config_ops),draft_ops:std::mem::take(draft_ops),output:encode_wire_serialized(&result.output),diagnostics:encode_wire_serialized(&result.diagnostics),child_ops:std::mem::take(child_ops)});push_invocation_side_frames(&mut effect_bytes,&mut event_bytes,&result).await;},
             protocol::AppCommand::TransactionPrepare { .. } => arm_transaction_prepare(runtime, instance_id, &mut frames, command).await?,
-            protocol::AppCommand::TransactionCommit { .. } | protocol::AppCommand::TransactionUndo { .. } | protocol::AppCommand::TransactionRedo { .. } => arm_transaction_publication(runtime, instance_id, identity, &mut frames, &mut flags, command, cx).await?,
+            protocol::AppCommand::TransactionCommit { .. } | protocol::AppCommand::TransactionUndo { .. } | protocol::AppCommand::TransactionRedo { .. } | protocol::AppCommand::ApplyViewOps { .. } => arm_transaction_publication(runtime, instance_id, identity, &mut frames, &mut flags, command, cx).await?,
             protocol::AppCommand::TransactionRollback { .. } => arm_transaction_rollback(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::OpenArtifact { .. } => arm_open_artifact(&mut frames, &mut effect_bytes, command).await?,
             protocol::AppCommand::SetDefaultApp { .. } => arm_set_default_app(&mut frames, &mut effect_bytes, command).await?,

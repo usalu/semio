@@ -1,8 +1,9 @@
 {
   "title": "Repair Semio Framework Repo Test File Plan Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-framework-repo-test-file-plan` (Cargo.toml) no longer compiles its tests check at revision tree-20261221T1200: E0425 cannot find function `manifest_path_limit` in module `workspace` (🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/⌨️command/../🧭️runner/🦀️.rs:61). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-repo-fleet-tls -p semio-framework-repo-fleet-identity -p semio-framework-repo-remote-execution-status -p semio-framework-repo-fleet-output -p semio-framework-repo-fleet-readiness -p semio-framework-repo-capacity-command -p semio-framework-repo-disk-admission -p semio-repo-build-profile -p semio-framework-repo-sealed-status -p semio-framework-repo-consent-door -p semio-framework-repo-cli-resident-client -p semio-framework-repo-resident-drain -p semio-framework-repo-claim-command -p semio-framework-repo-build-reporting -p semio-framework-repo-bench-comparison -p semio-framework-repo-source-materialization -p semio-framework-repo-command-build -p semio-framework-repo-source-inventory -p semio-framework-repo-cli-leases-command -p semio-framework-repo-test-file-plan -p semio-framework-repo-test-file-contract -p semio-framework-repo-typecheck-command -p semio-framework-repo-typecheck-observations -p semio-framework-repo-typecheck-planner`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "`semio-framework-repo-test-file-plan` compiles its tests check again at revision tree-20261222T0000 (fleet compile health).",
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +14,20 @@
       "client": "claude-code",
       "checkpoint": "d9a463a0f42c75ed72c6c2bee94fc3a38980c230",
       "prompt": "`semio-framework-repo-test-file-plan` (Cargo.toml) no longer compiles its tests check at revision tree-20261221T1200: E0425 cannot find function `manifest_path_limit` in module `workspace` (🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/⌨️command/../🧭️runner/🦀️.rs:61). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-repo-fleet-tls -p semio-framework-repo-fleet-identity -p semio-framework-repo-remote-execution-status -p semio-framework-repo-fleet-output -p semio-framework-repo-fleet-readiness -p semio-framework-repo-capacity-command -p semio-framework-repo-disk-admission -p semio-repo-build-profile -p semio-framework-repo-sealed-status -p semio-framework-repo-consent-door -p semio-framework-repo-cli-resident-client -p semio-framework-repo-resident-drain -p semio-framework-repo-claim-command -p semio-framework-repo-build-reporting -p semio-framework-repo-bench-comparison -p semio-framework-repo-source-materialization -p semio-framework-repo-command-build -p semio-framework-repo-source-inventory -p semio-framework-repo-cli-leases-command -p semio-framework-repo-test-file-plan -p semio-framework-repo-test-file-contract -p semio-framework-repo-typecheck-command -p semio-framework-repo-typecheck-observations -p semio-framework-repo-typecheck-planner`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-22 05:22:03",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "f7277870b18d964408cebef473913eea67e1f6ed",
+      "summary": "`semio-framework-repo-test-file-plan` compiles its tests check again at revision tree-20261222T0000 (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️21/REPAIR-SEMIO-FRAMEWORK-REPO-TEST-FILE-PLAN-TEST-BUILD/compile-health.json"
+        }
+      ]
     }
   ]
 }

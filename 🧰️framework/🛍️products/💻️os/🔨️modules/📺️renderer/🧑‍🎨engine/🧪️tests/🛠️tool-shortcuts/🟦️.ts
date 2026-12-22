@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { resolveModeTools } from "@semio-tech/framework";
 import { keyboardEventMatchesChord, resolveToolShortcutIdV1, toolShortcutBlockedByFocus } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 
-type EventInit = { key: string; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean; altKey?: boolean; isComposing?: boolean };
+type EventInit = { key: string; code?: string; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean; altKey?: boolean; isComposing?: boolean };
 const fixture = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🛠️tool-shortcuts/🔣️.json"), "utf8"));
 const app = { tools: fixture.app.tools.map((tool: { id: string; keys?: string }) => ({ ...tool, label: tool.id, iconId: "x" })), modes: fixture.app.modes };
 
@@ -43,6 +43,12 @@ describe("🛠️ mode tool shortcuts", () => {
       const tools = resolveModeTools(app, row.mode);
       expect(resolveToolShortcutIdV1(tools, event, toolShortcutBlockedByFocus(event))).toBe(row.expected);
       target.remove();
+    });
+  }
+
+  for (const row of fixture.shiftedDigitChords) {
+    it(`${row.layout} ${row.chord} vs ${JSON.stringify(row.event)}`, () => {
+      expect(keyboardEventMatchesChord(dispatch(row.event, document.body), row.chord)).toBe(row.matches);
     });
   }
 

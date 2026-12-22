@@ -3,7 +3,7 @@ use super::{LayoutOriginalBody, invalid};
 use semio_framework_dsl_record::receiving::OwnedSlot;
 use semio_framework_job::{OriginalSourceBinding, OriginalTurnFailure, StepContext};
 use semio_framework_value::{RetainedCloneProgress, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind};
-use semio_plugin_guest_contract::original_query_wire::OriginalQueryWire;
+use semio_plugin_guest_contract::{original_query_wire::OriginalQueryWire, edge_query_wire::EdgeQueryWire, edge_query_metadata::{EdgeQueryMetadataCursor, EdgeQueryMetadataRef}};
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use store::os_store::codec_registry::native_snapshot::{OriginalArtifactPairFailure, OriginalOwnedPairJob};
 use std::mem::size_of;
@@ -16,6 +16,7 @@ fn query_page_copy(remaining: usize, copy_bytes: usize, fuel: u64, work: u64) ->
 pub struct LayoutQueryPairAdmission {
     source: OriginalSourceBinding,
     request: Option<(usize, usize)>,
+    edge_cursor: Option<EdgeQueryMetadataCursor>,
     fields: [OwnedSlot<Vec<u8>>; 4],
     document: OwnedSlot<String>,
     link: OwnedSlot<String>,
@@ -27,7 +28,7 @@ pub struct LayoutQueryPairAdmission {
 
 impl LayoutQueryPairAdmission {
     pub fn new(source: OriginalSourceBinding) -> Self {
-        Self { source, request: None, fields: std::array::from_fn(|_| OwnedSlot::default()), document: OwnedSlot::default(), link: OwnedSlot::default(), pair: None, transferred: false, failure: OwnedSlot::default(), close_failure: OwnedSlot::default() }
+        Self { source, request: None, edge_cursor: None, fields: std::array::from_fn(|_| OwnedSlot::default()), document: OwnedSlot::default(), link: OwnedSlot::default(), pair: None, transferred: false, failure: OwnedSlot::default(), close_failure: OwnedSlot::default() }
     }
     pub fn failure(&self) -> Option<&OriginalArtifactPairFailure> { self.failure.value.as_ref() }
     pub fn close_failure(&self) -> Option<&OriginalArtifactPairFailure> { self.close_failure.value.as_ref() }
@@ -37,15 +38,23 @@ impl LayoutQueryPairAdmission {
     }
     /// 📦️ Borrows the same wire and copies at most one bounded input page per turn.
     pub fn advance(&mut self, request: &[u8], output: &mut Option<LayoutOriginalBody>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        let wire = OriginalQueryWire::parse(request).ok_or_else(|| invalid("invalid original query input wire"))?;
+        self.advance_fields(request, wire.fields(), false, output, cx)
+    }
+    /// 📸️ Admits the exact host-owned parent and candidate pair for an edge query.
+    pub fn advance_edge(&mut self, request: &[u8], document: &[u8], output: &mut Option<LayoutOriginalBody>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        let wire = EdgeQueryWire::parse(request).ok_or_else(|| invalid("invalid edge query input wire"))?;
+        self.advance_fields(request, [document, &[], wire.pack, wire.spr], true, output, cx)
+    }
+    fn advance_fields(&mut self, request: &[u8], inputs: [&[u8]; 4], edge: bool, output: &mut Option<LayoutOriginalBody>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         self.validate(cx)?;
         if self.transferred { return Err(invalid("original query pair was already transferred").into()) }
         if self.failure.value.is_some() { return Err(invalid("original query pair retains its structured failure").into()) }
         if output.is_some() { return Err(invalid("original query body destination is occupied").into()) }
-        let wire = OriginalQueryWire::parse(request).ok_or_else(|| invalid("invalid original query input wire"))?;
         let identity = (request.as_ptr() as usize, request.len());
         if let Some(expected) = self.request { if expected != identity { return Err(invalid("original query input owner changed").into()) } }
         if cx.is_cancelled() || cx.should_yield() { return Ok(false) }
-        if self.pair.is_some() { return self.advance_pair(output, cx) }
+        if self.pair.is_some() { return self.advance_pair(output, edge, cx) }
         if self.request.is_none() {
             let bytes = size_of::<Option<(usize, usize)>>();
             let grant = cx.retained_grant();
@@ -58,8 +67,8 @@ impl LayoutQueryPairAdmission {
             if paid? { cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })? }
             return Ok(false)
         }
-        let inputs = wire.fields();
         for index in 0..4 {
+            if edge && index == 1 { continue }
             if (index == 0 && self.document.value.is_some()) || (index == 1 && self.link.value.is_some()) { continue }
             if self.fields[index].value.is_none() {
                 let needed = inputs[index].len(); let copy = size_of::<Option<Vec<u8>>>(); let grant = cx.retained_grant();
@@ -114,16 +123,16 @@ impl LayoutQueryPairAdmission {
                 return Ok(false)
             }
         }
-        self.advance_pair(output, cx)
+        self.advance_pair(output, edge, cx)
     }
 
-    fn advance_pair(&mut self, output: &mut Option<LayoutOriginalBody>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+    fn advance_pair(&mut self, output: &mut Option<LayoutOriginalBody>, edge: bool, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         if self.pair.is_some() {
             let demand = RetirementDemand { copy_bytes: size_of::<LayoutOriginalBody>() + size_of::<bool>(), depth: 1, ..Default::default() };
             if !cx.retained_work_can_enter(demand) || cx.fuel_remaining() == 0 { return Ok(false) }
             let grant = cx.retained_grant();
             let Some((turn, work)) = cx.with_original_source_effect(grant, |_, effect| {
-                let result = LayoutOriginalBody::admit(self.source, &mut self.pair, &mut *self.document.value, &mut *self.link.value, output, effect);
+                let result = if edge { LayoutOriginalBody::admit_snapshot(self.source, &mut self.pair, &mut *self.document.value, output, effect) } else { LayoutOriginalBody::admit(self.source, &mut self.pair, &mut *self.document.value, &mut *self.link.value, output, effect) };
                 if result.result.is_ok() && output.is_some() {
                     self.transferred = true;
                     return result.result.map(|mut progress| { progress.copied_bytes += size_of::<bool>(); progress });
@@ -180,6 +189,33 @@ impl LayoutQueryPairAdmission {
         Ok(false)
     }
 
+    /// 📖️ Lends a bounded metadata view only after each original field is paid.
+    pub fn edge_query_view<'a>(&mut self, request: &'a [u8], cx: &mut StepContext<'_>) -> Result<Option<EdgeQueryMetadataRef<'a>>, OriginalTurnFailure> {
+        self.validate(cx)?;
+        if self.request != Some((request.as_ptr() as usize, request.len())) || !self.transferred { return Err(invalid("edge query input owner changed").into()) }
+        if cx.is_cancelled() || cx.should_yield() { return Ok(None) }
+        let wire = EdgeQueryWire::parse(request).ok_or_else(|| invalid("invalid edge query input wire"))?;
+        let grant = cx.retained_grant();
+        if self.edge_cursor.is_none() {
+            let copy = size_of::<Option<EdgeQueryMetadataCursor>>();
+            if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copy || cx.fuel_remaining() == 0 { return Ok(None) }
+            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?; cx.consume_fuel(1);
+            self.edge_cursor = Some(EdgeQueryMetadataCursor::new(wire.query)); return Ok(None)
+        }
+        let cursor = self.edge_cursor.as_mut().unwrap();
+        let cost = cursor.next_cost(wire.query).ok_or_else(|| invalid("invalid edge query metadata"))?;
+        if cost != 0 {
+            let copy = size_of::<EdgeQueryMetadataCursor>(); let work = u64::try_from(cost).map_err(|_| invalid("edge metadata work overflow"))?;
+            if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copy || cx.fuel_remaining() < work { return Ok(None) }
+            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?; cx.consume_fuel(work);
+            cursor.advance(wire.query).ok_or_else(|| invalid("invalid edge query metadata"))?; return Ok(None)
+        }
+        let work = u64::try_from(cursor.view_cost(wire.query).ok_or_else(|| invalid("incomplete edge query metadata"))?).map_err(|_| invalid("edge metadata view work overflow"))?;
+        if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < size_of::<EdgeQueryMetadataRef<'_>>() || cx.fuel_remaining() < work { return Ok(None) }
+        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<EdgeQueryMetadataRef<'_>>(), ..Default::default() })?; cx.consume_fuel(work);
+        Ok(Some(cursor.view(wire.query).ok_or_else(|| invalid("invalid completed edge metadata"))?))
+    }
+
     /// 📏️ Quotes the next inline retirement step; a live pair is re-quoted inside its native context.
     pub fn retirement_demands(&self, copy: usize) -> Result<RetirementDemand, ValueError> {
         if let Some(pair) = self.pair.as_ref() {
@@ -191,11 +227,11 @@ impl LayoutQueryPairAdmission {
         if !self.document.terminal_is_empty() { return self.document.close_demands(copy) }
         if !self.link.terminal_is_empty() { return self.link.close_demands(copy) }
         if let Some(slot) = self.fields.iter().find(|slot| !slot.terminal_is_empty()) { return slot.close_demands(copy) }
-        if self.request.is_some() || self.transferred { return Ok(RetirementDemand { copy_bytes: size_of::<Option<(usize, usize)>>() + size_of::<bool>(), depth: 1, ..Default::default() }) }
+        if self.request.is_some() || self.transferred || self.edge_cursor.is_some() { return Ok(RetirementDemand { copy_bytes: size_of::<Option<(usize, usize)>>() + size_of::<bool>() + size_of::<Option<EdgeQueryMetadataCursor>>(), depth: 1, ..Default::default() }) }
         Ok(Default::default())
     }
     pub fn terminal_is_empty(&self) -> bool {
-        self.pair.is_none() && self.failure.terminal_is_empty() && self.close_failure.terminal_is_empty() && self.document.terminal_is_empty() && self.link.terminal_is_empty() && self.fields.iter().all(OwnedSlot::terminal_is_empty) && self.request.is_none() && !self.transferred
+        self.pair.is_none() && self.failure.terminal_is_empty() && self.close_failure.terminal_is_empty() && self.document.terminal_is_empty() && self.link.terminal_is_empty() && self.fields.iter().all(OwnedSlot::terminal_is_empty) && self.request.is_none() && self.edge_cursor.is_none() && !self.transferred
     }
     /// ♻️ Returns one partial owner through its original Source, including native pair state.
     pub fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
@@ -219,7 +255,7 @@ impl LayoutQueryPairAdmission {
                 if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) { return Ok(false) }
                 let Some((polled, performed)) = cx.with_original_effect(grant, |cx, effect| cx.with_native_retirement(|native| {
                     let remaining = effect.remaining_work_units()?;
-                    if remaining < 2 { return Ok::<_, ValueError>(RetainedWorkOutcome { result: Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())), work: effect.performed_work() }) }
+                    if remaining < 2 { return Ok::<_, ValueError>(RetainedWorkOutcome { result: Ok::<_, ValueError>(semio_framework_value::RetainedCloneStep::Progress(Default::default())), work: effect.performed_work() }) }
                     let child = semio_framework_value::RetainedCloneGrant { maximum_items: grant.maximum_items - 1, maximum_copy_bytes: grant.maximum_copy_bytes - reserve, ..grant };
                     let poll = self.pair.as_mut().unwrap().close_step(native, &mut effect.nested_within(child, remaining - 1));
                     let result = match poll {
@@ -260,11 +296,46 @@ impl LayoutQueryPairAdmission {
         let grant = cx.retained_grant();
         if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) || grant.maximum_items == 0 { return Ok(false) }
         cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?; cx.consume_fuel(1);
-        self.request = None; self.transferred = false;
+        self.request = None; self.edge_cursor = None; self.transferred = false;
         Ok(true)
     }
 }
 
 impl Drop for LayoutQueryPairAdmission {
     fn drop(&mut self) { assert!(std::thread::panicking() || self.terminal_is_empty(), "original query pair admission must retire under its Source") }
+}
+
+#[cfg(test)]
+mod edge_tests {
+    use super::*;
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
+    use semio_framework_value::RetainedCloneGrant;
+    use semio_plugin_guest_contract::edge_query_metadata::{EdgeQueryMetadataFrame, EdgeQueryMetadataRef};
+
+    fn clock() -> Option<u64> { Some(1) }
+    #[test]
+    fn paid_edge_metadata_keeps_the_exact_original_wire() {
+        let expected = EdgeQueryMetadataRef { parent: "parent", owner: "", slot: "pages", entry: "page", child: "child", artifact: "drawing", kind: "s.draw.drawing", standard: "1", subset: "*", operation: "operation", pack_sha256: &[1; 32], spr_sha256: &[2; 32], generation: 0, entry_index: 0 };
+        let frame = EdgeQueryMetadataFrame::new(&expected).unwrap();
+        let wire = EdgeQueryWire { query: frame.as_bytes(), pack: &[1], spr: &[2] };
+        let mut request = wire.header().unwrap().to_vec();
+        for field in wire.fields() { request.extend_from_slice(field); }
+        let grant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 64 };
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(1451), Generation(1), grant, clock, 100000, 1000000);
+        let source = caller.turn(grant, |cx| { cx.bind_original_source_epoch(1)?; Ok(OriginalSourceBinding::borrow(cx)) }).unwrap();
+        let mut owner = LayoutQueryPairAdmission::new(source);
+        owner.request = Some((request.as_ptr() as usize, request.len()));
+        owner.transferred = true;
+        let mut seen = false;
+        for epoch in 2..40 {
+            let result = caller.turn(grant, |cx| { cx.bind_original_source_epoch(epoch)?; owner.edge_query_view(&request, cx).map(|view| view == Some(expected)) }).unwrap();
+            if result { seen = true; break }
+        }
+        assert!(seen);
+        for epoch in 40..50 {
+            if caller.turn(grant, |cx| { cx.bind_original_source_epoch(epoch)?; owner.close_step(cx) }).unwrap() { break }
+        }
+        assert!(owner.terminal_is_empty());
+        caller.retire(grant);
+    }
 }

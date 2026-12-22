@@ -1,0 +1,11 @@
+{
+  "sheetCount": 2,
+  "metadataPart": "xl/metadata.xml",
+  "anchor": { "row": 1, "column": 0, "lastRow": 3, "lastColumn": 1 },
+  "formula": "=SEQUENCE(3,2)",
+  "values": [[1, 2], [3, 4], [5, 6]],
+  "history": [
+    { "verb": "undo", "present": false },
+    { "verb": "redo", "present": true }
+  ]
+}

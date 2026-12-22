@@ -42,6 +42,7 @@ semio-framework-schema-registry = { workspace = true }
 semio-framework-tool-machine = { workspace = true }
 semio-ui-contract = { workspace = true }
 semio-ui-locale = { workspace = true }
+semio-s-artifact-raster-raster-fault-notices = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-raster-raster-editor-commands = { workspace = true }

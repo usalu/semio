@@ -433,7 +433,7 @@ pub struct FaultNotice {
 /// 🏢️ Framework-owned EN/DE notices of the refusal codes any app raises under a framework namespace (`app.command.*`,
 /// `mutation.*`, design §20.12) and of the host's guest admission (`plugin.channel-mismatch`, `{guest}`/`{host}`) — a shell tells them with the fault's own severity, before the app's own table. Fixture
 /// `🧫️fixtures/🧫️framework-notices/🔣️.json`; TS twin `FRAMEWORK_FAULT_NOTICE_LABELS`.
-pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 113] = [
+pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 119] = [
     ("app.command.unsupported", "This action is not available here.", "Diese Aktion ist hier nicht verfügbar."),
     ("app.command.invalid", "This action is not valid.", "Diese Aktion ist ungültig."),
     ("app.command.invalid-args", "The action's input is not valid.", "Die Eingabe der Aktion ist ungültig."),
@@ -450,6 +450,11 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 113] = [
     ("mutation.target-referenced", "The item is still used by other items — change or remove those first.", "Das Element wird noch von anderen Elementen verwendet — diese zuerst ändern oder entfernen."),
     ("mutation.invariant", "Nothing was changed: this edit would make the document invalid.", "Nichts wurde geändert: Diese Bearbeitung würde das Dokument ungültig machen."),
     ("mutation.too-large", "This change is too large to record at once — split it into smaller steps.", "Diese Änderung ist zu groß, um sie auf einmal aufzuzeichnen — in kleinere Schritte aufteilen."),
+    ("mutation.no-op", "Nothing changed: the document already looks like this.", "Nichts geändert: Das Dokument sieht bereits so aus."),
+    ("mutation.partial", "Some of the named items are not in this document and were skipped.", "Einige der genannten Elemente fehlen in diesem Dokument und wurden übersprungen."),
+    ("mutation.duplicate-id", "This id is already in use.", "Diese Kennung ist bereits vergeben."),
+    ("mutation.cascade", "Related items were removed along with it.", "Zugehörige Elemente wurden mit entfernt."),
+    ("mutation.limit", "Nothing was changed: this would exceed a size limit of the document.", "Nichts wurde geändert: Das würde eine Größenbegrenzung des Dokuments überschreiten."),
     ("plugin.media.schema-mismatch", "This input is a {found} document, but only {expected} documents can be loaded here.", "Diese Eingabe ist ein {found}-Dokument, hier lassen sich aber nur {expected}-Dokumente laden."),
     ("plugin.channel-mismatch", "This plugin was built for app channel {guest}, but this app speaks app channel {host} — rebuild the plugin.", "Dieses Plugin wurde für App-Kanal {guest} gebaut, diese App spricht aber App-Kanal {host} — Plugin neu bauen."),
     ("plugin.original-stock-exhausted", "This app has used up its work budget and could not renew it — cancel its running tasks and try again, or reopen the app.", "Diese App hat ihr Arbeitsbudget aufgebraucht und konnte es nicht erneuern — laufende Aufgaben abbrechen und erneut versuchen oder die App neu öffnen."),
@@ -541,6 +546,7 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 113] = [
     ("interaction.window-without-selection", "This window has no selection.", "Dieses Fenster hat keine Auswahl."),
     ("file-import.envelope", "This file is too large to open here, or it arrived damaged. Pick it again.", "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus."),
     ("file-import.chunk", "One part of this file is too large to transfer. Pick the file again.", "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus."),
+    ("file-import.size", "This file is larger than this import takes.", "Diese Datei ist größer, als dieser Import annimmt."),
     ("file-import.gap", "A part of this file arrived out of order. Pick the file again.", "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."),
     ("clipboard.copy.failed", "The selection could not be copied or cut. Check the selection and try again.", "Die Auswahl konnte nicht kopiert oder ausgeschnitten werden. Prüfe die Auswahl und versuche es erneut."),
     ("clipboard.copy.empty-selection", "Nothing is selected to copy or cut. Select something first.", "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas aus."),
@@ -554,16 +560,47 @@ pub fn framework_fault_notice(code: &str) -> Option<(&'static str, &'static str)
     FRAMEWORK_FAULT_NOTICE_LABELS.iter().find(|(known, _, _)| *known == code).map(|(_, en, de)| (*en, *de))
 }
 
-/// 🗯️ The notice a fault earns: its own code, then each cause's, is looked up in the framework's tables [Design notes](README.md#source-notes-546).
+/// 🗯️ The notice a fault earns: its own code, each cause's, then the identifier a carrier fault's message holds — each also
+/// under its [`refusal_notice_code`] — is looked up in the framework's tables, then the app's; a carrier fault none of them
+/// names takes the app's [`INTERNAL_FAULT_NOTICE_SUFFIX`] notice [Design notes](README.md#source-notes-546).
 pub fn fault_notice(fault: &Fault, notices: &[FaultNoticeDefinition], terminology: semio_ui_locale::Terminology, locale: semio_ui_locale::Locale) -> Option<FaultNotice> {
     let params = fault.params.as_deref();
     let framework = |code: &str| history_notice(code).or_else(|| framework_fault_notice(code));
-    let code = std::iter::once(&fault.code).chain(fault.causes.iter().filter_map(|cause| cause.code.as_ref())).map(|code| code.0.as_str()).find(|code| framework(code).is_some() || notices.iter().any(|notice| notice.code == *code))?;
-    let text = match framework(code) {
+    let declared = |code: &str| framework(code).is_some() || notices.iter().any(|notice| notice.code == code);
+    let carrier = CARRIER_FAULT_CODES.contains(&fault.code.0.as_str());
+    let named = std::iter::once(&fault.code)
+        .chain(fault.causes.iter().filter_map(|cause| cause.code.as_ref()))
+        .map(|code| code.0.as_str())
+        .chain(carrier.then(|| carried_refusal_identifier(&fault.message)))
+        .find_map(|candidate| if declared(candidate) { Some(candidate.to_string()) } else { refusal_notice_code(candidate).filter(|code| declared(code)) });
+    let code = named.or_else(|| notices.iter().find(|notice| carrier && notice.code.ends_with(INTERNAL_FAULT_NOTICE_SUFFIX)).map(|notice| notice.code.clone()))?;
+    let text = match framework(&code) {
         Some((en, de)) => fill_fault_notice(semio_ui_locale::LocalizedLabel::native(en, de).resolve(terminology, locale), params),
-        None => fault_notice_text(notices, code, params, terminology, locale),
+        None => fault_notice_text(notices, &code, params, terminology, locale),
     }?;
-    Some(FaultNotice { code: code.to_string(), text })
+    Some(FaultNotice { code, text })
+}
+
+/// 🫙️ Fault codes that name no refusal and only carry one: the fault's message holds the refusal's identifier.
+pub const CARRIER_FAULT_CODES: [&str; 3] = ["app.message", "value.refusal", "interactive-job.worker-continuation"];
+
+/// 🧯️ An app's notice whose code ends like this is told for every carrier fault no other notice names.
+pub const INTERNAL_FAULT_NOTICE_SUFFIX: &str = ".internal.invariant";
+
+/// 📨️ The text a carrier fault's message holds, without the `Kind: ` a worker continuation prefixes.
+pub fn carried_refusal_identifier(message: &str) -> &str {
+    message.split_once(": ").filter(|(kind, _)| !kind.is_empty() && kind.bytes().all(|byte| byte.is_ascii_alphabetic())).map_or(message, |(_, identifier)| identifier)
+}
+
+/// 🪪️ The notice code of a refusal identifier of three or more kebab words: its first two word boundaries are dots
+/// (`raster-layer-locked` is `raster.layer.locked`); `None` for any other text. TS twin `refusalNoticeCode`.
+pub fn refusal_notice_code(identifier: &str) -> Option<String> {
+    let words = identifier.split(['.', '-']);
+    if words.clone().count() < 3 || !words.clone().all(|word| !word.is_empty() && word.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())) {
+        return None;
+    }
+    let mut boundaries = 0;
+    Some(identifier.chars().map(|character| if matches!(character, '.' | '-') { boundaries += 1; if boundaries <= 2 { '.' } else { character } } else { character }).collect())
 }
 
 //#endregion 🔖️FaultNotices

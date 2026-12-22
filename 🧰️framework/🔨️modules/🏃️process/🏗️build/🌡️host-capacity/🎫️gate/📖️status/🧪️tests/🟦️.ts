@@ -8,6 +8,15 @@ import {readHostCapacityPolicyV1} from "../../../📏️decision/🟦️.ts";
 import {readHostCapacityStatusV1,writeJson} from "../🟦️.ts";
 import bytesFixture from "./record-bytes.json" with {type:"json"};
 import fixture from "./roster.json" with {type:"json"};
+import wardenFreshness from "./warden-freshness.json" with {type:"json"};
+import {hostWardenStateFreshV1,HOST_WARDEN_POLICY_V1} from "../../../🛡️warden/🟦️.ts";
+
+test("Warden publication uses the inclusive clock window",()=>{
+ for(const row of wardenFreshness){
+  expect(hostWardenStateFreshV1(row.publishedAtMs??NaN,row.nowMs,HOST_WARDEN_POLICY_V1.staleMilliseconds),row.name).toBe(row.fresh);
+ }
+});
+
 
 const executable=process.env.SEMIO_NATIVE_CAPACITY_CLI,output=process.env.SEMIO_NATIVE_CAPACITY_FIXTURES;
 const policy=readHostCapacityPolicyV1(build.hostCapacity),root=resolve(process.cwd());

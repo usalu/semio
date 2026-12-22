@@ -23,7 +23,7 @@ fn text(value: &Value) -> Option<String> { value.as_str().map(str::to_owned) }
 fn the_upgrade_rule_gives_the_verdict_of_every_row_of_the_fixture() {
     let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     for row in fixture["upgrade"].as_array().unwrap() {
-        let records: Vec<Record> = row["records"].as_array().unwrap().iter().map(|record| Record { target: record["target"].as_str().unwrap().to_owned(), sha256: record["sha256"].as_str().unwrap().to_owned(), bytes: 1, source_digest: text(&record["sourceDigest"]), generation: None, promoted: record["promoted"].as_bool().unwrap(), published_ms: record["publishedAtMs"].as_u64().unwrap(), publisher: record["publisher"].as_str().unwrap_or("g1-m01").to_owned(), directory: PathBuf::new() }).filter(|record| record.target == row["target"].as_str().unwrap()).collect();
+        let records: Vec<Record> = row["records"].as_array().unwrap().iter().map(|record| Record { target: record["target"].as_str().unwrap().to_owned(), sha256: record["sha256"].as_str().unwrap().to_owned(), bytes: 1, source_digest: text(&record["sourceDigest"]), generation: None, promoted: record["promoted"].as_bool().unwrap(), published_ms: record["publishedAtMs"].as_u64().unwrap(), publisher: record["publisher"].as_str().unwrap_or("g1-m01").to_owned(), release: None, directory: PathBuf::new(), withdrawn: record["withdrawn"].as_bool().unwrap().then(|| "withdrawn".to_owned()) }).filter(|record| record.target == row["target"].as_str().unwrap()).collect();
         let installed = Installed { sha256: text(&row["installed"]["sha256"]), mtime_ms: row["installed"]["mtimeMs"].as_u64(), source_digest: text(&row["installed"]["sourceDigest"]) };
         let expected = match (row["expect"]["action"].as_str().unwrap(), text(&row["expect"]["sha256"])) { ("none", _) => Upgrade::Absent, ("current", _) => Upgrade::Current, (_, Some(sha)) => Upgrade::Stage(sha), _ => panic!("a stage row names its sha256") };
         assert_eq!(upgrade(&records, &installed, row["nowMs"].as_u64().unwrap()), expected, "{}", row["name"]);
@@ -37,7 +37,7 @@ fn promotion_proofs_and_markers_follow_the_shared_vectors_and_a_flight_promotes_
         assert_eq!(promotion_proof(row["target"].as_str().unwrap(), row["sha256"].as_str().unwrap(), row["sourceDigest"].as_str(), row["flight"].as_str().unwrap(), row["promotedAtMs"].as_u64().unwrap()), row["proof"].as_str().unwrap(), "{}", row["name"]);
     }
     for row in fixture["promotion"].as_array().unwrap() {
-        let record = Record { target: row["record"]["target"].as_str().unwrap().to_owned(), sha256: row["record"]["sha256"].as_str().unwrap().to_owned(), bytes: 1, source_digest: text(&row["record"]["sourceDigest"]), generation: None, published_ms: 1, publisher: "g1-m01".to_owned(), directory: PathBuf::new(), promoted: false };
+        let record = Record { target: row["record"]["target"].as_str().unwrap().to_owned(), sha256: row["record"]["sha256"].as_str().unwrap().to_owned(), bytes: 1, source_digest: text(&row["record"]["sourceDigest"]), generation: None, published_ms: 1, publisher: "g1-m01".to_owned(), release: None, directory: PathBuf::new(), promoted: false, withdrawn: None };
         assert_eq!(promotion_holds(&record, &row["marker"]), row["holds"].as_bool().unwrap(), "{}", row["name"]);
     }
     let (store, scratch) = (temp("promotion-store"), temp("promotion-source"));
@@ -187,7 +187,7 @@ fn the_entry_that_shipped_updaters_read_is_written_with_every_record_that_names_
     let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     for row in fixture["bootstrap"].as_array().unwrap() {
         let target = row["target"].as_str().unwrap();
-        let record = Record { target: target.to_owned(), sha256: "0".repeat(64), bytes: 1, source_digest: text(&row["sourceDigest"]), generation: None, published_ms: 1, publisher: "g1-m01".to_owned(), directory: PathBuf::new(), promoted: false };
+        let record = Record { target: target.to_owned(), sha256: "0".repeat(64), bytes: 1, source_digest: text(&row["sourceDigest"]), generation: None, published_ms: 1, publisher: "g1-m01".to_owned(), release: None, directory: PathBuf::new(), promoted: false, withdrawn: None };
         let names: Vec<String> = row["files"].as_array().unwrap().iter().map(|name| name.as_str().unwrap().to_owned()).collect();
         assert_eq!(record.source_digest.as_ref().map(|digest| bootstrap_entry(&store, digest).strip_prefix(&store).unwrap().to_string_lossy().replace('\\', "/")), text(&row["entry"]), "{}", row["name"]);
         assert_eq!(names, if record.source_digest.is_some() { vec![super::super::snapshot_name(target)] } else { Vec::new() }, "{}", row["name"]);
@@ -311,4 +311,80 @@ fn the_hold_reasons_are_the_enum_of_the_schema_and_the_keys_of_hold() {
     let (dwell, quiet) = (policy("takeoverDwellMilliseconds"), policy("takeoverQuietMilliseconds"));
     let seen = [upgrade_hold(0, 0, Some(0), 0), upgrade_hold(dwell - 1, 0, None, quiet), upgrade_hold(dwell, 1, None, quiet)];
     assert_eq!(seen.iter().map(|held| held.unwrap()).collect::<Vec<_>>(), reasons);
+}
+
+#[test]
+fn pruning_and_withdrawal_markers_follow_the_shared_vectors() {
+    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    for row in fixture["prune"].as_array().unwrap() {
+        let held: Vec<Record> = row["records"].as_array().unwrap().iter().map(|record| Record { sha256: record["sha256"].as_str().unwrap().to_owned(), published_ms: record["publishedAtMs"].as_u64().unwrap(), promoted: record["promoted"].as_bool().unwrap(), withdrawn: record["withdrawn"].as_bool().unwrap().then(|| "withdrawn".to_owned()), ..Record::default() }).collect();
+        let stay: Vec<&str> = kept(&held, row["keep"].as_u64().unwrap() as usize).into_iter().map(|record| record.sha256.as_str()).collect();
+        let expected: Vec<&str> = row["kept"].as_array().unwrap().iter().map(|sha| sha.as_str().unwrap()).collect();
+        assert_eq!(stay, expected, "{}", row["name"]);
+    }
+    for row in fixture["withdrawal"].as_array().unwrap() {
+        let record = Record { target: row["record"]["target"].as_str().unwrap().to_owned(), sha256: row["record"]["sha256"].as_str().unwrap().to_owned(), ..Record::default() };
+        assert_eq!(withdrawal_holds(&record, &row["marker"]), row["holds"].as_bool().unwrap(), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn a_burst_of_unpromoted_publications_never_prunes_the_newest_promoted_record() {
+    let (store, scratch) = (temp("prune-store"), temp("prune-source"));
+    publish(&store, TARGET, &program(&scratch, "repo", "promoted"), Some(&"a".repeat(64)), None, "g1-server", 1000).unwrap();
+    promote(&store, TARGET, None, "dwell:g1-server", 1500).unwrap();
+    let promoted = records(&store, TARGET)[0].sha256.clone();
+    for (index, body) in ["two", "three", "four", "five", "six"].iter().enumerate() { publish(&store, TARGET, &program(&scratch, "repo", body), None, None, "g1-server", 2000 + index as u64).unwrap(); }
+    let held = records(&store, TARGET);
+    assert_eq!(held.iter().map(|record| record.published_ms).collect::<Vec<_>>(), vec![2004, 2003, 2002, 2001, 1000]);
+    assert!(held[4].promoted && held[4].sha256 == promoted);
+    assert!(matches!(upgrade(&held, &Installed::default(), 3000), Upgrade::Stage(sha) if sha == promoted));
+    promote(&store, TARGET, None, "dwell:g1-server", 3000).unwrap();
+    publish(&store, TARGET, &program(&scratch, "repo", "seven"), None, None, "g1-server", 4000).unwrap();
+    assert_eq!(records(&store, TARGET).iter().map(|record| record.published_ms).collect::<Vec<_>>(), vec![4000, 2004, 2003, 2002], "a newer promotion releases the older promoted record");
+    for directory in [store, scratch] { fs::remove_dir_all(directory).unwrap(); }
+}
+
+#[test]
+fn a_withdrawn_record_is_never_promoted_staged_or_kept_and_its_binary_goes_back_to_the_promoted_one() {
+    let (store, entry, scratch) = (temp("withdraw-store"), temp("withdraw-entry"), temp("withdraw-source"));
+    let file = program(&scratch, "repo", "good");
+    stage(&entry, &file, &"1".repeat(64), &|_| Ok(())).unwrap();
+    let base = fs::metadata(binary(&entry)).unwrap().modified().unwrap().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+    publish(&store, TARGET, &file, Some(&"1".repeat(64)), None, "g1-server", base - 10).unwrap();
+    promote(&store, TARGET, None, "flight-good", base - 5).unwrap();
+    publish(&store, TARGET, &program(&scratch, "repo", "bad"), Some(&"2".repeat(64)), None, "g1-server", base + 10).unwrap();
+    let bad = records(&store, TARGET)[0].sha256.clone();
+    promote(&store, TARGET, Some(&bad), "flight-bad", base + 20).unwrap();
+    assert_eq!(upgrade_from_store(&entry, &store, TARGET, base + 30, None, &|_| Ok(Some("2".repeat(64)))), Ok(Some(bad.clone())));
+    assert!(withdraw(&store, TARGET, &bad, "", "g1-server", base + 40).unwrap_err().contains(" / "));
+    assert!(withdraw(&store, TARGET, &"9".repeat(64), "crashes", "g1-server", base + 40).unwrap_err().contains("no published"));
+    assert_eq!(withdraw(&store, TARGET, &bad, "crashes on start", "g1-server", base + 40), Ok(true));
+    assert_eq!(withdraw(&store, TARGET, &bad, "crashes on start", "g1-server", base + 41), Ok(false));
+    let held = records(&store, TARGET);
+    assert_eq!((held[0].withdrawn.as_deref(), held[0].promoted), (Some("crashes on start"), false));
+    assert!(promote(&store, TARGET, Some(&bad), "flight-again", base + 50).unwrap_err().contains("never promoted"));
+    let good = held[1].sha256.clone();
+    assert_eq!(upgrade_from_store(&entry, &store, TARGET, base + 60, None, &|_| Ok(Some("1".repeat(64)))), Ok(Some(good.clone())), "the daemon of a withdrawn binary goes back to the promoted one");
+    assert_eq!(fs::read_to_string(binary(&entry)).unwrap(), "good");
+    for (index, body) in ["three", "four", "five", "six"].iter().enumerate() { publish(&store, TARGET, &program(&scratch, "repo", body), None, None, "g1-server", base + 100 + index as u64).unwrap(); }
+    let held = records(&store, TARGET);
+    assert_eq!(held.len(), 5);
+    assert!(held.iter().all(|record| record.sha256 != bad) && held[4].sha256 == good);
+    for directory in [store, entry, scratch] { fs::remove_dir_all(directory).unwrap(); }
+}
+
+#[test]
+fn a_record_names_the_members_of_its_release_or_none() {
+    let (store, scratch) = (temp("release-store"), temp("release-source"));
+    publish(&store, TARGET, &program(&scratch, "repo", "plain"), None, None, "g1-m01", 1000).unwrap();
+    let held = records(&store, TARGET);
+    assert_eq!(held[0].release, None);
+    let file = held[0].directory.join("release.json");
+    fs::write(&file, serde_json::json!({"version": 1, "receipt": "a".repeat(64), "dispatcher": null, "inputs": "b".repeat(64)}).to_string()).unwrap();
+    assert_eq!(records(&store, TARGET)[0].release, Some(Release { receipt: "a".repeat(64), dispatcher: None, inputs: "b".repeat(64) }));
+    fs::write(&file, serde_json::json!({"version": 1, "receipt": "a".repeat(64), "dispatcher": "c".repeat(64), "inputs": "b".repeat(64), "extra": 1}).to_string()).unwrap();
+    let held = records(&store, TARGET);
+    assert_eq!((held.len(), held[0].release.clone()), (1, None), "a release file with an unknown member offers nothing and leaves the record");
+    for directory in [store, scratch] { fs::remove_dir_all(directory).unwrap(); }
 }

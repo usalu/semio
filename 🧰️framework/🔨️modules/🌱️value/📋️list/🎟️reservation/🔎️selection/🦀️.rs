@@ -26,6 +26,8 @@ fn invalid(reason:&'static str)->PagedListError{PagedListError{kind:PagedListRef
 fn exhausted(reason:&'static str)->PagedListError{PagedListError{kind:PagedListRefusalKind::OwnershipLimit,reason}}
 impl<T,const N:usize>PagedList<T,N>{
  pub(super) fn reservation_binding(&self)->(usize,usize,usize,usize,usize,usize,usize,usize,usize){(self as*const Self as usize,self.root.as_ptr()as usize,self.root.len(),self.root.capacity(),self.length,self.capacity,self.allocated,self.payload_page_bytes,self.reservation_epoch)}
+ /// 🔎️ Checks whether a paid selection still names this exact unmoved list frontier.
+ pub fn reservation_selection_matches(&self,selected:&PagedListReservationSelection)->bool{selected.binding==self.reservation_binding()}
  /// ⛽️ Two fixed metadata events, at most one nibble event and two link events per addressable level, then the selected node and result.
  pub const fn reservation_selection_work_demand()->u64{3*HEIGHT_BOUND+4}
  /// 🧭️ Selection consumes its own actual work; its result carries no original-source or allocation authority.

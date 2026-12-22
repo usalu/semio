@@ -1,11 +1,13 @@
 //! 🎨️ Shared faithful vector paths and bounded nonzero scan conversion for layout exports.
 use super::*;
+use super::original_image::PagedSvgImage;
+use semio_framework_pixels::image_decoding::PagedImageDecodeJob;
 #[path="📐️affine/🦀️.rs"]
 pub(super) mod affine;
 use affine::AffineEdge as Edge;
 use semio_framework_2d_engine::{PathSegment, Vec2};
 use semio_framework_2d_text_font::work::RetainedWorkLedger;
-use semio_framework_value::{RetainedAllocationEffect, RetainedCloneGrant, RetirementDemand};
+use semio_framework_value::{ByteReadSource, RetainedAllocationEffect, RetainedCloneGrant, RetirementDemand};
 use semio_framework_value::retirement::RetireOwned;
 use semio_framework_value_persistent::list::PagedList;
 use semio_framework_pixels::image_decoding::{ImageDecodeInput, ImageDecodeJob};
@@ -37,7 +39,7 @@ impl PaintPath {
     }
 }
 #[derive(semio_framework_value::RetireOwned)]
-pub(super) enum PaintShape { Path(PaintPath), Image { source: usize } }
+pub(super) enum PaintShape { Path(PaintPath), Image { source: usize, svg_original: Option<PagedSvgImage> } }
 #[derive(Clone, Copy)]
 struct Curve { points: [Vec2; 4], degree: u8, depth: u8 }
 semio_framework_value::artifact_retire_leaf!(Curve);
@@ -53,10 +55,17 @@ impl CurveStack{
 #[derive(semio_framework_value::RetireOwned)]
 struct BuildPath { path: PaintPath, curves: CurveStack }
 #[derive(semio_framework_value::RetireOwned)]
-pub(super) struct PaintOwners { decoders: PagedList<ImageDecodeJob, { usize::MAX }>, shapes: PagedList<PaintShape, { usize::MAX }>, build: Option<BuildPath> }
+pub(super) struct PaintOwners {
+    decoders: PagedList<ImageDecodeJob, { usize::MAX }>,
+    pub(super) original_decoders: PagedList<PagedImageDecodeJob, { usize::MAX }>,
+    pub(super) pending_svg: Option<PagedSvgImage>,
+    pub(super) pending_raster: Option<PagedImageDecodeJob>,
+    shapes: PagedList<PaintShape, { usize::MAX }>,
+    build: Option<BuildPath>,
+}
 pub(super) struct FidelityState {
-    owners: PaintOwners,
-    item: usize,
+    pub(super) owners: PaintOwners,
+    pub(super) item: usize,
     source_segment: usize,
     flatten: usize,
     current: Vec2,
@@ -68,6 +77,7 @@ pub(super) struct FidelityState {
     image_pixels: usize,
     image_count: usize,
     image_decoder: Option<usize>,
+    pub(super) original_decoder: Option<usize>,
     pub prepared: bool,
     pub svg_phase: u8,
     pub svg_segment: usize,
@@ -89,18 +99,18 @@ fn draw_color(color: Option<[f64; 4]>) -> Option<[f32; 4]> {
 }
 
 impl FidelityState {
-    pub fn new() -> Self { Self { owners: PaintOwners { decoders: PagedList::new(), shapes: PagedList::new(), build: None }, item: 0, source_segment: 0, flatten: 0, current: [0.0; 2], first: [0.0; 2], phase: 0, segments: 0, edge_count: 0, image_bytes: 0, image_pixels: 0, image_count: 0, image_decoder: None, prepared: false, svg_phase: 0, svg_segment: 0, svg_byte: 0, sampling:Default::default() } }
+    pub fn new() -> Self { Self { owners: PaintOwners { decoders: PagedList::new(), original_decoders: PagedList::new(), pending_svg: None, pending_raster: None, shapes: PagedList::new(), build: None }, item: 0, source_segment: 0, flatten: 0, current: [0.0; 2], first: [0.0; 2], phase: 0, segments: 0, edge_count: 0, image_bytes: 0, image_pixels: 0, image_count: 0, image_decoder: None, original_decoder: None, prepared: false, svg_phase: 0, svg_segment: 0, svg_byte: 0, sampling:Default::default() } }
     pub fn shape(&self, index: usize) -> Option<&PaintShape> { self.owners.shapes.get(index) }
     
     pub fn image_count(&self) -> usize { self.image_count }
-    fn next_item(&mut self) { self.item += 1; self.source_segment = 0; self.image_decoder = None; self.flatten = 0; self.current = [0.0; 2]; self.first = [0.0; 2]; self.phase = 0; }
+    fn next_item(&mut self) { self.item += 1; self.source_segment = 0; self.image_decoder = None; self.original_decoder = None; self.flatten = 0; self.current = [0.0; 2]; self.first = [0.0; 2]; self.phase = 0; }
     pub fn prepare_image_one(&mut self, items: &mut PlanItems, snapshot:&LayoutSnapshot,context: &mut StepContext<'_>) -> Result<bool, String> {
         let Some(PdfItem::Image { proxy, link,raster, placeholder, .. }) = items.get_mut(self.item) else { return Ok(true); };
-        if *placeholder { return Ok(true); }
+        if *placeholder || self.owners.pending_svg.is_some() { return Ok(true); }
         if let Some(image) = raster.as_mut() {
             super::pdf_png_and_package_encoding::raster::raster_length(image.width, image.height, &image.rgba, super::pdf_png_and_package_encoding::raster::RasterPlane::Alpha)?;
             if image.resource.is_none() {
-                self.image_pixels = self.image_pixels.checked_add(image.rgba.len() / 4).ok_or("layout-export-image-pixel-limit")?;
+                self.image_pixels = self.image_pixels.checked_add(image.rgba.byte_len() / 4).ok_or("layout-export-image-pixel-limit")?;
                 if self.image_pixels > MAX_LAYOUT_EXPORT_PIXELS as usize { return Err("layout-export-image-pixel-limit".into()); }
                 image.resource = Some(self.image_count); self.image_count += 1;
             }
@@ -151,7 +161,7 @@ impl FidelityState {
             if !complete { return decoder.advance(proxy, effect).map(|(_, receipt)| receipt).map_err(|error| error.to_string()); }
             if !effect.performed(1).map_err(|error| error.to_string())? { return Err("layout-export-image-work-limit".into()); }
             let (image, mut receipt) = decoder.take_result(effect.grant()).map_err(|error| error.to_string())?.ok_or("layout-export-image-handoff-refused")?;
-            *raster = Some(PdfRaster { width: image.width, height: image.height, resource: None, rgba: image.pixels });
+            *raster = Some(PdfRaster { width: image.width, height: image.height, resource: None, rgba: RasterStorage::Contiguous(image.pixels) });
             receipt.copied_bytes += size_of::<Option<PdfRaster>>();
             Ok(receipt)
         }).map_err(|error| error.to_string())? else { return Ok(false); };
@@ -163,7 +173,27 @@ impl FidelityState {
         let Some(item) = items.get(self.item) else { self.prepared = true; return Ok(()); };
         if self.phase == 0 {
             match item {
-                PdfItem::Image { raster, placeholder, affine:outer, .. } => { if *placeholder { self.owners.build = Some(BuildPath { path: PaintPath::new(Some([0.92, 0.88, 0.84, 1.0]), Some([0.75, 0.35, 0.2, 1.0]), 1.0).transformed(outer.unwrap_or(affine::IDENTITY))?, curves: CurveStack::new() }); } else { if raster.is_none() { return Err("layout-export-image-unavailable".into()); } if append(&mut self.owners.shapes, PaintShape::Image { source: self.item },work,effect)? { self.next_item(); } return Ok(()); } }
+                PdfItem::Image { raster, placeholder, affine: outer, .. } => {
+                    if *placeholder {
+                        self.owners.build = Some(BuildPath { path: PaintPath::new(Some([0.92, 0.88, 0.84, 1.0]), Some([0.75, 0.35, 0.2, 1.0]), 1.0).transformed(outer.unwrap_or(affine::IDENTITY))?, curves: CurveStack::new() });
+                    } else {
+                        if raster.is_none() && self.owners.pending_svg.is_none() {
+                            return Err("layout-export-image-unavailable".into());
+                        }
+                        if self.owners.shapes.len() >= SEGMENT_LIMIT {
+                            return Err("layout-export-path-segment-limit".into());
+                        }
+                        if work.slot(&mut self.owners.shapes, effect).map_err(|error| error.to_string())? {
+                            let shape = PaintShape::Image { source: self.item, svg_original: self.owners.pending_svg.take() };
+                            if let Err((error, PaintShape::Image { svg_original, .. })) = work.push(&mut self.owners.shapes, shape) {
+                                self.owners.pending_svg = svg_original;
+                                return Err(error.into());
+                            }
+                            self.next_item();
+                        }
+                        return Ok(());
+                    }
+                }
                 PdfItem::DrawingPath{index}=>{let info=drawing.ok_or("layout-export-drawing-source-missing")?.path(*index)?.info;self.owners.build=Some(BuildPath{path:PaintPath::new(draw_color(info.paint.fill),draw_color(info.paint.stroke),info.paint.stroke_width).transformed(info.affine)?,curves:CurveStack::new()});}
                 PdfItem::DrawingOutline{paint,affine,..}=>self.owners.build=Some(BuildPath{path:PaintPath::new(draw_color(paint.fill),draw_color(paint.stroke),paint.stroke_width).transformed(*affine)?,curves:CurveStack::new()}),
                 PdfItem::Outline { color, .. } => self.owners.build = Some(BuildPath { path: PaintPath::new(Some(*color), None, 0.0), curves: CurveStack::new() }),
@@ -247,8 +277,11 @@ pub(super) fn image_sample(item: &PdfItem, px: u32, py: u32) -> [f32; 4] {
         if !(0.0..1.0).contains(&u) || !(0.0..1.0).contains(&v) { continue; }
         let tx = u * f64::from(raster.width) - 0.5; let ty = v * f64::from(raster.height) - 0.5; let ix = tx.floor(); let iy = ty.floor(); let fx = tx - ix; let fy = ty - iy;
         for (ox, oy, weight) in [(0.0, 0.0, (1.0 - fx) * (1.0 - fy)), (1.0, 0.0, fx * (1.0 - fy)), (0.0, 1.0, (1.0 - fx) * fy), (1.0, 1.0, fx * fy)] {
-            let rx = (ix + ox).clamp(0.0, f64::from(raster.width - 1)) as usize; let ry = (iy + oy).clamp(0.0, f64::from(raster.height - 1)) as usize; let at = (ry * raster.width as usize + rx) * 4;
-            let a = f64::from(raster.rgba[at + 3]) / 255.0 * weight; for channel in 0..3 { sum[channel] += f64::from(raster.rgba[at + channel]) / 255.0 * a; } sum[3] += a;
+            let rx = (ix + ox).clamp(0.0, f64::from(raster.width - 1)) as usize; let ry = (iy + oy).clamp(0.0, f64::from(raster.height - 1)) as usize; let index = ry * raster.width as usize + rx;
+            let Some(channels) = raster.rgba.pixel(index) else { continue; };
+            let a = f64::from(channels[3]) / 255.0 * weight;
+            for channel in 0..3 { sum[channel] += f64::from(channels[channel]) / 255.0 * a; }
+            sum[3] += a;
         }
     } }
     if sum[3] == 0.0 { return [0.0; 4]; } [(sum[0] / sum[3]) as f32, (sum[1] / sum[3]) as f32, (sum[2] / sum[3]) as f32, (sum[3] / 16.0) as f32]

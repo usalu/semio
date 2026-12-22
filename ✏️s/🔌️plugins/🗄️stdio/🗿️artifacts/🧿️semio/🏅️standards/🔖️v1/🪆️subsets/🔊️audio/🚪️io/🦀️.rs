@@ -140,7 +140,7 @@ use semio_framework_diagnostic::TextSpan;
             .schemas([semio_s_artifact_stdio_semio_audio_descriptor::schema::descriptor::semio_audio_artifact_schema_descriptor()])
             .document_codec_bare::<SemioAudioSnapshot, semio_s_artifact_stdio_semio_audio_mutations::schema::mutations::SemioAudioMutation>(semio_s_artifact_stdio_semio_audio_model::schema::snapshot::STDIO_SEMIOAUDIO_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.semio", standard: StandardId("v1"), subset: SubsetId("audio") })
             .subset_validators(std::slice::from_ref(validator_entry()))
-            .inferences([semio_s_artifact_stdio_semio_audio_inferences::schema::inferences::semio_audio_artifact_inference_descriptor()]);
+            .snapshot_inference::<semio_s_artifact_stdio_semio_audio_inferences::schema::inferences::SemioAudioInference, _>(semio_s_artifact_stdio_semio_audio_inferences::schema::inferences::semio_audio_artifact_inference_descriptor());
         builder
     }
 

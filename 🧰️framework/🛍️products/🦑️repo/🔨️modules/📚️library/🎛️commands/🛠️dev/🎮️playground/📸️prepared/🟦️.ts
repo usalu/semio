@@ -2,7 +2,7 @@ import {preparedWgpuRequestSelectionV1} from "../🧊️wgpu/📋️selection/�
 import {prepareBinaryen} from "../../../../⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🟦️.ts";
 import {withRepositoryToolingStoreV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/🛠️tools/🟦️.ts";
 import {isAbsolute,join,relative,sep} from "node:path";
-import {advanceScriptInvocation,requireIssuedResourceControlInvocationV1,scriptInvocationEnvironment,withScriptInvocationCapacityReadyV1,type ScriptInvocation} from "@semio-tech/process/routing";
+import {advanceScriptInvocation,requireIssuedResourceControlInvocationV1,scriptInvocationEnvironment,withRequestedIssuedResourceControlV1,withScriptInvocationCapacityReadyV1,type ScriptInvocation} from "@semio-tech/process/routing";
 import {type OwnedCommandChannelSinksV1} from "@semio-tech/process/execution";
 import type {ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {generatedPrerequisiteArgumentsV1,type GeneratedScanControlV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🟦️.ts";
@@ -120,8 +120,20 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
     requirePreparedComponentCutV1(proof,invocation,overlayControl);
     process.env.SEMIO_PLUGIN_CATALOG=join(overlay.root,catalogRelative);
     await withPreparedComponentDemandV1(invocation,cut,cutControl,proof,[...selected],async demand=>{
-     const child=await withOwnedPlaygroundOverlayChildV1(invocation,cut,overlay,overlayControl,{sinks},{proof,channel:demand});
-     if(child.value.status!==0||child.value.signal!==null)throw refuseDevV1("failed","playground.prepared-playground-child-failed",{String:String(child.value.status??child.value.signal)});
+     if(request.signedLayoutFixture){
+      if(request.renderer!=="react"||request.profile!=="release"||request.variant!=="layout")throw Error("Exact signed Layout release request required");
+      const [{withPreparedLayoutBrowserLifetimeV1},{signedLayoutFixtureBrowserV1},{developmentRuntimeRoot,readActivationReceipt},{preparedLayoutActivationDigestV1}]=await Promise.all([import("./🤝️layout-browser/🟦️.ts"),import("./🤝️layout-browser/📤️launch.ts"),import("../../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🟦️.ts"),import("../../📸️cut/📨️layout-ready/🟦️.ts")]);
+      const runtime=developmentRuntimeRoot(workspace,request.variant,request.profile,request.renderer,{version:1,sourceDigest:cut.sourceDigest});
+      const activationSha256=preparedLayoutActivationDigestV1(readActivationReceipt(join(runtime,"activation")));
+      await withPreparedLayoutBrowserLifetimeV1(overlayControl,(phase,withListener)=>signedLayoutFixtureBrowserV1(workspace,invocation)(phase,withListener,cut,overlay),async(hubOrigin,ready,phase)=>{
+       const stop=new AbortController();let accepted=false;
+       try{await withRequestedIssuedResourceControlV1(phase,0,owned=>withOwnedPlaygroundOverlayChildV1(invocation,cut,overlay,owned,{layout:{hubOrigin,activationSha256,ready:async(listener,actual)=>{await ready(listener,actual);accepted=true;stop.abort();}},body:async()=>{}},{proof,channel:demand}),stop.signal);}catch(error){if(!accepted)throw error;}
+       if(!accepted)throw Error("playground.signed-layout-listener-ended-before-acceptance");
+      });
+     }else{
+      const child=await withOwnedPlaygroundOverlayChildV1(invocation,cut,overlay,overlayControl,{sinks},{proof,channel:demand});
+      if(child.value.status!==0||child.value.signal!==null)throw refuseDevV1("failed","playground.prepared-playground-child-failed",{String:String(child.value.status??child.value.signal)});
+     }
     },selectedEmitterPin);
    };
    await recheck?.();

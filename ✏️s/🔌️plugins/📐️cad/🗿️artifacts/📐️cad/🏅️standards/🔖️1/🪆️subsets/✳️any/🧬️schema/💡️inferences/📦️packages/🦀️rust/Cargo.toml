@@ -33,6 +33,7 @@ semio-framework-value-derive = { workspace = true }
 semio-s-artifact-cad-cad-model = { workspace = true }
 semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-s-artifact-stdio-semio-brep = { workspace = true }
+semio-s-artifact-stdio-semio-model = { workspace = true }
 
 [features]
 derive-testing = []

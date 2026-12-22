@@ -58,7 +58,7 @@ pub fn resolve(requested: &str, shown: &str, snapshot: &ModelSnapshot) -> Result
 }
 
 fn download(snapshot: &ModelSnapshot, id: &str, text: String) -> Emit<ModelMutation, NoConfigMutation> {
-    Emit::effect(Effect::DownloadMediaExport { filename: file_name(&snapshot.schedules[id].name), mime_type: MIME_TYPE.into(), data: text, encoding: None })
+    crate::editor::bim::refresh_scope::download(Effect::DownloadMediaExport { filename: file_name(&snapshot.schedules[id].name), mime_type: MIME_TYPE.into(), data: text, encoding: None })
 }
 
 //#region 🔖️Job

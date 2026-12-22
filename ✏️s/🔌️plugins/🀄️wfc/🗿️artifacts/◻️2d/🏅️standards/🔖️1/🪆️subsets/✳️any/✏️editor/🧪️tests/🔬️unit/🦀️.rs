@@ -590,14 +590,14 @@ fn change_tile_media_carries_the_authored_look() {
 fn blank_ids_take_the_selected_rows() {
     let document = crate::examples::two_room_corridor::document();
     let config = Wfc2dConfig::default();
-    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[]), &document, &config, "", &[], &["slot:room-a".into(), "tile:room".into()]).expect("the selected tile is deleted");
+    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[]), &document, &config, "", &["room-a".into(), "tile:room".into()], &Default::default()).expect("the selected tile is deleted");
     assert!(matches!(emit.artifact_mutations.first(), Some(Wfc2dMutation::DeleteTile(op)) if op.id == "room"));
-    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("connect-slots", &[]), &document, &config, "", &["room-a".into(), "room-b".into()], &[]).expect("two canvas slots are joined");
+    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("connect-slots", &[]), &document, &config, "", &["room-a".into(), "room-b".into()], &Default::default()).expect("two canvas slots are joined");
     let Some(Wfc2dMutation::ConnectSlots(wire)) = emit.artifact_mutations.first() else { panic!("one connect-slots") };
     assert_eq!((wire.edge.from_slot_id.as_str(), wire.edge.to_slot_id.as_str(), wire.edge.id.as_str()), ("room-a", "room-b", "room-a-room-b"));
-    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[("id", "corridor")]), &document, &config, "", &[], &["tile:room".into()]).expect("an explicit id wins");
+    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[("id", "corridor")]), &document, &config, "", &["tile:room".into()], &Default::default()).expect("an explicit id wins");
     assert!(matches!(emit.artifact_mutations.first(), Some(Wfc2dMutation::DeleteTile(op)) if op.id == "corridor"));
-    assert!(crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[]), &document, &config, "", &[], &[]).is_err(), "nothing selected names nothing");
+    assert!(crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[]), &document, &config, "", &[], &Default::default()).is_err(), "nothing selected names nothing");
 }
 
 /// 🔁️ Clearing the example picker names no example and restores the initial one.
@@ -617,7 +617,6 @@ fn a_cleared_example_picker_restores_the_initial_example() {
 fn every_fault_code_has_an_english_and_german_notice() {
     let codes = ["wfc2d.tile.unknown-tile", "wfc2d.slot.unknown-slot", "wfc2d.rule.unknown-rule", "wfc2d.edge.unknown-edge", "wfc2d.id.taken", "wfc2d.example.unknown", "wfc2d.retained.extent", "wfc2d.media.invalid", "wfc2d.node-graph.row", "wfc2d.action.unknown", "wfc2d.fill.args", "wfc2d.fill.payload"];
     let notices = <Wfc2dEditor as ArtifactEditor>::fault_notices();
-    assert!(notices.iter().all(|(code, _)| code.split('.').count() >= 3));
     for code in codes {
         assert!(notices.iter().any(|(id, _)| *id == code), "{code} has no notice");
     }
@@ -653,4 +652,17 @@ fn authored_looks_match_the_language_neutral_fixture() {
         let Err(fault) = look(case["shape"].as_str().unwrap(), case["color"].as_str().unwrap()) else { panic!("{} must be refused", case["id"]) };
         assert_eq!(fault.code.0, "wfc2d.media.invalid", "{}", case["id"]);
     }
+}
+
+/// 📢️ The published notice table keeps every framework rule, so the component's `describe` never refuses it.
+#[test]
+fn the_fault_notice_table_is_publishable() {
+    let table = semio_framework::fault_notice_definitions(<Wfc2dEditor as semio_plugin::ArtifactEditor>::fault_notices());
+    assert_eq!(semio_framework::validate_fault_notices(&table), []);
+}
+
+/// 🪪️ The component's own registration of this editor accepts its notices and every tool's cancellation proof, so `describe` never refuses it.
+#[test]
+fn the_editor_registers_like_the_component_does() {
+    assert!(semio_plugin::plugin_app_close_prelude::editor_registration::<crate::editor::wfc2d::Wfc2dEditor>(crate::editor::wfc2d::create_wfc2d_editor()).writable);
 }

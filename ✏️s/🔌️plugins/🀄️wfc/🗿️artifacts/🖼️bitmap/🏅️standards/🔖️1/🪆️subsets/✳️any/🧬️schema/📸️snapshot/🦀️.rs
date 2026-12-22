@@ -184,6 +184,41 @@ pub fn pin_key(x: u32, y: u32) -> String {
 }
 //#endregion 🔖️Pinned
 
+//#region 🔖️Restricted
+/// 🚧️ One palette colour a partially collapsed output cell may still take. A cell with rows takes only those colours; rows are unique and ordered by row, column, then colour.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct BitmapRestrictedPixel {
+    pub x: u32,
+    pub y: u32,
+    pub color: u32,
+}
+
+/// 📍️ The address of one output cell.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct BitmapPixel {
+    pub x: u32,
+    pub y: u32,
+}
+
+/// 🚧️ The colours the cell at `(x, y)` is restricted to; empty when it is unrestricted.
+pub fn restricted_colors(restricted: &[BitmapRestrictedPixel], x: u32, y: u32) -> impl Iterator<Item = u32> + '_ {
+    let start = restricted.partition_point(|row| (row.y, row.x) < (y, x));
+    restricted[start..].iter().take_while(move |row| (row.y, row.x) == (y, x)).map(|row| row.color)
+}
+
+/// 🚧️ The restriction rows after the cells `cells` take exactly the colours `allowed` names for them; a cell without rows is released.
+pub fn restricted_with(restricted: &[BitmapRestrictedPixel], cells: &[BitmapPixel], allowed: &[BitmapRestrictedPixel]) -> Vec<BitmapRestrictedPixel> {
+    let addressed: std::collections::BTreeSet<(u32, u32)> = cells.iter().map(|cell| (cell.y, cell.x)).collect();
+    let mut next: Vec<BitmapRestrictedPixel> = restricted.iter().filter(|row| !addressed.contains(&(row.y, row.x))).chain(allowed).copied().collect();
+    next.sort_unstable_by_key(|row| (row.y, row.x, row.color));
+    next
+}
+//#endregion 🔖️Restricted
+
 //#region 🔖️Solver
 /// 🎯️ Which unresolved cell the solver collapses next — the wire twin of the engine's `ObserveHeuristic`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
@@ -374,6 +409,9 @@ pub struct BitmapSnapshot {
     #[state(artifact)]
     #[value(default)]
     pub pinned: Vec<BitmapPinnedPixel>,
+    #[state(artifact)]
+    #[value(default)]
+    pub restricted: Vec<BitmapRestrictedPixel>,
 }
 
 impl Default for BitmapSnapshot {
@@ -386,6 +424,7 @@ impl Default for BitmapSnapshot {
             output: BitmapOutputSpec::default(),
             model: BitmapOverlappingModel::default(),
             pinned: Vec::new(),
+            restricted: Vec::new(),
         }
     }
 }
@@ -403,6 +442,7 @@ impl BitmapSnapshot {
             output: BitmapOutputSpec { width: 6, height: 4, periodic: false },
             model: BitmapOverlappingModel { pattern_size: 2, symmetry: 1, periodic_input: true, ground: None },
             pinned: Vec::new(),
+            restricted: Vec::new(),
         }
     }
 }
@@ -420,14 +460,14 @@ pub fn ordered_pin_index(pinned: &[BitmapPinnedPixel], x: u32, y: u32) -> usize 
     pinned.iter().position(|pin| (pin.y, pin.x) > (y, x)).unwrap_or(pinned.len())
 }
 
-/// 🎨️ Every palette index the input pixels or the pins actually reference.
+/// 🎨️ Every palette index the input pixels, the pins or the restrictions actually reference.
 pub fn used_palette_indices(snapshot: &BitmapSnapshot) -> Vec<u32> {
     let mut seen = vec![false; BITMAP_MAX_PALETTE.max(snapshot.input.palette.len())];
     for index in snapshot.input.indices().unwrap_or_default() {
         seen[usize::from(*index)] = true;
     }
-    for pin in &snapshot.pinned {
-        if let Some(slot) = seen.get_mut(pin.color as usize) {
+    for color in snapshot.pinned.iter().map(|pin| pin.color).chain(snapshot.restricted.iter().map(|row| row.color)) {
+        if let Some(slot) = seen.get_mut(color as usize) {
             *slot = true;
         }
     }

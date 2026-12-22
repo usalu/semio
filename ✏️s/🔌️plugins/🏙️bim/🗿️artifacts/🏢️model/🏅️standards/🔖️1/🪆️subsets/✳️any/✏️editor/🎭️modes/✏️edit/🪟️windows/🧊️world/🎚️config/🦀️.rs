@@ -22,6 +22,7 @@ window_config! {
     isolated_storey: String = String::new();
     hidden_storeys: Vec<String> = Vec::new();
     isolated_elements: Vec<String> = Vec::new();
+    hidden_elements: Vec<String> = Vec::new();
     section_box: Vec<f64> = Vec::new();
     view_phase: String = String::new();
     section_enabled: bool = false;

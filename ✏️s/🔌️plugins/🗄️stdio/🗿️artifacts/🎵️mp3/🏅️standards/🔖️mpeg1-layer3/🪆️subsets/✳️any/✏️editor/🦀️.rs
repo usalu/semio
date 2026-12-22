@@ -419,7 +419,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(crate::standards::mpeg1_layer3::subsets::any::schema::mp3_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::standards::mpeg1_layer3::subsets::any::schema::inferences::mp3_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::standards::mpeg1_layer3::subsets::any::schema::inferences::Mp3Inference, _>(crate::standards::mpeg1_layer3::subsets::any::schema::inferences::mp3_artifact_inference_descriptor())
         .composers(crate::standards::mpeg1_layer3::subsets::any::io::io_registry::entries())
         .document_codec_bare::<Mp3Snapshot, Mp3Mutation>(STDIO_MP3_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.mp3", standard: StandardId("mpeg1-layer3"), subset: SubsetId("*") })
         .try_build()

@@ -137,6 +137,9 @@ pub async fn decode_app_command(bytes: &[u8]) -> Result<AppCommand, protocol::Pr
         }
         47 => AppCommand::CancelProjectionCapture { seq: protocol::read_varint_u64(bytes, &mut pos)?, operation: protocol::read_varint_u64(bytes, &mut pos)? },
         48 => AppCommand::AcknowledgeProjectionCapture { seq: protocol::read_varint_u64(bytes, &mut pos)?, operation: protocol::read_varint_u64(bytes, &mut pos)? },
+        49 => AppCommand::ReadDraft { seq: protocol::read_varint_u64(bytes, &mut pos)? },
+        50 => AppCommand::ApplyViewOps { seq: protocol::read_varint_u64(bytes, &mut pos)?, held: protocol::read_varint_u64(bytes, &mut pos)?, config_ops: protocol::read_bytes(bytes, &mut pos)?, draft_ops: protocol::read_bytes(bytes, &mut pos)? },
+        51 => AppCommand::ReadState { seq: protocol::read_varint_u64(bytes, &mut pos)?, query: protocol::read_bytes(bytes, &mut pos)? },
         other => return Err(malformed("channel app-command tag", pos as u64, &format!("unknown tag {other:#x}"))),
     };
     Ok(command)

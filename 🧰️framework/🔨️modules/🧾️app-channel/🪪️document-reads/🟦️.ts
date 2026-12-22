@@ -23,6 +23,34 @@ export class DocumentReads {
     return this.ledger.send({ ReadDocument: { seq: this.ledger.nextSeq() } });
   }
 
+  /** 🔭️ Runs one invocation as a preview (`AppCommand::PureCommand`): the guest answers what it would publish and changes nothing. */
+  async previewCommand(command: Uint8Array): Promise<AppFrameValue[]> {
+    return this.ledger.send({ PureCommand: { seq: this.ledger.nextSeq(), command: Array.from(command), head: [] } });
+  }
+
+  /** 🎛️ Reads the config or the draft store as its envelope pack, journal and printed operations (`ReadConfig` / `ReadDraft`). */
+  async readStoreState(store: "config" | "draft"): Promise<Readonly<{ pack: Uint8Array; spr: Uint8Array; ops: string }>> {
+    const seq = this.ledger.nextSeq();
+    const frames = await this.ledger.send(store === "config" ? { ReadConfig: { seq } } : { ReadDraft: { seq } });
+    throwOnFault(frames, channelLabel("readStoreState", this.appId));
+    for (const frame of frames) {
+      if (store === "config" && "Config" in frame && frame.Config.in_reply_to === seq) return { pack: Uint8Array.from(frame.Config.pack), spr: Uint8Array.from(frame.Config.spr), ops: frame.Config.ops };
+      if (store === "draft" && "Draft" in frame && frame.Draft.in_reply_to === seq) return { pack: Uint8Array.from(frame.Draft.pack), spr: Uint8Array.from(frame.Draft.spr), ops: frame.Draft.ops };
+    }
+    throw new Error(`${channelLabel("readStoreState", this.appId)}: missing ${store} frame for seq ${seq}`);
+  }
+
+  /** 🔎️ Reads decoded app state for one `{part, at?, warm?}` query (`ReadState`). */
+  async readDecodedState(query: unknown): Promise<unknown> {
+    const seq = this.ledger.nextSeq();
+    const frames = await this.ledger.send({ ReadState: { seq, query: Array.from(new TextEncoder().encode(JSON.stringify(query))) } });
+    throwOnFault(frames, channelLabel("readDecodedState", this.appId));
+    for (const frame of frames) {
+      if ("State" in frame && frame.State.in_reply_to === seq) return JSON.parse(new TextDecoder("utf-8").decode(Uint8Array.from(frame.State.state))) as unknown;
+    }
+    throw new Error(`${channelLabel("readDecodedState", this.appId)}: missing state frame for seq ${seq}`);
+  }
+
   /** 🆔️ Reads the actor's trusted document envelope identity without exporting its bytes. */
   async readDocumentIdentity(): Promise<AppDocumentIdentity> {
     const seq = BigInt(this.ledger.nextSeq());

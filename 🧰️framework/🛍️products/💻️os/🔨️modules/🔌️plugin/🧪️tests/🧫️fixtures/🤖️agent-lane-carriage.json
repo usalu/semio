@@ -1,5 +1,5 @@
 {
-  "why": "What an agent transaction carries, written once and read by two implementations: the Rust law `app::agent_lane_preview_tests` (`🧪️tests/🤖️agent-lane-preview/🦀️.rs`) decodes each case's host effects from their wire form (the kernel `Effect`'s camelCase JSON) and asks `agent_lane_uncarried_lanes` — the check the agent lane's preview (`preview_addressed_action`, the MCP gateway's `action_prepare`) runs on every previewed completion — and the AJV twin (`🧪️tests/🤖️agent-lane-preview/🟦️.ts`) derives the same answer with one JSON Schema per lane. An agent transaction carries only a command's document, config, draft and owned-child operations; the agent lane fails closed on everything else. A `publication` states how many operations the transaction carries (`carriedOps`: document, config and draft ops and owned-child groups), lists the host effects the previewed command requests and how many items each other lane holds (window-config ops, extension calls, app events, selection writes, follow-up tasks, and the presence, transient and window-transient mutations of the app's ephemeral hook and of the job's completion). `uncarried` names every lane that is not empty, each once, in `lanes` order: a load-document effect is a whole-document replacement; a media, icon or video export a file download; a file or media-frame request a file request; a guest-emitted interaction verb (a dispatch-action or replay-shell-command effect naming `interactionSelect`, `interactionHover`, `clearSelection`, `selectAll`, `setSelectionMode` or `setInteractionGranularity`) a selection change; any other dispatch-action effect a follow-up dispatch; an open-dialog effect a dialog; a notify effect a notice; a clipboard write a clipboard write; opening or closing a window, a panel, navigation, an external URL, spawning or opening a plugin instance, switching the active utility or tool and replaying a shell command a shell change; an extension invocation (as an effect or through the extension lane) extension calls; every other host effect a host request. The `presentation` lanes (a notice, selection changes) only present the result to the human who ran the command: beside carried operations they are omitted, on their own (`carriedOps` 0) they are the command's whole effect and are named like every other lane. The `verdict`: `carried` when `uncarried` is empty (the only answer the preview settles on); `noEffect` when nothing is carried and `uncarried` names presentation lanes only — the command changes nothing in this state and is refused `app.command.no-effect` with the app's own notice; `uncarried` otherwise — refused `interactive-job.agent-lane-uncarried` naming those lanes. So an agent is never told \"done\" for a verb whose shell run acts where its transaction would do nothing.",
+  "why": "What an agent transaction carries, written once and read by two implementations: the Rust law `app::agent_lane_preview_tests` (`🧪️tests/🤖️agent-lane-preview/🦀️.rs`) decodes each case's host effects from their wire form (the kernel `Effect`'s camelCase JSON) and asks `agent_lane_uncarried_lanes` — the check the agent lane's preview (`preview_addressed_action`, the MCP gateway's `action_prepare`) runs on every previewed completion — and the AJV twin (`🧪️tests/🤖️agent-lane-preview/🟦️.ts`) derives the same answer with one JSON Schema per lane. An agent transaction carries only a command's document, config, draft and owned-child operations; the agent lane fails closed on everything else. A `publication` states how many operations the transaction carries (`carriedOps`: document, config and draft ops and owned-child groups; `documentOps`: the document ops and owned-child groups among them), lists the host effects the previewed command requests and how many items each other lane holds (window-config ops, extension calls, app events, selection writes, follow-up tasks, and the presence, transient and window-transient mutations of the app's ephemeral hook and of the job's completion). `uncarried` names every lane that is not empty, each once, in `lanes` order: a load-document effect is a whole-document replacement, carried (to a human approval) when it is the only one and the run has no document operation, and then counted like a carried operation; a media, icon or video export a file download; a file or media-frame request a file request; a guest-emitted interaction verb (a dispatch-action or replay-shell-command effect naming `interactionSelect`, `interactionHover`, `clearSelection`, `selectAll`, `setSelectionMode` or `setInteractionGranularity`) a selection change; any other dispatch-action effect a follow-up dispatch; an open-dialog effect a dialog; a notify effect a notice; a clipboard write a clipboard write; opening or closing a window, a panel, navigation, an external URL, spawning or opening a plugin instance, switching the active utility or tool and replaying a shell command a shell change; an extension invocation (as an effect or through the extension lane) extension calls; every other host effect a host request. Beside carried operations the `held` lanes follow the commit (a notice is reported, the rest is kept by the previewing instance and applied after it) and are not named; on their own (`carriedOps` 0) they are the command's whole effect and are named like every other lane, of which the `presentation` lanes (a notice, selection changes) only present a result to the human who ran the command. The `verdict`: `carried` when `uncarried` is empty (the only answer the preview settles on); `noEffect` when nothing is carried and `uncarried` names presentation lanes only — the command changes nothing in this state and is refused `app.command.no-effect` with the app's own notice; `viewOnly` when `documentOps` is 0 and every uncarried lane is one of `viewLanes` — answered `interactive-job.agent-lane-view-only`, which a host holding a view session runs statefully; `uncarried` otherwise — refused `interactive-job.agent-lane-uncarried` naming those lanes. So an agent is never told \"done\" for a verb whose shell run acts where its transaction would do nothing.",
   "lanes": [
     "a whole-document replacement",
     "a file download",
@@ -23,6 +23,26 @@
     "a notice",
     "selection changes"
   ],
+  "held": [
+    "a notice",
+    "selection changes",
+    "window configuration changes",
+    "presence changes",
+    "transient state changes",
+    "window transient state changes"
+  ],
+  "viewLanes": [
+    "a file download",
+    "a dialog",
+    "a notice",
+    "a clipboard write",
+    "a shell change",
+    "selection changes",
+    "window configuration changes",
+    "presence changes",
+    "transient state changes",
+    "window transient state changes"
+  ],
   "interactionVerbs": [
     "interactionSelect",
     "interactionHover",
@@ -36,6 +56,7 @@
       "name": "a publication of document, config, draft and child operations only is carried",
       "publication": {
         "carriedOps": 3,
+        "documentOps": 1,
         "effects": [],
         "windowConfigOps": 0,
         "extensionCalls": 0,
@@ -53,6 +74,7 @@
       "name": "a follow-up dispatch is refused, not dropped",
       "publication": {
         "carriedOps": 0,
+        "documentOps": 0,
         "effects": [
           {
             "dispatchAction": {
@@ -80,6 +102,7 @@
       "name": "a notice alone is the command's whole effect and is refused as no effect",
       "publication": {
         "carriedOps": 0,
+        "documentOps": 0,
         "effects": [
           {
             "notify": {
@@ -105,6 +128,7 @@
       "name": "shell changes of every kind share one lane named once",
       "publication": {
         "carriedOps": 0,
+        "documentOps": 0,
         "effects": [
           {
             "setActiveTool": {
@@ -129,12 +153,13 @@
       "uncarried": [
         "a shell change"
       ],
-      "verdict": "uncarried"
+      "verdict": "viewOnly"
     },
     {
       "name": "a download and a sync request are named in lane order",
       "publication": {
         "carriedOps": 0,
+        "documentOps": 0,
         "effects": [
           "requestSync",
           {
@@ -164,6 +189,7 @@
       "name": "extension calls count once whether effect or lane",
       "publication": {
         "carriedOps": 0,
+        "documentOps": 0,
         "effects": [],
         "windowConfigOps": 0,
         "extensionCalls": 2,
@@ -184,6 +210,7 @@
       "name": "selection writes, app events and window-config operations are refused",
       "publication": {
         "carriedOps": 0,
+        "documentOps": 0,
         "effects": [],
         "windowConfigOps": 1,
         "extensionCalls": 0,
@@ -205,6 +232,7 @@
       "name": "every ephemeral lane is refused",
       "publication": {
         "carriedOps": 0,
+        "documentOps": 0,
         "effects": [],
         "windowConfigOps": 0,
         "extensionCalls": 0,
@@ -220,12 +248,13 @@
         "transient state changes",
         "window transient state changes"
       ],
-      "verdict": "uncarried"
+      "verdict": "viewOnly"
     },
     {
       "name": "a notice beside carried operations is omitted",
       "publication": {
         "carriedOps": 2,
+        "documentOps": 1,
         "effects": [
           {
             "notify": {
@@ -249,6 +278,7 @@
       "name": "selecting what the command made beside carried operations is omitted",
       "publication": {
         "carriedOps": 1,
+        "documentOps": 1,
         "effects": [],
         "windowConfigOps": 0,
         "extensionCalls": 0,
@@ -266,6 +296,7 @@
       "name": "a follow-up dispatch beside carried operations is still refused",
       "publication": {
         "carriedOps": 4,
+        "documentOps": 1,
         "effects": [
           {
             "dispatchAction": {
@@ -298,6 +329,7 @@
       "name": "selecting without carrying anything changes nothing and is refused as no effect",
       "publication": {
         "carriedOps": 0,
+        "documentOps": 0,
         "effects": [],
         "windowConfigOps": 0,
         "extensionCalls": 0,
@@ -317,6 +349,7 @@
       "name": "a notice beside a follow-up dispatch without carried operations is uncarried, not no effect",
       "publication": {
         "carriedOps": 0,
+        "documentOps": 0,
         "effects": [
           {
             "notify": {
@@ -350,6 +383,7 @@
       "name": "selecting what the command made through a dispatched interaction verb beside carried operations is omitted",
       "publication": {
         "carriedOps": 1,
+        "documentOps": 1,
         "effects": [
           {
             "dispatchAction": {
@@ -375,6 +409,7 @@
       "name": "a replayed interaction verb without carried operations changes nothing",
       "publication": {
         "carriedOps": 0,
+        "documentOps": 0,
         "effects": [
           {
             "replayShellCommand": {
@@ -395,6 +430,258 @@
         "selection changes"
       ],
       "verdict": "noEffect"
+    },
+    {
+      "name": "window config beside config ops follows their commit",
+      "publication": {
+        "carriedOps": 2,
+        "documentOps": 0,
+        "effects": [],
+        "windowConfigOps": 1,
+        "extensionCalls": 0,
+        "events": 0,
+        "selectionWrites": 0,
+        "tasks": 0,
+        "presence": 0,
+        "transient": 0,
+        "windowTransient": 0
+      },
+      "uncarried": [],
+      "verdict": "carried"
+    },
+    {
+      "name": "window config beside a document op follows its commit",
+      "publication": {
+        "carriedOps": 2,
+        "documentOps": 1,
+        "effects": [],
+        "windowConfigOps": 1,
+        "extensionCalls": 0,
+        "events": 0,
+        "selectionWrites": 0,
+        "tasks": 0,
+        "presence": 0,
+        "transient": 0,
+        "windowTransient": 0
+      },
+      "uncarried": [],
+      "verdict": "carried"
+    },
+    {
+      "name": "ephemeral lanes beside a document op follow its commit",
+      "publication": {
+        "carriedOps": 1,
+        "documentOps": 1,
+        "effects": [],
+        "windowConfigOps": 0,
+        "extensionCalls": 0,
+        "events": 0,
+        "selectionWrites": 0,
+        "tasks": 0,
+        "presence": 1,
+        "transient": 2,
+        "windowTransient": 1
+      },
+      "uncarried": [],
+      "verdict": "carried"
+    },
+    {
+      "name": "a dialog beside a document op is still refused while its held lanes follow",
+      "publication": {
+        "carriedOps": 1,
+        "documentOps": 1,
+        "effects": [
+          {
+            "openDialog": {
+              "req": 1,
+              "dialogId": "export"
+            }
+          }
+        ],
+        "windowConfigOps": 1,
+        "extensionCalls": 0,
+        "events": 0,
+        "selectionWrites": 1,
+        "tasks": 0,
+        "presence": 0,
+        "transient": 0,
+        "windowTransient": 0
+      },
+      "uncarried": [
+        "a dialog"
+      ],
+      "verdict": "uncarried"
+    },
+    {
+      "name": "a sole document replacement is carried to a human approval",
+      "publication": {
+        "carriedOps": 0,
+        "documentOps": 0,
+        "effects": [
+          {
+            "loadDocument": {
+              "pack": [
+                1
+              ],
+              "spr": [
+                2
+              ]
+            }
+          }
+        ],
+        "windowConfigOps": 0,
+        "extensionCalls": 0,
+        "events": 0,
+        "selectionWrites": 0,
+        "tasks": 0,
+        "presence": 0,
+        "transient": 0,
+        "windowTransient": 0
+      },
+      "uncarried": [],
+      "verdict": "carried"
+    },
+    {
+      "name": "a replacement keeps its notice out of the refusal",
+      "publication": {
+        "carriedOps": 0,
+        "documentOps": 0,
+        "effects": [
+          {
+            "loadDocument": {
+              "pack": [
+                1
+              ],
+              "spr": [
+                2
+              ]
+            }
+          },
+          {
+            "notify": {
+              "message": "loaded"
+            }
+          }
+        ],
+        "windowConfigOps": 0,
+        "extensionCalls": 0,
+        "events": 0,
+        "selectionWrites": 0,
+        "tasks": 0,
+        "presence": 0,
+        "transient": 0,
+        "windowTransient": 0
+      },
+      "uncarried": [],
+      "verdict": "carried"
+    },
+    {
+      "name": "a replacement beside document operations is uncarried",
+      "publication": {
+        "carriedOps": 1,
+        "documentOps": 1,
+        "effects": [
+          {
+            "loadDocument": {
+              "pack": [
+                1
+              ],
+              "spr": [
+                2
+              ]
+            }
+          }
+        ],
+        "windowConfigOps": 0,
+        "extensionCalls": 0,
+        "events": 0,
+        "selectionWrites": 0,
+        "tasks": 0,
+        "presence": 0,
+        "transient": 0,
+        "windowTransient": 0
+      },
+      "uncarried": [
+        "a whole-document replacement"
+      ],
+      "verdict": "uncarried"
+    },
+    {
+      "name": "two replacements are uncarried",
+      "publication": {
+        "carriedOps": 0,
+        "documentOps": 0,
+        "effects": [
+          {
+            "loadDocument": {
+              "pack": [
+                1
+              ],
+              "spr": [
+                2
+              ]
+            }
+          },
+          {
+            "loadDocument": {
+              "pack": [
+                1
+              ],
+              "spr": [
+                2
+              ]
+            }
+          }
+        ],
+        "windowConfigOps": 0,
+        "extensionCalls": 0,
+        "events": 0,
+        "selectionWrites": 0,
+        "tasks": 0,
+        "presence": 0,
+        "transient": 0,
+        "windowTransient": 0
+      },
+      "uncarried": [
+        "a whole-document replacement"
+      ],
+      "verdict": "uncarried"
+    },
+    {
+      "name": "a replacement beside a utility switch is uncarried",
+      "publication": {
+        "carriedOps": 0,
+        "documentOps": 0,
+        "effects": [
+          {
+            "loadDocument": {
+              "pack": [
+                1
+              ],
+              "spr": [
+                2
+              ]
+            }
+          },
+          {
+            "setActiveUtility": {
+              "utilityId": "select"
+            }
+          }
+        ],
+        "windowConfigOps": 0,
+        "extensionCalls": 0,
+        "events": 0,
+        "selectionWrites": 0,
+        "tasks": 0,
+        "presence": 0,
+        "transient": 0,
+        "windowTransient": 0
+      },
+      "uncarried": [
+        "a shell change"
+      ],
+      "verdict": "uncarried"
     }
   ]
 }

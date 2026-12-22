@@ -74,8 +74,9 @@ pub fn compute_scene_topology(steps: &[crate::SequenceStep], edges: &[crate::Seq
 
     let cycle_free = topo_order.len() == ids.len();
     if !cycle_free {
+        let mut ordered: std::collections::BTreeSet<String> = topo_order.iter().cloned().collect();
         for id in &ids {
-            if !topo_order.contains(id) {
+            if ordered.insert(id.clone()) {
                 topo_order.push(id.clone());
             }
         }

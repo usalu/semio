@@ -540,7 +540,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(crate::schema::bmp_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::standards::v_v3::subsets::any::schema::inferences::bmp_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::standards::v_v3::subsets::any::schema::inferences::BmpInference, _>(crate::standards::v_v3::subsets::any::schema::inferences::bmp_artifact_inference_descriptor())
         .composers(crate::standards::v_v3::subsets::any::io::io_registry::entries())
         .document_codec_bare::<BmpSnapshot, BmpMutation>(STDIO_BMP_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.bmp", standard: StandardId("v3"), subset: SubsetId("*") })
         .try_build()

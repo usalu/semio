@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "s.flow.flow.evaluation.request",
+  "title": "FlowEvaluationRequest",
+  "description": "The flow artifact to evaluate, optionally limited to one neuron and everything it depends on.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["document"],
+  "properties": {
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pack", "spr"],
+      "properties": { "pack": { "type": "string", "contentEncoding": "base64" }, "spr": { "type": "string", "contentEncoding": "base64" } }
+    },
+    "neuronId": { "type": "string", "minLength": 1 }
+  }
+}

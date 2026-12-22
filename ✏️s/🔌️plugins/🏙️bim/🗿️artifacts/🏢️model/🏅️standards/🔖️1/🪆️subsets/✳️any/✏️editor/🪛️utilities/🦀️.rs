@@ -59,14 +59,14 @@ utilities! {
     "curtain-wall", utility_curtain_wall, "panels-top-left", "structure", PLAN_WORLD, Some("u"), Some("armCurtainWall");
     "column", utility_column, "columns", "structure", PLAN_WORLD, Some("c"), Some("armColumn");
     "beam", utility_beam, "minus", "structure", PLAN_WORLD, Some("b"), Some("armBeam");
-    "beam-arc", utility_beam_arc, "spline", "structure", PLAN_WORLD, Some("alt+b"), Some("armBeamArc");
+    "beam-arc", utility_beam_arc, "beam-arc", "structure", PLAN_WORLD, Some("alt+b"), Some("armBeamArc");
     "column-tilt", utility_column_tilt, "move-diagonal-2", "structure", PLAN_WORLD, Some("alt+c"), Some("armColumnTilt");
     "curtain-grid", utility_curtain_grid, "grid-2x2", "structure", PLAN_WORLD_SECTION, Some("shift+u"), Some("armCurtainGrid");
     "curtain-cell", utility_curtain_cell, "square-dashed-mouse-pointer", "structure", PLAN_WORLD_SECTION, Some("alt+u"), Some("armCurtainCell");
     "slab", utility_slab, "layout-panel-top", "structure", PLAN_WORLD, Some("s"), Some("armSlab");
     "slab-walls", utility_slab_walls, "scan-line", "structure", PLAN_WORLD, Some("shift+s"), Some("armSlabWalls");
     "ceiling", utility_ceiling, "panel-top", "structure", PLAN_WORLD, Some("i"), Some("armCeiling");
-    "ceiling-space", utility_ceiling_space, "scan-line", "structure", PLAN_WORLD, Some("shift+i"), Some("armCeilingSpace");
+    "ceiling-space", utility_ceiling_space, "ceiling-scan", "structure", PLAN_WORLD, Some("shift+i"), Some("armCeilingSpace");
     "roof", utility_roof, "house", "structure", PLAN_WORLD, Some("r"), Some("armRoof");
     "window", utility_window, "app-window", "openings", PLAN_WORLD, Some("n"), Some("armWindow");
     "door", utility_door, "door-open", "openings", PLAN_WORLD, Some("d"), Some("armDoor");
@@ -76,7 +76,7 @@ utilities! {
     "ramp", utility_ramp, "trending-up", "circulation", PLAN_WORLD, Some("shift+t"), Some("armRamp");
     "component", utility_component, "armchair", "components", PLAN_WORLD, Some("shift+c"), Some("armComponent");
     "route", utility_route, "waypoints", "components", PLAN_WORLD, Some("shift+m"), Some("armRoute");
-    "space", utility_space, "square-dashed", "spaces", PLAN_WORLD, Some("p"), Some("armSpace");
+    "space", utility_space, "room", "spaces", PLAN_WORLD, Some("p"), Some("armSpace");
     "grid", utility_grid, "grid", "spaces", PLAN_WORLD, Some("g"), Some("armGrid");
     "measure", utility_measure, "ruler", "spaces", PLAN_WORLD, Some("m"), Some("armMeasure");
     "split-wall", utility_split_wall, "scissors", "structure", PLAN_WORLD, Some("shift+w"), Some("armSplitWall");
@@ -90,10 +90,15 @@ utilities! {
     "extend", utility_extend, "move-diagonal", "modify", PLAN_WORLD, Some("shift+x"), Some("armExtend");
     "align", utility_align, "align-start-vertical", "modify", PLAN_WORLD, Some("z"), Some("armAlign");
     "split", utility_split, "split", "modify", PLAN_WORLD, Some("shift+z"), Some("armSplit");
+    "corner", utility_corner, "corner-down-right", "modify", PLAN_WORLD, Some("shift+q"), Some("armCorner");
+    "match", utility_match, "paintbrush", "modify", PLAN_WORLD, Some("shift+p"), Some("armMatch");
+    "paste", utility_paste, "clipboard", "modify", PLAN_WORLD, Some("mod+v"), Some("armPaste");
     "dimension", utility_dimension, "move-horizontal", "annotate", PLAN_ONLY, Some("shift+d"), Some("armDimension");
     "tag", utility_tag, "tag", "annotate", PLAN_ONLY, Some("shift+g"), Some("armTag");
     "text-note", utility_text_note, "type", "annotate", PLAN_ONLY, Some("shift+n"), Some("armTextNote");
     "leader", utility_leader, "arrow-up-right", "annotate", PLAN_ONLY, Some("shift+l"), Some("armLeader");
+    "draw-section", utility_draw_section, "scissors", "annotate", PLAN_ONLY, Some("shift+e"), Some("armDrawSection");
+    "draw-elevation", utility_draw_elevation, "eye", "annotate", PLAN_ONLY, Some("alt+e"), Some("armDrawElevation");
     "viewport", utility_viewport, "frame", "sheet", SHEET_ONLY, Some("shift+v"), Some("armViewport");
 }
 //#endregion 🔖️Registry
@@ -107,7 +112,7 @@ pub fn definitions() -> Vec<UtilityDefinition> {
         .collect()
 }
 
-/// ⌨️ The `(keys, arming command)` pair of every utility with a hotkey: a lower-case letter, or `shift+` or `alt+` and one for the variant of a tool.
+/// ⌨️ The `(keys, arming command)` pair of every utility with a hotkey: a lower-case letter, or `shift+` or `alt+` and one for the variant of a tool; paste keeps the platform's `mod+v`.
 pub fn keybindings() -> Vec<(&'static str, &'static str)> {
     UTILITIES.iter().filter_map(|row| row.keys.zip(row.arm)).collect()
 }

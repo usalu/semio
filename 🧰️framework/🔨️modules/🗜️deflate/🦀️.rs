@@ -29,6 +29,10 @@ pub use inflater::*;
 mod deflate_encoder;
 pub use deflate_encoder::*;
 
+/// ☑️ Streaming CRC-32 and Adler-32 checksums shared by byte containers.
+#[path = "☑️checksum/🦀️.rs"]
+pub mod checksum;
+
 //#region 🔖️Deflate
 
 #[path="🫳️measure/🦀️.rs"]

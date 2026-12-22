@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "missing row",
+      "line": "MemFree: 1024 kB",
+      "bytes": null
+    },
+    {
+      "name": "unparseable amount",
+      "line": "MemAvailable: unknown kB",
+      "bytes": null
+    },
+    {
+      "name": "negative amount",
+      "line": "MemAvailable: -1 kB",
+      "bytes": null
+    },
+    {
+      "name": "invalid unit",
+      "line": "MemAvailable: 8192 kB/s",
+      "bytes": null
+    },
+    {
+      "name": "line break in field",
+      "line": "MemAvailable:\n8192 kB",
+      "bytes": null
+    },
+    {
+      "name": "out of exact byte range",
+      "line": "MemAvailable: 8796093022208 kB",
+      "bytes": null
+    },
+    {
+      "name": "measured zero",
+      "line": "MemAvailable: 0 kB",
+      "bytes": 0
+    },
+    {
+      "name": "measured capacity",
+      "line": "MemAvailable: 8192 kB",
+      "bytes": 8388608
+    }
+  ]
+}

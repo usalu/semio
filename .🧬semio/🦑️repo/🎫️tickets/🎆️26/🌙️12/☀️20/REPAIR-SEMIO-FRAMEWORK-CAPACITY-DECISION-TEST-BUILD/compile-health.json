@@ -3,16 +3,9 @@
  "crate": "semio-framework-capacity-decision",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261222T0000",
- "origin": "g1-m11",
- "atMs": 1797900222756,
- "digest": "8b544afb1f4ecdfa",
- "firstError": {
-  "code": "E0425",
-  "target": "lib:semio_framework_capacity_decision",
-  "message": "cannot find function `physical_grant` in module `super`",
-  "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🎫️queue/🦀️.rs",
-  "line": 609
- }
+ "status": "ok",
+ "revision": "tree-20261222T1200",
+ "origin": "g1-m20",
+ "atMs": 1797942677310,
+ "digest": ""
 }

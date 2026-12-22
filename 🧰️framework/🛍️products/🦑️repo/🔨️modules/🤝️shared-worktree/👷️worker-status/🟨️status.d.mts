@@ -45,7 +45,8 @@ export function workerStatusRequestErrorV1(request: unknown): string | undefined
 export function workerStatusImplementationV1(): string;
 /** 🚦️ The environment of the service definitions that keeps the service out of the host capacity admission. */
 export const workerStatusAdmissionV1: Readonly<{environment: Readonly<Record<string, string>>}>;
-export const workerStatusLifecycleV1: Readonly<{answerMilliseconds: number; pollMilliseconds: number; attempts: number; backoffMilliseconds: number; retryAnswerMilliseconds: number}>;
+/** ⌛️ The wait policy of the lifecycle (`🧬️service.json#/$defs/lifecycle`). */
+export const workerStatusLifecycleV1: Readonly<{answerMilliseconds: number; pollMilliseconds: number; attempts: number; backoffMilliseconds: number; retryAnswerMilliseconds: number; lifeMilliseconds: number; progressMilliseconds: number}>;
 export function workerStatusFreshV1(identity: Readonly<{draining: boolean; startedAtMs: number}> | null | undefined, sinceMs?: number): boolean;
 export function settleWorkerStatusV1<T extends Readonly<{draining: boolean; startedAtMs: number}>>(ports: Readonly<{identity: () => Promise<T | undefined>; sleep: (milliseconds: number) => Promise<void>}>, options?: Readonly<{gone?: boolean; sinceMs?: number; answerMilliseconds?: number}>): Promise<T | undefined>;
 

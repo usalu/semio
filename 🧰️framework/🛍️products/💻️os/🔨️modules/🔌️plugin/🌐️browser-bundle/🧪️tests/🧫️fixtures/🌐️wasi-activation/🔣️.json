@@ -55,6 +55,11 @@
     { "channel": "stderr", "text": "cooperative-maintenance instance=1 turn=2 generation=1 guest trapped: rust_oom", "level": "error" },
     { "channel": "stderr", "text": "guest trapped: rust_oom", "level": "error" },
     { "channel": "stderr", "text": "[TRACE] cooperative-maintenance instance=1 turn=2 generation=1", "level": "debug" },
+    { "channel": "stderr", "text": "SEMIO_ARCHIVE_DIAG 0 0 255 0 1 0 255 0 0", "level": "debug" },
+    { "channel": "stderr", "text": "SEMIO_ARCHIVE_DIAG 4 10 4 1 1 1 9 1 1", "level": "debug" },
+    { "channel": "stderr", "text": "SEMIO_ARCHIVE_DIAG 0 0 255 0 1 0 255 0", "level": "error" },
+    { "channel": "stderr", "text": "SEMIO_ARCHIVE_DIAG 0 0 255 0 1 0 255 0 0 guest trapped: rust_oom", "level": "error" },
+    { "channel": "stderr", "text": "SEMIO_ARCHIVE_DIAG 0 0 -1 0 1 0 255 0 0", "level": "error" },
     { "channel": "stdout", "text": "guest trapped: rust_oom", "level": "log" }
   ],
   "lineBuffer": {

@@ -291,6 +291,18 @@ macro_rules! bim_label_rows_model {
     status_storey: "Storey {name}", "Geschoss {name}";
     status_all_storeys: "All storeys", "Alle Geschosse";
     status_no_storey: "No storey", "Kein Geschoss";
+
+    snap_endpoint: "Endpoint", "Endpunkt";
+    snap_intersection: "Intersection", "Schnittpunkt";
+    snap_midpoint: "Midpoint", "Mittelpunkt";
+    snap_opening: "Opening edge", "Öffnungskante";
+    snap_perpendicular: "Perpendicular", "Lotfußpunkt";
+    snap_grid: "Grid line", "Rasterlinie";
+    snap_edge: "Axis", "Achse";
+    snap_face: "Wall face", "Wandfläche";
+    snap_underlay: "Storey below", "Geschoss darunter";
+    snap_extension: "Extension", "Verlängerung";
+    snap_orthogonal: "Orthogonal", "Orthogonal";
         }
     };
 }

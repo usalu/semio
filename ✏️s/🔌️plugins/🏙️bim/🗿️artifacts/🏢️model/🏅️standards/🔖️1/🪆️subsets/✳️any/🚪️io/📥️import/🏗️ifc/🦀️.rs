@@ -17,6 +17,8 @@ use semio_framework_artifact_reference::Dialect;
 use semio_s_artifact_stdio_contract::part21::Part21Value;
 use std::collections::BTreeMap;
 
+#[path = "🌊️stream/🦀️.rs"]
+pub mod stream;
 #[path = "🏛️spatial/🦀️.rs"]
 pub mod spatial;
 #[path = "🧬️data/🦀️.rs"]
@@ -51,7 +53,7 @@ pub mod circulation;
 pub mod attach;
 
 use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::frames::Rigid;
-use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::Doc;
+use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{Doc, Geometry};
 
 /// 🏗️ The import under construction: the indexed document, the model being filled and what is known about each imported entity.
 pub struct Import<'a> {
@@ -121,7 +123,14 @@ impl<'a> Import<'a> {
 //#region 🔖️Entry
 /// 📥️ Imports the Part-21 document of a file in `schema` into a model plus one note per entity class or item that was not imported.
 pub fn import_document(schema: Schema, document: &semio_s_artifact_stdio_contract::part21::Part21Document) -> Result<(ModelSnapshot, Vec<String>), String> {
-    let mut import = Import::new(schema, Doc::new(document));
+    import_compacted(schema, document, Geometry::default())
+}
+
+/// 📥️ [`import_document`] for a document whose geometry records are held in `geometry`.
+pub fn import_compacted(schema: Schema, document: &semio_s_artifact_stdio_contract::part21::Part21Document, geometry: Geometry) -> Result<(ModelSnapshot, Vec<String>), String> {
+    let mut doc = Doc::new(document);
+    doc.geometry = geometry;
+    let mut import = Import::new(schema, doc);
     spatial::read(&mut import);
     import.levels = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::probe::<{ semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::kinds::LEVELS }, _>(None, &import.model, |inferred| inferred.storey_levels.clone()).map_err(|error| error.to_string())?;
     data::read_materials(&mut import);

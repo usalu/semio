@@ -15,7 +15,7 @@ import {serviceBootstrapScriptV1} from "../🛠️service/🟦️.ts";
 import {WATCHDOG_POLICY_V1} from "../🐕️watchdog/🟦️.ts";
 import {applyFleetHostnameV1} from "../🧭️addresses/🟦️.ts";
 import {withDeadline} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
-import {applyFleetAddressEnvironmentV1,bindFleetHostsV1,factsV1,groupV1,mountPartsV1,mountPlanV1,platformV1,readTopologyV1,serverPartsV1,serverPlanV1,workerPartsV1,workerServiceV1,worktreePathV1,type FleetGroupV1,type FleetPlatformV1,type FleetResolvedHostsV1,type FleetTopologyV1} from "../🟦️.ts";
+import {applyFleetAddressEnvironmentV1,bindFleetHostsV1,factsV1,groupV1,mountPartsV1,mountPlanV1,platformV1,macosReplicaAgentV1,readTopologyV1,responsibleBinaryV1,serverPartsV1,serverPlanV1,workerPartsV1,workerServiceV1,worktreePathV1,type FleetGroupV1,type FleetPlatformV1,type FleetResolvedHostsV1,type FleetTopologyV1} from "../🟦️.ts";
 /** 🖥️ Runs an interactive command with the terminal of this process (the operating system tools of `repo fleet hostname`, which may ask for a password); the status commands of the fleet never use it. */
 const interactiveRunV1=(command:string,commandArguments:readonly string[]):Promise<number>=>new Promise(done=>{const child=spawn(command,[...commandArguments],{stdio:"inherit"});child.once("error",()=>done(1));child.once("close",code=>done(code??1));});
 
@@ -325,9 +325,10 @@ const ACCESS_ROLES=["launcher","service","client"] as const,PREFLIGHT_LANGUAGES=
  CRITICAL=["hard","lookupcache","acregmin","acregmax","acdirmin","acdirmax","nonegnamecache"],
  SERVER_ROOT=resolve(import.meta.dirname,"../../../../../../..");
 
-/** 💬️ Renders one message of the preflight in one language. */
+/** 💬️ Renders one message of the preflight in one language; a value `@<key>` of a declared message is that message in the same language, rendered with the same variables. */
 export function preflightTextV1(language:PreflightLanguageV1,key:string,variables:Variables={}):string{
- return renderMessageV1((texts.messages as Readonly<Record<string,Readonly<Record<PreflightLanguageV1,string>>>>),key,language,variables);
+ const messages=texts.messages as Readonly<Record<string,Readonly<Record<PreflightLanguageV1,string>>>>;
+ return renderMessageV1(messages,key,language,Object.fromEntries(Object.entries(variables).map(([name,value])=>[name,typeof value==="string"&&value.startsWith("@")&&Object.hasOwn(messages,value.slice(1))?renderMessageV1(messages,value.slice(1),language,variables):value])));
 }
 
 /** ☁️ Picks the languages of the preflight: the explicit request, else the one the language protocol chooses, else all of them. */
@@ -622,7 +623,10 @@ export async function preflightV1(topology:FleetTopologyV1,options:Readonly<{pla
   const text=await probes.read(at(storeRoot,"v1","origins",origin,"access.json")).catch(()=>undefined);
   let state:string|undefined;
   try{state=text===undefined?undefined:(JSON.parse(text) as {state?:string}).state;}catch{state=undefined;}
-  if(state==="denied"||state==="waiting-for-consent")return fail(`access.${state==="denied"?"denied":"waiting"}.${platform==="macos"?"macos":"other"}`,{worktree});
+  if(state==="denied"||state==="waiting-for-consent"){
+   const agent=macosReplicaAgentV1(home);
+   return fail(`access.${state==="denied"?"denied":"waiting"}.${platform==="macos"?"macos":"other"}`,platform==="macos"?{worktree,label:agent.label,binary:responsibleBinaryV1(await probes.read(agent.plist).catch(()=>undefined),"@preflight.access.program.unknown")}:{worktree});
+  }
   const receipts=platform==="macos"?accessReceiptsLackingV1(await roleReceipts(),{now:probes.now()}):[];
   const staleLauncherWait=receipts.some(receipt=>receipt.role==="launcher"&&receipt.state==="waiting")&&await probes.launcherConsent(worktree,home);
   const lacking=staleLauncherWait?receipts.filter(receipt=>receipt.role!=="launcher"||receipt.state!=="waiting"):receipts;

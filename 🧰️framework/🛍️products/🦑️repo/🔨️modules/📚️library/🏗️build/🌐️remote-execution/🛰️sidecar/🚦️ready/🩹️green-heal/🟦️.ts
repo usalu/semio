@@ -1,5 +1,5 @@
 import {cutCodePoints} from "../../../../../../🚧️blockers/✂️text/🟦️.ts";
-/** 🩹️ The heal watcher of the readiness role: when the contract files of the live checkout fit no verified green receipt of the fleet, exactly one eligible host (the winner of an exclusive claim in the fleet store) waits for a quiet tree, runs the install with the source `heal` under progress, cancellation and a time bound, publishes the generation and files a fleet blocker with the cause when the build fails.
+/** 🩹️ The heal watcher of the readiness role: when the contract files of the live checkout fit no verified green receipt of the fleet, exactly one eligible host (the winner of an exclusive claim in the fleet store) waits for a quiet tree and has its readiness loop run the installing stage as the heal run (source `heal`, the same supervised and adopted stage run, never a second install of the role beside it), which publishes the generation; the claim ends with the outcome of that run and a failure files a fleet blocker with the cause.
  * @see ./🧬️schema/🔣️.json
  * @see ./🐍️.py the independent model of the rank, the back-off, the settle window and the decision
  * @see ../../../../../../💻️client/🔌️mcp/🔨️build/🟢️green/🟦️.ts `publishGreenRepoReleaseV1` */
@@ -131,14 +131,16 @@ export function greenHealBlockerRequestV1(origin:string,failure:Readonly<{set:st
 
 /** 🔎️ What one look at the fleet answers: whether this machine is of a fleet and a contract set exists, and whether a verified receipt fits it. */
 export type GreenHealObservationV1=Readonly<{fleet:boolean;compatible:boolean;triple?:string;contracts?:Readonly<Record<string,string>>}>;
-/** 🧱️ How the heal install ended. */
-export type GreenHealBuildV1=Readonly<{code:number|null;lines:readonly string[];timedOut:boolean;spawnFailed?:boolean}>;
+/** 🧱️ How the heal run of the installing stage ended, as the readiness loop saw it. */
+export type GreenHealRunV1=Readonly<{exit:number|null;tail:readonly string[];timedOut:boolean;spawnFailed:boolean;cancelled:boolean}>;
+/** ✈️ The local record of the heal run this host owes (schema `Flight`): the claim it won and the directory of its records; a role that restarts takes the run over from it. */
+export type GreenHealFlightV1=Readonly<{version:1;number:number;origin:string;set:string;triple:string;directory:string;claimedMs:number}>;
 /** 🧩️ Everything the watcher needs from its environment; a test replaces any of it. */
 export type GreenHealPortsV1=Readonly<{
  origin:string;signal:AbortSignal;now():number;store():string|undefined;tree():string|null|Promise<string|null>;needSince?(contracts:Readonly<Record<string,string>>):number|null;
  observe():Promise<GreenHealObservationV1>;
  eligible():Readonly<{ok:boolean;reason?:string}>;
- build(request:Readonly<{set:string;signal:AbortSignal;timeoutMilliseconds:number;onLine(line:string):void}>):Promise<GreenHealBuildV1>;
+ flight:Readonly<{read():GreenHealFlightV1|undefined;write(flight:GreenHealFlightV1):void;clear():void}>;
  report(request:ReportRequest&{area:string;evidence:string[]}):unknown;
  say(line:string):void;
  policy?:Partial<GreenHealPolicyV1>;
@@ -212,13 +214,29 @@ export async function awaitGreenHealV1<A extends Readonly<{state:string}>>(ports
  }
 }
 
-/** 🩺️ The watcher: `tick` looks (rate-limited by `tickMilliseconds`), decides and, as the winner of a claim, runs the heal install in the background; `idle` resolves when no heal runs; `stop` cancels a running heal and waits for its end.
+/** 🔁️ What a role does at its first look with the heal run of its origin: the flight record of an earlier role is taken over (`resume`) while its claim has no outcome and its contract set is still the set of the checkout, ended as cancelled when the set moved (`moved`), dropped when its claim already has an outcome (`ended`); a newest claim of this origin without an outcome that no taken-over flight names is ended as abandoned (`abandon`), so no claim of a role that died stays open until its lease runs out. A pure function.
+ * @see ./🐍️.py the independent model */
+export function greenHealResumeV1(input:Readonly<{origin:string;set:string;flight:Readonly<{set:string;number:number;ended:boolean}>|null;latest:Readonly<{number:number;origin:string;ended:boolean}>|null}>):Readonly<{flight:"none"|"resume"|"moved"|"ended";abandon:number|null}>{
+ const flight=input.flight===null?"none":input.flight.ended?"ended":input.flight.set!==input.set?"moved":"resume",latest=input.latest;
+ return Object.freeze({flight,abandon:latest!==null&&latest.origin===input.origin&&!latest.ended&&!(flight==="resume"&&input.flight!.number===latest.number)?latest.number:null});
+}
+
+/** 🏁️ How a heal run that ended ends its claim: `published` when the stage exited cleanly and a compatible receipt exists, `cancelled` (a newer generation superseded the run) when the loop cancelled it, else `failed` with the kind of its cause (time bound, no command, no publication, or the cause in its lines). A pure function.
+ * @see ./🐍️.py the independent model */
+export function greenHealOutcomeV1(input:Readonly<{run:GreenHealRunV1;compatible:boolean}>):Readonly<{state:GreenHealOutcomeV1["state"];cause:"timedOut"|"noCommand"|"noPublication"|"lines"|"compatible"|null}>{
+ const run=input.run;
+ if(run.exit===0&&input.compatible)return Object.freeze({state:"published",cause:null});
+ if(run.cancelled)return Object.freeze({state:"cancelled",cause:"compatible"});
+ return Object.freeze({state:"failed",cause:run.timedOut?"timedOut":run.spawnFailed?"noCommand":run.exit===0?"noPublication":"lines"});
+}
+
+/** 🩺️ The watcher: `tick` looks (rate-limited by `tickMilliseconds`) and decides; the winner of a claim records its flight and beats while the readiness loop runs the installing stage as the heal run (`claim` names it to the loop, `line` takes the run's lines, `ended` writes the one outcome). A flight an earlier role of this host left is held from the start, so the loop treats the stage it adopts as the heal run, and checked at the first look (`greenHealResumeV1`). `stop` ends the beat and the watcher's part in the run (a later `ended` or `line` is ignored): the claim stays with the stage run and the next role.
  * @see ./🧪️tests/🟦️.ts */
-export function createGreenHealV1(ports:GreenHealPortsV1):Readonly<{tick(force?:boolean):Promise<GreenHealDecisionV1|undefined>;running():boolean;idle():Promise<void>;stop():Promise<void>}>{
+export function createGreenHealV1(ports:GreenHealPortsV1):Readonly<{tick(force?:boolean):Promise<GreenHealDecisionV1|undefined>;claim():Readonly<{set:string;number:number}>|null;line(text:string):void;ended(run:GreenHealRunV1):Promise<void>;running():boolean;idle():Promise<void>;stop():Promise<void>}>{
  const policy={...P,...ports.policy} as GreenHealPolicyV1;
- let lastTick:number|null=null,looking=false,building:Promise<void>|undefined,changedMs:number|null=null,waitingSince:number|null=null,seenKey="",readySince:number|null=null,said="",statusKey="";
+ let lastTick:number|null=null,looking=false,resumed=false,flight:GreenHealFlightV1|undefined,beat:ReturnType<typeof setInterval>|undefined,ending:Promise<void>|undefined,store:string|undefined,changedMs:number|null=null,waitingSince:number|null=null,seenKey="",readySince:number|null=null,said="",statusKey="",count=0,progressMs=0,compatibleSince:number|null=null,tail:string[]=[];
  const control=new AbortController();
- const status=(row:Omit<GreenHealStatusV1,"version"|"origin"|"atMs"|"en"|"de">&{text:Readonly<{en:string;de:string}>},store:string|undefined):void=>{
+ const status=(row:Omit<GreenHealStatusV1,"version"|"origin"|"atMs"|"en"|"de">&{text:Readonly<{en:string;de:string}>}):void=>{
   const key=`${row.state}|${row.set}|${row.number}`;
   if(store===undefined||key===statusKey&&row.state!=="building")return;
   statusKey=key;
@@ -226,91 +244,105 @@ export function createGreenHealV1(ports:GreenHealPortsV1):Readonly<{tick(force?:
  };
  const announce=(key:string,text:Readonly<{en:string;de:string}>):void=>{if(said===key)return;said=key;try{ports.say(line(text));}catch{}};
  const reset=():void=>{changedMs=null;waitingSince=null;seenKey="";readySince=null;said="";};
- const run=async(directory:string,store:string|undefined,observation:GreenHealObservationV1,set:string,number:number):Promise<void>=>{
-  const startedMs=ports.now(),local=new AbortController(),signal=AbortSignal.any([ports.signal,control.signal,local.signal]),tail:string[]=[];
-  let count=0,why:"stopped"|"compatible"|"moved"|undefined,compatibleSince:number|null=null,progressMs=startedMs;
-  const text=(key:"claimed"|"progress"|"published"|"failed"|"cancelled",values:Readonly<Record<string,string|number>>={})=>greenHealTextV1(key,{set,number,...values});
-  const beat=()=>{try{beatGreenHealV1(directory,number,ports.origin,ports.now());}catch{}};
-  beat();announce(`claimed|${set}|${number}`,text("claimed"));status({state:"building",set,number,startedMs,lines:0,last:"",text:text("claimed")},store);
-  const watch=setInterval(()=>{
-   beat();
+ const reason=(key:keyof typeof P.texts.reasons):string=>`${P.texts.reasons[key].en} / ${P.texts.reasons[key].de}`;
+ const both=(text:Readonly<{en:string;de:string}>,values:Readonly<Record<string,string|number>>):string=>`${fill(text.en,values)} / ${fill(text.de,values)}`;
+ const beatNow=():void=>{if(flight!==undefined)try{beatGreenHealV1(flight.directory,flight.number,ports.origin,ports.now());}catch{}};
+ const release=():void=>{if(beat!==undefined)clearInterval(beat);beat=undefined;flight=undefined;try{ports.flight.clear();}catch{}waitingSince=null;readySince=null;said="";};
+ const finish=(held:GreenHealFlightV1,row:Readonly<{state:GreenHealOutcomeV1["state"];cause:string;exit:number|null;lines:readonly string[]}>):void=>{
+  if(flight!==held)return;
+  const endedMs=ports.now(),minutes=Math.round((endedMs-held.claimedMs)/60000),values={set:held.set,number:held.number};
+  try{endGreenHealV1(held.directory,{version:1,number:held.number,origin:ports.origin,state:row.state,atMs:endedMs,startedMs:held.claimedMs,cause:row.cause,exit:row.exit,lines:row.lines.slice(-policy.outcomeLines)});}catch{}
+  const done=row.state==="published"?greenHealTextV1("published",{...values,minutes}):row.state==="failed"?greenHealTextV1("failed",{...values,cause:row.cause}):greenHealTextV1("cancelled",{...values,reason:row.cause});
+  try{ports.say(line(done));}catch{}
+  status({state:row.state,set:held.set,number:held.number,startedMs:held.claimedMs,lines:count,last:cutCodePoints(row.cause,120),text:done});
+  if(row.state==="failed")try{const sent=ports.report(greenHealBlockerRequestV1(ports.origin,{set:held.set,number:held.number,triple:held.triple,cause:row.cause,exit:row.exit,lines:row.lines}));if(sent instanceof Promise)sent.catch(error=>{try{ports.say(both(P.texts.reportFailed,{reason:String((error as Error)?.message??error)}));}catch{}});}catch(error){try{ports.say(both(P.texts.reportFailed,{reason:String((error as Error)?.message??error)}));}catch{}}
+  release();
+ };
+ const hold=(held:GreenHealFlightV1,resumedNow:boolean):void=>{
+  flight=held;count=0;tail=[];progressMs=ports.now();compatibleSince=null;
+  beatNow();
+  const text=greenHealTextV1(resumedNow?"resumed":"claimed",{set:held.set,number:held.number});
+  announce(`${resumedNow?"resumed":"claimed"}|${held.set}|${held.number}`,text);status({state:"building",set:held.set,number:held.number,startedMs:held.claimedMs,lines:0,last:"",text});
+  beat=setInterval(()=>{
+   beatNow();
    void ports.observe().then(now=>{
-    if(signal.aborted)return;
-    const moved=now.contracts!==undefined&&greenHealSetV1(now.contracts)!==set;
-    if(moved){why="moved";local.abort();return;}
-    if(now.compatible){compatibleSince??=ports.now();if(ports.now()-compatibleSince>=policy.supersedeGraceMilliseconds){why="compatible";local.abort();}}else compatibleSince=null;
+    if(flight!==held||ending!==undefined)return;
+    if(now.contracts!==undefined&&greenHealSetV1(now.contracts)!==held.set){finish(held,{state:"cancelled",cause:reason("moved"),exit:null,lines:tail});return;}
+    if(now.compatible){compatibleSince??=ports.now();if(ports.now()-compatibleSince>=policy.supersedeGraceMilliseconds)finish(held,{state:"cancelled",cause:reason("compatible"),exit:null,lines:tail});}else compatibleSince=null;
    },()=>undefined);
   },policy.beatMilliseconds);
-  (watch as {unref?():void}).unref?.();
-  const onLine=(row:string):void=>{
-   const trimmed=row.trim();if(trimmed==="")return;
-   count++;tail.push(cutCodePoints(trimmed,policy.maximumCauseCharacters));if(tail.length>policy.tailLines)tail.shift();
-   const now=ports.now();
-   if(now-progressMs<policy.progressMilliseconds)return;
-   progressMs=now;const progress=text("progress",{minutes:Math.round((now-startedMs)/60000),lines:count,last:cutCodePoints(trimmed,120)});
-   try{ports.say(line(progress));}catch{}status({state:"building",set,number,startedMs,lines:count,last:cutCodePoints(trimmed,120),text:progress},store);
-  };
-  let result:GreenHealBuildV1;
-  try{result=await ports.build({set,signal,timeoutMilliseconds:policy.buildTimeoutMilliseconds,onLine});}
-  catch(error){result={code:null,lines:[String((error as Error)?.message??error)],timedOut:false};}
-  clearInterval(watch);
-  if(ports.signal.aborted||control.signal.aborted)why??="stopped";
-  const finished=await ports.observe().catch(()=>({fleet:false,compatible:false}) as GreenHealObservationV1),lines=[...tail.length>0?tail:result.lines].slice(-policy.outcomeLines),endedMs=ports.now();
-  const minutes=Math.round((endedMs-startedMs)/60000);
-  let state:GreenHealOutcomeV1["state"],cause="";
-  if(result.code===0&&finished.compatible)state="published";
-  else if(why!==undefined){state="cancelled";cause=fill(P.texts.reasons[why].en,{})+" / "+fill(P.texts.reasons[why].de,{});}
-  else{
-   state="failed";
-   cause=result.timedOut?`${fill(P.texts.timedOut.en,{minutes:Math.round(policy.buildTimeoutMilliseconds/60000)})} / ${fill(P.texts.timedOut.de,{minutes:Math.round(policy.buildTimeoutMilliseconds/60000)})}`
-    :result.spawnFailed?`${P.texts.noCommand.en} / ${P.texts.noCommand.de}`
-    :result.code===0?`${P.texts.noPublication.en} / ${P.texts.noPublication.de}`
-    :cutCodePoints(readyBlockerCauseV1(lines),policy.maximumCauseCharacters)||fill(P.report.texts.noCause.en,{exit:result.code??"-"})+" / "+fill(P.report.texts.noCause.de,{exit:result.code??"-"});
-  }
-  const outcome:GreenHealOutcomeV1={version:1,number,origin:ports.origin,state,atMs:endedMs,startedMs,cause,exit:result.code,lines};
-  try{endGreenHealV1(directory,outcome);}catch{}
-  const done=state==="published"?text("published",{minutes}):state==="failed"?text("failed",{cause}):text("cancelled",{reason:cause});
-  try{ports.say(line(done));}catch{}
-  status({state,set,number,startedMs,lines:count,last:cutCodePoints(cause,120),text:done},store);
-  if(state==="failed")try{const outcomeReport=ports.report(greenHealBlockerRequestV1(ports.origin,{set,number,triple:observation.triple!,cause,exit:result.code,lines}));if(outcomeReport instanceof Promise)outcomeReport.catch(error=>{try{ports.say(line({en:fill(P.texts.reportFailed.en,{reason:String((error as Error)?.message??error)}),de:fill(P.texts.reportFailed.de,{reason:String((error as Error)?.message??error)})}));}catch{}});}catch(error){try{ports.say(line({en:fill(P.texts.reportFailed.en,{reason:String((error as Error)?.message??error)}),de:fill(P.texts.reportFailed.de,{reason:String((error as Error)?.message??error)})}));}catch{}}
-  waitingSince=null;readySince=null;said="";
+  (beat as {unref?():void}).unref?.();
+ };
+ const resume=(set:string,directory:string,now:number):void=>{
+  resumed=true;
+  const held=flight,view=greenHealAwaitViewV1(readGreenHealV1(directory,now));
+  const decision=greenHealResumeV1({origin:ports.origin,set,flight:held===undefined?null:{set:held.set,number:held.number,ended:readGreenHealV1(held.directory,now).outcomes.has(held.number)},latest:view.latest===null?null:{number:view.latest.number,origin:view.latest.origin,ended:view.latest.outcome!==null}});
+  if(decision.abandon!==null)try{endGreenHealV1(directory,{version:1,number:decision.abandon,origin:ports.origin,state:"cancelled",atMs:now,startedMs:view.latest!.claimedMs,cause:reason("abandoned"),exit:null,lines:[]});}catch{}
+  if(decision.flight==="moved")finish(held!,{state:"cancelled",cause:reason("moved"),exit:null,lines:[]});
+  else if(decision.flight==="ended")release();
  };
  const look=async():Promise<GreenHealDecisionV1|undefined>=>{
-  const now=ports.now(),observation=await ports.observe(),store=ports.store();
-  if(!observation.fleet||observation.compatible||observation.contracts===undefined||observation.triple===undefined||store===undefined){reset();return{action:"none",waitMs:0};}
-  const set=greenHealSetV1(observation.contracts),key=`${set}|${await ports.tree()??""}`;
+  const now=ports.now(),observation=await ports.observe();
+  store=ports.store();
+  if(!observation.fleet||observation.contracts===undefined||observation.triple===undefined||store===undefined){reset();return{action:"none",waitMs:0};}
+  const set=greenHealSetV1(observation.contracts),directory=greenHealDirectoryV1(store,observation.triple,set);
+  if(!resumed){resume(set,directory,now);if(flight!==undefined)return{action:"held",waitMs:0,number:flight.number};}
+  if(observation.compatible){reset();return{action:"none",waitMs:0};}
+  const key=`${set}|${await ports.tree()??""}`;
   waitingSince=ports.needSince?.(observation.contracts)??waitingSince??now;
   if(key!==seenKey){seenKey=key;changedMs=now;}
   const settleWaitMs=greenHealSettleV1({changedMs,nowMs:now,waitingSinceMs:waitingSince},policy),eligible=ports.eligible();
   if(!eligible.ok||settleWaitMs>0)readySince=null;else readySince??=now;
-  const directory=greenHealDirectoryV1(store,observation.triple,set),view=greenHealViewV1(readGreenHealV1(directory,now)),rank=greenHealRankV1(set,ports.origin);
+  const view=greenHealViewV1(readGreenHealV1(directory,now)),rank=greenHealRankV1(set,ports.origin);
   const decision=greenHealDecideV1({nowMs:now,fleet:true,compatible:false,settleWaitMs,eligible:eligible.ok,rank,readySinceMs:readySince,view},policy);
   const seconds=Math.ceil(decision.waitMs/1000);
-  if(decision.action==="settling"){announce(`settling|${set}`,greenHealTextV1("settling",{seconds:Math.ceil(policy.settleMilliseconds/1000)}));status({state:"settling",set,number:null,startedMs:null,lines:0,last:"",text:greenHealTextV1("settling",{seconds:Math.ceil(policy.settleMilliseconds/1000)})},store);}
-  else if(decision.action==="staggering"){const text=greenHealTextV1("staggering",{set,seconds:Math.ceil(policy.electionWindowMilliseconds/1000)});announce(`staggering|${set}`,text);status({state:"staggering",set,number:null,startedMs:null,lines:0,last:"",text},store);}
-  else if(decision.action==="held"){const text=greenHealTextV1("held",{set,origin:view.latest!.origin,number:decision.number!});announce(`held|${set}|${decision.number}`,text);status({state:"held",set,number:decision.number!,startedMs:null,lines:0,last:"",text},store);}
-  else if(decision.action==="backoff"){const text=greenHealTextV1("backoff",{set,seconds});announce(`backoff|${set}|${view.failures.count}`,text);status({state:"backoff",set,number:null,startedMs:null,lines:0,last:"",text},store);}
-  else if(decision.action==="exhausted"){const text=greenHealTextV1("exhausted",{set,count:view.failures.count});announce(`exhausted|${set}`,text);status({state:"exhausted",set,number:null,startedMs:null,lines:0,last:"",text},store);}
+  if(decision.action==="settling"){const text=greenHealTextV1("settling",{seconds:Math.ceil(policy.settleMilliseconds/1000)});announce(`settling|${set}`,text);status({state:"settling",set,number:null,startedMs:null,lines:0,last:"",text});}
+  else if(decision.action==="staggering"){const text=greenHealTextV1("staggering",{set,seconds:Math.ceil(policy.electionWindowMilliseconds/1000)});announce(`staggering|${set}`,text);status({state:"staggering",set,number:null,startedMs:null,lines:0,last:"",text});}
+  else if(decision.action==="held"){const text=greenHealTextV1("held",{set,origin:view.latest!.origin,number:decision.number!});announce(`held|${set}|${decision.number}`,text);status({state:"held",set,number:decision.number!,startedMs:null,lines:0,last:"",text});}
+  else if(decision.action==="backoff"){const text=greenHealTextV1("backoff",{set,seconds});announce(`backoff|${set}|${view.failures.count}`,text);status({state:"backoff",set,number:null,startedMs:null,lines:0,last:"",text});}
+  else if(decision.action==="exhausted"){const text=greenHealTextV1("exhausted",{set,count:view.failures.count});announce(`exhausted|${set}`,text);status({state:"exhausted",set,number:null,startedMs:null,lines:0,last:"",text});}
   else if(decision.action==="ineligible")announce(`ineligible|${set}|${eligible.reason??""}`,greenHealTextV1("ineligible",{reason:eligible.reason??"-"}));
   else if(decision.action==="claim"){
    const number=decision.number!,claim:GreenHealClaimV1={version:1,number,origin:ports.origin,set,triple:observation.triple,claimedMs:now};
    let won=false;
    try{won=claimGreenHealV1(directory,claim);}catch{won=false;}
    if(!won){announce(`lost|${set}|${number}`,greenHealTextV1("lost",{set,number}));return decision;}
-   building=run(directory,store,observation,set,number).finally(()=>{building=undefined;});
+   const held:GreenHealFlightV1={version:1,number,origin:ports.origin,set,triple:observation.triple,directory,claimedMs:now};
+   try{ports.flight.write(held);}catch{}
+   hold(held,false);
   }
   return decision;
  };
+ try{const left=ports.flight.read();if(left!==undefined&&left.origin===ports.origin)hold(left,true);}catch{}
  return Object.freeze({
   async tick(force=false){
-   if(ports.signal.aborted||control.signal.aborted||looking||building!==undefined)return undefined;
+   if(ports.signal.aborted||control.signal.aborted||looking||resumed&&flight!==undefined)return undefined;
    const now=ports.now();
    if(!force&&lastTick!==null&&now-lastTick<policy.tickMilliseconds)return undefined;
    lastTick=now;looking=true;
    try{return await look();}catch{return undefined;}finally{looking=false;}
   },
-  running:()=>building!==undefined,
-  idle:async()=>{while(building!==undefined)await building;},
-  async stop(){control.abort();if(building!==undefined)await building;},
+  claim:()=>flight===undefined?null:{set:flight.set,number:flight.number},
+  line(text){
+   const held=flight,trimmed=text.trim();if(held===undefined||control.signal.aborted||trimmed==="")return;
+   count++;tail.push(cutCodePoints(trimmed,policy.maximumCauseCharacters));if(tail.length>policy.tailLines)tail.shift();
+   const now=ports.now();
+   if(now-progressMs<policy.progressMilliseconds)return;
+   progressMs=now;const progress=greenHealTextV1("progress",{set:held.set,number:held.number,minutes:Math.round((now-held.claimedMs)/60000),lines:count,last:cutCodePoints(trimmed,120)});
+   try{ports.say(line(progress));}catch{}status({state:"building",set:held.set,number:held.number,startedMs:held.claimedMs,lines:count,last:cutCodePoints(trimmed,120),text:progress});
+  },
+  ended(run){
+   const held=flight;
+   if(held===undefined||control.signal.aborted)return Promise.resolve();
+   return ending=(async()=>{
+    const finished=await ports.observe().catch(()=>({fleet:false,compatible:false}) as GreenHealObservationV1),lines=[...tail.length>0?tail:run.tail].slice(-policy.outcomeLines),verdict=greenHealOutcomeV1({run,compatible:finished.compatible});
+    const minutes=Math.round((ports.now()-held.claimedMs)/60000);
+    const cause=verdict.cause===null?"":verdict.cause==="compatible"?reason("compatible"):verdict.cause==="timedOut"?both(P.texts.timedOut,{minutes}):verdict.cause==="noCommand"?both(P.texts.noCommand,{}):verdict.cause==="noPublication"?both(P.texts.noPublication,{}):cutCodePoints(readyBlockerCauseV1(lines),policy.maximumCauseCharacters)||both(P.report.texts.noCause,{exit:run.exit??"-"});
+    finish(held,{state:verdict.state,cause,exit:run.exit,lines});
+   })().finally(()=>{ending=undefined;});
+  },
+  running:()=>flight!==undefined,
+  idle:async()=>{while(ending!==undefined)await ending;},
+  async stop(){control.abort();if(beat!==undefined)clearInterval(beat);beat=undefined;while(ending!==undefined)await ending;},
  });
 }

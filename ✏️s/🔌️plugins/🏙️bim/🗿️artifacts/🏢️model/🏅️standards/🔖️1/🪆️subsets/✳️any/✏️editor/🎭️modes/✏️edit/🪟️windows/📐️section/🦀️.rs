@@ -1,12 +1,12 @@
 //! 📐️ BIM section window: one authored section or elevation view on a `Canvas2d` surface. It paints the `view-linework` inference of the configured view: the poché of the solids the plane cuts, what lies behind the
 //! plane with its hidden lines removed, and the storey levels as datum lines. The drawing is in the coordinates of the view, `u` running to the right along the plane and the elevation above the building datum running up, and
-//! the selection is highlighted by element id. Nothing here computes geometry: a view without linework paints nothing, and the plane itself is authored in the view, never in this window.
+//! the selection is highlighted by element id in the canvas overlay lane above the unchanged drawing. Nothing here computes geometry: a view without linework paints nothing, and the plane itself is authored in the view, never in this window.
 
 #[path = "🎚️config/🦀️.rs"]
 pub mod config;
 
 use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
-use crate::editor::bim::kit::{canvas_surface, meta_record, text_record};
+use crate::editor::bim::kit::{visible_in_options, Shown, meta_record, text_record, Colour, Ink, Medium};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
@@ -69,12 +69,12 @@ pub fn plane_of(snapshot: &ModelSnapshot, config: &config::BimSectionWindowConfi
 //#endregion 🔖️View
 
 //#region 🔖️Render
-/// 🎨️ The records of the section: the layers of the view's drawing (selection in the accent colour), then the utility meta record.
-pub fn records(drawing: Option<&semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::ViewLinework>, selection: &[String], utility: &str, labels: &BimLabels) -> Vec<DslValue> {
+/// 🎨️ The static records of the section: the utility meta record, then the layers of the view's drawing, nothing marked.
+pub fn records(drawing: Option<&semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::ViewLinework>, utility: &str, labels: &BimLabels) -> Vec<DslValue> {
     let mut records = vec![meta_record(utility)];
     match drawing {
-        Some(drawing) => records.extend(semio_s_artifact_bim_model_plan_linework::render::plan::layers(&drawing.lines, selection)),
-        None => records.push(text_record("empty", (0.0, 0.0), labels.empty_section.as_str(), semio_s_artifact_bim_model_plan_linework::render::plan::TEXT_SIZE * 2.0, [0.22, 0.24, 0.28, 1.0])),
+        Some(drawing) => records.extend(semio_s_artifact_bim_model_plan_linework::render::plan::layers(&drawing.lines, &[], Medium::Screen)),
+        None => records.push(text_record("empty", (0.0, 0.0), labels.empty_section.as_str(), semio_s_artifact_bim_model_plan_linework::render::plan::TEXT_SIZE * 2.0, Colour::Ink(Ink::Muted, 1.0))),
     }
     records
 }
@@ -88,29 +88,87 @@ pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, config: &con
 /// 📐️ [`render`] with the records of the authoring overlay (storey top handles, the gesture preview) painted last, over everything.
 #[allow(clippy::too_many_arguments)]
 pub fn render_over(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig, selection: &[String], utility: &str, revision: u32, labels: &BimLabels, locale: semio_plugin::Locale, overlay: &[DslValue]) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    render_over_requested(snapshot, inference, config, selection, utility, revision, labels, locale, overlay, None)
+    let scene = scene_of(snapshot, inference, config, selection, utility, revision, labels, overlay);
+    semio_plugin::scene_surface(SURFACE_ID, semio_plugin::app::SurfaceKind::Canvas2d, &scene, surface_name(locale), None)
 }
 
 /// 🚚️ Renders the complete section through the requesting window's bounded scene resources.
 #[allow(clippy::too_many_arguments)]
 pub fn render_over_with_resources(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig, selection: &[String], utility: &str, revision: u32, labels: &BimLabels, locale: semio_plugin::Locale, overlay: &[DslValue], requests: &semio_plugin::WindowResourceRequests<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    render_over_requested(snapshot, inference, config, selection, utility, revision, labels, locale, overlay, Some(requests))
+    render_pages(&pages_over(snapshot, inference, config, selection, utility, revision, labels, overlay, requests.window_id)?, locale, requests)
 }
 
-#[allow(clippy::too_many_arguments)]
-fn render_over_requested(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig, selection: &[String], utility: &str, revision: u32, labels: &BimLabels, locale: semio_plugin::Locale, overlay: &[DslValue], requests: Option<&semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    let drawing = active_view(snapshot, config).and_then(|view| inference.view_linework.get(&view));
-    let framing = drawing.filter(|_| !config.framed).and_then(|drawing| semio_s_artifact_bim_model_plan_linework::render::plan::canvas_bounds(&drawing.lines)).map(|bounds| semio_plugin::Canvas2dFraming { revision, bounds, padding: 48.0 });
-    let mut records = records(drawing, selection, utility, labels);
-    records.extend(overlay.iter().cloned());
-    let name = semio_plugin::surface_name(locale, "Section", "Schnitt");
-    match requests {
-        Some(requests) => {
-            let scene = semio_plugin::Canvas2dScene { framing, camera_x: config.viewport.x, camera_y: config.viewport.y, zoom: config.viewport.zoom, layers_json: semio_framework_pack_json::to_json_string(&records), snapshot: None, tool_run_trace: None, overlay_layers_json: None, raster_sources_json: None, lanes: Vec::new() };
-            semio_plugin::scene_surface_with_resources(SURFACE_ID, semio_plugin::app::SurfaceKind::Canvas2d, &scene, name, None, requests)
-        }
-        None => canvas_surface(SURFACE_ID, config.viewport, framing, &records, name),
+/// 🔑️ Everything the drawing of a section window depends on: the committed revision of the model (and with it the inference), the whole window configuration (view, camera, framing), the selection, the utility, the framing revision, the one localized text it paints and the overlay records. The window itself keys the slot that holds it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SceneKey {
+    revision: [u8; 32],
+    config: config::BimSectionWindowConfig,
+    selection: Vec<String>,
+    utility: String,
+    framing: u32,
+    empty: String,
+    overlay: Vec<DslValue>,
+}
+
+impl SceneKey {
+    #[allow(clippy::too_many_arguments)]
+    pub fn of(revision: [u8; 32], config: &config::BimSectionWindowConfig, selection: &[String], utility: &str, framing: u32, labels: &BimLabels, overlay: &[DslValue]) -> Self {
+        Self { revision, config: config.clone(), selection: selection.to_vec(), utility: utility.to_string(), framing, empty: labels.empty_section.as_str().to_string(), overlay: overlay.to_vec() }
     }
+}
+
+/// 🗃️ The prepared scene of each section window of one app instance.
+pub type SceneSlots = semio_plugin::ScenePageSlots<SceneKey, semio_plugin::Canvas2dScene>;
+
+/// 📐️ Builds the scene of the window and splits it into resource pages once.
+#[allow(clippy::too_many_arguments)]
+pub fn pages_over(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig, selection: &[String], utility: &str, revision: u32, labels: &BimLabels, overlay: &[DslValue], window_id: &str) -> semio_plugin::UiAssemblyResult<semio_plugin::PreparedScenePages<semio_plugin::Canvas2dScene>> {
+    semio_plugin::prepare_scene_pages(SURFACE_ID, scene_of(snapshot, inference, config, selection, utility, revision, labels, overlay), window_id)
+}
+
+/// 🚚️ Publishes the page `requests` ask for from the prepared scene of the window.
+pub fn render_pages(pages: &semio_plugin::PreparedScenePages<semio_plugin::Canvas2dScene>, locale: semio_plugin::Locale, requests: &semio_plugin::WindowResourceRequests<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    semio_plugin::scene_surface_from_pages(SURFACE_ID, semio_plugin::app::SurfaceKind::Canvas2d, pages, surface_name(locale), None, requests)
+}
+
+fn surface_name(locale: semio_plugin::Locale) -> &'static str {
+    semio_plugin::surface_name(locale, "Section", "Schnitt")
+}
+
+/// 📏️ The largest overlay, in bytes, that travels beside the pages as its own lane; a larger one (a selection of most of the model) is paged with the drawing.
+pub const OVERLAY_LANE_BYTES: usize = 64 * 1024;
+
+/// 🎬️ The scene of the window: the static drawing as the layers lane, the highlight of the selection and the authoring overlay as the overlay lane above it.
+#[allow(clippy::too_many_arguments)]
+fn scene_of(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig, selection: &[String], utility: &str, revision: u32, labels: &BimLabels, overlay: &[DslValue]) -> semio_plugin::Canvas2dScene {
+    let drawing = active_view(snapshot, config).and_then(|view| inference.view_linework.get(&view));
+    let filtered = drawing.map(|drawing| {
+        let mut drawing = drawing.clone();
+        let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
+        let visible = |id: &String| shown.element(id) && visible_in_options(inference, id, &config.selected_options, &config.workset_visibility);
+        drawing.lines.regions.retain(|region| visible(&region.element));
+        drawing.lines.polylines.retain(|line| visible(&line.element));
+        drawing.lines.texts.retain(|text| visible(&text.element));
+        drawing
+    });
+    let drawing = filtered.as_ref();
+    let framing = drawing.filter(|_| !config.framed).and_then(|drawing| semio_s_artifact_bim_model_plan_linework::render::plan::canvas_bounds(&drawing.lines)).map(|bounds| semio_plugin::Canvas2dFraming { revision, bounds, padding: 48.0 });
+    let mut records = records(drawing, utility, labels);
+    let lit = drawing.map(|drawing| semio_s_artifact_bim_model_plan_linework::render::plan::highlight(&drawing.lines, selection, Medium::Screen)).unwrap_or_default();
+    let lane = |marks: &[DslValue]| (!marks.is_empty()).then(|| semio_framework_pack_json::to_json_string(&marks.to_vec()));
+    let mut over = lane(&[lit.as_slice(), overlay].concat());
+    if over.as_ref().is_some_and(|text| text.len() > OVERLAY_LANE_BYTES) {
+        records.extend(lit);
+        over = lane(overlay);
+        if over.as_ref().is_some_and(|text| text.len() > OVERLAY_LANE_BYTES) {
+            records.extend(overlay.iter().cloned());
+            over = None;
+        }
+    }
+    let mut scene = semio_plugin::Canvas2dScene::base(config.viewport.x, config.viewport.y, config.viewport.zoom, semio_framework_pack_json::to_json_string(&records));
+    scene.framing = framing;
+    scene.overlay_layers_json = over;
+    scene
 }
 //#endregion 🔖️Render
 

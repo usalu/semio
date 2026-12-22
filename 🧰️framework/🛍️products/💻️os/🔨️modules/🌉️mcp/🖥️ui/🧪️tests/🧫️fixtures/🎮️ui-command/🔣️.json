@@ -1,0 +1,187 @@
+{
+  "cases": [
+    {
+      "name": "locale",
+      "id": "ui.locale.set",
+      "arguments": {
+        "locale": "de"
+      },
+      "command": {
+        "type": "setUiLocale",
+        "locale": "de"
+      },
+      "expect": {
+        "/uiLocale": "de"
+      }
+    },
+    {
+      "name": "theme",
+      "id": "ui.theme.set",
+      "arguments": {
+        "themeId": "semio"
+      },
+      "command": {
+        "type": "setUiThemeId",
+        "themeId": "semio"
+      },
+      "expect": {
+        "/uiThemeId": "semio"
+      }
+    },
+    {
+      "name": "appearance",
+      "id": "ui.appearance.set",
+      "arguments": {
+        "appearance": "dark"
+      },
+      "command": {
+        "type": "setUiAppearance",
+        "appearance": "dark"
+      },
+      "expect": {
+        "/uiAppearance": "dark"
+      }
+    },
+    {
+      "name": "window focus",
+      "id": "ui.window.focus",
+      "arguments": {
+        "windowId": "w1"
+      },
+      "command": {
+        "type": "focusWindow",
+        "windowId": "w1"
+      },
+      "expect": {
+        "/activeWindowId": "w1"
+      }
+    },
+    {
+      "name": "panel visible",
+      "id": "shell.panelToggle",
+      "arguments": {
+        "anchor": "top-left",
+        "visible": true
+      },
+      "command": {
+        "type": "setPanelVisible",
+        "anchor": "top-left",
+        "visible": true
+      },
+      "expect": {
+        "/panelsVisible/top-left": true
+      }
+    },
+    {
+      "name": "panel tab",
+      "id": "shell.panel.tab",
+      "arguments": {
+        "anchor": "top-left",
+        "path": [
+          "framework.chat"
+        ]
+      },
+      "command": {
+        "type": "setPanelPath",
+        "anchor": "top-left",
+        "path": [
+          "framework.chat"
+        ]
+      },
+      "expect": {
+        "/panelsPath/top-left": [
+          "framework.chat"
+        ]
+      }
+    },
+    {
+      "name": "dialog open",
+      "id": "ui.dialog.open",
+      "arguments": {
+        "dialogId": "createArtifact",
+        "seedArgs": null
+      },
+      "command": {
+        "type": "openDialog",
+        "dialogId": "createArtifact",
+        "seedArgs": null
+      },
+      "expect": {
+        "/dialogStack/0/dialogId": "createArtifact"
+      }
+    },
+    {
+      "name": "dialog close",
+      "id": "ui.dialog.close",
+      "arguments": {
+        "dialogId": null
+      },
+      "command": {
+        "type": "closeDialog",
+        "dialogId": null
+      },
+      "expect": {
+        "/dialogStack": []
+      }
+    },
+    {
+      "name": "search",
+      "id": "ui.search.setOpen",
+      "arguments": {
+        "open": true
+      },
+      "command": {
+        "type": "setSearchOpen",
+        "open": true
+      },
+      "expect": {
+        "/searchOpen": true
+      }
+    },
+    {
+      "name": "merge policy",
+      "id": "merge.setPolicy",
+      "arguments": {
+        "policy": "Vigilant"
+      },
+      "command": {
+        "type": "setMergePolicy",
+        "policy": "Vigilant"
+      },
+      "expect": {
+        "/mergePolicy": "Vigilant"
+      }
+    },
+    {
+      "name": "empty theme id",
+      "id": "ui.theme.set",
+      "arguments": {
+        "themeId": ""
+      },
+      "code": "INPUT_INVALID"
+    },
+    {
+      "name": "unknown argument",
+      "id": "ui.window.focus",
+      "arguments": {
+        "windowId": "w1",
+        "extra": 1
+      },
+      "code": "INPUT_INVALID"
+    },
+    {
+      "name": "unknown command",
+      "id": "nope.command",
+      "arguments": {},
+      "code": "INPUT_INVALID"
+    },
+    {
+      "name": "nothing to close",
+      "id": "ui.dialog.close",
+      "arguments": {
+        "dialogId": null
+      },
+      "code": "NOT_FOUND"
+    }
+  ]
+}

@@ -10,6 +10,25 @@ type RasterArtifact {
   assets: [RasterAssetEntry!]! @state(class: ARTIFACT)
 }
 
+enum RasterBlendMode {
+  normal
+  multiply
+  screen
+  overlay
+  darken
+  lighten
+  colorDodge
+  colorBurn
+  hardLight
+  softLight
+  difference
+  exclusion
+  hue
+  saturation
+  color
+  luminosity
+}
+
 union RasterLayerNode = RasterLayerPixel | RasterLayerGroup | RasterLayerAdjustment
 
 type RasterLayerPixel {
@@ -19,7 +38,7 @@ type RasterLayerPixel {
   visible: Boolean!
   locked: Boolean!
   opacity: Float!
-  blendMode: String!
+  blendMode: RasterBlendMode!
   transform: RasterTransform!
   mask: RasterLayerMask
   width: Int
@@ -34,7 +53,7 @@ type RasterLayerGroup {
   visible: Boolean!
   locked: Boolean!
   opacity: Float!
-  blendMode: String!
+  blendMode: RasterBlendMode!
   transform: RasterTransform!
   mask: RasterLayerMask
   children: [RasterLayerNode!]!
@@ -47,7 +66,7 @@ type RasterLayerAdjustment {
   visible: Boolean!
   locked: Boolean!
   opacity: Float!
-  blendMode: String!
+  blendMode: RasterBlendMode!
   transform: RasterTransform!
   adjustmentKind: String!
   params: [RasterLayerParamEntry!]!

@@ -250,6 +250,16 @@ pub struct Grid3dCell {
     pub y: u32,
     pub z: u32,
 }
+/// 🎚️ A partial collapse the solver must respect: the cell may only take one of `tile_ids`. A cell carries at most one of pin, restriction and mask.
+#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct Grid3dRestrictedCell {
+    pub x: u32,
+    pub y: u32,
+    pub z: u32,
+    pub tile_ids: Vec<String>,
+}
 //#endregion 🔖️Cells
 
 /// 🎯️ The order in which the solver selects an unresolved cell.
@@ -396,6 +406,10 @@ pub struct Grid3dSnapshot {
     #[dsl(table)]
     pub masked: Vec<Grid3dCell>,
     #[state(artifact)]
+    #[value(default)]
+    #[dsl(table)]
+    pub restricted: Vec<Grid3dRestrictedCell>,
+    #[state(artifact)]
     pub solver: Grid3dSolver,
 }
 
@@ -417,6 +431,7 @@ impl Default for Grid3dSnapshot {
             rules: Vec::new(),
             pinned: Vec::new(),
             masked: Vec::new(),
+            restricted: Vec::new(),
             solver: Grid3dSolver::default(),
         }
     }
@@ -464,6 +479,10 @@ pub fn pinned_index(snapshot: &Grid3dSnapshot, x: u32, y: u32, z: u32) -> Option
 
 pub fn masked_index(snapshot: &Grid3dSnapshot, x: u32, y: u32, z: u32) -> Option<usize> {
     snapshot.masked.iter().position(|cell| (cell.x, cell.y, cell.z) == (x, y, z))
+}
+
+pub fn restricted_index(snapshot: &Grid3dSnapshot, x: u32, y: u32, z: u32) -> Option<usize> {
+    snapshot.restricted.iter().position(|cell| (cell.x, cell.y, cell.z) == (x, y, z))
 }
 
 /// 📐️ Cell `index`'s lower world coordinate on one axis — the cumulative sum of every size before
@@ -538,6 +557,14 @@ impl semio_os_kernel::list_delta::Keyed for Grid3dPinnedCell {
 
 /// 🔑️ The identity of a `Grid3dCell` inside its list delta.
 impl semio_os_kernel::list_delta::Keyed for Grid3dCell {
+    type Key = String;
+    fn key(&self) -> String {
+        cell_key(self.x, self.y, self.z)
+    }
+}
+
+/// 🔑️ The identity of a `Grid3dRestrictedCell` inside its list delta.
+impl semio_os_kernel::list_delta::Keyed for Grid3dRestrictedCell {
     type Key = String;
     fn key(&self) -> String {
         cell_key(self.x, self.y, self.z)

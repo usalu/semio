@@ -198,3 +198,16 @@ test("strict pointer evidence must survive retention after persistence and befor
   crossScope.original.steps.push(step);
   await assert.rejects(verifySignedEvidencePair(crossScope, sourceDigest, activationSha256, options));
 });
+
+test("strict original export checks reject missing, mismatched and invalid witnesses", async () => {
+ const base = await fixture();
+ const painted = base.original.steps[0].detail.detail;
+ const common = {frameId: painted.frameId, valid:true, sha256:"a".repeat(64)};
+ const colors = [{expected:4,matched:4},{expected:8,matched:6}];
+ const rows = [step("signed-original-svg",{detail:{...common,bytes:100,width:10,height:20}}),step("signed-original-png",{detail:{...common,width:10,height:20,colors}}),step("signed-original-pdf",{detail:{...common,width:10,height:20,colors,pages:2}})];
+ const opts={requireOriginalExports:true};
+ await assert.rejects(verifySignedEvidencePair(base,sourceDigest,activationSha256,opts));
+ base.original.steps.splice(1,0,...rows);
+ await verifySignedEvidencePair(base,sourceDigest,activationSha256,opts);
+ for(const mutate of [x=>x.original.steps[2].detail.detail.frameId=privateHash("f"),x=>x.original.steps[3].detail.detail.pages=0,x=>x.original.steps[2].detail.detail.colors[0].matched=0,x=>x.original.steps[1].detail.detail.sha256="bad"]){const x=structuredClone(base);mutate(x);await assert.rejects(verifySignedEvidencePair(x,sourceDigest,activationSha256,opts));}
+});

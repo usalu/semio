@@ -41,6 +41,10 @@ pub use prepared_resources::*;
 mod scene_records;
 pub use scene_records::*;
 
+#[path = "🏷️source-layers/🦀️.rs"]
+mod source_layers;
+pub use source_layers::*;
+
 #[path = "🗂️registries/🦀️.rs"]
 mod registries;
 pub use registries::*;

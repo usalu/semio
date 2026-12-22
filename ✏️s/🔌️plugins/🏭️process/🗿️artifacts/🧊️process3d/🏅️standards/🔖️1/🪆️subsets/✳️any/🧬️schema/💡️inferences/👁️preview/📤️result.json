@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "s.process.process3d.preview.result",
+  "title": "Process3dPreview",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "machineId",
+    "capabilityId",
+    "state",
+    "outcomes",
+    "durationSeconds"
+  ],
+  "properties": {
+    "machineId": {
+      "type": "string"
+    },
+    "capabilityId": {
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "ok",
+        "warning",
+        "blocked"
+      ]
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ruleId",
+          "severity",
+          "passed",
+          "hasComparison",
+          "actual",
+          "required",
+          "comparison",
+          "unit",
+          "message"
+        ],
+        "properties": {
+          "ruleId": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning"
+            ]
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "hasComparison": {
+            "type": "boolean"
+          },
+          "actual": {
+            "type": "number"
+          },
+          "required": {
+            "type": "number"
+          },
+          "comparison": {
+            "enum": [
+              "atLeast",
+              "atMost"
+            ]
+          },
+          "unit": {
+            "enum": [
+              "length",
+              "angle",
+              "count",
+              "ratio",
+              "duration",
+              "speed",
+              "frequency",
+              "pressure",
+              "force",
+              "mass",
+              "volumeFlow"
+            ]
+          },
+          "message": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "en",
+              "de"
+            ],
+            "properties": {
+              "en": {
+                "type": "string"
+              },
+              "de": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "durationSeconds": {
+      "type": "number",
+      "minimum": 0
+    }
+  }
+}

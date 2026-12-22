@@ -15,7 +15,7 @@ use semio_framework_replica_journal::{blob::blob_path, faults, hlc, lineage, app
 use semio_framework_replica_packgate::{objectsum, loose::loose_object_id};
 use semio_framework_replica_conflicts as conflicts;
 use semio_framework_replica_git::{committed::{committed_blobs, committed_paths, Committed}, runner::Process};
-use semio_framework_replica_tiers::{EchoVerdict, OWN_RECORD_FRESH_MILLISECONDS, ancestry_policy, blind_put_policy, kept_clash_older_policy, kept_clash_verdict, blind_put_verdict, content_first_seen, git_blob_id, replay_verdict, file_before_apply, kept_edit_verdict, publish_base_verdict, REBASELINE_FILE, RESYNCED_FILE, echo_revert_verdict, echo_revert_window_seconds, jump_leftover, lift_resync_verdict, rebaseline_verdict, ring_holds, stale_base_floor_milliseconds, stale_base_is_stale, stale_base_slack_seconds, stale_writer_grace_seconds, stale_writer_holds, unproven_revert_is_stale};
+use semio_framework_replica_tiers::{EchoVerdict, OWN_RECORD_FRESH_MILLISECONDS, ancestry_policy, blind_put_policy, applied_run_continuous, kept_burst, kept_burst_policy, kept_reapply, put_base_verdict, kept_reapply_mode, kept_clash_older_policy, kept_clash_verdict, blind_put_verdict, content_first_seen, git_blob_id, replay_verdict, file_before_apply, kept_edit_verdict, publish_base_verdict, REBASELINE_FILE, RESYNCED_FILE, echo_revert_verdict, echo_revert_window_seconds, jump_leftover, lift_resync_verdict, rebaseline_verdict, ring_holds, stale_base_floor_milliseconds, stale_base_is_stale, stale_base_slack_seconds, stale_writer_grace_seconds, stale_writer_holds, unproven_revert_is_stale};
 use semio_framework_watch_policy::Admit;
 use serde_json::{Value, json};
 use std::{fs, io, collections::{HashMap, HashSet}, path::Path};
@@ -103,6 +103,13 @@ fn record_on_top(replica: &Replica, path: &str, head_hlc: &str, head_sha: &str, 
     conflicts::record_conflict(&ledger_home(replica), &conflicts::Input { path, loser_origin: &head_origin, loser_sha256: head_sha, loser_bytes: head_bytes, winner_origin: &replica.settings.origin, winner_hlc: hlc, winner_operation: conflicts::WinnerOperation::Put, winner_sha256: Some(sha256), base_sha256: base, reason: conflicts::Reason::Clash, losing: conflicts::Losing::File(&file) }).map(|_| ())
 }
 
+/// 📣️ Records the local file that the head of another origin is about to replace without a clash verdict (an earlier version of the head that no write after the last sync proves): the bytes are a verified blob in the store and the record is in the ledger before anything is replaced.
+/// @see ../../📣️conflicts/🦀️.rs
+fn record_replaced_local(replica: &Replica, path: &str, target: &Path, sha256: &str, bytes: u64, head_hlc: &str, head_sha: &str, base: Option<&str>) -> Result<(), conflicts::Error> {
+    let head_origin = hlc_origin(head_hlc);
+    conflicts::record_conflict(&ledger_home(replica), &conflicts::Input { path, loser_origin: &replica.settings.origin, loser_sha256: sha256, loser_bytes: bytes, winner_origin: &head_origin, winner_hlc: head_hlc, winner_operation: conflicts::WinnerOperation::Put, winner_sha256: Some(head_sha), base_sha256: base, reason: conflicts::Reason::StaleFile, losing: conflicts::Losing::File(target) }).map(|_| ())
+}
+
 /// 🧱️ The outcome of `keep_then_replace`.
 pub enum Held { Replaced, Changed, KeptFailed }
 
@@ -116,17 +123,60 @@ pub fn keep_then_replace(replica: &mut Replica, path: &str, sha256: &str, head_h
     let kept = follow::keep_lost(replica, path, &target, head_hlc).is_ok() && hash_file(&copy).is_ok_and(|hashed| hashed.sha256 == sha256);
     if !kept { return Held::KeptFailed; }
     if stat(&target) != Some(decided) { return Held::Changed; }
-    let reason_kind = match kind { "clash" => conflicts::Reason::Clash, "replay" => conflicts::Reason::ReplayedHistory, _ => conflicts::Reason::StaleFile };
+    let reason_kind = match kind { "clash" => conflicts::Reason::Clash, "replay" | "burst" => conflicts::Reason::ReplayedHistory, _ => conflicts::Reason::StaleFile };
     let home = ledger_home(replica);
     let head_origin = hlc_origin(head_hlc);
     let input = conflicts::Input { path, loser_origin: &replica.settings.origin, loser_sha256: sha256, loser_bytes: decided.1, winner_origin: &head_origin, winner_hlc: head_hlc, winner_operation: conflicts::WinnerOperation::Put, winner_sha256: Some(head_sha), base_sha256: None, reason: reason_kind, losing: conflicts::Losing::File(&target) };
     if let Err(error) = conflicts::record_conflict(&home, &input) { ledger_refused(replica, path, &error, wall_ms); return Held::KeptFailed; }
     let (mine, theirs, where_) = (&sha256[..12.min(sha256.len())], &head_sha[..12.min(head_sha.len())], copy.display());
-    let reason = if kind == "clash" { String::new() } else if kind == "replay" { format!("{path}: {mine} replays a version of the committed history over the head {theirs} of another origin; it is not published, the bytes are kept under {where_} and the head replaces the file (conflict) / {path}: {mine} spielt einen Stand der festgeschriebenen Geschichte über den Stand {theirs} eines anderen Ursprungs ein; er wird nicht veröffentlicht, die Bytes liegen unter {where_} und der Stand ersetzt die Datei (Konflikt)") } else { format!("{path}: {mine} was saved before the head {theirs} of another origin began and is no edit on it; it is not published, the bytes are kept under {where_} and the head replaces the file (conflict) / {path}: {mine} wurde gespeichert, bevor der Stand {theirs} eines anderen Ursprungs begann, und ist keine Änderung darauf; sie wird nicht veröffentlicht, die Bytes liegen unter {where_} und der Stand ersetzt die Datei (Konflikt)") };
+    let reason = if kind == "clash" || kind == "burst" { String::new() } else if kind == "replay" { format!("{path}: {mine} replays a version of the committed history over the head {theirs} of another origin; it is not published, the bytes are kept under {where_} and the head replaces the file (conflict) / {path}: {mine} spielt einen Stand der festgeschriebenen Geschichte über den Stand {theirs} eines anderen Ursprungs ein; er wird nicht veröffentlicht, die Bytes liegen unter {where_} und der Stand ersetzt die Datei (Konflikt)") } else { format!("{path}: {mine} was saved before the head {theirs} of another origin began and is no edit on it; it is not published, the bytes are kept under {where_} and the head replaces the file (conflict) / {path}: {mine} wurde gespeichert, bevor der Stand {theirs} eines anderen Ursprungs begann, und ist keine Änderung darauf; sie wird nicht veröffentlicht, die Bytes liegen unter {where_} und der Stand ersetzt die Datei (Konflikt)") };
     if !reason.is_empty() { replica.note_stale_write(path, sha256, head_sha, head_hlc, reason, wall_ms); }
     replica.echo_restores.insert(path.to_owned());
     replica.queue.insert(path.to_owned());
     Held::Replaced
+}
+
+/// 🌪️ The files of one publish pass that are held as part of a burst (schema `KeptBurstCase`): every write after the apply that brings known older content, judged by the modification times of the files: kept edits over a newer head (the value is `None`) and plain edits over an applied head (the value is the head `(hlc, sha256)` the file is set back to).
+/// @see ../../🎣️tiers/🧬️schema/🔣️.json `KeptBurstCase`
+fn burst_members(replica: &mut Replica, paths: &[String]) -> HashMap<String, Option<(String, String)>> {
+    let (files, window) = kept_burst_policy();
+    let mode = kept_reapply_mode();
+    let mut candidates: Vec<(String, u64, bool, Option<(String, String)>, bool)> = Vec::new();
+    let mut index: Option<history::PathHistory> = None;
+    for path in paths {
+        if path.starts_with(".git/") || path.starts_with(".cache/f/") { continue; }
+        let target = absolute(&replica.settings.worktree, path);
+        let Some(meta) = fs::symlink_metadata(&target).ok().filter(|meta| meta.is_file()) else { continue };
+        let mtime = mtime_of(&meta) as u64;
+        let Some(Entry { hlc: head_hlc, operation: Operation::Put { sha256: head_sha, .. } }) = replica.manifest.get(path).cloned() else { continue };
+        let Some(known) = replica.files.get(path.as_str()).cloned() else { continue };
+        let Operation::Put { sha256: row_sha, .. } = &known.entry.operation else { continue };
+        let kept = known.unverified;
+        let (base, plain) = if kept {
+            if known.entry.hlc != head_hlc || hlc_origin(&head_hlc) == replica.settings.origin { continue; }
+            let Some(base) = replica.kept_marks.get(path.as_str()).filter(|(mark, _)| *mark == mtime).and_then(|(_, base)| base.clone()) else { continue };
+            (base, None)
+        } else {
+            if *row_sha != head_sha || known.entry.hlc != head_hlc { continue; }
+            (head_sha.clone(), Some((head_hlc.clone(), head_sha.clone())))
+        };
+        let Some(local) = hash_file(&target).ok().map(|hashed| hashed.sha256) else { continue };
+        if local == base || local == head_sha { continue; }
+        if content_standing_of(replica, path, &local, &base, &head_sha) == "behind" {
+            let (journal, _) = history::path_journal(&replica.settings.store, &mut index, path);
+            let rows: Vec<(String, Option<String>)> = journal.into_iter().map(|event| (event.0, event.1)).collect();
+            candidates.push((path.clone(), mtime, kept_reapply(&rows, &replica.settings.origin, &local, &mode), plain, hlc_origin(&head_hlc) == replica.settings.origin));
+        }
+    }
+    let flags = kept_burst(&candidates.iter().map(|row| row.1).collect::<Vec<_>>(), &candidates.iter().map(|row| row.2).collect::<Vec<_>>(), &candidates.iter().map(|row| row.4).collect::<Vec<_>>(), files, window);
+    candidates.into_iter().zip(flags).filter(|(_, held)| *held).map(|(row, _)| (row.0, row.3)).collect()
+}
+
+/// 📐️ Where the content of a kept file stands against the applied digest: the lineage of the path and the ring of replaced contents before the head decide (`follow::content_standing`).
+fn content_standing_of(replica: &mut Replica, path: &str, local: &str, base: &str, head_sha: &str) -> &'static str {
+    let ring = replica.rings.of(path, head_sha).ring.clone();
+    let known = ring[..ring.iter().position(|item| item == head_sha).unwrap_or(ring.len())].iter().any(|item| item == local);
+    follow::content_standing(replica, path, local, Some(base), known)
 }
 
 impl PublishSteps for Replica {
@@ -165,6 +215,8 @@ impl PublishSteps for Replica {
         let mut history: Option<HashSet<String>> = None;
         let mut path_history: Option<history::PathHistory> = None;
         let mut replay_asked = 0usize;
+        let burst = burst_members(self, paths);
+        let mut burst_noted = false;
         let mut replay_held = 0usize;
         let mut touched_paths: Option<Result<HashSet<String>, Committed>> = None;
         let replay_started = std::time::Instant::now();
@@ -259,6 +311,7 @@ impl PublishSteps for Replica {
             let stamp = format!("{mtime_ms}:{}:", meta.len());
             if self.churn.admit(path, &stamp, meta.len()) == Admit::Hold { report.retry.push(path.clone()); continue; }
             if modules::blocks(&self.settings, &mut self.module_hold, path, meta.len()) { report.retry.push(path.clone()); continue; }
+            let mut stamp_override = false;
             let recorded = match current.as_ref().map(|known| &known.entry.operation) { Some(Operation::Put { sha256, bytes, executable }) => Some((sha256.clone(), *bytes, *executable)), _ => None };
             let modeless = self.settings.modeless;
             let decide = |sha: &str| if modeless { recorded.as_ref().is_some_and(|row| row.2) } else { executable || recorded.as_ref().is_some_and(|row| row.2 && row.0 != sha) };
@@ -315,7 +368,7 @@ impl PublishSteps for Replica {
                     let reason = format!("rebaseline: content {} differs from the mesh head", &sha256[..12.min(sha256.len())]);
                     self.note_stale_write(path, &sha256, &match &head.operation { Operation::Put { sha256: held, .. } => held.clone(), _ => String::new() }, &head.hlc, reason, wall_ms as u64);
                     if kind == "put" {
-                        updates.push((path.clone(), Known { entry: head, mtime_ms, seen_ms: Some(wall_ms), unverified: false }));
+                        updates.push((path.clone(), Known { entry: head, mtime_ms: current.as_ref().map_or(mtime_ms, |known| known.mtime_ms), seen_ms: current.as_ref().and_then(|known| known.seen_ms).or(Some(wall_ms)), unverified: false }));
                         self.echo_restores.insert(path.clone());
                         self.queue.insert(path.clone());
                     } else { let _ = fs::remove_file(&target); }
@@ -331,15 +384,38 @@ impl PublishSteps for Replica {
                 report.retry.push(path.clone());
                 continue;
             }
+            if let Some(Some((head_hlc, head_sha))) = burst.get(path.as_str()).cloned() {
+                if !burst_noted {
+                    burst_noted = true;
+                    let (files, window) = (burst.len(), kept_burst_policy().1);
+                    let mut names: Vec<&String> = burst.keys().collect();
+                    names.sort();
+                    let shown = names.iter().take(3).map(|name| name.as_str()).collect::<Vec<_>>().join(", ");
+                    let reason = format!("{files} files ({shown}) were put back to known older content within {window} s after the apply (a checkout or restore): they are not published, the bytes of each are kept under lost/ with one ledger record per file and the head replaces them (conflict) / {files} Dateien ({shown}) wurden innerhalb von {window} s nach dem Anwenden auf bekannten älteren Inhalt zurückgesetzt (ein Checkout oder eine Wiederherstellung): sie werden nicht veröffentlicht, die Bytes jeder Datei liegen unter lost/ mit einem Ledger-Eintrag je Datei und der Stand ersetzt sie (Konflikt)");
+                    self.note_stale_write(path, &sha256, &head_sha, &head_hlc, reason, wall_ms as u64);
+                }
+                match keep_then_replace(self, path, &sha256, &head_hlc, &head_sha, (mtime_ms as u64, bytes), wall_ms as u64, "burst") {
+                    Held::Replaced => {
+                        if let Some(entry) = self.manifest.get(path).cloned() { updates.push((path.clone(), Known { entry, mtime_ms, seen_ms: Some(wall_ms), unverified: false })); }
+                        report.stale.push((path.clone(), sha256.clone()));
+                    }
+                    Held::Changed | Held::KeptFailed => report.retry.push(path.clone()),
+                }
+                continue;
+            }
             if !revert && !path.starts_with(".git/") && !path.starts_with(".cache/f/") {
                 let head = match self.manifest.get(path) { Some(entry) if matches!(entry.operation, Operation::Put { .. }) => Some(entry.clone()), _ => None };
                 let head_sha = head.as_ref().and_then(|entry| match &entry.operation { Operation::Put { sha256: held, .. } => Some(held.as_str()), _ => None });
                 let register = current.as_ref().map(|known| (known.mtime_ms as u64, known.seen_ms.map(|seen| seen as u64)));
-                if let Some(head) = head.as_ref().filter(|_| unproven_revert_is_stale(head_sha, &sha256, by_others, register, mtime_ms as u64, (mtime_ms as u64) < self.watching_ms) && history::history_holds(&self.settings.store, path, &sha256)) {
+                let applied_digest = self.kept_marks.get(path.as_str()).is_some_and(|(mark, base)| *mark == mtime_ms as u64 && base.is_some()) || current.as_ref().is_some_and(|known| !known.unverified && matches!(&known.entry.operation, Operation::Put { sha256: applied, .. } if *applied != sha256) && applied_run_continuous(known.seen_ms.map(|seen| seen as u64), self.watching_ms, self.jump_ms));
+                let unproven = head.is_some() && unproven_revert_is_stale(head_sha, &sha256, by_others, register, mtime_ms as u64, (mtime_ms as u64) < self.watching_ms) && history::history_holds(&self.settings.store, path, &sha256);
+                if applied_digest && unproven && !self.kept_marks.get(path.as_str()).is_some_and(|(mark, _)| *mark == mtime_ms as u64) { stamp_override = true; }
+                if let Some(head) = head.as_ref().filter(|_| !applied_digest && unproven) {
+                    if let Err(error) = record_replaced_local(self, path, &target, &sha256, bytes, &head.hlc, head_sha.unwrap_or_default(), None) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
                     let _ = follow::keep_lost(self, path, &target, &head.hlc);
                     let reason = format!("{} content {} (origin {}) is an earlier version of head {} (origin {}) that no write after the last sync proves, the head stays", path, &sha256[..12.min(sha256.len())], self.settings.origin, &head_sha.unwrap_or_default()[..12.min(head_sha.unwrap_or_default().len())], hlc_origin(&head.hlc));
                     self.note_stale_write(path, &sha256, head_sha.unwrap_or_default(), &head.hlc, reason, wall_ms as u64);
-                    updates.push((path.clone(), Known { entry: head.clone(), mtime_ms, seen_ms: Some(wall_ms), unverified: false }));
+                    updates.push((path.clone(), Known { entry: head.clone(), mtime_ms: current.as_ref().map_or(mtime_ms, |known| known.mtime_ms), seen_ms: current.as_ref().and_then(|known| known.seen_ms).or(Some(wall_ms)), unverified: false }));
                     self.echo_restores.insert(path.clone());
                     self.queue.insert(path.clone());
                     report.stale.push((path.clone(), sha256.clone()));
@@ -349,7 +425,8 @@ impl PublishSteps for Replica {
             if let Some(known) = current.as_ref().filter(|_| !revert) {
                 if let Operation::Put { sha256: held, .. } = &known.entry.operation {
                     let published_before = || by_others;
-                    if *held != sha256 && ((jump_leftover(self.jump_ms, mtime_ms as u64) && published_before()) || self.echoes.get(path).is_some_and(|record| record.applied == sha256) || (self.kept_edits.get(path.as_str()) != Some(&(mtime_ms as u64)) && !self.kept_marks.get(path.as_str()).is_some_and(|(mark, _)| *mark == mtime_ms as u64) && {
+                    let continuous = applied_run_continuous(known.seen_ms.map(|seen| seen as u64), self.watching_ms, self.jump_ms);
+                    let stale_by_stamp = *held != sha256 && self.kept_edits.get(path.as_str()) != Some(&(mtime_ms as u64)) && !self.kept_marks.get(path.as_str()).is_some_and(|(mark, _)| *mark == mtime_ms as u64) && {
                             let own = hlc::parse_hlc(&known.entry.hlc).ok().map(|parsed| parsed.ms);
                             let moment = own.map(|own| if stale_base_is_stale(Some(own), mtime_ms as u64, stale_base_slack_seconds(), stale_base_floor_milliseconds()) {
                                 let (journal, _) = history::path_journal(&self.settings.store, &mut path_history, path);
@@ -357,16 +434,19 @@ impl PublishSteps for Replica {
                                 content_first_seen(&rows, held).and_then(|start| hlc::parse_hlc(&start).ok()).map_or(own, |start| own.min(start.ms))
                             } else { own });
                             stale_base_is_stale(moment, mtime_ms as u64, stale_base_slack_seconds(), stale_base_floor_milliseconds())
-                        })) {
+                    };
+                    if *held != sha256 && ((jump_leftover(self.jump_ms, mtime_ms as u64) && published_before()) || self.echoes.get(path).is_some_and(|record| record.applied == sha256) || (!continuous && stale_by_stamp)) {
+                        if let Err(error) = record_replaced_local(self, path, &target, &sha256, bytes, &known.entry.hlc, held, None) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
                         let _ = follow::keep_lost(self, path, &target, &known.entry.hlc);
                         let reason = format!("content {} predates its base {}", &sha256[..12.min(sha256.len())], &held[..12.min(held.len())]);
                         self.note_stale_write(path, &sha256, held, &known.entry.hlc, reason, wall_ms as u64);
-                        updates.push((path.clone(), Known { entry: known.entry.clone(), mtime_ms, seen_ms: Some(wall_ms), unverified: false }));
+                        updates.push((path.clone(), Known { entry: known.entry.clone(), mtime_ms: current.as_ref().map_or(mtime_ms, |known| known.mtime_ms), seen_ms: current.as_ref().and_then(|known| known.seen_ms).or(Some(wall_ms)), unverified: false }));
                         self.echo_restores.insert(path.clone());
                         self.queue.insert(path.clone());
                         report.stale.push((path.clone(), sha256.clone()));
                         continue;
                     }
+                    if continuous && stale_by_stamp { stamp_override = true; }
                 }
             }
             if exec && !executable && !self.settings.modeless { restore_executable(&target); }
@@ -377,7 +457,8 @@ impl PublishSteps for Replica {
             let hlc = self.mint()?;
             let unverified = current.as_ref().is_some_and(|known| known.unverified);
             let base = recorded.filter(|_| !unverified).map(|row| row.0);
-            let base = reasserted.as_ref().filter(|row| row.0 == sha256).map(|row| row.1.clone()).or(base);
+            let mut base = reasserted.as_ref().filter(|row| row.0 == sha256).map(|row| row.1.clone()).or(base);
+            let mut on_top = false;
             let shared_path = !path.starts_with(".git/") && !path.starts_with(".cache/f/");
             let intended = reasserted.as_ref().is_some_and(|row| row.0 == sha256);
             let manifest_head = self.manifest.get(path).filter(|_| !intended).filter(|entry| matches!(&entry.operation, Operation::Put { sha256: held, executable: mode, .. } if *held == sha256 && (self.settings.modeless || *mode == exec))).cloned();
@@ -398,7 +479,7 @@ impl PublishSteps for Replica {
             }
             if base.is_none() && !revert && !intended && shared_path && manifest_head.is_none() {
                 let candidate = match self.manifest.get(path) {
-                    Some(entry) => match &entry.operation { Operation::Put { sha256: held, .. } if *held != sha256 && hlc_origin(&entry.hlc) != self.settings.origin => Some(Some(entry.clone())), _ => None },
+                    Some(entry) => match &entry.operation { Operation::Put { sha256: held, .. } if *held != sha256 && hlc_origin(&entry.hlc) != self.settings.origin && !self.kept_marks.get(path.as_str()).is_some_and(|(mark, base)| *mark == mtime_ms as u64 && base.is_some()) => Some(Some(entry.clone())), _ => None },
                     None => Some(None),
                 };
                 let candidate = match candidate {
@@ -455,6 +536,7 @@ impl PublishSteps for Replica {
                 }
             }
             let mut merged_text: Option<Vec<u8>> = None;
+            let mut merged_here = false;
             let mut base_verdict = "publish";
             let mut base_head: Option<(String, String)> = None;
             if !revert && shared_path && !intended {
@@ -468,7 +550,9 @@ impl PublishSteps for Replica {
                     let mut earlier: Vec<String> = ring[..ring.iter().position(|item| *item == head_sha).unwrap_or(ring.len())].to_vec();
                     earlier.extend(journal_older.iter().cloned());
                     let head_ms = hlc::parse_hlc(&head_hlc).ok().map_or(0.0, |parsed| parsed.ms as f64);
-                    let before = file_before_apply(&*hlc_origin(&head_hlc), &self.settings.origin, head_ms as u64, applied.map(|known| known.mtime_ms as u64), mtime_ms as u64);
+                    let content_wins = applied.is_some_and(|known| matches!(&known.entry.operation, Operation::Put { sha256: held, .. } if *held != sha256) && applied_run_continuous(known.seen_ms.map(|seen| seen as u64), self.watching_ms, self.jump_ms));
+                    let before_raw = file_before_apply(&*hlc_origin(&head_hlc), &self.settings.origin, head_ms as u64, applied.map(|known| known.mtime_ms as u64), mtime_ms as u64);
+                    let before = !content_wins && before_raw;
                     let head_applied = base_sha.as_deref() == Some(head_sha.as_str());
                     let mut state = "unavailable";
                     if let Some(base_sha) = base_sha.as_ref().filter(|base| **base != head_sha && sha256 != head_sha && bytes <= policy("mergeBytes")) {
@@ -480,6 +564,7 @@ impl PublishSteps for Replica {
                         }
                     }
                     base_verdict = publish_base_verdict(Some(&head_sha), base_sha.as_deref(), &sha256, &earlier, head_applied, before, state);
+                    if content_wins && before_raw && !kept_row && matches!(publish_base_verdict(Some(&head_sha), base_sha.as_deref(), &sha256, &earlier, head_applied, true, state), "old-file" | "hold") { stamp_override = true; }
                     if base_verdict == "hold" && (kept_row || hlc_origin(&head_hlc) == self.settings.origin) { base_verdict = "publish"; }
                     if kept_row && self.kept_marks.get(path.as_str()).is_some_and(|(mark, base)| *mark == mtime_ms as u64 && base.is_none()) && sha256 != head_sha && hlc_origin(&head_hlc) != self.settings.origin && mtime_ms as u64 >= stale_base_floor_milliseconds() && (mtime_ms as u64) + stale_base_slack_seconds() * 1000 < head_ms as u64 {
                         let (journal, _) = history::path_journal(&self.settings.store, &mut path_history, path);
@@ -497,20 +582,34 @@ impl PublishSteps for Replica {
                         }
                     }
                     if base_verdict == "merge" && kept_row && !tracked { base_verdict = "publish"; }
-                    if kept_row && !tracked && sha256 != head_sha && hlc_origin(&head_hlc) != self.settings.origin && base_verdict == "publish" {
+                    if kept_row && !tracked && sha256 != head_sha && hlc_origin(&head_hlc) != self.settings.origin && base_verdict == "publish" && self.kept_marks.get(path.as_str()).is_some_and(|(_, held)| held.is_some()) {
                         if let Err(error) = record_on_top(self, path, &head_hlc, &head_sha, &hlc, &sha256, None) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
                     }
-                    if tracked {
+                    if tracked && kept_base.as_deref() != Some(sha256.as_str()) {
                         let (journal, _) = history::path_journal(&self.settings.store, &mut path_history, path);
                         let rows: Vec<(String, Option<String>)> = journal.into_iter().map(|event| (event.0, event.1)).collect();
                         let moment = content_first_seen(&rows, &head_sha).and_then(|start| hlc::parse_hlc(&start).ok()).map_or(head_ms as u64, |start| (start.ms as u64).min(head_ms as u64));
                         let older = mtime_ms as u64 >= stale_base_floor_milliseconds() && (mtime_ms as u64) + stale_base_slack_seconds() * 1000 < moment;
-                        let clash = kept_clash_verdict(state, older, &kept_clash_older_policy());
-                        base_verdict = match clash { "merge" => "merge", "head-stays" => "clash-head-stays", _ => "publish" };
+                        let standing = match kept_base.as_deref() { Some(base) => content_standing_of(self, path, &sha256, base, &head_sha), None => "unknown" };
+                        let clash = kept_clash_verdict(state, "differs", standing, burst.contains_key(path.as_str()), older, &kept_clash_older_policy());
+                        base_verdict = match clash { "merge" => "merge", "head-stays" => "clash-head-stays", "replay" => "clash-replay", "burst" => "clash-burst", _ => "publish" };
                         if clash == "on-top" {
                             if let Err(error) = record_on_top(self, path, &head_hlc, &head_sha, &hlc, &sha256, kept_base.as_deref()) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
+                            if standing == "behind" {
+                                on_top = true;
+                                base = Some(head_sha.clone());
+                            }
                         }
-                        if clash != "merge" {
+                        if clash == "burst" && !burst_noted {
+                            burst_noted = true;
+                            let (files, window) = (burst.len(), kept_burst_policy().1);
+                            let mut names: Vec<&String> = burst.keys().collect();
+                            names.sort();
+                            let shown = names.iter().take(3).map(|name| name.as_str()).collect::<Vec<_>>().join(", ");
+                            let reason = format!("{files} files ({shown}) were put back to known older content within {window} s after the apply (a checkout or restore): they are not published, the bytes of each are kept under lost/ with one ledger record per file and the head replaces them (conflict) / {files} Dateien ({shown}) wurden innerhalb von {window} s nach dem Anwenden auf bekannten älteren Inhalt zurückgesetzt (ein Checkout oder eine Wiederherstellung): sie werden nicht veröffentlicht, die Bytes jeder Datei liegen unter lost/ mit einem Ledger-Eintrag je Datei und der Stand ersetzt sie (Konflikt)");
+                            self.note_stale_write(path, &sha256, &head_sha, &head_hlc, reason, wall_ms as u64);
+                        }
+                        if clash != "merge" && clash != "replay" && clash != "burst" {
                             let (mine, theirs) = (&sha256[..12.min(sha256.len())], &head_sha[..12.min(head_sha.len())]);
                             let where_ = follow::lost_copy(&self.settings.worktree, &head_hlc, path).display().to_string();
                             let (outcome, outcome_de) = if clash == "head-stays" { (format!("the head stays, the local bytes are kept under {where_}"), format!("der Stand bleibt, die lokalen Bytes liegen unter {where_}")) } else { (format!("the local edit is published on top of the head, the head is kept under {where_}"), format!("die lokale Änderung wird auf dem Stand veröffentlicht, der Stand liegt unter {where_}")) };
@@ -525,6 +624,7 @@ impl PublishSteps for Replica {
             }
             if base_verdict == "merge" {
                 if let (Some(text), Some((head_hlc, head_sha))) = (merged_text.take(), base_head.clone()) {
+                    merged_here = true;
                     let head_entry = self.manifest.get(path).cloned();
                     let unchanged = fs::symlink_metadata(&target).ok().filter(|meta| meta.is_file()).map(|meta| (mtime_of(&meta) as u64, meta.len())) == Some((mtime_ms as u64, bytes));
                     if !unchanged { report.retry.push(path.clone()); continue; }
@@ -538,9 +638,9 @@ impl PublishSteps for Replica {
                     let _ = head_sha;
                 } else { base_verdict = "hold"; }
             }
-            if base_verdict == "clash-head-stays" {
+            if base_verdict == "clash-head-stays" || base_verdict == "clash-replay" || base_verdict == "clash-burst" {
                 if let Some((head_hlc, head_sha)) = base_head.clone() {
-                    match keep_then_replace(self, path, &sha256, &head_hlc, &head_sha, (mtime_ms as u64, bytes), wall_ms as u64, "clash") {
+                    match keep_then_replace(self, path, &sha256, &head_hlc, &head_sha, (mtime_ms as u64, bytes), wall_ms as u64, if base_verdict == "clash-replay" { "replay" } else if base_verdict == "clash-burst" { "burst" } else { "clash" }) {
                         Held::Replaced => {
                             if let Some(entry) = self.manifest.get(path).cloned() { updates.push((path.clone(), Known { entry, mtime_ms, seen_ms: Some(wall_ms), unverified: false })); }
                             report.stale.push((path.clone(), sha256.clone()));
@@ -552,18 +652,19 @@ impl PublishSteps for Replica {
             }
             if base_verdict == "old-file" || base_verdict == "hold" {
                 if let (Some((head_hlc, head_sha)), Some(entry)) = (base_head.clone(), self.manifest.get(path).cloned()) {
+                    if let Err(error) = record_replaced_local(self, path, &target, &sha256, bytes, &head_hlc, &head_sha, None) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
                     let _ = follow::keep_lost(self, path, &target, &head_hlc);
                     let (mine, theirs) = (&sha256[..12.min(sha256.len())], &head_sha[..12.min(head_sha.len())]);
                     let reason = if base_verdict == "old-file" { format!("{path}: {mine} is an earlier version of the head {theirs}, not an edit; it is not published, the bytes are kept under lost/ and the head is applied / {path}: {mine} ist ein früherer Stand des aktuellen Stands {theirs}, keine Änderung; er wird nicht veröffentlicht, die Bytes liegen unter lost/ und der aktuelle Stand wird angewendet") } else { format!("{path}: {mine} was written on an unknown or older base and clashes with the head {theirs}; it is not published, the bytes are kept under lost/ and the head stays (conflict) / {path}: {mine} wurde auf einer unbekannten oder älteren Basis geschrieben und widerspricht dem aktuellen Stand {theirs}; er wird nicht veröffentlicht, die Bytes liegen unter lost/ und der Stand bleibt (Konflikt)") };
                     self.note_stale_write(path, &sha256, &head_sha, &head_hlc, reason, wall_ms as u64);
-                    updates.push((path.clone(), Known { entry, mtime_ms, seen_ms: Some(wall_ms), unverified: false }));
+                    updates.push((path.clone(), Known { entry, mtime_ms: current.as_ref().map_or(mtime_ms, |known| known.mtime_ms), seen_ms: current.as_ref().and_then(|known| known.seen_ms).or(Some(wall_ms)), unverified: false }));
                     self.echo_restores.insert(path.clone());
                     self.queue.insert(path.clone());
                     report.stale.push((path.clone(), sha256.clone()));
                     continue;
                 }
             }
-            if blind == "stale" && !revert && shared_path {
+            if blind == "stale" && !revert && shared_path && !on_top {
                 let head_entry = self.manifest.get(path).filter(|entry| matches!(entry.operation, Operation::Put { .. })).cloned();
                 let head_hlc = head_entry.as_ref().map(|entry| entry.hlc.clone()).unwrap_or_default();
                 let _ = follow::keep_lost(self, path, &target, &head_hlc);
@@ -579,11 +680,11 @@ impl PublishSteps for Replica {
                 if let Some((head_entry, head)) = self.manifest.get(path).and_then(|entry| match &entry.operation { Operation::Put { sha256: head, .. } => Some((entry.clone(), head.clone())), _ => None }) {
                     let head_hlc = head_entry.hlc.clone();
                     let ring = self.rings.of(path, &head).ring.clone();
-                    if stale_writer_holds(&ring, &head, &sha256, base.as_deref(), hlc_age_seconds(&head_hlc, &hlc), stale_writer_grace_seconds()) {
+                    if !on_top && stale_writer_holds(&ring, &head, &sha256, base.as_deref(), hlc_age_seconds(&head_hlc, &hlc), stale_writer_grace_seconds()) {
                         let _ = follow::keep_lost(self, path, &target, &head_hlc);
                         let reason = format!("content {} is written on base {} while the head {} is older than the grace of a concurrent edit, the head stays", &sha256[..12.min(sha256.len())], base.as_deref().map_or("-", |each| &each[..12.min(each.len())]), &head[..12.min(head.len())]);
                         self.note_stale_write(path, &sha256, &head, &head_hlc, reason, wall_ms as u64);
-                        updates.push((path.clone(), Known { entry: head_entry, mtime_ms, seen_ms: Some(wall_ms), unverified: false }));
+                        updates.push((path.clone(), Known { entry: head_entry, mtime_ms: current.as_ref().map_or(mtime_ms, |known| known.mtime_ms), seen_ms: current.as_ref().and_then(|known| known.seen_ms).or(Some(wall_ms)), unverified: false }));
                         self.echo_restores.insert(path.clone());
                         self.queue.insert(path.clone());
                         report.stale.push((path.clone(), sha256.clone()));
@@ -591,10 +692,68 @@ impl PublishSteps for Replica {
                     }
                 }
             }
-            if lineage::stale(&self.lineage, path, self.manifest.get(path), self.bases.get(path).map(String::as_str), &sha256, base.as_deref()) {
+            if !on_top && lineage::stale(&self.lineage, path, self.manifest.get(path), self.bases.get(path).map(String::as_str), &sha256, base.as_deref()) {
                 self.stale_refused += 1;
                 self.queue.insert(path.clone());
                 continue;
+            }
+            if shared_path {
+                let store_head = if base.is_none() && self.manifest.get(path).is_none() {
+                    let (journal, _) = history::path_journal(&self.settings.store, &mut path_history, path);
+                    journal.into_iter().max_by(|one, two| one.0.cmp(&two.0)).map(|row| Entry { hlc: row.0, operation: match row.1 { Some(sha256) => Operation::Put { sha256, bytes: 0, executable: false }, None => Operation::Delete } })
+                } else { None };
+                if let Some(entry) = self.manifest.get(path).cloned().or(store_head) {
+                    let head_hlc = entry.hlc.clone();
+                    let (head_kind, head_sha) = match &entry.operation { Operation::Put { sha256: held, .. } => ("put", Some(held.clone())), Operation::Delete => ("delete", None), _ => ("none", None) };
+                    let mark = self.kept_marks.get(path.as_str()).filter(|(mark, _)| *mark == mtime_ms as u64).map(|(_, base)| base.clone());
+                    let kept = (self.kept_marks.get(path.as_str()).is_some_and(|(_, held)| held.is_some()) || merged_here) && current.as_ref().is_some_and(|known| known.unverified && known.entry.hlc == head_hlc);
+                    let kept_over_delete = mark.is_some() || self.kept_edits.get(path.as_str()) == Some(&(mtime_ms as u64));
+                    let applied_removed = mark.clone().flatten();
+                    let after_delete = (mtime_ms as u64) < stale_base_floor_milliseconds() || hlc::parse_hlc(&head_hlc).ok().is_none_or(|parsed| mtime_ms as u64 >= parsed.ms as u64);
+                    let saw_delete = applied_removed.is_some() || (!kept_over_delete && after_delete && current.as_ref().is_some_and(|known| known.entry.hlc == head_hlc && matches!(known.entry.operation, Operation::Delete)));
+                    let verdict = put_base_verdict(head_kind, base.is_some(), head_sha.as_deref() == Some(sha256.as_str()), hlc_origin(&head_hlc) == self.settings.origin, kept, saw_delete);
+                    let mut nothing_removed = false;
+                    let deleted_content = if verdict == "deleted" && applied_removed.is_some() { applied_removed.clone() } else if verdict == "deleted" { let (journal, _) = history::path_journal(&self.settings.store, &mut path_history, path); nothing_removed = !journal.iter().any(|row| row.0 < head_hlc && row.1.is_some()); journal.into_iter().filter(|row| row.0 < head_hlc).filter_map(|row| row.1.map(|sha| (row.0, sha))).max().map(|row| row.1) } else { None };
+                    match (verdict, &head_sha, &deleted_content) {
+                        ("head", Some(held), _) => { base = Some(held.clone()); }
+                        ("deleted", _, Some(content)) => { base = Some(content.clone()); }
+                        ("deleted", _, None) if nothing_removed => {}
+                        ("hold", _, _) | ("deleted", _, None) => {
+                            let theirs = head_sha.as_deref().map_or("a delete".to_owned(), |held| held[..12.min(held.len())].to_owned());
+                            let reason = format!("{path}: a put without a base over {theirs} of another origin is refused, the bytes are kept under lost/ and recorded and the head replaces the file (conflict) / {path}: ein Put ohne Basis über {theirs} eines anderen Ursprungs wird abgelehnt, die Bytes liegen unter lost/ und sind festgehalten und der Stand ersetzt die Datei (Konflikt)");
+                            self.note_stale_write(path, &sha256, head_sha.as_deref().unwrap_or_default(), &head_hlc, reason, wall_ms as u64);
+                            if let Some(held) = &head_sha {
+                                match keep_then_replace(self, path, &sha256, &head_hlc, held, (mtime_ms as u64, bytes), wall_ms as u64, "clash") {
+                                    Held::Replaced => {
+                                        if let Some(entry) = self.manifest.get(path).cloned() { updates.push((path.clone(), Known { entry, mtime_ms, seen_ms: Some(wall_ms), unverified: false })); }
+                                        report.stale.push((path.clone(), sha256.clone()));
+                                    }
+                                    Held::Changed | Held::KeptFailed => report.retry.push(path.clone()),
+                                }
+                            } else {
+                                let head_origin = hlc_origin(&head_hlc);
+                                let recorded = conflicts::record_conflict(&ledger_home(self), &conflicts::Input { path, loser_origin: &self.settings.origin, loser_sha256: &sha256, loser_bytes: bytes, winner_origin: &head_origin, winner_hlc: &head_hlc, winner_operation: conflicts::WinnerOperation::Delete, winner_sha256: None, base_sha256: None, reason: conflicts::Reason::StaleFile, losing: conflicts::Losing::File(&target) });
+                                if let Err(error) = recorded { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
+                                let copy = follow::lost_copy(&self.settings.worktree, &head_hlc, path);
+                                let kept = follow::keep_lost(self, path, &target, &head_hlc).is_ok() && hash_file(&copy).is_ok_and(|hashed| hashed.sha256 == sha256);
+                                if !kept { report.retry.push(path.clone()); continue; }
+                                if fs::symlink_metadata(&target).ok().filter(|meta| meta.is_file()).map(|meta| (mtime_of(&meta) as u64, meta.len())) != Some((mtime_ms as u64, bytes)) { report.retry.push(path.clone()); continue; }
+                                let _ = fs::remove_file(&target);
+                                updates.push((path.clone(), Known { entry: entry.clone(), mtime_ms: 0.0, seen_ms: Some(wall_ms), unverified: false }));
+                                report.stale.push((path.clone(), sha256.clone()));
+                            }
+                            continue;
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            if stamp_override && !on_top {
+                if let Some(Entry { hlc: head_hlc, operation: Operation::Put { sha256: head_sha, .. } }) = self.manifest.get(path).cloned() {
+                    if hlc_origin(&head_hlc) != self.settings.origin || true {
+                        if let Err(error) = record_on_top(self, path, &head_hlc, &head_sha, &hlc, &sha256, base.as_deref()) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
+                    }
+                }
             }
             if self.sampling { self.latency.publish(wall_ms - mtime_ms); }
             events.push(Event { hlc: hlc.clone(), path: path.clone(), operation: Operation::Put { sha256: sha256.clone(), bytes, executable: exec }, base: base.clone(), kind: Some(if current.as_ref().is_some_and(|known| matches!(known.entry.operation, Operation::Delete)) && base.is_none() && self.lineage.knows(path, &sha256) { Kind::Reassert } else { Kind::File { executable: None } }) });

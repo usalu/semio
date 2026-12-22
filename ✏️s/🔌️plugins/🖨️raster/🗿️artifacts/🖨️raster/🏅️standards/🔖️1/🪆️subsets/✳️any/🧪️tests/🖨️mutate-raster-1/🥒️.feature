@@ -80,7 +80,7 @@ Feature: Apply every typed raster-document mutation twice — once in Rust, once
       | apply-filter | {"mutation":"applyFilter","layerId":"paint","filter":"flipHorizontal","amount":0,"selection":null} |
       | transform-image | {"mutation":"transformImage","layerId":"paint","operation":"rotateClockwise","x":0,"y":0,"width":0,"height":0,"bilinear":false} |
       | fill-selection | {"mutation":"fillSelection","layerId":"paint","target":"pixels","color":[0,0,1,1],"selection":[{"start":6,"length":3,"coverage":255}]} |
-      | write-pixel-region | {"mutation":"writePixelRegion","layerId":"paint","target":"pixels","x":3,"y":1,"width":1,"height":1,"samples":"AAD//w=="} |
+      | write-pixel-region | {"mutation":"writePixelRegion","layerId":"paint","target":"pixels","x":3,"y":1,"width":1,"height":1,"samples":"AAD//w==","runs":""} |
 
   @id-inverse
   @level-long
@@ -119,7 +119,7 @@ Feature: Apply every typed raster-document mutation twice — once in Rust, once
       | apply-filter | {"mutation":"applyFilter","layerId":"paint","filter":"flipHorizontal","amount":0,"selection":null} |
       | transform-image | {"mutation":"transformImage","layerId":"paint","operation":"rotateClockwise","x":0,"y":0,"width":0,"height":0,"bilinear":false} |
       | fill-selection | {"mutation":"fillSelection","layerId":"paint","target":"pixels","color":[0,0,1,1],"selection":[{"start":6,"length":3,"coverage":255}]} |
-      | write-pixel-region | {"mutation":"writePixelRegion","layerId":"paint","target":"pixels","x":3,"y":1,"width":1,"height":1,"samples":"AAD//w=="} |
+      | write-pixel-region | {"mutation":"writePixelRegion","layerId":"paint","target":"pixels","x":3,"y":1,"width":1,"height":1,"samples":"AAD//w==","runs":""} |
 
   @id-spec-vector
   @level-exhaustive

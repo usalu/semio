@@ -78,6 +78,13 @@ type Grid3dPinnedCell {
   tileId: String!
 }
 
+type Grid3dRestrictedCell {
+  x: Int!
+  y: Int!
+  z: Int!
+  tileIds: [String!]!
+}
+
 type Grid3dCell {
   x: Int!
   y: Int!
@@ -126,5 +133,6 @@ type Grid3dSnapshot {
   rules: [Grid3dRule!]!
   pinned: [Grid3dPinnedCell!]!
   masked: [Grid3dCell!]!
+  restricted: [Grid3dRestrictedCell!]!
   solver: Grid3dSolver!
 }

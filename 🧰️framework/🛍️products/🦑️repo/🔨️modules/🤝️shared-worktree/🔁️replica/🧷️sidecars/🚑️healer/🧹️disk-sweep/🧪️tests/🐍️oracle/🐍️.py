@@ -26,6 +26,7 @@ def verdict(c):
     if c["worker"] is None: return "absent"
     if c["worker"]==c["coordinator"]: return "equal"
     if c["head"]!=c["coordinator"]: return "unregistered"
+    if c["older"] is not True: return "unproven"
     if c["ageMilliseconds"] is None or c["ageMilliseconds"]<QUIET: return "recent"
     if c["attempts"]>=MAXIMUM: return "exhausted"
     if c["sinceMilliseconds"] is not None and c["sinceMilliseconds"]<COOL: return "cooling"
@@ -44,16 +45,16 @@ def select(listed):
     return out
 
 def base(**kw):
-    c={"path":GOOD,"coordinator":A,"head":A,"worker":B,"ageMilliseconds":QUIET,"attempts":0,"sinceMilliseconds":None,"ignored":False}
+    c={"path":GOOD,"coordinator":A,"head":A,"worker":B,"ageMilliseconds":QUIET,"attempts":0,"sinceMilliseconds":None,"ignored":False,"older":True}
     c.update(kw);return c
 
 def cases():
     out=[base(),base(worker=A),base(worker=None),base(coordinator=None),base(coordinator="other"),base(head=None),base(head=B),base(head=C),base(ignored=True),base(ageMilliseconds=QUIET-1),base(ageMilliseconds=None),base(ageMilliseconds=0)]
-    out+=[base(attempts=MAXIMUM),base(attempts=MAXIMUM-1),base(attempts=MAXIMUM+5),base(sinceMilliseconds=COOL-1),base(sinceMilliseconds=COOL),base(sinceMilliseconds=0),base(attempts=1,sinceMilliseconds=COOL+1)]
+    out+=[base(attempts=MAXIMUM),base(attempts=MAXIMUM-1),base(attempts=MAXIMUM+5),base(sinceMilliseconds=COOL-1),base(sinceMilliseconds=COOL),base(sinceMilliseconds=0),base(attempts=1,sinceMilliseconds=COOL+1),base(older=False),base(older=False,ageMilliseconds=0),base(older=False,attempts=MAXIMUM),base(older=False,head=B),base(older=False,worker=A)]
     for path in ["Cargo.toml","a/Cargo.lock","a/package.json","a/📋️project.json","a/b/📋️project.json","a/Cargo.toml.bak","a/cargo.toml","a/node_modules/x/package.json","node_modules/package.json","a/target/Cargo.toml","a/target/debug/package.json",".git/x/Cargo.toml","a/.git/Cargo.toml",".cache/f/Cargo.toml","../Cargo.toml","a/../Cargo.toml","/a/Cargo.toml","a//Cargo.toml","","a/./Cargo.toml","a\\Cargo.toml","a/README.md","a/bun.lock","a/📋️build-owners.json"]:
         out.append(base(path=path))
-    for ordered in itertools.product([A,B,None,"other"],[A,B,C,None],[A,B,None],[False],[QUIET-1,QUIET,None],[0,MAXIMUM],[None,COOL-1]):
-        out.append(base(coordinator=ordered[0],head=ordered[1],worker=ordered[2],ignored=ordered[3],ageMilliseconds=ordered[4],attempts=ordered[5],sinceMilliseconds=ordered[6]))
+    for ordered in itertools.product([A,B,None,"other"],[A,B,C,None],[A,B,None],[False],[True,False],[QUIET-1,QUIET,None],[0,MAXIMUM],[None,COOL-1]):
+        out.append(base(coordinator=ordered[0],head=ordered[1],worker=ordered[2],ignored=ordered[3],older=ordered[4],ageMilliseconds=ordered[5],attempts=ordered[6],sinceMilliseconds=ordered[7]))
     return out
 
 def window_cases():

@@ -5,6 +5,7 @@ import { type UiDocumentStore } from "../../../📃️UiDocumentStore/🟦️.ts
 import { GuestDocumentWindowContext } from "../../🧭️local-document-owner/🟦️.ts";
 import { useTreeWindowContext } from "../../🪟️tree-windows/🟦️.ts";
 import { retainedTextBody, surfaceSceneLaneText, utf8ByteLength } from "../🟦️.ts";
+import { SceneContentStore, sceneContentText } from "../🧊️content/🟦️.ts";
 import { findSceneLaneResources, SceneLaneResourceReader, type SceneResourceLane } from "../📥️resources/🟦️.ts";
 
 type CollectedLane = Readonly<{ hash: string; identity: string; text?: string }>;
@@ -130,4 +131,43 @@ export function useSceneResourceTexts(record: UiNodeRecord, store: UiDocumentSto
       && !plans.some(plan => plan.bodyKey === root.key);
   }) ?? false;
   return { texts, progress, failed, incompleteMarkers };
+}
+
+/** 🧊️ Receives the content the newest scene names and this surface lacks: it asks for one batch at a time, withdraws what arrived or what a newer scene no longer names, and keeps the rest. `references` is `undefined` while the newest scene's lanes are still arriving, which leaves the open requests alone. */
+export function useSceneContent(record: UiNodeRecord, store: UiDocumentStore, references: readonly string[] | undefined) {
+  const windowId = useContext(GuestDocumentWindowContext);
+  const setFormPage = useTreeWindowContext()?.setFormPage;
+  const owner = useRef<{ store: UiDocumentStore; windowId: string; key: string; content: SceneContentStore } | undefined>(undefined);
+  if (!windowId) owner.current = undefined;
+  else if (owner.current?.store !== store || owner.current.windowId !== windowId || owner.current.key !== record.key) owner.current = { store, windowId, key: record.key, content: new SceneContentStore(windowId, record.key) };
+  const content = owner.current?.content;
+  if (content && references) {
+    content.want(references);
+    content.accept(sceneContentText(store.getState(), record) ?? "");
+  }
+  const complete = references !== undefined && (references.length === 0 || (content?.holds(references) ?? false));
+  const issued = useRef(new Map<string, number>());
+
+  useEffect(() => {
+    if (!content || !setFormPage || !references) return;
+    const wanted = new Map(complete ? [] : content.batch().map(({ key, page }) => [key, page]));
+    for (const key of [...issued.current.keys()].reverse()) {
+      if (wanted.has(key)) continue;
+      issued.current.delete(key);
+      setFormPage(key, 0);
+    }
+    for (const [key, page] of wanted) {
+      if (issued.current.get(key) === page) continue;
+      issued.current.set(key, page);
+      setFormPage(key, page);
+    }
+  });
+
+  useEffect(() => () => {
+    for (const key of [...issued.current.keys()].reverse()) setFormPage?.(key, 0);
+    issued.current.clear();
+  }, [store, windowId, record.key]);
+
+  const waiting = !complete && references !== undefined && (content?.batch().length ?? 0) > 0;
+  return { content, complete, progress: waiting ? content!.progress() : undefined };
 }

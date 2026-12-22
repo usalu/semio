@@ -27,6 +27,7 @@ fn invalid(message:&str)->ValueError{ValueError::new(ValueRefusalKind::InvalidVa
 
 impl JackContentFactory for SemioJackComposition{
  fn child_from_working(nodes:Vec<jack::standards::v1::subsets::any::schema::graph::Node>,edges:Vec<jack::standards::v1::subsets::any::schema::graph::Edge>)->jack::standards::v1::subsets::any::schema::content::JackContentChild{<content::SemioJackContent as JackContentFactory>::child_from_working(nodes,edges)}
+ fn materialize_child(handle:&mut jack::standards::v1::subsets::any::schema::content::JackContentChild,head_pack:&[u8])->Result<(),ValueError>{<content::SemioJackContent as JackContentFactory>::materialize_child(handle,head_pack)}
 }
 
 impl JackComposition for SemioJackComposition{

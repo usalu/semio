@@ -48,6 +48,8 @@ impl OwnedFieldReceiving<QuestionDictionary> for DictionaryReceiving {
         let poll = self.child.advance_nested(source, native, witness, body, maximum_work_units, child_grant(grant));
         poison(&mut self.failed, &poll); poll
     }
+    fn recovery_pending(&self) -> bool { self.child.recovery_pending() }
+    fn recover_pending(&mut self, control: &mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> OwnedPoll { self.child.recover_pending(control) }
     fn advance_local(&mut self, source: &mut Option<FieldValue>, body: usize, effect: &mut RetainedAllocationEffect<'_>) -> OwnedPoll {
         let demand = match self.demands(source, body) { Ok(d) => d, Err(error) => return done(effect, Err(error.into())) };
         if !admits(effect, demand) { return idle(effect); }

@@ -80,7 +80,8 @@ pub fn compute_semio_graph_topology(snapshot: &SemioGraphSnapshot) -> SemioGraph
     }
 
     let cycle_free = topo_order.len() as u32 == node_count;
-    depth.retain(|id, _| topo_order.iter().any(|ordered| ordered == id));
+    let ordered: std::collections::BTreeSet<&String> = topo_order.iter().collect();
+    depth.retain(|id, _| ordered.contains(id));
     SemioGraphTopology { topo_order, depth, cycle_free, node_count }
 }
 //#endregion 🔖️Topology

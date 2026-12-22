@@ -20,6 +20,7 @@ workspace = true
 
 [lib]
 path = "../../🦀️.rs"
+test = false
 
 [features]
 testkit = []

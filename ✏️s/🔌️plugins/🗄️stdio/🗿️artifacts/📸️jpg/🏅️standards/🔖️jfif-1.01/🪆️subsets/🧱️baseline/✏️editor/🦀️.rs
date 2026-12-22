@@ -413,7 +413,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(crate::standards::v_jfif_1_01::subsets::document::schema::jpg_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::standards::v_jfif_1_01::subsets::document::schema::inferences::jpg_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::standards::v_jfif_1_01::subsets::document::schema::inferences::JpgInference, _>(crate::standards::v_jfif_1_01::subsets::document::schema::inferences::jpg_artifact_inference_descriptor())
         .composers(crate::standards::v_jfif_1_01::subsets::baseline::io::io_registry::entries())
         .subset_validators(declared_subset_validators())
         .languages(pilot_languages())

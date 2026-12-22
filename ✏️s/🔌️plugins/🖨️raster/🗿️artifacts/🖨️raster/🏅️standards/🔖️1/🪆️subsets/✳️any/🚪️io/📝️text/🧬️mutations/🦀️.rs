@@ -64,7 +64,7 @@ pub enum RasterMutationDsl {
     ChangeLayerBlendMode {
         #[dsl(key = "id")]
         layer_id: String,
-        new_blend_mode: String,
+        new_blend_mode: semio_s_artifact_raster_raster_model::RasterBlendMode,
     },
     MoveLayer {
         #[dsl(key = "id")]
@@ -187,6 +187,7 @@ pub enum RasterMutationDsl {
         width: u32,
         height: u32,
         samples: RasterMutationOctets,
+        runs: RasterMutationOctets,
     },
 }
 
@@ -224,7 +225,7 @@ pub fn raster_mutation_to_dsl(mutation: &RasterMutation) -> RasterMutationDsl {
         RasterMutation::ChangeLayerLocked(payload)=>RasterMutationDsl::ChangeLayerLocked {layer_id:payload.layer_id.clone(),expected:payload.expected,locked:payload.locked},
         RasterMutation::ChangeLayerVisible(payload) => RasterMutationDsl::ChangeLayerVisible { layer_id: payload.layer_id.clone(), new_visible: payload.new_visible },
         RasterMutation::ChangeLayerOpacity(payload) => RasterMutationDsl::ChangeLayerOpacity { layer_id: payload.layer_id.clone(), new_opacity: payload.new_opacity },
-        RasterMutation::ChangeLayerBlendMode(payload) => RasterMutationDsl::ChangeLayerBlendMode { layer_id: payload.layer_id.clone(), new_blend_mode: payload.new_blend_mode.clone() },
+        RasterMutation::ChangeLayerBlendMode(payload) => RasterMutationDsl::ChangeLayerBlendMode { layer_id: payload.layer_id.clone(), new_blend_mode: payload.new_blend_mode },
         RasterMutation::MoveLayer(payload) => RasterMutationDsl::MoveLayer { layer_id: payload.layer_id.clone(), new_x: payload.new_x, new_y: payload.new_y },
         RasterMutation::ResizeLayer(payload) => RasterMutationDsl::ResizeLayer { layer_id: payload.layer_id.clone(), new_width: payload.new_width, new_height: payload.new_height },
         RasterMutation::ChangeLayerAdjustmentKind(payload) => RasterMutationDsl::ChangeLayerAdjustmentKind { layer_id: payload.layer_id.clone(), new_adjustment_kind: payload.new_adjustment_kind.clone() },
@@ -284,6 +285,7 @@ pub fn raster_mutation_to_dsl(mutation: &RasterMutation) -> RasterMutationDsl {
             width: payload.width,
             height: payload.height,
             samples: RasterMutationOctets::from_slice(&payload.samples),
+            runs: RasterMutationOctets::from_slice(&payload.runs),
         },
     }
 }

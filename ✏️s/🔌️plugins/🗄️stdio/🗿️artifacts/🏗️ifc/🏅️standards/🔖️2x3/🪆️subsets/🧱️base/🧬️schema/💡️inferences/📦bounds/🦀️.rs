@@ -35,12 +35,20 @@ impl Default for Ifc2x3Bounds {
 /// own EXPRESS schema declares `IfcCartesianPoint.Coordinates` as the sole attribute).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn compute_ifc2x3_bounds(snapshot: &Ifc2x3Snapshot) -> Ifc2x3Bounds {
+    compute_ifc2x3_bounds_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`compute_ifc2x3_bounds`] with a cancellation checkpoint every 4096 records.
+pub fn compute_ifc2x3_bounds_checkpointed(snapshot: &Ifc2x3Snapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Ifc2x3Bounds, semio_framework_value::ValueError> {
     let mut min = [0.0f64; 3];
     let mut max = [0.0f64; 3];
     let mut seen = false;
     let mut point_count = 0u32;
 
-    for instance in &snapshot.document.instances {
+    for (at, instance) in snapshot.document.instances.iter().enumerate() {
+        if at % 4096 == 0 {
+            checkpoint()?;
+        }
         let Some(args) = instance.entity("IFCCARTESIANPOINT") else { continue };
         let Some(coords) = args.first().and_then(Part21Value::as_list) else { continue };
         let p = [coords.first().and_then(Part21Value::as_real).unwrap_or(0.0), coords.get(1).and_then(Part21Value::as_real).unwrap_or(0.0), coords.get(2).and_then(Part21Value::as_real).unwrap_or(0.0)];
@@ -57,7 +65,7 @@ pub fn compute_ifc2x3_bounds(snapshot: &Ifc2x3Snapshot) -> Ifc2x3Bounds {
         }
     }
 
-    Ifc2x3Bounds { min, max, point_count }
+    Ok(Ifc2x3Bounds { min, max, point_count })
 }
 //#endregion 🔖️Bounds
 

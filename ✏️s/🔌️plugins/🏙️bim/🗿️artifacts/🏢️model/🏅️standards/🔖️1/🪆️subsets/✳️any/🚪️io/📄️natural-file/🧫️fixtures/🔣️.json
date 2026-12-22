@@ -1,0 +1,13 @@
+{
+  "description": "IFC files the BIM editor opens as its natural file, with the number of records each must give. The counts are those IfcOpenShell reports for the same file (IfcWall and IfcWallStandardCase together are walls).",
+  "files": [
+    { "file": "🧪️tests/🧫️fixtures/🏗️ifc/🏠️house/🏠️house.ifc", "schema": "IFC2X3", "storeys": 4, "walls": 7, "columns": 2, "beams": 2, "stairs": 2, "roofs": 1, "spaces": 2, "curtainWalls": 1 },
+    { "file": "🧪️tests/🧫️fixtures/🏢️ifc4/🏠️house/🏠️house.ifc", "schema": "IFC4", "storeys": 4, "walls": 7, "columns": 2, "beams": 2, "stairs": 2, "roofs": 1, "spaces": 2, "curtainWalls": 1 },
+    { "file": "🧪️tests/🧫️fixtures/🏢️ifc4/🏢️example-office/🏢️example-office.ifc", "schema": "IFC4", "storeys": 5, "walls": 60, "columns": 97, "beams": 156, "stairs": 6, "roofs": 1, "spaces": 28, "curtainWalls": 8 }
+  ],
+  "report": { "file": "🚪️io/📄️natural-file/🧫️fixtures/footing.ifc", "title": "IFC import: 2 not imported (IFCFOOTING 2) / IFC-Import: 2 nicht übernommen (IFCFOOTING 2)" },
+  "refused": [
+    { "text": "<?xml version=\"1.0\"?><ifcXML/>", "reason": "does not start with ISO-10303-21" },
+    { "text": "ISO-10303-21;\nHEADER;\nFILE_SCHEMA(('IFC4X3_ADD2'));\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;\n", "reason": "IFC4.3 is not" }
+  ]
+}

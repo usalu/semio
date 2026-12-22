@@ -16,7 +16,8 @@ afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});}
 const store=(names:readonly string[],broken:readonly string[]):Readonly<{root:string;digests:Record<string,string>}>=>{
  const root=mkdtempSync(join(tmpdir(),"semio-fallback-")),directory=join(root,...schema.properties.storeDirectory.const.split("/"),sha(schema.properties.doorEntry.const).slice(0,16)),digests:Record<string,string>={};roots.push(root);mkdirSync(directory,{recursive:true});
  const loader="loader",loaderDigest=sha(loader);writeFileSync(join(directory,loaderDigest+".loader.js"),loader);
- for(const name of names){const text="snapshot "+name;digests[name]=sha(text);writeFileSync(join(directory,digests[name]+".json"),broken.includes(name)?text+" torn":text);writeFileSync(join(directory,digests[name]+".seal.json"),JSON.stringify({loader:loaderDigest,entry:schema.properties.doorEntry.const,digest:digests[name]}));}
+ const contents=join(root,...schema.properties.storeDirectory.const.split("/"),schema.properties.contentsDirectory.const);
+ for(const name of names){const content="content "+name,contentDigest=sha(content),text=`{"version":1,"files":[{"sha256":"${contentDigest}"}]}`;mkdirSync(join(contents,contentDigest.slice(0,schema.properties.contentsFanout.const)),{recursive:true});writeFileSync(join(contents,contentDigest.slice(0,schema.properties.contentsFanout.const),contentDigest),content);digests[name]=sha(text);writeFileSync(join(directory,digests[name]+".json"),broken.includes(name)?text+" torn":text);writeFileSync(join(directory,digests[name]+".seal.json"),JSON.stringify({loader:loaderDigest,entry:schema.properties.doorEntry.const,digest:digests[name]}));}
  const[current,...previous]=names.map(name=>digests[name]!);
  writeFileSync(join(directory,"current.json"),JSON.stringify({version:1,entry:schema.properties.doorEntry.const,digest:current,loader:loaderDigest,previous}));
  return{root,digests};
@@ -25,7 +26,8 @@ test("generation selection agrees with an independent Python SHA-256 scan",()=>{
  const check=`import hashlib,json,sys
 def pick(case):
     for i,name in enumerate(case["generations"]):
-        data=("snapshot "+name).encode()
+        content=("content "+name).encode()
+        data=('{"version":1,"files":[{"sha256":"%s"}]}'%hashlib.sha256(content).hexdigest()).encode()
         digest=hashlib.sha256(data).hexdigest()
         stored=data+(b" torn" if name in case["broken"] else b"")
         if hashlib.sha256(stored).hexdigest()==digest: return [digest,i]
@@ -169,4 +171,14 @@ test("a replacement at an owned path survives release",()=>{
  mkdirSync(rescue.directory,{recursive:true});
  rescue.release();
  expect(present(rescue.directory)).toEqual([true]);
+});
+
+test("a generation whose manifest is intact but whose content is missing or changed is not intact",()=>{
+ const {root,digests}=store(["c","p1"],[]),directory=join(root,...schema.properties.storeDirectory.const.split("/")),contentDigest=sha("content c");
+ expect(storedGenerationsV1(root).map(row=>row.digest)).toEqual([digests.c!,digests.p1!]);
+ const file=join(directory,schema.properties.contentsDirectory.const,contentDigest.slice(0,schema.properties.contentsFanout.const),contentDigest);
+ writeFileSync(file,"changed");
+ expect(storedGenerationsV1(root).map(row=>row.digest)).toEqual([digests.p1!]);
+ rmSync(file);
+ expect(storedGenerationsV1(root).map(row=>row.digest)).toEqual([digests.p1!]);
 });

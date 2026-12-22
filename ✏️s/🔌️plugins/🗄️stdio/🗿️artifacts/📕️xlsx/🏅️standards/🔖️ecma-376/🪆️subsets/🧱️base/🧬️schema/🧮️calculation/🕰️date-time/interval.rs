@@ -42,6 +42,14 @@ fn thirty_day_convention(start: Date, end: Date, epoch: bool, european: bool) ->
     (end.year - start.year) * 360 + (end.month - start.month) * 30 + last - first
 }
 
+/// 📅 Days of `YEARFRAC` basis 0, which keeps a final February end date unless the start is one too.
+fn year_fraction_us_days(start: Date, end: Date, epoch: bool) -> i64 {
+    let february_end = |date: Date| date.month == 2 && date.day == date.days_in_month(epoch);
+    let first = if february_end(start) { 30 } else { start.day.min(30) };
+    let last = if february_end(start) && february_end(end) { 30 } else if first == 30 { end.day.min(30) } else { end.day };
+    (end.year - start.year) * 360 + (end.month - start.month) * 30 + last - first
+}
+
 fn datedif(start: Date, end: Date, epoch: bool, unit: &str) -> Eval<Val> {
     if start.serial > end.serial { return Err(NUM); }
     let complete_months = (end.year - start.year) * 12 + end.month - start.month - i64::from(end.day < start.day);
@@ -137,7 +145,7 @@ impl Calc<'_> {
             "YEARFRAC" => {
                 if start.serial > end.serial { std::mem::swap(&mut start, &mut end); }
                 let basis = optional.map(|arg| self.scalar(home, arg)?.number()).transpose()?.unwrap_or(0.0).trunc();
-                Ok(Val::Num(year_fraction(start, end, epoch, basis)?))
+                Ok(Val::Num(if basis == 0.0 { year_fraction_us_days(start, end, epoch) as f64 / 360.0 } else { year_fraction(start, end, epoch, basis)? }))
             }
             _ => Err(VALUE),
         }

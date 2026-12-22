@@ -54,7 +54,7 @@ fn shooting_semantic_panels_match_the_json_oracle() {
     let cfg = ShootingConfig::default();
     for row in vectors["cases"].as_array().expect("locales") {
         let labels = crate::editor::shooting::terminology::shooting_play_labels(&view_state(row["locale"].as_str().expect("locale")));
-        let node = render(&snapshot, &cfg, labels).expect("shot inspector");
+        let node = render(&snapshot, &cfg, labels, &semio_plugin::TreeWindows::unhosted()).expect("shot inspector");
         let fields = &node.children[0].children;
         let bindings: Vec<serde_json::Value> = [0, 3, 4].into_iter().map(|i| serde_json::to_value(&fields[i].children[0].bindings[0]).expect("independent binding oracle")).collect();
         for (section, key) in [(1, "projectionFields"), (2, "drawingFields")] {
@@ -98,11 +98,27 @@ fn shooting_semantic_panels_match_the_json_oracle() {
     let request: serde_json::Value = serde_json::from_str(&scene.request_json).expect("independent icon request oracle");
     assert_eq!(request["assetUrl"], vectors["iconAssetUrl"]);
     project(node);
+    let sources: Vec<&str> = vectors["layerMappingSources"].as_array().expect("sources").iter().map(|source| source.as_str().expect("source")).collect();
+    let active = snapshot.active_shot_id.clone();
+    let shot = snapshot.shots.iter_mut().find(|shot| shot.id == active).expect("active shot");
+    shot.format = "svg".into();
+    shot.drawing = Some(crate::ShootingDrawing { fill_style: "tones".into(), layer_mappings: sources.iter().map(|source| crate::ShootingLayerMapping::new(*source)).collect(), ..Default::default() });
+    for row in vectors["cases"].as_array().expect("locales") {
+        let labels = crate::editor::shooting::terminology::shooting_play_labels(&view_state(row["locale"].as_str().expect("locale")));
+        let node = render(&snapshot, &cfg, labels, &semio_plugin::TreeWindows::unhosted()).expect("mapped inspector");
+        let drawing = &node.children[2].children;
+        let tail: Vec<_> = (drawing.len() - 3..drawing.len()).map(|index| serde_json::to_value(&drawing[index].children[0].bindings[0]).expect("field action")["args"]["field"].clone()).collect();
+        assert_eq!(serde_json::Value::Array(tail), vectors["toneDrawingFields"]);
+        let tree = project(node);
+        assert_eq!(tree["children"][3]["component"]["label"], row["mappings"]);
+        let entries: Vec<_> = tree["children"][3]["children"].as_array().expect("mapping rows").iter().map(|entry| entry["component"]["label"].clone()).collect();
+        assert_eq!(serde_json::json!(entries), serde_json::json!(sources));
+    }
     snapshot.shots.clear();
     snapshot.active_shot_id.clear();
     for row in vectors["cases"].as_array().expect("locales") {
         let labels = crate::editor::shooting::terminology::shooting_play_labels(&view_state(row["locale"].as_str().expect("locale")));
-        let tree = project(render(&snapshot, &cfg, labels).expect("empty inspector"));
+        let tree = project(render(&snapshot, &cfg, labels, &semio_plugin::TreeWindows::unhosted()).expect("empty inspector"));
         assert_eq!(tree["children"][0]["component"]["label"], row["summary"]);
     }
 }

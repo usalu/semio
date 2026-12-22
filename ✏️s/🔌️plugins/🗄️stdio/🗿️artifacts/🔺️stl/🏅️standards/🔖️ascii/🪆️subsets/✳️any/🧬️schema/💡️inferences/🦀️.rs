@@ -9,7 +9,7 @@
 use crate::StlSnapshot;
 use framework_schema::ArtifactSchema;
 
-use super::bounds::compute_stl_bounds;
+use super::bounds::{compute_stl_bounds, compute_stl_bounds_checkpointed};
 //#region 🔖️Inference
 /// 💡️ Everything inferable from a stl snapshot. One field per named inference under
 /// `💡️inferences/` (currently: `bounds`, backed by the `📦bounds/` slug dir).
@@ -23,10 +23,11 @@ pub struct StlInference {
 
 impl protocol::Inference<StlSnapshot> for StlInference {
     fn infer(snapshot: &StlSnapshot) -> Result<Self, semio_framework_value::ValueError> {
-        Ok({
-        Self { bounds: compute_stl_bounds(snapshot) }
-    
-        })
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &StlSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        Ok(Self { bounds: compute_stl_bounds_checkpointed(snapshot, checkpoint)? })
     }
 }
 

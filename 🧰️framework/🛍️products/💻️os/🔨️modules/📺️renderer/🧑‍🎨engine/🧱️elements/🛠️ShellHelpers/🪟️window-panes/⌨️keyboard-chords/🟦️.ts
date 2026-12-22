@@ -65,7 +65,7 @@ export function controlOwnsKeyboardEvent(event: KeyboardEventLike & { readonly t
  * `keyboardEventMatchesChord` only ever reads the five fields below, which both shapes carry
  * identically, and its real callers legitimately hold either (a native `useShellKeydown` listener vs a
  * React `onKeyDown` handler). */
-export type KeyboardEventLike = { readonly key: string; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly shiftKey: boolean; readonly altKey: boolean };
+export type KeyboardEventLike = { readonly key: string; readonly code?: string; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly shiftKey: boolean; readonly altKey: boolean };
 
 /** ⌨️ Punctuation keys whose DOM `event.key` is a single character — chord declarations MUST use the character, never these names. */
 export const CHORD_KEY_NAME_ALIASES: Readonly<Record<string, string>> = {
@@ -104,7 +104,7 @@ export function chordUsesCanonicalKeyTokens(chord: string): boolean {
   return chordKeyTokenIsCanonical(key);
 }
 
-/** ⌨️ True when a keydown event matches one `+`-joined chord (e.g. `"mod+shift+z"`), where `mod` accepts either ctrl or meta. The Space key reports `event.key === " "`, which a `+`-joined chord cannot spell, so the chord names it `space`. */
+/** ⌨️ True when a keydown event matches one `+`-joined chord (e.g. `"mod+shift+z"`), where `mod` accepts either ctrl or meta. The Space key reports `event.key === " "`, which a `+`-joined chord cannot spell, so the chord names it `space`. Shift turns a digit key into a layout-dependent symbol (`!`, `+`, …), so a shifted digit chord matches the physical digit key. */
 export function keyboardEventMatchesChord(event: KeyboardEventLike, chord: string): boolean {
   const parts = chord.split("+").map((part) => part.trim());
   const key = parts[parts.length - 1] ?? "";
@@ -120,6 +120,7 @@ export function keyboardEventMatchesChord(event: KeyboardEventLike, chord: strin
   }
   if (needsShift !== event.shiftKey) return false;
   if (needsAlt !== event.altKey) return false;
+  if (needsShift && /^[0-9]$/u.test(key) && event.code === `Digit${key}`) return true;
   return (event.key === " " ? "space" : event.key.toLowerCase()) === key.toLowerCase();
 }
 

@@ -40,8 +40,14 @@ pub const BREP_INFERENCE_DEFAULT_DEFLECTION: f64 = 0.1;
 /// multi-solid document's whole tessellated scene is exactly one dependency-hash-chained value.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn tessellate_document(body: &Body, deflection: f64) -> MeshTransfer {
+    tessellate_document_checkpointed(body, deflection, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`tessellate_document`] with a cancellation checkpoint before each solid.
+pub fn tessellate_document_checkpointed(body: &Body, deflection: f64, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<MeshTransfer, semio_framework_value::ValueError> {
     let mut merged = MeshTransfer::default();
     for solid_id in body.solids.ids() {
+        checkpoint()?;
         let Ok(mesh) = tessellate_solid(body, solid_id, deflection) else { continue };
         let vertex_offset = (merged.position.len() / 3) as u32;
         let index_offset = merged.index.len() as u32;
@@ -56,7 +62,7 @@ pub fn tessellate_document(body: &Body, deflection: f64) -> MeshTransfer {
         merged.face_infos.extend(mesh.face_infos);
         merged.edge_infos.extend(mesh.edge_infos);
     }
-    merged
+    Ok(merged)
 }
 
 /// 📏️ `mass_properties`'s value: `MassProperties` minus the inertia tensor (not asked for by this
@@ -75,11 +81,17 @@ pub struct BrepMassProperties {
 /// the multi-solid aggregation rule.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn document_mass_properties(body: &Body, tol: f64) -> BrepMassProperties {
+    document_mass_properties_checkpointed(body, tol, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`document_mass_properties`] with a cancellation checkpoint before each solid.
+pub fn document_mass_properties_checkpointed(body: &Body, tol: f64, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<BrepMassProperties, semio_framework_value::ValueError> {
     let mut total_volume = 0.0;
     let mut total_area = 0.0;
     let (mut wx, mut wy, mut wz) = (0.0, 0.0, 0.0);
     let mut error_estimate = 0.0;
     for solid_id in body.solids.ids() {
+        checkpoint()?;
         let Ok(props) = solid_mass_properties(body, solid_id, tol) else { continue };
         total_volume += props.volume;
         total_area += props.area;
@@ -90,7 +102,7 @@ pub fn document_mass_properties(body: &Body, tol: f64) -> BrepMassProperties {
         error_estimate += props.error_estimate;
     }
     let centroid = if total_volume.abs() > 1e-12 { SemioPoint3 { x: wx / total_volume.abs(), y: wy / total_volume.abs(), z: wz / total_volume.abs() } } else { SemioPoint3 { x: wx, y: wy, z: wz } };
-    BrepMassProperties { volume: total_volume, area: total_area, centroid, error_estimate }
+    Ok(BrepMassProperties { volume: total_volume, area: total_area, centroid, error_estimate })
 }
 //#endregion 🔖️Tessellation
 
@@ -113,15 +125,17 @@ pub struct SemioBrepInference {
 
 impl protocol::Inference<SemioBrepSnapshot> for SemioBrepInference {
     fn infer(snapshot: &SemioBrepSnapshot) -> Result<Self, semio_framework_value::ValueError> {
-        Ok({
-        let validation_report = store::infer_field::<SemioBrepSnapshot, BrepValidationReport>(snapshot, None).remove("document").unwrap_or_default();
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &SemioBrepSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        let validation_report = store::infer_field_checkpointed::<SemioBrepSnapshot, BrepValidationReport>(snapshot, checkpoint)?.remove("document").unwrap_or_default();
+        checkpoint()?;
         let (tessellation, mass_properties) = match crate::schema::snapshot::body::body_from_snapshot(snapshot) {
-            Ok(body) => (tessellate_document(&body, BREP_INFERENCE_DEFAULT_DEFLECTION), document_mass_properties(&body, BREP_INFERENCE_DEFAULT_DEFLECTION)),
+            Ok(body) => (tessellate_document_checkpointed(&body, BREP_INFERENCE_DEFAULT_DEFLECTION, checkpoint)?, document_mass_properties_checkpointed(&body, BREP_INFERENCE_DEFAULT_DEFLECTION, checkpoint)?),
             Err(_) => (MeshTransfer::default(), BrepMassProperties::default()),
         };
-        Self { validation_report, tessellation, mass_properties }
-    
-        })
+        Ok(Self { validation_report, tessellation, mass_properties })
     }
 }
 

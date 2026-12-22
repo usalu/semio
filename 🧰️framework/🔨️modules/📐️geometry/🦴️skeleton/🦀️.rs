@@ -4,8 +4,8 @@
 //! vertices travel along the bisecting velocity that keeps them on both adjacent edge lines, and the skeleton is the trace of those
 //! vertices. With the time read as a height and `speed = 1 / tan(pitch)` the faces are the planes of a hipped roof; a speed of zero
 //! is a vertical edge (a gable end), realised as the speed [`VERTICAL_SPEED`] (about a nanometre of drift per metre of height) so
-//! that the surface stays continuous and every face keeps a plan polygon; its face is reported with `speed == 0`. All speeds
-//! equal is the classic straight skeleton.
+//! that the surface stays continuous and every face keeps a plan polygon; the finished nodes are then projected back onto the
+//! exact face planes, so no drift is left, and its face is reported with `speed == 0`. All speeds equal is the classic straight skeleton.
 //!
 //! The wavefront is simulated event by event (Felkel and Obdrzalek): an edge event collapses an edge to a point, a split event lets a
 //! reflex vertex run into an edge and splits the wavefront ring in two (or merges an outer ring with a hole). Every event is
@@ -607,11 +607,47 @@ pub fn straight_skeleton_until(rings: &[Ring], horizon: Option<f64>, control: &m
     }
     let arcs = node_arcs(&sim.nodes, &sim.arcs, eps);
     let faces = faces_of(&sim, &arcs, &prepared, &base_nodes, &wave_nodes)?;
+    let planes: Vec<Vec<([f64; 3], f64)>> = ring_edges.iter().enumerate().map(|(r, edges)| edges.iter().zip(&prepared.speeds[r]).map(|(&line, &speed)| ([sim.lines[line].n[0], sim.lines[line].n[1], -speed], sim.lines[line].c)).collect()).collect();
+    level_vertical_faces(&mut sim.nodes, &faces, &planes, &prepared.origin, &wave_nodes, horizon);
+    for (ring, nodes) in wavefront.iter_mut().zip(&wave_nodes) {
+        ring.points = nodes.iter().map(|&n| sim.nodes[n as usize].point).collect();
+    }
     Ok(Skeleton { nodes: sim.nodes, arcs, faces, wavefront, input_nodes, horizon })
 }
 //#endregion 🔖️Run
 
 //#region 🔖️Faces
+/// 🧭️ Moves every node of a vertical face the smallest distance in `(x, y, time)` onto the exact planes `n·p - speed·time = c` of the faces
+/// that meet there (and onto the horizon for a wavefront node), which removes the drift of [`VERTICAL_SPEED`].
+fn level_vertical_faces(nodes: &mut [SkeletonNode], faces: &[SkeletonFace], planes: &[Vec<([f64; 3], f64)>], origin: &[Vec<usize>], wave_nodes: &[Vec<u32>], horizon: Option<f64>) {
+    let inner = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let drifted: BTreeSet<u32> = faces.iter().filter(|face| face.speed == 0.0).flat_map(|face| face.nodes.iter().copied()).collect();
+    for id in drifted {
+        let level = horizon.filter(|_| wave_nodes.iter().any(|ring| ring.contains(&id))).map(|time| ([0.0, 0.0, 1.0], time));
+        let meeting = faces.iter().filter(|face| face.nodes.contains(&id)).map(|face| planes[face.ring][origin[face.ring].iter().position(|&edge| edge == face.edge).expect("edge permutation")]);
+        let mut basis: Vec<([f64; 3], f64)> = Vec::new();
+        for (mut row, mut value) in level.into_iter().chain(meeting) {
+            for &(axis, offset) in &basis {
+                let along = inner(row, axis);
+                row = [row[0] - along * axis[0], row[1] - along * axis[1], row[2] - along * axis[2]];
+                value -= along * offset;
+            }
+            let length = inner(row, row).sqrt();
+            if length > 1e-6 {
+                basis.push(([row[0] / length, row[1] / length, row[2] / length], value / length));
+            }
+        }
+        let node = &mut nodes[id as usize];
+        let mut p = [node.point.x, node.point.y, node.time];
+        for (axis, offset) in basis {
+            let step = offset - inner(p, axis);
+            p = [p[0] + step * axis[0], p[1] + step * axis[1], p[2] + step * axis[2]];
+        }
+        node.point = Point::new(p[0], p[1]);
+        node.time = p[2];
+    }
+}
+
 fn node_arcs(nodes: &[SkeletonNode], arcs: &[SkeletonArc], eps: f64) -> Vec<SkeletonArc> {
     let mut out: Vec<SkeletonArc> = Vec::new();
     for arc in arcs {

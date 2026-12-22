@@ -8,7 +8,7 @@ impl GlbInstancePlanCursor {
     pub(super) fn new(schema: &GlbSchemaOutput) -> Self {
         let scene = schema.default_scene.or((schema.scene_len != 0).then_some(0));
         let mode = if schema.node_len == 0 { GlbPlanMode::Fallback { primitive: 0 } } else { GlbPlanMode::Roots { scene, index: 0 } };
-        Self { instances: semio_framework_async_slots::boxed_fixed_slots(|| None), instance_len: 0, lines: semio_framework_async_slots::boxed_fixed_slots(|| None), line_len: 0, line_segments: 0, stack: semio_framework_async_slots::boxed_fixed_slots(|| None), stack_len: 0, mode, vertex_count: 0, index_count: 0, has_uvs: false,has_tangents:false, has_colors: false, face_id_instances: 0, vertex_id_instances: 0, output_bytes: 0 }
+        Self { instances: semio_framework_async_slots::boxed_fixed_slots(|| None), instance_len: 0, lines: semio_framework_async_slots::boxed_fixed_slots(|| None), line_len: 0, line_segments: 0, stack: semio_framework_async_slots::boxed_fixed_slots(|| None), stack_len: 0, mode, vertex_count: 0, index_count: 0, has_uvs: false,has_tangents:false, has_colors: false, face_id_instances: 0, vertex_id_instances: 0, output_bytes: 0, layers: Vec::new() }
     }
 
     /// 🎯️ Whether EVERY instantiated primitive carries `_FACE_ID`; a table with gaps would mix producer ids with anonymous ones, so a mixed bank publishes none.
@@ -106,6 +106,42 @@ impl GlbInstancePlanCursor {
         Ok(())
     }
 
+    /// 🏷️ The source layer of one drawn primitive under the node path on the traversal stack: the nearest node `extras.layer`, the outermost named node below the chain of only children, the mesh name, the material name, else the empty name.
+    fn source_layer<'a>(&self, schema: &'a GlbSchemaOutput, primitive: u16) -> &'a str {
+        let path = || self.stack[..usize::from(self.stack_len)].iter().flatten().map(|frame| frame.node);
+        if let Some(layer) = path().rev().map(|node| schema.name(GlbNameKind::NodeLayer, node)).find(|layer| !layer.is_empty()) {
+            return layer;
+        }
+        let mut siblings = match self.mode {
+            GlbPlanMode::Nodes { scene: Some(scene), .. } => schema.scenes[usize::from(scene)].map_or(0, |scene| scene.node_len),
+            _ => schema.node_len,
+        };
+        let mut only_child = true;
+        for node in path() {
+            only_child &= siblings == 1;
+            let name = schema.name(GlbNameKind::Node, node);
+            if !only_child && !name.is_empty() {
+                return name;
+            }
+            siblings = schema.nodes[usize::from(node)].map_or(0, |node| node.child_len);
+        }
+        let mesh = schema.meshes[..usize::from(schema.mesh_len)].iter().position(|mesh| mesh.is_some_and(|mesh| (mesh.primitive_start..mesh.primitive_start + mesh.primitive_len).contains(&primitive)));
+        let mesh = mesh.map_or("", |mesh| schema.name(GlbNameKind::Mesh, mesh as u16));
+        if !mesh.is_empty() {
+            return mesh;
+        }
+        schema.primitives[usize::from(primitive)].and_then(|primitive| primitive.material).map_or("", |material| schema.name(GlbNameKind::Material, material))
+    }
+
+    fn intern_layer(&mut self, schema: &GlbSchemaOutput, primitive: u16) -> u16 {
+        let name = self.source_layer(schema, primitive);
+        let index = self.layers.iter().position(|layer| layer == name).unwrap_or_else(|| {
+            self.layers.push(name.to_owned());
+            self.layers.len() - 1
+        });
+        index as u16
+    }
+
     fn admit_instance(&mut self, schema: &GlbSchemaOutput, primitive: u16, matrix: GlbMatrix) -> Result<(), &'static str> {
         let primitive_schema = schema.primitives.get(usize::from(primitive)).and_then(Option::as_ref).ok_or("GLB plan referenced a missing primitive")?;
         if !(1..=6).contains(&primitive_schema.mode) {
@@ -119,7 +155,8 @@ impl GlbInstancePlanCursor {
         if primitive_schema.mode < 4 {
             let segment_count = glb_line_segment_count(primitive_schema.mode, source_indices)?;
             let line_segments = self.line_segments.checked_add(segment_count).ok_or("GLB instantiated line count overflowed")?;
-            self.lines[usize::from(self.line_len)] = Some(GlbLineInstance { primitive, matrix, source_count: source_indices, segment_count });
+            let layer = self.intern_layer(schema, primitive);
+            self.lines[usize::from(self.line_len)] = Some(GlbLineInstance { primitive, matrix, source_count: source_indices, segment_count, layer });
             self.line_len += 1;
             self.line_segments = line_segments;
             return Ok(());
@@ -148,8 +185,9 @@ impl GlbInstancePlanCursor {
         if output_bytes > GLB_SCHEMA_OUTPUT_BYTES {
             return Err("GLB instantiated output exceeded fixed byte credits");
         }
+        let layer = self.intern_layer(schema, primitive);
         let slot = usize::from(self.instance_len);
-        self.instances[slot] = Some(GlbInstanceOutput { primitive, matrix, vertex_base, index_base, vertex_count: position.count, index_count, explicit_normals: primitive_schema.normal.is_some(), reflected: glb_reflected(matrix) });
+        self.instances[slot] = Some(GlbInstanceOutput { primitive, matrix, vertex_base, index_base, vertex_count: position.count, index_count, explicit_normals: primitive_schema.normal.is_some(), reflected: glb_reflected(matrix), layer });
         self.instance_len += 1;
         self.face_id_instances += u16::from(primitive_schema.face_id.is_some());
         self.vertex_id_instances += u16::from(primitive_schema.vertex_id.is_some());
@@ -269,6 +307,7 @@ struct GlbOutlineEdgeRecord {
     additional_normals: Vec<[f64; 3]>,
     shared: bool,
     crease: bool,
+    layer: u16,
 }
 
 pub struct GlbOutlineAccumulator {
@@ -276,6 +315,8 @@ pub struct GlbOutlineAccumulator {
     records: VecDeque<GlbOutlineEdgeRecord>,
     pub segments: Vec<[[f32; 3]; 2]>,
     pub(super) maximum_edges: usize,
+    pub(super) layer: u16,
+    pub(super) ranges: Vec<World3dEdgeLayer>,
 }
 
 impl GlbOutlineAccumulator {
@@ -287,7 +328,7 @@ impl GlbOutlineAccumulator {
         lookup.try_reserve(maximum_topology).map_err(|_| "GLB outline lookup exceeded allocation credits")?;
         records.try_reserve_exact(maximum_topology).map_err(|_| "GLB outline records exceeded allocation credits")?;
         segments.try_reserve_exact(maximum_edges).map_err(|_| "GLB outline segments exceeded allocation credits")?;
-        Ok(Self { lookup, records, segments, maximum_edges })
+        Ok(Self { lookup, records, segments, maximum_edges, layer: 0, ranges: Vec::new() })
     }
 
     fn point_key(point: [f32; 3]) -> [u32; 3] {
@@ -296,16 +337,17 @@ impl GlbOutlineAccumulator {
 
     /// 📏️ Stores an exact line in the same world frame as decoded face vertices.
     pub(super) fn push_segment(&mut self, matrix: GlbMatrix, points: [[f32; 3]; 2]) -> Result<(), &'static str> {
-        self.push_world_segment(points.map(|point| glb_transform_point(matrix, point)))
+        self.push_world_segment(points.map(|point| glb_transform_point(matrix, point)), self.layer, true)
     }
 
-    fn push_world_segment(&mut self, points: [[f32; 3]; 2]) -> Result<(), &'static str> {
+    fn push_world_segment(&mut self, points: [[f32; 3]; 2], layer: u16, authored: bool) -> Result<(), &'static str> {
         if points[0] == points[1] {
             return Ok(());
         }
         if self.segments.len() == self.maximum_edges || !points.iter().flatten().all(|value| value.is_finite()) {
             return Err("GLB outline output exceeded its edge or coordinate credits");
         }
+        World3dEdgeLayer::record(&mut self.ranges, self.segments.len() as u32, layer, authored);
         self.segments.push(points);
         Ok(())
     }
@@ -348,7 +390,7 @@ impl GlbOutlineAccumulator {
                     return Err("GLB outline topology exceeded fixed edge credits");
                 }
                 let index = self.records.len();
-                self.records.push_back(GlbOutlineEdgeRecord { points: [points[from], points[to]], normal: oriented, additional_normals: Vec::new(), shared: false, crease: false });
+                self.records.push_back(GlbOutlineEdgeRecord { points: [points[from], points[to]], normal: oriented, additional_normals: Vec::new(), shared: false, crease: false, layer: self.layer });
                 self.lookup.insert(key, index);
             }
         }
@@ -358,14 +400,14 @@ impl GlbOutlineAccumulator {
     pub fn flush_step(&mut self) -> Result<bool, &'static str> {
         let Some(record) = self.records.pop_front() else { return Ok(true) };
         if !record.shared || record.crease {
-            self.push_world_segment(record.points)?;
+            self.push_world_segment(record.points, record.layer, false)?;
         }
         Ok(self.records.is_empty())
     }
 
     /// 🧹️ Retires one topology record or one segment page after cancellation.
     pub(super) fn close_step(&mut self) -> bool {
-        if self.records.pop_back().is_some() {
+        if self.records.pop_back().is_some() || self.ranges.pop().is_some() {
             return false;
         }
         if !self.segments.is_empty() {

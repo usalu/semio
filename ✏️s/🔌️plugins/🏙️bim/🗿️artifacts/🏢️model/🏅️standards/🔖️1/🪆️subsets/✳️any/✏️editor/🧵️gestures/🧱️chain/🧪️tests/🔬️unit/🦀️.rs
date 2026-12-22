@@ -168,3 +168,23 @@ async fn the_measure_shows_a_distance_and_never_writes_anything() {
     assert_eq!(label.text, "3.00 m");
     assert_eq!(rig.snapshot, before);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn backspace_in_a_chain_takes_the_last_wall_back_and_never_deletes_the_selection() {
+    use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::GestureKey;
+    let mut rig = Rig::plan("wall", model());
+    let before = rig.snapshot.walls.len();
+    for (x, y) in [(20.0, 20.0), (24.0, 20.0), (24.0, 23.0)] {
+        rig.down(x, y);
+        rig.up(x, y);
+    }
+    rig.selected = vec!["kept".into()];
+    assert!(rig.preview.running, "a chain with a point placed is a running gesture");
+    assert_eq!(rig.snapshot.walls.len(), before + 2);
+    let (taken, step) = rig.key(GestureKey::Back);
+    assert!(taken);
+    assert_eq!(step.mutations.len(), 1);
+    assert_eq!(rig.snapshot.walls.len(), before + 1);
+    assert_eq!(rig.selected, vec!["kept".to_string()]);
+}
+

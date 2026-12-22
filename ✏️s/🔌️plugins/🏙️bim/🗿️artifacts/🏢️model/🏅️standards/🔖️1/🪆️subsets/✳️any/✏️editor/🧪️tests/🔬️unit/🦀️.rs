@@ -3,7 +3,8 @@ use semio_s_artifact_bim_model_bim::editor::bim::{BIM_TOOL_IDS, BimCommand, BimM
 
 #[test]
 fn engagement_reuses_the_mounted_preview_inference() {
-    use semio_plugin::{ArtifactView, ConfigView, HistoryView, NoConfig};
+    use semio_plugin::{ArtifactView, ConfigView, HistoryView};
+    use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
     use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{demo, empty_instance};
     use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::ModelInferenceSession;
 
@@ -11,7 +12,7 @@ fn engagement_reuses_the_mounted_preview_inference() {
     let history = HistoryView::empty();
     let owner = empty_instance();
     let doc = ArtifactView::new(&snapshot, &history).with_instance((*owner).clone());
-    let config = NoConfig::default();
+    let config = BimConfig::default();
     let cfg = ConfigView { snapshot: &config, window: None };
     let state = view(Locale::En, &[("window", plan::WINDOW_KIND_ID)], Some("window"));
     assert!(owner.inference_is_empty());
@@ -27,7 +28,8 @@ fn engagement_reuses_the_mounted_preview_inference() {
 #[semio_framework_async_macros::async_test]
 async fn engagement_reuses_the_mounted_committed_inference() {
     use semio_framework_job::{Generation, RevisionId};
-    use semio_plugin::{AppRenderOperationContext, ArtifactView, ChildContentView, ConfigView, HistoryView, MountedOwnerPolicyV1, NoConfig};
+    use semio_plugin::{AppRenderOperationContext, ArtifactView, ChildContentView, ConfigView, HistoryView, MountedOwnerPolicyV1};
+    use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
     use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{demo, empty_instance};
     use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{instance::DOCUMENT, ModelInferenceSession};
 
@@ -36,7 +38,7 @@ async fn engagement_reuses_the_mounted_committed_inference() {
     let owner = empty_instance();
     let render = AppRenderOperationContext { app_instance_id: 1, base_revision: RevisionId(1), canonical_base_revision: [7; 32], generation: Generation(1), mounted_policy: MountedOwnerPolicyV1::INTERACTIVE_COMPONENT };
     let doc = ArtifactView::with_render_context(&snapshot, &history, ChildContentView::EMPTY, render, "bim-test", None).await.with_committed_render_snapshot(true).with_instance((*owner).clone());
-    let config = NoConfig::default();
+    let config = BimConfig::default();
     let cfg = ConfigView { snapshot: &config, window: None };
     let state = view(Locale::En, &[("window", plan::WINDOW_KIND_ID)], Some("window"));
     assert!(BimModelApp::window_engagements(&doc, &cfg, &state).contains_key("window"));
@@ -47,7 +49,8 @@ async fn engagement_reuses_the_mounted_committed_inference() {
 #[semio_framework_async_macros::async_test]
 async fn a_pointer_move_re_renders_only_the_overlay_and_the_plan_layer_is_built_once_per_revision() {
     use semio_framework_job::{Generation, RevisionId};
-    use semio_plugin::{AppRenderOperationContext, ArtifactView, ChildContentView, ConfigView, HistoryView, MountedOwnerPolicyV1, NoConfig};
+    use semio_plugin::{AppRenderOperationContext, ArtifactView, ChildContentView, ConfigView, HistoryView, MountedOwnerPolicyV1};
+    use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
     use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::demo;
     use semio_s_artifact_bim_model_bim::editor::bim::plan_body;
     use semio_s_artifact_bim_model_gestures::editor::bim::gestures::{render_census, GestureOwner, RenderCensus};
@@ -57,10 +60,11 @@ async fn a_pointer_move_re_renders_only_the_overlay_and_the_plan_layer_is_built_
     let history = HistoryView::empty();
     let owner = semio_plugin::ArtifactInstanceOperationOwnerHandle::new(Box::new(GestureOwner::default()));
     let render = |revision: u8| AppRenderOperationContext { app_instance_id: 1, base_revision: RevisionId(1), canonical_base_revision: [revision; 32], generation: Generation(1), mounted_policy: MountedOwnerPolicyV1::INTERACTIVE_COMPONENT };
-    let config = NoConfig::default();
+    let config = BimConfig::default();
     let cfg = ConfigView { snapshot: &config, window: None };
     let state = view(Locale::En, &[("window", plan::WINDOW_KIND_ID)], Some("window"));
-    let painted = |doc: &ArtifactView<'_, _>, preview: &Preview| semio_plugin::artifact_app_laws::built_surface_scene::<semio_plugin::Canvas2dScene>(&plan_body(Some(&owner), doc, &cfg, &state, "wall", &[], &[], preview).expect("the plan body")).expect("a canvas scene").layers_json;
+    let scene_of = |doc: &ArtifactView<'_, _>, marked: &[String], preview: &Preview| semio_plugin::artifact_app_laws::built_surface_scene::<semio_plugin::Canvas2dScene>(&plan_body(Some(&owner), doc, &cfg, &state, "wall", marked, marked, preview).expect("the plan body")).expect("a canvas scene");
+    let painted = |doc: &ArtifactView<'_, _>, preview: &Preview| scene_of(doc, &[], preview).folded_layers_json().into_owned();
     let ghost = |length: f64| Preview::of(vec![Mark::path(&[[0.0, 0.0], [length, 0.0]], false, Style::Ghost), Mark::label([length / 2.0, 0.0], format!("{length:.2} m"))]);
     let first_doc = ArtifactView::with_render_context(&snapshot, &history, ChildContentView::EMPTY, render(7), "bim-test", None).await.with_committed_render_snapshot(true).with_instance(owner.clone());
     let at_rest = painted(&first_doc, &Preview::default());
@@ -73,9 +77,124 @@ async fn a_pointer_move_re_renders_only_the_overlay_and_the_plan_layer_is_built_
     assert!(moved.starts_with(statics) && moved_again.starts_with(statics), "the static records are byte for byte what they were");
     assert!(moved.contains("3.00 m") && moved_again.contains("4.00 m") && !moved_again.contains("3.00 m"), "only the overlay follows the pointer");
     assert_eq!(painted(&first_doc, &ghost(4.0)), moved_again, "the same preview paints the same scene");
+    let marked = scene_of(&first_doc, &["w-south".to_string()], &Preview::default());
+    assert_eq!(marked.layers_json, scene_of(&first_doc, &[], &ghost(3.0)).layers_json, "selection, hover and preview leave the layers lane untouched");
+    assert!(marked.overlay_layers_json.expect("an overlay lane").contains("selected:"));
+    assert_eq!(render_census(&owner).built, 1, "selection and hover never rebuild the layer");
     let second_doc = ArtifactView::with_render_context(&snapshot, &history, ChildContentView::EMPTY, render(8), "bim-test", None).await.with_committed_render_snapshot(true).with_instance(owner.clone());
     painted(&second_doc, &ghost(4.0));
     assert_eq!(render_census(&owner).built, 2, "a new committed revision builds the layer again");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn every_page_request_over_an_unchanged_world_or_section_window_reads_one_prepared_scene() {
+    use semio_framework_job::{Generation, RevisionId};
+    use semio_plugin::{AppRenderOperationContext, ArtifactView, ChildContentView, ConfigView, HistoryView, MountedOwnerPolicyV1};
+    use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
+    use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::demo;
+    use semio_s_artifact_bim_model_gestures::editor::bim::gestures::{scene_census, GestureOwner};
+    use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{section, world};
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🗃️scene-keys.json")).unwrap();
+    let requests = fixture["pageRequests"].as_u64().unwrap();
+    let snapshot = demo();
+    let history = HistoryView::empty();
+    let owner = semio_plugin::ArtifactInstanceOperationOwnerHandle::new(Box::new(GestureOwner::default()));
+    let config = BimConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    for (index, (kind, body_key)) in [(world::WINDOW_KIND_ID, world::BODY_KEY), (section::WINDOW_KIND_ID, section::BODY_KEY)].into_iter().enumerate() {
+        let mut state = view(Locale::En, &[("window", kind)], Some("window"));
+        state.tree_windows = vec![semio_framework::TreeWindowRequest { body_key: body_key.into(), node_key: semio_ui_contract::window_resource::WINDOW_RESOURCE_SCENE_SUPPORT_KEY.into(), open: None, offset: 0, rows: 0 }];
+        for (revision, built, reused) in [(7_u8, 1, requests - 1), (8, 2, 2 * (requests - 1))] {
+            let render = AppRenderOperationContext { app_instance_id: 1, base_revision: RevisionId(1), canonical_base_revision: [revision; 32], generation: Generation(1), mounted_policy: MountedOwnerPolicyV1::INTERACTIVE_COMPONENT };
+            let doc = ArtifactView::with_render_context(&snapshot, &history, ChildContentView::EMPTY, render, "bim-test", None).await.with_committed_render_snapshot(true).with_instance(owner.clone());
+            for _ in 0..requests {
+                BimModelApp::render_with_instance_operation_owner(&owner, body_key, &doc, &cfg, &state).expect("the window renders");
+            }
+            let census = scene_census(&owner)[index];
+            assert_eq!((census.built, census.reused), (built, reused), "{body_key}");
+        }
+    }
+}
+
+#[test]
+fn a_prepared_scene_is_rebuilt_when_any_one_input_of_its_window_changes() {
+    use semio_plugin::WindowResourceRequests;
+    use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::demo;
+    use semio_s_artifact_bim_model_gestures::editor::bim::gestures::{section_pages, world_pages, GestureOwner};
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference;
+    use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{section, world};
+    use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview};
+    use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🗃️scene-keys.json")).unwrap();
+    let inputs = |name: &str| fixture[name].as_array().unwrap().iter().map(|input| input.as_str().unwrap().to_string()).collect::<Vec<_>>();
+    let snapshot = demo();
+    let inference = with_inference(None, &snapshot, Clone::clone);
+    let one = vec!["w-south".to_string()];
+    let owner = semio_plugin::ArtifactInstanceOperationOwnerHandle::new(Box::new(GestureOwner::default()));
+    let requests = WindowResourceRequests { window_id: "window", body_key: "body", requests: &[] };
+
+    for input in inputs("world") {
+        let render = |changed: bool| {
+            let is = |name: &str| changed && input == name;
+            let mut config = world::config::BimWorldWindowConfig::default();
+            if is("camera") { config.camera.zoom = 2.0; }
+            if is("projection") { config.projection.fov += 5.0; }
+            if is("hiddenStoreys") { config.hidden_storeys = vec!["st-first".to_string()]; }
+            if is("sectionPlane") { config.section_enabled = true; }
+            if is("structuralOverlay") { config.structural_overlay = true; }
+            if is("framed") { config.framed = true; }
+            let selection: &[String] = if is("selection") { &one } else { &[] };
+            let hover: &[String] = if is("hover") { &one } else { &[] };
+            let preview = if is("preview") { Preview::of(vec![Mark::label([0.0, 0.0], "3.00 m")]) } else { Preview::default() };
+            let framing = if is("framing") { 2 } else { 1 };
+            let armed = is("armed");
+            let committed = [if is("revision") { 8 } else { 7 }; 32];
+            let key = world::SceneKey::of(committed, &config, selection, hover, framing, &preview, armed, false);
+            let mut built = false;
+            let pages = world_pages(Some(&owner), "window", Some(key), |meshes| {
+                built = true;
+                world::pages_over(&snapshot, &inference, &config, selection, hover, framing, &preview, armed, false, Some(committed), meshes, "window")
+            }).expect("world pages");
+            let published = world::render_pages(&pages, Locale::En, &requests).expect("published");
+            let uncached = world::render_over_with_resources(&snapshot, &inference, &config, selection, hover, framing, Locale::En, &preview, armed, false, &requests).expect("uncached");
+            assert_eq!(format!("{published:?}"), format!("{uncached:?}"), "world {input}");
+            built
+        };
+        render(false);
+        assert!(!render(false), "world: an unchanged window is not rebuilt");
+        assert!(render(true), "world: {input} rebuilds");
+        assert!(render(false), "world: {input} back rebuilds");
+    }
+
+    for input in inputs("section") {
+        let render = |changed: bool| {
+            let is = |name: &str| changed && input == name;
+            let mut config = section::config::BimSectionWindowConfig::default();
+            if is("camera") { config.viewport.zoom = 80.0; }
+            if is("framed") { config.framed = true; }
+            let selection: &[String] = if is("selection") { &one } else { &[] };
+            let utility = if is("utility") { "wall" } else { "select" };
+            let framing = if is("framing") { 2 } else { 1 };
+            let labels = if is("language") { &BimLabels::NATIVE_DE } else { &BimLabels::NATIVE_EN };
+            let overlay = if is("overlay") { vec![DslValue::Null] } else { Vec::new() };
+            let key = section::SceneKey::of([if is("revision") { 8 } else { 7 }; 32], &config, selection, utility, framing, labels, &overlay);
+            let mut built = false;
+            let pages = section_pages(Some(&owner), "window", Some(key), || {
+                built = true;
+                section::pages_over(&snapshot, &inference, &config, selection, utility, framing, labels, &overlay, "window")
+            }).expect("section pages");
+            let published = section::render_pages(&pages, Locale::En, &requests).expect("published");
+            let uncached = section::render_over_with_resources(&snapshot, &inference, &config, selection, utility, framing, labels, Locale::En, &overlay, &requests).expect("uncached");
+            assert_eq!(format!("{published:?}"), format!("{uncached:?}"), "section {input}");
+            built
+        };
+        render(false);
+        assert!(!render(false), "section: an unchanged window is not rebuilt");
+        assert!(render(true), "section: {input} rebuilds");
+        assert!(render(false), "section: {input} back rebuilds");
+    }
 }
 
 #[test]
@@ -92,11 +211,12 @@ fn model_export_declares_the_segmented_output_allowance() {
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::{BIM_MODEL_DIALECT, BIM_MODEL_DOCUMENT_SCHEMA};
 use semio_s_artifact_bim_model_bim::editor::bim::commands::{analyse_model, canvas_double_click, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, export_model};
 use semio_s_artifact_bim_model_move_storey::editor::bim::commands::{apply_template, conditions, edit_classification, edit_template, place_elements, place_grid_columns, remove_classification, remove_property, search_classification, select_findings, set_classification, set_property, split_wall};
-use semio_s_artifact_bim_model_coordination::editor::bim::commands::{arm_utility, attach_walls, create_entity, flip_walls, rename_entity, set_camera, set_field, set_view};
-use semio_s_artifact_bim_model_gestures::editor::bim::commands::{canvas_commit_draft, canvas_escape, cursor_keys, delete_selection, engagement_input, engagement_submit, world_pointer_down, world_pointer_move};
+use semio_s_artifact_bim_model_coordination::editor::bim::commands::{arm_utility, attach_walls, create_entity, flip_walls, rename_entity, set_camera, set_field, set_tool_option, set_view};
+use semio_s_artifact_bim_model_gestures::editor::bim::commands::{canvas_commit_draft, canvas_escape, cursor_keys, delete_selection, engagement_input, engagement_submit, world_pointer_down, world_pointer_move, world_pointer_up, toggle_snap};
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan;
-use semio_s_artifact_bim_model_move_storey::editor::bim::commands::{browse_families, coordinate, move_storey, set_override};
+use semio_s_artifact_bim_model_move_storey::editor::bim::commands::{browse_families, coordinate, import_issues, move_storey, set_override};
 use semio_s_artifact_bim_model_gestures::editor::bim::commands::gesture_keys;
+use semio_s_artifact_bim_model_move_storey::editor::bim::commands::{clipboard_actions, flip_openings, view_actions, wall_joins};
 use semio_s_artifact_bim_model_bim::editor::bim::commands::{export_schedule_csv, export_sheets};
 use semio_s_artifact_bim_model_coordination::editor::bim::commands::{create_view, edit_family, edit_schedule};
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{bim_app, canvas_scene, dispatch, dispatch_in, history_verb, render_text, view, world_scene};
@@ -167,14 +287,37 @@ pub(crate) fn every_command() -> Vec<BimCommand> {
         BimCommand::SetField(set_field::SetField { ids: vec!["st-ground".into()], field: "height".into(), value: "3.4".into() }),
         BimCommand::SetView(set_view::SetView { field: "view".into(), value: "v-plan-st-first".into(), pressed: None }),
         BimCommand::SetCamera(set_camera::SetCamera { camera2d: Some(store::Viewport2d { x: 1.0, y: 2.0, zoom: 3.0 }), camera3d: None }),
-        BimCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { x: 10.0, y: 20.0, width: 800.0, height: 600.0, shift: true, ctrl: false, meta: false }),
+        BimCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { x: 10.0, y: 20.0, width: 800.0, height: 600.0, shift: true, ctrl: false, alt: false, meta: false }),
         BimCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { x: 11.0, y: 21.0, width: 800.0, height: 600.0, ..Default::default() }),
         BimCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { x: 12.0, y: 22.0, width: 800.0, height: 600.0, cancelled: true, ..Default::default() }),
         BimCommand::CanvasDoubleClick(canvas_double_click::CanvasDoubleClick { x: 13.0, y: 23.0, width: 800.0, height: 600.0, ..Default::default() }),
         BimCommand::CanvasCommitDraft(canvas_commit_draft::CanvasCommitDraft {}),
         BimCommand::CanvasEscape(canvas_escape::CanvasEscape {}),
         BimCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: "w".into(), position: vec![1.0, 2.0, 0.0], shift_key: true, ..Default::default() }),
-        BimCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { pane: "w".into(), position: vec![3.0, 4.0, 0.0] }),
+        BimCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { pane: "w".into(), position: vec![3.0, 4.0, 0.0], ..Default::default() }),
+        BimCommand::WorldPointerUp(world_pointer_up::WorldPointerUp { pane: "w".into(), position: vec![3.0, 4.0, 0.0], ..Default::default() }),
+        BimCommand::ToggleSnap(toggle_snap::ToggleSnap { kind: "face".into() }),
+        BimCommand::SetToolOption(set_tool_option::SetToolOption { tool: "wall".into(), option: "type".into(), value: "wt-1".into() }),
+        BimCommand::ArmPaste(arm_utility::ArmPaste {}),
+        BimCommand::ArmDrawSection(arm_utility::ArmDrawSection {}),
+        BimCommand::ArmDrawElevation(arm_utility::ArmDrawElevation {}),
+        BimCommand::ArmCorner(arm_utility::ArmCorner {}),
+        BimCommand::ArmMatch(arm_utility::ArmMatch {}),
+        BimCommand::JoinWalls(wall_joins::JoinWalls { ids: vec!["w-south".into()] }),
+        BimCommand::UnjoinWalls(wall_joins::UnjoinWalls { ids: vec!["w-south".into()] }),
+        BimCommand::AttachWallBases(wall_joins::AttachWallBases { ids: vec!["w-south".into()], target: "sl-1".into() }),
+        BimCommand::DetachWalls(wall_joins::DetachWalls { ids: vec!["w-south".into()] }),
+        BimCommand::PasteInPlace(clipboard_actions::PasteInPlace {}),
+        BimCommand::DuplicateSelection(clipboard_actions::DuplicateSelection {}),
+        BimCommand::SelectPlaced(clipboard_actions::SelectPlaced {}),
+        BimCommand::SelectSimilar(clipboard_actions::SelectSimilar {}),
+        BimCommand::CopyToStoreys(clipboard_actions::CopyToStoreys { ids: vec!["w-south".into()], storeys: vec!["st-first".into()], range: "above".into() }),
+        BimCommand::FlipOpenings(flip_openings::FlipOpenings { ids: vec!["o-1".into()], axis: "hand".into() }),
+        BimCommand::IsolateElements(view_actions::IsolateElements {}),
+        BimCommand::HideElements(view_actions::HideElements {}),
+        BimCommand::ShowAllElements(view_actions::ShowAllElements {}),
+        BimCommand::ViewStoreyUp(view_actions::ViewStoreyUp {}),
+        BimCommand::ViewStoreyDown(view_actions::ViewStoreyDown {}),
         BimCommand::ArmSelect(arm_utility::ArmSelect {}),
         BimCommand::ArmWall(arm_utility::ArmWall {}),
         BimCommand::ArmWallArc(arm_utility::ArmWallArc {}),
@@ -260,6 +403,7 @@ pub(crate) fn every_command() -> Vec<BimCommand> {
         BimCommand::GesturePrevious(gesture_keys::GesturePrevious {}),
         BimCommand::GestureRaise(gesture_keys::GestureRaise {}),
         BimCommand::GestureLower(gesture_keys::GestureLower {}),
+        BimCommand::GestureBack(gesture_keys::GestureBack {}),
         BimCommand::GestureSystem(gesture_keys::GestureSystem {}),
         BimCommand::CreateView(create_view::CreateView { kind: "section".into(), parent: "bldg-1".into(), name: "Section A".into() }),
         BimCommand::EditFamily(edit_family::EditFamily { id: "fam-1".into(), part: "parameter".into(), op: "set".into(), key: "width".into(), value: "0.9".into() }),
@@ -274,6 +418,7 @@ pub(crate) fn every_command() -> Vec<BimCommand> {
         BimCommand::StoreyDown(move_storey::StoreyDown { ids: vec!["w-south".into()] }),
         BimCommand::ViewClash(coordinate::ViewClash { first: "b-1".into(), second: "c-1".into(), mode: "zoom".into() }),
         BimCommand::RaiseIssue(coordinate::RaiseIssue { set: "cs-frame".into(), first: "b-1".into(), second: "c-1".into() }),
+        BimCommand::ImportIssues(import_issues::ImportIssues { payload: String::new() }),
         BimCommand::CaptureViewpoint(coordinate::CaptureViewpoint { issue: "i-1".into() }),
         BimCommand::RestoreViewpoint(coordinate::RestoreViewpoint { issue: "i-1".into() }),
     ]

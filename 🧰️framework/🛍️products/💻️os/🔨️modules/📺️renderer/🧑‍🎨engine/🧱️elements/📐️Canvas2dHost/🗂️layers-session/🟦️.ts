@@ -1,8 +1,10 @@
 /** 🗂️ Canvas2dHost JSON layers session: the class that interprets a `layersJson` scene into the retained canvas, its hit testing, selection and drawing. */
+import { CANVAS_WHEEL_SCROLL_HOLD_MS, canvasContentBoundsV1, canvasSelectedIdsV1, canvasSpaceHeldV1, canvasWheelIntentV1, type CanvasWheelInputV1 } from "../🧭️navigation/🟦️.ts";
 import { canvasImageSource, drawSceneNode, paintCompositedLayers, isDecodedImage } from "../🎨️paint/🟦️.ts";
+import { readCanvasInkPalette } from "../🖋️ink/🟦️.ts";
 import { type WasmCanvasSession, type CanvasInputModifiers } from "@semio-tech/framework/canvas/react-renderer";
 import { fitCanvasFrame, type Canvas2dFrameInsets, type Canvas2dFraming, type MergeMode, type PinchStep } from "@semio-tech/framework";
-import { type CanvasCamera, canvasPinchCamera, sameCanvasCamera, screenToWorldLogical, wheelCameraAtScreen } from "../📷️camera-math/🟦️.ts";
+import { type CanvasCamera, canvasPinchCamera, sameCanvasCamera, screenToWorldLogical, wheelCameraAtScreen, zoomCameraAtScreen } from "../📷️camera-math/🟦️.ts";
 import { canvasLayerDisplayLabel, type Canvas2dGumballGhostShape, type CanvasLayerRecord, drawBoundsLayer, drawGumballGhost, drawLocalDrag, drawInfiniteCanvasGrid, layerBounds, layerColorCss, readCanvas2dSurfaceColors } from "../🖍️layer-paint/🟦️.ts";
 import { type CanvasPointerDispatch, type CanvasPointerExtra, type CanvasPointerGestureLane, type CanvasPointerSample, createCanvasPointerGestureLane, createFrameCoalescer, localDragPath, modifiersForSelectionMode, pointerSample } from "../👆️pointer-lane/🟦️.ts";
 import { drawPendingSelection, hitLayerAt, LOCAL_PICK_TOLERANCE_PX, layersInPolygon, pendingSelectionShapes, type LocalPoint, type PendingSelectionShape } from "../🎯️local-select/🟦️.ts";
@@ -16,6 +18,8 @@ const MAX_ACTIVE_IMAGE_DECODES = 4;
 /** 🧲️ The marquee colours (the guest drew the same rgba before the host took the preview over). */
 const LOCAL_DRAG_STROKE = "rgba(56, 189, 248, 0.9)";
 const LOCAL_DRAG_FILL = "rgba(56, 189, 248, 0.12)";
+/** 📐️ Screen pixels left free around what fit frames. */
+const CANVAS_FIT_PADDING_PX = 32;
 /** ⏳️ Milliseconds a pending selection may outlive the press when the app never answers with a new selection overlay. */
 const PENDING_SELECTION_TTL_MS = 1500;
 
@@ -49,6 +53,9 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
    * on it): the gesture lane every non-pan pointer event goes through. */
   private readonly lane: CanvasPointerGestureLane | null;
   private gestureCounter = 0;
+  private scrolledAt = -Infinity;
+  /** 🔦️ The layer under an idle pointer, highlighted by the host without asking the app. */
+  private hoveredLayerId: string | null = null;
   private lastSample: CanvasPointerSample | null = null;
   private cancelledGestureAwaitingDown = false;
   private gestureGhost: readonly Canvas2dGumballGhostShape[] | null = null;
@@ -339,6 +346,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       this.localSelect = meta.localSelect === true;
     }
     const layers = records.filter((record) => record.role !== "meta");
+    const inks = layers.some((layer) => layer.fill?.ink || layer.stroke?.ink) ? readCanvasInkPalette() : undefined;
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.translate(logicalWidth * 0.5 - this.camera.x * zoom, logicalHeight * 0.5 - this.camera.y * zoom);
@@ -346,7 +354,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     drawInfiniteCanvasGrid(ctx, this.camera, logicalWidth, logicalHeight, zoom, surface.grid);
     paintCompositedLayers(ctx,layers,(ctx,layer,index)=>{
       if (layer.segments?.length || layer.text || layer.image?.assetId !== undefined || layer.image?.src) {
-        drawSceneNode(ctx, layer, this.imageCache, dpr, rasterSources);
+        drawSceneNode(ctx, layer, this.imageCache, dpr, rasterSources, inks);
         return;
       }
       if (layer.kind === "image" && layer.dataUrl) {
@@ -412,6 +420,12 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       if(target.canvas.height!==height) target.canvas.height=height;
       return target;
     });
+    if (this.hoveredLayerId !== null) {
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      drawPendingSelection(ctx, pendingSelectionShapes(layers, [this.hoveredLayerId]), zoom, LOCAL_DRAG_STROKE);
+      ctx.restore();
+    }
     if (this.pending) drawPendingSelection(ctx, this.pending.shapes, zoom, LOCAL_DRAG_STROKE);
     if (layers.length === 0) {
       ctx.fillStyle = "rgba(148, 163, 184, 0.7)";
@@ -489,7 +503,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.rightDragged = false;
     this.pendingLeft = null;
     const rightPans = button === 2 && this.rightDragPans;
-    if (button === 1 || rightPans || this.activeUtility === "transformMove") {
+    if (button === 1 || rightPans || this.activeUtility === "transformMove" || (button === 0 && canvasSpaceHeldV1())) {
       this.beginPan(x, y, button);
       return;
     }
@@ -527,7 +541,9 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       this.frame.request();
       return;
     }
-    this.lane?.offer(this.lastSample);
+    const pressed = this.lane?.activeGesture() != null;
+    this.hoverLocally(pressed ? null : [x, y]);
+    if (pressed || this.wantsHover()) this.lane?.offer(this.lastSample);
   }
 
   pointerUp(x: number, y: number, modifiers?: CanvasInputModifiers): void {
@@ -566,6 +582,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
    * turns an open gesture into `canvasPointerUp { cancelled: true }`. Outside a gesture this is a no-op —
    * the pre-lane `pointerleave → pointerUp` mapping forged a release here. */
   pointerCancel(): void {
+    this.hoverLocally(null);
     this.pendingLeft = null;
     if (this.panning) {
       this.panning = false;
@@ -582,6 +599,61 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     if (active) this.cancelledGestureAwaitingDown = true;
   }
 
+  /** 🔦️ Highlights the hit layer under `at` when the app leaves hover to the host (`localSelect` or `hover: false`) and selection is armed. */
+  private hoverLocally(at: readonly [number, number] | null): void {
+    const layers = this.parseLayers();
+    const meta = layers.find((record) => record.role === "meta");
+    const local = at !== null && (meta?.localSelect === true || meta?.hover === false) && (meta.utility ?? "select").startsWith("select");
+    const hit = local ? hitLayerAt(layers, this.worldOf(at[0], at[1]), LOCAL_PICK_TOLERANCE_PX / (this.camera.zoom || 1)) : null;
+    if (hit === this.hoveredLayerId) return;
+    this.hoveredLayerId = hit;
+    this.frame.request();
+  }
+
+  /** 🖱️ What lies under (`x`, `y`) and what the app shows as selected, for the app's context menu. */
+  contextTarget(x: number, y: number): { readonly hits: readonly { readonly domain: string; readonly id: string }[]; readonly selection: readonly { readonly domain: string; readonly ids: readonly string[] }[] } {
+    const layers = this.parseLayers();
+    const hit = hitLayerAt(layers, this.worldOf(x, y), LOCAL_PICK_TOLERANCE_PX / (this.camera.zoom || 1));
+    const ids = [...canvasSelectedIdsV1(layers)];
+    return { hits: hit === null ? [] : [{ domain: "object", id: hit }], selection: ids.length ? [{ domain: "object", ids }] : [] };
+  }
+
+  /** 🔦️ The id the host highlights under the pointer, `null` when none (laws, probes). */
+  localHoverId(): string | null {
+    return this.hoveredLayerId;
+  }
+
+  /** 💤️ Whether a move with nothing pressed reaches the app: an armed utility, a running gesture, or no `hover: false` on the meta layer. */
+  private wantsHover(): boolean {
+    const meta = this.parseLayers().find((record) => record.role === "meta");
+    return meta?.hover !== false || meta.gesture === true || !(meta.utility ?? "select").startsWith("select");
+  }
+
+  /** ✏️ Whether a press is under way or the app declares a gesture in progress (`gesture` on its meta layer). */
+  holdsGesture(): boolean {
+    return this.lane?.activeGesture() != null || this.parseLayers().some((record) => record.role === "meta" && record.gesture === true);
+  }
+
+  /** 🔁️ Whether the app says Tab has a target (`gestureCycle` on its meta layer). */
+  holdsCycle(): boolean {
+    return this.parseLayers().some((record) => record.role === "meta" && record.gestureCycle === true);
+  }
+
+  /** ⎋️ Cancels the running pointer gesture, `false` when none runs. */
+  cancelGesture(): boolean {
+    if (!this.panning && !this.pendingLeft && this.lane?.activeGesture() == null) return false;
+    this.pointerCancel();
+    return true;
+  }
+
+  /** 🧽️ Tells the app to abandon a draft it keeps between clicks: a utility other than selection or transform may hold one. */
+  cancelDraft(): void {
+    const utility = this.parseLayers().find((record) => record.role === "meta")?.utility ?? this.activeUtility;
+    if (utility.startsWith("select") || utility.startsWith("transform")) return;
+    const [x, y] = this.lastSample ?? [0, 0];
+    void this.onPointer?.("canvasPointerUp", { x, y, shift: false, ctrl: false, meta: false, alt: false, width: this.logicalWidth, height: this.logicalHeight, cancelled: true });
+  }
+
   doubleClick(x: number, y: number): void {
     const send = () => this.onPointer?.("canvasDoubleClick", { x, y, width: this.logicalWidth, height: this.logicalHeight });
     if (this.lane) this.lane.after(send); else void send();
@@ -593,8 +665,26 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.onCameraChange(next, "gesture");
   }
 
-  wheel(x: number, y: number, deltaY: number): void {
-    const next = wheelCameraAtScreen(this.camera, x, y, deltaY, this.logicalWidth, this.logicalHeight);
+  wheel(x: number, y: number, deltaY: number, input?: CanvasWheelInputV1): void {
+    const scrolling = performance.now() - this.scrolledAt < CANVAS_WHEEL_SCROLL_HOLD_MS;
+    const intent = input ? canvasWheelIntentV1(input, scrolling) : ({ kind: "notch", deltaY } as const);
+    const zoom = this.camera.zoom || 1;
+    if (intent.kind === "pan") this.scrolledAt = performance.now();
+    this.moveCamera(intent.kind === "pan" ? { ...this.camera, x: this.camera.x + intent.dx / zoom, y: this.camera.y + intent.dy / zoom }
+      : intent.kind === "pinch" ? zoomCameraAtScreen(this.camera, x, y, intent.factor, this.logicalWidth, this.logicalHeight)
+      : wheelCameraAtScreen(this.camera, x, y, intent.deltaY, this.logicalWidth, this.logicalHeight));
+  }
+
+  /** 🖼️ Frames the whole drawing, or with `selection` only what the app shows as selected; `false` when there is nothing to frame. */
+  fit(scope: "all" | "selection"): boolean {
+    const layers = this.parseLayers();
+    const bounds = canvasContentBoundsV1(layers, scope === "selection" ? canvasSelectedIdsV1(layers) : undefined);
+    const camera = bounds && fitCanvasFrame({ revision: 0, bounds, padding: CANVAS_FIT_PADDING_PX }, this.logicalWidth, this.logicalHeight, this.readInsets?.());
+    if (camera) this.moveCamera(camera);
+    return Boolean(camera);
+  }
+
+  private moveCamera(next: CanvasCamera): void {
     this.camera = next;
     this.onCameraChange(next, "gesture");
   }

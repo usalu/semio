@@ -23,7 +23,7 @@ const lease=(path:string,host:HostSampleV1)=>{
 const status=(path:string,host:HostSampleV1)=>readHostCapacityStatusV1({directory:path,policy,control,environment:{SEMIO_HOST_CAPACITY_DIRECTORY:path},sample:async()=>({host:{...host,atMs:Date.now()},swappedOutMegabytes:null})});
 
 test("the vectors are the output of the independent Python oracle",()=>{
- const python=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),"--check"],{encoding:"utf8"});
+ const python=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py")],{encoding:"utf8"});
  expect(python.status,python.stderr).toBe(0);
  expect(fixture.buildMegabytes).toBe(policy.kinds.build.megabytes);
 });

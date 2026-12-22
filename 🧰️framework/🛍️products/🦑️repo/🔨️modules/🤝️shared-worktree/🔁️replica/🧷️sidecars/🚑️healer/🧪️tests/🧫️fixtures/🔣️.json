@@ -2424,6 +2424,116 @@
      }
     }
    ]
+  },
+  {
+   "name": "a peer whose start hangs (consent-pending, start-hung) is neither restarted nor escalated by the plan, a silent peer that starts is restarted",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 3600000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": [],
+      "boot": {
+       "state": {
+        "phase": "consent-pending"
+       }
+      }
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m03",
+     "attest": {
+      "ageMs": 3600000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": [],
+      "boot": {
+       "state": {
+        "phase": "start-hung"
+       }
+      }
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m04",
+     "attest": {
+      "ageMs": 1260000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": [],
+      "boot": {
+       "state": {
+        "phase": "starting"
+       }
+      }
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m04",
+     "action": "restart-replica",
+     "args": [],
+     "reason": {
+      "key": "heal.restart-replica",
+      "params": {
+       "peer": "g1-m04",
+       "minutes": "21"
+      }
+     }
+    }
+   ]
   }
  ],
  "lease": [

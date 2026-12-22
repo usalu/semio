@@ -74,7 +74,22 @@ export interface ShootingDrawing {
   hiddenWidth: number;
   outlineWidth: number;
   lineEasing: number;
-  mergeLines: boolean;
+  creaseAngle: number;
+  intersectionLines: boolean;
+  fillStyle: ShootingFillStyle;
+  fillTones: number;
+  layerMappings: ShootingLayerMapping[];
+}
+
+export type ShootingFillStyle = "shaded" | "flat" | "tones";
+
+export interface ShootingLayerMapping {
+  source: string;
+  target?: string;
+  color?: string;
+  width?: number;
+  fillColor?: string;
+  visible: boolean;
 }
 
 export type ShootingDrawingPatch = Partial<Omit<ShootingDrawing, "fillColor">> & {
@@ -252,7 +267,8 @@ export function parseShootingShot(value: unknown, at = "$"): ShootingShot {
 export function parseShootingDrawing(value: unknown, at = "$"): ShootingDrawing {
   const row = shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(value, at), at, [
     "background", "fill", "fillColor", "fillOpacity", "visibleLines", "hiddenLines", "outlineLines",
-    "visibleColor", "hiddenColor", "outlineColor", "visibleWidth", "hiddenWidth", "outlineWidth", "lineEasing", "mergeLines",
+    "visibleColor", "hiddenColor", "outlineColor", "visibleWidth", "hiddenWidth", "outlineWidth", "lineEasing", "creaseAngle", "intersectionLines",
+    "fillStyle", "fillTones", "layerMappings",
   ]);
   const flag = (key: string) => shootingShootingArtifactGuardBoolean(row[key], `${at}.${key}`);
   const color = (key: string) => shootingShootingArtifactGuardString(row[key], `${at}.${key}`, { pattern: "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$" });
@@ -276,7 +292,47 @@ export function parseShootingDrawing(value: unknown, at = "$"): ShootingDrawing 
     hiddenWidth: width("hiddenWidth"),
     outlineWidth: width("outlineWidth"),
     lineEasing: number("lineEasing", 10),
-    mergeLines: flag("mergeLines"),
+    creaseAngle: number("creaseAngle", 180),
+    intersectionLines: flag("intersectionLines"),
+    fillStyle: parseShootingFillStyle(row.fillStyle, `${at}.fillStyle`),
+    fillTones: parseShootingFillTones(row.fillTones, `${at}.fillTones`),
+    layerMappings: parseShootingLayerMappings(row.layerMappings, `${at}.layerMappings`),
+  };
+}
+
+/** 🖌️ Parses one of the persisted fill styles. */
+function parseShootingFillStyle(value: unknown, at: string): ShootingFillStyle {
+  return shootingShootingArtifactGuardMember<ShootingFillStyle>(value, at, ["shaded", "flat", "tones"]);
+}
+
+/** 🪜️ Parses the number of light steps of the `tones` fill style. */
+function parseShootingFillTones(value: unknown, at: string): number {
+  return shootingShootingArtifactGuardInteger(value, at, { minimum: 2, maximum: 16 });
+}
+
+/** 🗂️ Parses a whole layer mapping list, whose entries select distinct source layers. */
+export function parseShootingLayerMappings(value: unknown, at = "$"): ShootingLayerMapping[] {
+  const sources = new Set<string>();
+  return shootingShootingArtifactGuardArray(value, at, { maxItems: 256 }).map((item, index) => {
+    const mapping = parseShootingLayerMapping(item, `${at}[${index}]`);
+    if (sources.has(mapping.source)) shootingShootingArtifactGuardReject(`${at}[${index}].source`, "source layer is mapped twice");
+    sources.add(mapping.source);
+    return mapping;
+  });
+}
+
+/** 🏷️ Parses one layer mapping; `visible` defaults to true and absent optional values stay absent. */
+export function parseShootingLayerMapping(value: unknown, at = "$"): ShootingLayerMapping {
+  const row = shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(value, at), at, ["source", "target", "color", "width", "fillColor", "visible"]);
+  const name = (key: string) => shootingShootingArtifactGuardString(row[key], `${at}.${key}`, { minLength: 1, maxLength: 256 });
+  const color = (key: string) => shootingShootingArtifactGuardString(row[key], `${at}.${key}`, { pattern: "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$" });
+  return {
+    source: name("source"),
+    ...(row.target === undefined ? {} : { target: name("target") }),
+    ...(row.color === undefined ? {} : { color: color("color") }),
+    ...(row.width === undefined ? {} : { width: shootingShootingArtifactGuardNumber(row.width, `${at}.width`, { minimum: 0, maximum: 64 }) }),
+    ...(row.fillColor === undefined ? {} : { fillColor: color("fillColor") }),
+    visible: row.visible === undefined ? true : shootingShootingArtifactGuardBoolean(row.visible, `${at}.visible`),
   };
 }
 
@@ -284,7 +340,8 @@ export function parseShootingDrawing(value: unknown, at = "$"): ShootingDrawing 
 export function parseShootingDrawingPatch(value: unknown, at = "$"): ShootingDrawingPatch {
   const row = shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(value, at), at, [
     "background", "fill", "fillColor", "fillOpacity", "visibleLines", "hiddenLines", "outlineLines", "visibleColor",
-    "hiddenColor", "outlineColor", "visibleWidth", "hiddenWidth", "outlineWidth", "lineEasing", "mergeLines", "restoreAbsent",
+    "hiddenColor", "outlineColor", "visibleWidth", "hiddenWidth", "outlineWidth", "lineEasing", "creaseAngle", "intersectionLines",
+    "fillStyle", "fillTones", "layerMappings", "restoreAbsent",
   ]);
   const flag = (key: string) => row[key] === undefined ? undefined : shootingShootingArtifactGuardBoolean(row[key], `${at}.${key}`);
   const color = (value: unknown, where: string) => shootingShootingArtifactGuardString(value, where, { pattern: "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$" });
@@ -310,7 +367,11 @@ export function parseShootingDrawingPatch(value: unknown, at = "$"): ShootingDra
     hiddenWidth: width("hiddenWidth"),
     outlineWidth: width("outlineWidth"),
     lineEasing: number("lineEasing", 10),
-    mergeLines: flag("mergeLines"),
+    creaseAngle: number("creaseAngle", 180),
+    intersectionLines: flag("intersectionLines"),
+    fillStyle: row.fillStyle === undefined ? undefined : parseShootingFillStyle(row.fillStyle, `${at}.fillStyle`),
+    fillTones: row.fillTones === undefined ? undefined : parseShootingFillTones(row.fillTones, `${at}.fillTones`),
+    layerMappings: row.layerMappings === undefined ? undefined : parseShootingLayerMappings(row.layerMappings, `${at}.layerMappings`),
     restoreAbsent: flag("restoreAbsent"),
   };
 }

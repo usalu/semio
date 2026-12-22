@@ -7329,10 +7329,10 @@
         2,
         0
       ],
-      "work": 16,
-      "items": 2,
+      "work": 64,
+      "items": 3,
       "expectError": true,
-      "expectItems": 2
+      "expectItems": 3
     }
   ]
 }

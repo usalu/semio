@@ -31,6 +31,7 @@ export const WFC_2D_MUTATION_KINDS = [
   "change-rule",
   "change-edge-relation",
   "change-solver",
+  "restrict-slot",
 ] as const;
 
 /** 🧬️ Externally tagged, exactly as the Rust enum encodes: one variant key per object. */
@@ -55,7 +56,13 @@ export type Wfc2dMutation =
   | { readonly SetSlotPositions: { readonly positions: readonly Wfc2dSlotPosition[] } }
   | { readonly ChangeTileLabel: { readonly tileId: string; readonly label?: string } }
   | { readonly ChangeRule: { readonly id: string; readonly tileAId: string; readonly tileBId: string; readonly relation?: string; readonly allowed: boolean } }
-  | { readonly ChangeEdgeRelation: { readonly id: string; readonly relation: string } };
+  | { readonly ChangeEdgeRelation: { readonly id: string; readonly relation: string } }
+  | { readonly RestrictSlot: { readonly id: string; readonly tileIds: readonly string[] } };
+
+/** 🧮️ The canonical form of an allowed tile list: ascending and unique. */
+export function canonicalTileIds(tileIds: readonly string[]): readonly string[] {
+  return [...new Set(tileIds)].sort();
+}
 
 /** 📌️ One slot's absolute lower corner, in document units. */
 export type Wfc2dSlotPosition = { readonly id: string; readonly x: Binary64; readonly y: Binary64 };
@@ -197,7 +204,10 @@ export function wfc2dDiff(mutation: Wfc2dMutation, base: Wfc2dSnapshot): Wfc2dOu
     if (base.slots.some((row) => row.id === slot.id)) return refuse("fatal", "mutation.duplicate-id");
     if (binary64Value(slot.width) <= 0 || binary64Value(slot.height) <= 0) return refuse("fatal", "mutation.invariant");
     if (slot.pinnedTileId !== undefined && !base.tiles.some((tile) => tile.id === slot.pinnedTileId)) return refuse("fatal", "mutation.invariant");
-    return ok({ slots: wfc2dRows(base.slots, { added: [slot] }) });
+    const allowed = canonicalTileIds(slot.allowedTileIds ?? []);
+    if (allowed.some((id) => !base.tiles.some((tile) => tile.id === id))) return refuse("fatal", "mutation.invariant");
+    const { allowedTileIds: _authored, ...rest } = slot;
+    return ok({ slots: wfc2dRows(base.slots, { added: [allowed.length === 0 ? rest : { ...rest, allowedTileIds: allowed }] }) });
   }
   if ("DeleteSlot" in mutation) {
     const id = mutation.DeleteSlot.id;
@@ -245,6 +255,16 @@ export function wfc2dDiff(mutation: Wfc2dMutation, base: Wfc2dSnapshot): Wfc2dOu
     if (slot.pinnedTileId === tileId) return noop();
     return ok({ slots: wfc2dRows(base.slots, { patched: [slotPatch(slot.id, { pinnedTileId: tileId })] }) });
   }
+  if ("RestrictSlot" in mutation) {
+    const { id, tileIds } = mutation.RestrictSlot;
+    const slot = base.slots.find((row) => row.id === id);
+    if (!slot) return refuse("error", "mutation.target-missing");
+    const allowed = canonicalTileIds(tileIds);
+    if (allowed.some((tileId) => !base.tiles.some((tile) => tile.id === tileId))) return refuse("fatal", "mutation.invariant");
+    const held = slot.allowedTileIds ?? [];
+    if (held.length === allowed.length && held.every((tileId, index) => tileId === allowed[index])) return noop();
+    return ok({ slots: wfc2dRows(base.slots, { patched: [slotPatch(slot.id, { allowedTileIds: allowed })] }) });
+  }
   if ("UnpinSlot" in mutation) {
     const id = mutation.UnpinSlot.id;
     const index = base.slots.findIndex((row) => row.id === id);
@@ -263,7 +283,10 @@ export function wfc2dDiff(mutation: Wfc2dMutation, base: Wfc2dSnapshot): Wfc2dOu
     const id = mutation.DeleteTile.id;
     if (!base.tiles.some((row) => row.id === id)) return refuse("error", "mutation.target-missing");
     const orphaned = base.rules.filter((rule) => rule.tileAId === id || rule.tileBId === id).map((rule) => rule.id);
-    const released = base.slots.filter((slot) => slot.pinnedTileId === id).map((slot) => slotPatch(slot.id, { pinnedTileId: null }));
+    const released = base.slots.flatMap((slot) => {
+      const pinned = slot.pinnedTileId === id, allowed = slot.allowedTileIds?.includes(id) === true;
+      return pinned || allowed ? [slotPatch(slot.id, { ...(pinned ? { pinnedTileId: null } : {}), ...(allowed ? { allowedTileIds: slot.allowedTileIds!.filter((tileId) => tileId !== id) } : {}) })] : [];
+    });
     const cascaded = orphaned.length + released.length;
     return ok({ tiles: wfc2dRows(base.tiles, { removed: [id] }), rules: wfc2dRows(base.rules, { removed: orphaned }), slots: wfc2dRows(base.slots, { patched: released }) }, cascaded === 0 ? [] : [{ level: "info", code: "mutation.cascade" }]);
   }
@@ -361,6 +384,10 @@ export function wfc2dInverse(mutation: Wfc2dMutation, base: Wfc2dSnapshot): read
     if (!slot) return [];
     return slot.pinnedTileId === undefined ? [{ UnpinSlot: { id: slot.id } }] : [{ PinSlot: { id: slot.id, tileId: slot.pinnedTileId } }];
   }
+  if ("RestrictSlot" in mutation) {
+    const slot = base.slots.find((row) => row.id === mutation.RestrictSlot.id);
+    return slot ? [{ RestrictSlot: { id: slot.id, tileIds: slot.allowedTileIds ?? [] } }] : [];
+  }
   if ("UnpinSlot" in mutation) {
     const slot = base.slots.find((row) => row.id === mutation.UnpinSlot.id);
     return slot?.pinnedTileId === undefined ? [] : [{ PinSlot: { id: slot!.id, tileId: slot!.pinnedTileId! } }];
@@ -376,6 +403,9 @@ export function wfc2dInverse(mutation: Wfc2dMutation, base: Wfc2dSnapshot): read
     }
     for (const slot of base.slots) {
       if (slot.pinnedTileId === id) restore.push({ PinSlot: { id: slot.id, tileId: id } });
+    }
+    for (const slot of base.slots) {
+      if (slot.allowedTileIds?.includes(id)) restore.push({ RestrictSlot: { id: slot.id, tileIds: slot.allowedTileIds } });
     }
     return restore;
   }

@@ -24,7 +24,7 @@ fn a_bound_document_round_trips_through_the_guest_json_decoder() {
     let pack: Vec<u8> = (0..=255u8).cycle().take(405).collect();
     let spr: Vec<u8> = (0..=255u8).rev().cycle().take(211).collect();
     let declared = bound_inference_row(true, semio_framework::INFERENCE_ARTIFACT_PACK_BASE64);
-    let command = bound_inference_command(Some(ArtifactDocumentBinding { pack: pack.clone(), spr: spr.clone() }), b"{}");
+    let command = bound_inference_command(Some(ArtifactDocumentBinding { pack: pack.clone(), spr: spr.clone(), children: Vec::new() }), b"{}");
     let bound = bind_inference_document(&declared, &command).expect("a named artifact binds");
     let text = std::str::from_utf8(&bound).expect("the bound body is UTF-8");
     let value: semio_framework_value::DslValue = semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the guest's own JSON decoder reads what serde_json wrote");

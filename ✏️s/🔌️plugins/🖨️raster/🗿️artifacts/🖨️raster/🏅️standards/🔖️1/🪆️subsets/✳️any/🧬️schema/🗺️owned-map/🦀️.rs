@@ -397,6 +397,13 @@ impl<V: semio_framework_dsl_record::DslField> semio_framework_dsl_record::DslFie
         }
         Ok(out)
     }
+
+    fn retire_decoded(mut self) {
+        while let Some((_, value)) = self.take_last_entry() {
+            V::retire_decoded(value);
+        }
+        self.retire();
+    }
 }
 
 /// 🗂️ The same real projection on `dsl::ToValue`/`dsl::FromValue`, so a `RasterOwnedMap` field

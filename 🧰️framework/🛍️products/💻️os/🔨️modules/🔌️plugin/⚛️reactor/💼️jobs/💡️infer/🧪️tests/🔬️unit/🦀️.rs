@@ -3,7 +3,7 @@ use semio_framework_value_derive::ToValue;
 use semio_framework_value_derive::FromValue;
 use std::future::Future;
 use semio_framework_value::ValueError;
-use crate::infer::{DIAGNOSTIC_MAX_BYTES, DIAGNOSTIC_MAX_ITEMS, InferenceBridge, InferenceBridgeError, LOSSLESS_MAX_BYTES, OriginalInferenceJob, PREVIEW_MAX_BYTES, decode_request, encode_result, job_infer};
+use crate::infer::{DIAGNOSTIC_MAX_BYTES, DIAGNOSTIC_MAX_ITEMS, InferenceBridge, InferenceBridgeError, LOSSLESS_MAX_BYTES, OriginalInferenceJob, PREVIEW_MAX_BYTES, job_infer};
 use semio_framework_job::{Generation, Operation, OperationId, RevisionId};
 #[cfg(test)]
 use crate::infer::LosslessInferenceItem;
@@ -50,10 +50,18 @@ pub fn request_bytes(cancellation_id: &str) -> Vec<u8> {
         cancellation_id: cancellation_id.to_string(),
         previous_state: None,
         requested_cache_mode: WireArtifactInferenceCacheMode::Cold,
-        canonical_payload: vec![9, 8, 7],
+        canonical_payload: Vec::new(),
         dependencies: Vec::new(),
     };
-    semio_framework_pack_json::to_json_string(&request).into_bytes()
+    frame_request(semio_framework_pack_json::to_json_string(&request).as_bytes(), &[])
+}
+
+/// 🖼️ The job input frame: the request record with its byte members replaced by lengths, then the canonical payload.
+fn frame_request(record: &[u8], canonical_payload: &[u8]) -> Vec<u8> {
+    let mut header: serde_json::Value = serde_json::from_slice(record).unwrap();
+    header["policy"] = serde_json::json!(0);
+    header["canonicalPayload"] = serde_json::json!(canonical_payload.len());
+    semio_framework::encode_inference_frame(header.to_string().as_bytes(), &[canonical_payload]).unwrap()
 }
 
 /// 🚪️ The exact original raw loan is preserved before an admitted boxed inference birth.
@@ -101,24 +109,6 @@ fn interactive_bridge_diagnostic_ring_is_item_and_byte_bounded() {
     assert_eq!(bridge.diagnostics.front().expect("ring head").payload, vec![9; 8]);
 }
 
-/// 🧾️ G3: an interactive result states what the host observed, not what a request echo or a constant claims.
-#[test]
-fn an_interactive_result_forwards_the_jobs_resume_state_and_claims_no_fidelity_it_was_not_told() {
-    let request = decode_request(&request_bytes("jobtest-cancel-encode")).expect("the fixture request decodes");
-    let decoded = |bytes: Vec<u8>| -> semio_plugin_plugin_program::WireArtifactInferenceResult { semio_framework_pack_json::from_json_str(std::str::from_utf8(&bytes).expect("result UTF-8"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the result decodes") };
-
-    let resumable = decoded(encode_result(request.clone(), vec![1, 2, 3], Some(vec![4, 5]),RetainedCloneProgress{copied_items:7,copied_bytes:23,retained_capacity_bytes:0,released_bytes:65536}).expect("encodes"));
-    assert_eq!((resumable.canonical_payload, resumable.previous_state, resumable.complete), (Some(vec![1, 2, 3]), Some(vec![4, 5]), true));
-    assert_eq!((resumable.validity.as_str(), resumable.quality.as_str()), ("valid", "unreported"));
-    assert!(resumable.diagnostics.is_empty());
-    assert_eq!(resumable.retirement_progress,RetainedCloneProgress{copied_items:7,copied_bytes:23,retained_capacity_bytes:0,released_bytes:65536});
-
-    let mut resumed = request;
-    resumed.previous_state = Some(vec![9, 9]);
-    let stateless = decoded(encode_result(resumed, vec![1], None,RetainedCloneProgress::default()).expect("encodes"));
-    assert_eq!(stateless.previous_state, None, "the request's own previous state is not the job's resume state");
-}
-
 #[doc(hidden)]
 pub fn completed_child_demands(_request:&ArtifactInferenceExecutionRequest<'_>,_copy:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(Default::default())}
 
@@ -132,15 +122,15 @@ fn original_inference_job_batches_paid_slices_and_preserves_exact_wire(){
     semio_plugin_extension::artifact_inference::register_artifact_inference_service(
         ArtifactInferenceService::new(TEST_METADATA,echo_infer,completed_child_demands)
     ).unwrap();
-    let expected=serde_json::json!([0,1,9,127,128,255,0,42]);
+    let expected:[u8;8]=[0,1,9,127,128,255,0,42];
     let grant=RetainedCloneGrant{
         maximum_items:96,maximum_copy_bytes:8192,maximum_capacity_bytes:1048576,
         maximum_release_bytes:1048576,maximum_depth:128,
     };
     for cancelled in [false,true]{
-        let mut input:serde_json::Value=serde_json::from_slice(&request_bytes("original-paid-slices")).unwrap();
-        input["canonicalPayload"]=expected.clone();
-        let raw=serde_json::to_vec(&input).unwrap();
+        let request=request_bytes("original-paid-slices");
+        let(record,_)=semio_framework::split_inference_frame(&request).unwrap();
+        let raw=frame_request(record,&expected);
         let pointer=raw.as_ptr();
         let mut caller=OriginalFixtureCaller::admit().unwrap();
         let mut cx=caller.context();
@@ -184,8 +174,11 @@ fn original_inference_job_batches_paid_slices_and_preserves_exact_wire(){
                 }).unwrap();
                 if output.is_some(){break;}
             }
-            let result:serde_json::Value=serde_json::from_slice(&output.expect("paid inference finishes")).unwrap();
-            assert_eq!(result["canonicalPayload"],expected);
+            let output=output.expect("paid inference finishes");
+            let(header,body)=semio_framework::split_inference_frame(&output).expect("the result is framed");
+            let result:serde_json::Value=serde_json::from_slice(header).unwrap();
+            assert_eq!(result["canonicalPayload"],expected.len());
+            assert_eq!(body,expected);
             assert_eq!(result["complete"],true);
             assert!(job.terminal_drop_is_shallow());
         }

@@ -1,6 +1,12 @@
 """🧪 Independent oracle for the pruning of directories that the removal of snapshot files leaves empty: the expected directories are exactly the ancestors of the files that remain."""
 import json,sys
 from pathlib import Path
+import importlib.util,pathlib
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixtures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixtures)
 cases=[
  {"name":"the-last-file-of-a-nest-takes-its-empty-parents","files":["a/b/c/x.ts","a/y.ts"],"remove":["a/b/c/x.ts"]},
  {"name":"a-sibling-keeps-the-shared-parent","files":["a/b/x.ts","a/b/z.ts","k/m.ts"],"remove":["a/b/x.ts"]},
@@ -14,7 +20,7 @@ for case in cases:
  left=[p for p in case["files"] if p not in case["remove"]]
  case["directories"]=sorted({d for p in left for d in ancestors(p)})
 out=json.dumps({"cases":cases},indent=1,ensure_ascii=False)+"\n"
-target=Path(__file__).with_name("prune.vectors.json")
-if "--check" in sys.argv:
- sys.exit(0 if target.read_text(encoding="utf-8")==out else 1)
-target.write_text(out,encoding="utf-8")
+try:
+    fixtures.expect_fixture(Path(__file__).with_name("prune.vectors.json"), out)
+except fixtures.FixtureMismatch as mismatch:
+    sys.exit(str(mismatch))

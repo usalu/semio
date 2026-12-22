@@ -132,7 +132,24 @@
           "hiddenWidth": 0.75,
           "outlineWidth": 4.5,
           "lineEasing": 3.5,
-          "mergeLines": true
+          "creaseAngle": 62.5,
+          "intersectionLines": false,
+          "fillStyle": "tones",
+          "fillTones": 16,
+          "layerMappings": [
+            {
+              "source": "layer 世界\u0000",
+              "target": "!@/ 世界",
+              "color": "#A5F",
+              "width": 64,
+              "fillColor": "#789abc",
+              "visible": false
+            },
+            {
+              "source": "s",
+              "visible": true
+            }
+          ]
         },
         "autoFit": false
       },
@@ -185,7 +202,13 @@
     "UPDATE shooting_asset SET name=x'01' WHERE ordinal=0",
     "INSERT INTO shooting_emblem SELECT id+1,document_id,child_id,artifact_id,artifact_kind,standard,subset FROM shooting_emblem",
     "UPDATE shooting_shot SET drawing_hidden_width_bits=NULL WHERE ordinal=0",
-    "UPDATE shooting_shot SET auto_fit=2 WHERE ordinal=1"
+    "UPDATE shooting_shot SET auto_fit=2 WHERE ordinal=1",
+    "UPDATE shooting_shot SET drawing_crease_angle_bits=NULL WHERE ordinal=0",
+    "UPDATE shooting_shot SET drawing_fill_tones=17 WHERE ordinal=0",
+    "UPDATE shooting_layer_mapping SET shot=9 WHERE ordinal=0",
+    "UPDATE shooting_layer_mapping SET ordinal=1",
+    "UPDATE shooting_layer_mapping SET source='s' WHERE ordinal=0",
+    "UPDATE shooting_layer_mapping SET width_bits=NULL WHERE ordinal=0"
   ],
   "control": {
     "collectionLength": 2048,

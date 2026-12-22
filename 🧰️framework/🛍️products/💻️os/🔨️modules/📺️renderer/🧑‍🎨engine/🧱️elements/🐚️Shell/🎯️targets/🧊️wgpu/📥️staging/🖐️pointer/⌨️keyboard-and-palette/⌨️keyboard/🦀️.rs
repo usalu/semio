@@ -2,6 +2,23 @@
 
 use super::*;
 
+fn world_cancel_gate(handle: bool, terrain: bool, stroke: bool, owed: bool, dialog: bool, focused: bool) -> bool {
+    handle || terrain && stroke || !dialog && focused && owed
+}
+
+#[cfg(test)]
+mod world_cancel_gate_tests {
+    use super::*;
+    #[test]
+    fn escape_respects_armed_owners_focus_and_modal() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️cancel-gate.json")).unwrap();
+        for row in fixture["cases"].as_array().unwrap() {
+            let flag = |name| row[name].as_u64().unwrap() != 0;
+            assert_eq!(world_cancel_gate(flag("handle"), flag("terrain"), flag("stroke"), flag("owed"), flag("dialog"), flag("focused")), flag("abort"), "{row}");
+        }
+    }
+}
+
 //#region ShellInput
 fn cancel_canvas_capture(input: &mut InputState<ActionDescriptor>) -> bool {
     if !semio_renderer_wgpu_scene_render::cancel_canvas_interactions(input) {
@@ -311,9 +328,14 @@ impl<'ctx> PointerCtx<'ctx> {
         let focused_window = self.windows.active_window_id.clone();
         let dialog_open = self.chrome.chrome_build.dialog_open();
         let can_abort_world_gesture = |state: &infinite_world::world::World3dState| {
-            state.authority.handle_drag_armed()
-                || state.terrain.terrain_pointer_utility_active() && state.authority.terrain_stroke_armed()
-                || !dialog_open && state.selection.pointer_plane.is_some() && focused_window.is_some() && state.session.window_instance_id.as_deref() == focused_window.as_deref()
+            world_cancel_gate(
+                state.authority.handle_drag_armed(),
+                state.terrain.terrain_pointer_utility_active(),
+                state.authority.terrain_stroke_armed(),
+                infinite_world::world::world3d_cancel_owed(&state.selection, &state.authority),
+                dialog_open,
+                focused_window.is_some() && state.session.window_instance_id.as_deref() == focused_window.as_deref(),
+            )
         };
         if action == semio_ui_wgpu_input::KeyAction::Escape && self.surfaces.world3d_states.values().any(can_abort_world_gesture) {
             for state in self.surfaces.world3d_states.values_mut().filter(|state| can_abort_world_gesture(state)) {
@@ -520,18 +542,6 @@ impl<'ctx> PointerCtx<'ctx> {
                 if let Some(event) = ui_event_from_key_action(&action, modifiers, focused_select) {
                     let commands = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_ui_event(&surface, event, input);
                     self.chrome.chrome_build.note_content_focus_commands(&commands);
-                    for command in &commands {
-                        if let semio_ui_wgpu_events::UiCommand::FocusChanged { window_id, .. } = command {
-                            let body = self.dock.tree_window_body_key(window_id, &self.docs);
-                            self.dock.tree_windows.acknowledge_focus(&body);
-                        }
-                        if let semio_ui_wgpu_events::UiCommand::TreeWindowFocusRequested { window_id, path, position } = command {
-                            let body = self.dock.tree_window_body_key(window_id, &self.docs);
-                            if self.dock.tree_windows.seek_focus(&body, path, *position) {
-                                self.settle.owe_settle();
-                            }
-                        }
-                    }
                     return Ok(());
                 }
             }

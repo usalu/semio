@@ -19,6 +19,7 @@ impl BitmapMutation {
         let mut out = std::io::Cursor::new(&mut scratch[..]);
         let written = match self {
             PinSolution(_) | RestorePins(_) => return read(b"pinned"),
+            RestrictPixels(_) => return read(b"restricted"),
             PinPixel(op) => write!(out, "{}:{}", op.x, op.y),
             UnpinPixel(op) => write!(out, "{}:{}", op.x, op.y),
             RemovePaletteColor(op) => write!(out, "{}", op.index),

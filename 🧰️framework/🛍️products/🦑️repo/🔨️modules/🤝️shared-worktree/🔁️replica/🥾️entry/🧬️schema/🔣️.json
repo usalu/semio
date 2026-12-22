@@ -207,11 +207,14 @@
           "minimum": 1
         },
         "phase": {
+          "description": "EN: `starting`, `running`, `waiting` (no worktree) and `exhausted` (no code starts) are written by the boot program; `consent-pending` and `start-hung` by the service shim (`pid` then is the shim, `nextMs` the next quiet look) for a start that wrote nothing within `StartWatch.watchdogSeconds` (see `StartWatch`). DE: `starting`, `running`, `waiting` und `exhausted` schreibt das Boot-Programm, `consent-pending` und `start-hung` das Dienst-Shim für einen Start, der innerhalb von `StartWatch.watchdogSeconds` nichts schrieb.",
           "enum": [
             "starting",
             "running",
             "waiting",
-            "exhausted"
+            "exhausted",
+            "consent-pending",
+            "start-hung"
           ]
         },
         "source": {
@@ -295,6 +298,28 @@
         }
       }
     },
+    "StartWatch": {
+      "description": "EN: The start watch of the service shim (`boot.sh`): a start of the boot program that writes no `state.json` of its own pid within `watchdogSeconds` is a start hang and is stopped. On macOS with a worktree below Documents, Desktop or Downloads such a hang is the Files and Folders consent a start from a launch agent waits for, which no restart and no other runtime can give: the shim writes the phase `consent-pending` into `state.json` and notes it once, names the binary that is blocked and the folder that needs the consent in its notice, tries no other runtime and looks again quietly every `consentRecheckSeconds`, so a granted consent starts the replica within minutes. Anywhere else the next runtime is tried, and after `hangLimit` start hangs in a row the shim writes the phase `start-hung`, notes it once and looks again quietly every `hungRecheckSeconds`. A start that shows life ends the episode. `SEMIO_BOOT_WATCHDOG_SECONDS`, `SEMIO_BOOT_CONSENT_RECHECK_SECONDS`, `SEMIO_BOOT_HUNG_RECHECK_SECONDS` and `SEMIO_BOOT_HANG_LIMIT` override the values for tests. DE: Die Startwache des Dienst-Shims: ein Start des Boot-Programms, der innerhalb von `watchdogSeconds` kein `state.json` seiner pid schreibt, hängt und wird beendet. Unter macOS mit einem Arbeitsverzeichnis unter Dokumente, Schreibtisch oder Downloads ist ein solcher Hänger die Zustimmung zu Dateien und Ordnern, auf die ein Start aus einem Launch-Agent wartet und die kein Neustart und keine andere Laufzeit geben kann: das Shim schreibt die Phase `consent-pending` in `state.json`, vermerkt sie einmal, nennt in seiner Meldung die blockierte Binärdatei und den Ordner, der die Zustimmung braucht, versucht keine andere Laufzeit und schaut alle `consentRecheckSeconds` still wieder nach. Sonst wird die nächste Laufzeit versucht, und nach `hangLimit` Hängern in Folge schreibt das Shim die Phase `start-hung`, vermerkt sie einmal und schaut alle `hungRecheckSeconds` still wieder nach. Ein Start, der lebt, beendet die Episode.",
+      "const": {
+        "watchdogSeconds": 90,
+        "consentRecheckSeconds": 300,
+        "hungRecheckSeconds": 1800,
+        "hangLimit": 3
+      }
+    },
+    "StartWatchCase": {
+      "description": "EN: One vector of the verdict of the shim on a start hang (`boot.sh start-verdict <darwin> <protected> <hangs>`): `consent-pending` on macOS with a protected worktree, `start-hung` once `hangs` reaches `StartWatch.hangLimit`, else `retry` (the next runtime is tried). DE: Ein Vektor des Urteils des Shims über einen hängenden Start.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "darwin", "protected", "hangs", "expected"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "darwin": {"type": "boolean"},
+        "protected": {"type": "boolean"},
+        "hangs": {"type": "integer", "minimum": 1},
+        "expected": {"enum": ["retry", "consent-pending", "start-hung"]}
+      }
+    },
     "EntryResult": {
       "type": "object",
       "required": [
@@ -333,7 +358,7 @@
             "action": {"enum": ["refreshed", "current", "absent", "no-source", "refused"]},
             "reason": {"type": "string"}
           },
-          "description": "EN: What the install did to the installed gate copy (`mesh.mjs`, `mesh-schema.json`) of the machine: replaced after the candidate answered a local status and refused the shell verb, already current, no gate installed, no mesh module in the source, or refused with the reason; the old copy stays whenever the action is not refreshed. DE: Was die Installation mit der installierten Torkopie der Maschine tat."
+          "description": "EN: What the install did to the installed gate copy (`mesh.mjs`, `mesh-schema.json`) of the machine: replaced after the candidate answered a local status and refused `shell` as an unknown verb, already current, no gate installed, no mesh module in the source, or refused with the reason; the old copy stays whenever the action is not refreshed. DE: Was die Installation mit der installierten Torkopie der Maschine tat."
         }
       }
     },
@@ -734,11 +759,18 @@
         "guards",
         "hashes",
         "reloads",
+        "startWatch",
         "version"
       ],
       "properties": {
         "version": {
           "const": 1
+        },
+        "startWatch": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/StartWatchCase"
+          }
         },
         "directories": {
           "type": "array",

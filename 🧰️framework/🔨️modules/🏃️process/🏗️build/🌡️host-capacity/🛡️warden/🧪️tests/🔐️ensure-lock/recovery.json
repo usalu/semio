@@ -1,0 +1,117 @@
+[
+  {
+    "name": "fresh state cannot stand in for lock",
+    "steps": [
+      {
+        "lock": "missing",
+        "code": "same",
+        "memo": false,
+        "outcome": "spawned",
+        "forks": 1
+      }
+    ]
+  },
+  {
+    "name": "proven lock disappears while old state and PID remain fresh",
+    "steps": [
+      {
+        "lock": "held",
+        "code": "same",
+        "outcome": "running",
+        "forks": 0
+      },
+      {
+        "lock": "missing",
+        "code": "same",
+        "outcome": "spawned",
+        "forks": 1
+      },
+      {
+        "lock": "missing",
+        "code": "same",
+        "outcome": "running",
+        "forks": 1
+      }
+    ]
+  },
+  {
+    "name": "still-owned lock is not started twice",
+    "steps": [
+      {
+        "lock": "held",
+        "code": "other",
+        "outcome": "replacing",
+        "forks": 0
+      },
+      {
+        "lock": "held",
+        "code": "other",
+        "outcome": "replacing",
+        "forks": 0
+      }
+    ]
+  },
+  {
+    "name": "unreadable replacement does not authorize launch",
+    "steps": [
+      {
+        "lock": "held",
+        "code": "same",
+        "outcome": "running",
+        "forks": 0
+      },
+      {
+        "lock": "invalid",
+        "code": "same",
+        "outcome": "failed",
+        "forks": 0
+      },
+      {
+        "lock": "missing",
+        "code": "same",
+        "outcome": "spawned",
+        "forks": 1
+      }
+    ]
+  },
+  {
+    "name": "pending launch learns about an acquired lock",
+    "steps": [
+      {
+        "lock": "missing",
+        "code": "same",
+        "outcome": "spawned",
+        "forks": 1
+      },
+      {
+        "lock": "held",
+        "code": "same",
+        "outcome": "running",
+        "forks": 1
+      },
+      {
+        "lock": "missing",
+        "code": "same",
+        "outcome": "spawned",
+        "forks": 2
+      }
+    ]
+  },
+  {
+    "name": "replacing memo is invalidated on changed owner evidence",
+    "steps": [
+      {
+        "lock": "held",
+        "code": "other",
+        "outcome": "replacing",
+        "forks": 0
+      },
+      {
+        "lock": "reused",
+        "code": "other",
+        "outcome": "spawned",
+        "forks": 1
+      }
+    ]
+  }
+]

@@ -47,6 +47,7 @@ import {
   preserveJsonIdentity,
   sessionWindowInstances,
   partitionSessionWindows,
+  holdHiddenPanelsV1,
   mountedFocusWindowId
 } from "../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 // #endregion 🔌️Adapters
@@ -234,6 +235,10 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
    * `effectiveModeLayout` fetches any of these the moment the layout DOES mount them, so a mode switch
    * that races a refresh cannot leave a freshly mounted pane on a pending body. */
   const unmountedSkippedWindowBodiesRef = useRef<ReadonlyMap<string, string>>(new Map<string, string>());
+  /** 👁️ The panel tab ids on screen, assigned every render by the panel hosting; `null` until it first ran. */
+  const shownPanelTabIdsRef = useRef<ReadonlySet<string> | null>(null);
+  /** 🙈️ Hidden panels a pass did not ask for, by tab id with their body key; fetched when shown. */
+  const heldPanelBodiesRef = useRef(new Map<string, string>());
   const runUiRefreshPass = useCallback(
     async (nextSession: ActiveSession, scopeArg: UiDirtyScope, extraInstancesOverride: readonly ExtraWindowInstance[] | undefined, replaceBodies: boolean, captureOwedEffects: (owed: { effects: readonly Effect[]; session: ActiveSession; owner: ReturnType<typeof captureEffectOwner>; scope: UiDirtyScope }) => void) => {
       if (scopeArg.kind === "none") return;
@@ -255,6 +260,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         scope = { kind: "full" };
         treeWindowSchedulerRef.current?.reset();
         panelTreeConfigCacheRef.current = new Map();
+        heldPanelBodiesRef.current.clear();
       }
       const cache = uiRefreshCacheRef.current;
       const layoutSeed = isSessionSwitch ? applyFrameworkLayoutSeed(nextSession.app.defaultLayout, withLocalizedWindowKindLabels(nextSession.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale) : undefined;
@@ -293,7 +299,8 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
           await retireContributorInstances(contributorInstancesRef.current, entry => entry.ownerId === ownerId);
         });
       }
-      const built = buildUiRefreshRequest(scope, fetchWindowInstances, panelTabLeaves, viewState, cache);
+      const fetchPanelLeaves = holdHiddenPanelsV1(panelTabLeaves, isSessionSwitch ? null : shownPanelTabIdsRef.current, scope, cache, heldPanelBodiesRef.current);
+      const built = buildUiRefreshRequest(scope, fetchWindowInstances, fetchPanelLeaves, viewState, cache);
       const browserActor = browserActorForSessionV1(nextSession);
       const request = browserActor === null ? built : withoutUiRefreshSectionsV1(built);
       const sectionRequest = uiRefreshSectionsOnlyV1(request);
@@ -480,7 +487,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
   }, [uiTerminology, uiLocale, refreshUi]);
 
   return {
-    contributionsPublisherRef, publishContributions, mountedWindowIdsRef, mountedWindowOwnersRef, unmountedSkippedWindowBodiesRef, refreshUi
+    contributionsPublisherRef, publishContributions, mountedWindowIdsRef, mountedWindowOwnersRef, unmountedSkippedWindowBodiesRef, shownPanelTabIdsRef, heldPanelBodiesRef, refreshUi
   };
 }
 //#endregion FrameworkOsShell

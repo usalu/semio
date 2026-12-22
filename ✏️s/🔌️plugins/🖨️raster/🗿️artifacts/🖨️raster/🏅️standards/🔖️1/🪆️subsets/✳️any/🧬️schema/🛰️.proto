@@ -4,6 +4,25 @@ package semio.s.raster.raster.artifact;
 import "🧰️framework/🔨️modules/🌱️value/🧬️schema/🛰️.proto";
 import "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🪆️child/🧬️schema/🛰️.proto";
 
+enum RasterBlendMode {
+  RASTER_BLEND_MODE_NORMAL = 0;
+  RASTER_BLEND_MODE_MULTIPLY = 1;
+  RASTER_BLEND_MODE_SCREEN = 2;
+  RASTER_BLEND_MODE_OVERLAY = 3;
+  RASTER_BLEND_MODE_DARKEN = 4;
+  RASTER_BLEND_MODE_LIGHTEN = 5;
+  RASTER_BLEND_MODE_COLOR_DODGE = 6;
+  RASTER_BLEND_MODE_COLOR_BURN = 7;
+  RASTER_BLEND_MODE_HARD_LIGHT = 8;
+  RASTER_BLEND_MODE_SOFT_LIGHT = 9;
+  RASTER_BLEND_MODE_DIFFERENCE = 10;
+  RASTER_BLEND_MODE_EXCLUSION = 11;
+  RASTER_BLEND_MODE_HUE = 12;
+  RASTER_BLEND_MODE_SATURATION = 13;
+  RASTER_BLEND_MODE_COLOR = 14;
+  RASTER_BLEND_MODE_LUMINOSITY = 15;
+}
+
 message RasterArtifact {
   string schema = 1;
   string id = 2;
@@ -44,7 +63,7 @@ message RasterLayerPixel {
   string name = 2;
   bool visible = 3;
   float opacity = 4;
-  string blend_mode = 5;
+  RasterBlendMode blend_mode = 5;
   RasterTransform transform = 6;
   optional RasterLayerMask mask = 7;
   optional uint32 width = 8;
@@ -58,7 +77,7 @@ message RasterLayerGroup {
   string name = 2;
   bool visible = 3;
   float opacity = 4;
-  string blend_mode = 5;
+  RasterBlendMode blend_mode = 5;
   RasterTransform transform = 6;
   optional RasterLayerMask mask = 7;
   repeated RasterLayerNode children = 8;
@@ -71,7 +90,7 @@ message RasterLayerAdjustment {
   string name = 2;
   bool visible = 3;
   float opacity = 4;
-  string blend_mode = 5;
+  RasterBlendMode blend_mode = 5;
   RasterTransform transform = 6;
   string adjustment_kind = 7;
   repeated RasterParamEntry params = 8;

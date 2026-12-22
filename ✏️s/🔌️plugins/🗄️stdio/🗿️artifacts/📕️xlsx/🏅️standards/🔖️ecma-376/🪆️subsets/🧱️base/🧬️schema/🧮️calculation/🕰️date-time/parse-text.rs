@@ -46,7 +46,7 @@ fn date_fields(text: &str) -> Eval<(i64, i64, i64)> {
     if count == 2 { return Err(Fail::Unsupported); }
     if count != 3 { return Err(VALUE); }
     let [first, middle, last] = fields;
-    if first.len() == 4 && separator == Some('-') && let Some(year) = digits(first) {
+    if let Some(year) = digits(first).filter(|_| first.len() == 4 && separator == Some('-')) {
         return Ok((year, digits(middle).ok_or(VALUE)?, digits(last).ok_or(VALUE)?));
     }
     let year = year(last).ok_or(VALUE)?;

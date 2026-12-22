@@ -5,6 +5,7 @@
 //! inference gets its own `<emoji><slug>/` child (currently: `🧭topology/`).
 
 use crate::snapshot::RasterSnapshot;
+use crate::SemioImageSnapshot;
 use schema::ArtifactSchema;
 
 use crate::inferences::topology::compute_raster_topology;
@@ -49,6 +50,15 @@ impl protocol::InferenceSpec<RasterSnapshot> for RasterInference {
     fn schema_version() -> u32 {
         1
     }
+    fn infer_composed(snapshot: &RasterSnapshot, children: &dyn protocol::InferenceChildren, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        for (_, handle) in snapshot.assets.iter() {
+            if handle.local_owner::<SemioImageSnapshot>().is_none() {
+                protocol::inference_child::<SemioImageSnapshot>(children, "assets", &handle.child_id)?;
+            }
+        }
+        <Self as protocol::Inference<RasterSnapshot>>::infer_checkpointed(snapshot, checkpoint)
+    }
+
     fn fields() -> &'static [protocol::InferenceFieldSpec] {
         &[protocol::InferenceFieldSpec { id: "s.raster.raster.inference.topology", reads: &["layers"] }]
     }

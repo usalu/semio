@@ -27,6 +27,12 @@ pub mod standards {
                             mod component;
                             pub use component::*;
                         }
+                        #[path = "."]
+                        pub mod run {
+                            #[path = "../../../🏃️run/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                        }
                     }
                     #[path = "."]
                     pub mod diff {

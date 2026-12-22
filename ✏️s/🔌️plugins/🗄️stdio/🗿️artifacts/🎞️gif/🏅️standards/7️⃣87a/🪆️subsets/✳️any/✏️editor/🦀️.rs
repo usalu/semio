@@ -383,7 +383,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
         .schema(crate::standards::v87a::subsets::any::schema::gif_artifact_schema_descriptor())
         .schemas([crate::standards::v89a::subsets::any::schema::gif_artifact_schema_descriptor()])
         .formats(formats)
-        .inferences([crate::standards::v87a::subsets::any::schema::inferences::gif_artifact_inference_descriptor(), crate::standards::v89a::subsets::any::schema::inferences::gif89a_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::standards::v87a::subsets::any::schema::inferences::GifInference, _>(crate::standards::v87a::subsets::any::schema::inferences::gif_artifact_inference_descriptor()).snapshot_inference::<crate::standards::v89a::subsets::any::schema::inferences::GifInference, _>(crate::standards::v89a::subsets::any::schema::inferences::gif89a_artifact_inference_descriptor())
         .composers(crate::standards::v87a::subsets::any::io::io_registry::entries())
         .composers(crate::standards::v89a::subsets::any::io::io_registry::entries())
         .document_codec_bare::<crate::standards::v87a::subsets::any::schema::snapshot::GifSnapshot, crate::standards::v87a::subsets::any::schema::mutations::GifMutation>(STDIO_GIF_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.gif", standard: StandardId("87a"), subset: SubsetId("*") })

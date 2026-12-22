@@ -44,6 +44,29 @@ impl<const N: usize> PagedBytes<N> {
 
     /// 📐️ Quotes one actual backing frontier before a subsequent reserved octet placement.
     pub fn byte_backing_demand(&self)->Result<crate::RetirementDemand,ValueError>{if self.bytes.has_reserved_slot(){return Ok(Default::default())}Ok(crate::RetirementDemand{copy_bytes:self.bytes.next_reserve_copy_byte_demand().map_err(ValueError::from)?,capacity_bytes:self.bytes.next_allocation_bytes().map_err(ValueError::from)?,depth:self.bytes.next_reserve_depth_demand().map_err(ValueError::from)?,..Default::default()})}
+    /// ⛽️ Quotes the same selection and allocation work that reserves the backing.
+    pub fn byte_backing_work(&self) -> Result<u64, ValueError> {
+        self.bytes.reserve_one_work_demand().map_err(ValueError::from)
+    }
+
+    /// 🧱️ Reserves one backing page through the caller's original performed-work effect.
+    pub fn reserve_byte_backing_funded(&mut self, effect: &mut crate::RetainedAllocationEffect<'_>) -> Result<crate::RetainedCloneProgress, ValueError> {
+        use semio_framework_value_persistent::list::{PagedListReservationFailure, PagedListReservationOutcome};
+        match self.bytes.reserve_one_funded(effect).result {
+            Ok(PagedListReservationOutcome::Denied) => Ok(Default::default()),
+            Ok(PagedListReservationOutcome::Ready(progress)) => Ok(progress),
+            Err(PagedListReservationFailure::Work(error)) => Err(error),
+            Err(PagedListReservationFailure::Allocation { error, copied_bytes }) => {
+                let capacity = error.allocated_bytes;
+                let progress = crate::RetainedCloneProgress {
+                    copied_items: usize::from(copied_bytes != 0 || capacity != 0),
+                    copied_bytes, retained_capacity_bytes: capacity, ..Default::default()
+                };
+                Err(ValueError::from(error.refusal()).with_retained_progress(progress))
+            }
+        }
+    }
+
     /// 🎟️ Reserves one page under all original structural currencies without moving an input byte.
     pub fn reserve_byte_backing(&mut self,grant:crate::RetainedCloneGrant)->Result<crate::RetainedCloneProgress,ValueError>{let p=self.bytes.reserve_one_cold(grant.maximum_capacity_bytes).map_err(|e|ValueError::from(e.refusal()))?;Ok(crate::RetainedCloneProgress{copied_items:usize::from(p.progressed),retained_capacity_bytes:p.allocated_bytes,released_bytes:p.released_allocation_bytes,..Default::default()})}
     /// 🫳️ Places an octet only into already admitted canonical storage.
@@ -102,6 +125,11 @@ impl<const N: usize> PagedBytes<N> {
     /// 🪟️ Borrows the remaining contiguous bytes of the page containing `offset`.
     pub fn contiguous_at(&self, offset: usize) -> Option<&[u8]> {
         self.bytes.contiguous_at(offset)
+    }
+
+    /// 🧭️ Quotes the structural path to one existing original octet.
+    pub fn byte_read_depth(&self, offset: usize) -> Result<usize, ValueError> {
+        self.bytes.next_get_depth_demand(offset).map_err(ValueError::from)
     }
 
     pub fn iter(&self) -> impl DoubleEndedIterator<Item = u8> + ExactSizeIterator + '_ {

@@ -273,3 +273,78 @@ fn installed_math_cancellation_returns_intrinsic_pack_on_a_single_item_grant() {
     let stock = caller.stock();
     caller.retire(stock);
 }
+
+fn long_list(length: usize) -> Json {
+    let items = (0..length).map(|index| (index.to_string(), json::object([("$schema".into(), Json::from("number")), ("value".into(), Json::from((index % 7) as f64))])));
+    json::object(std::iter::once(("$schema".to_string(), Json::from("list"))).chain(items))
+}
+
+fn row(operator: &str, input: Json) -> Json {
+    json::object([("operator".into(), Json::from(operator)), ("input".into(), input)])
+}
+
+fn long_rows() -> Vec<Json> {
+    let number = |value: f64| json::object([("$schema".into(), Json::from("number")), ("value".into(), Json::from(value))]);
+    let list = || json::object([("list".into(), long_list(1000))]);
+    let domain = json::object([("$schema".into(), Json::from("domain")), ("from".into(), Json::from(0.0)), ("to".into(), Json::from(1.0))]);
+    vec![
+        row("math.mean", list()),
+        row("math.median", list()),
+        row("math.cumulativeSum", list()),
+        row("math.histogram", json::object([("list".into(), long_list(1000)), ("bins".into(), number(7.0))])),
+        row("math.randomList", json::object([("seed".into(), number(1.0)), ("count".into(), number(1000.0)), ("min".into(), number(0.0)), ("max".into(), number(1.0))])),
+        row("math.domainDivide", json::object([("domain".into(), domain), ("count".into(), number(1000.0))])),
+    ]
+}
+
+#[test]
+fn long_lists_report_progress_and_match_the_one_call_result() {
+    let fixture = fixture();
+    let fuel = fixture.get("fundedTurnFuel").unwrap().as_u64().unwrap();
+    let registry = ColdOwner::new(module_registry());
+    for row in long_rows() {
+        let name = row.get("operator").unwrap().as_str().unwrap().to_owned();
+        let cold = registry.dispatch_cold(&name, Dictionary::from_value(json::to_dsl_value(row.get("input").unwrap())).unwrap()).unwrap();
+        let mut caller = caller_with_stock(Grant { maximum_items: 4 * LIMIT, ..STOCK });
+        let mut job = admit(&registry, &row);
+        let mut last = job.progress();
+        let mut turns = 0;
+        let output = (0..4 * LIMIT).find_map(|_| match poll(job.as_mut(), &mut caller, fuel) {
+            OperatorJobStep::Working(progress) => {
+                assert!(progress.units_done >= last.units_done && progress.units_total >= last.units_total, "{name}");
+                last = progress;
+                turns += 1;
+                None
+            }
+            OperatorJobStep::Done(output) => Some(ColdOwner::new(output)),
+            OperatorJobStep::Cancelled(_) => panic!("math cancelled without a request"),
+        });
+        close(job.as_mut(), &mut caller);
+        let output = output.unwrap_or_else(|| panic!("{name} did not finish, {} units", last.units_done));
+        assert!(turns > 3, "{name} must work in slices");
+        assert_output(&json::from_dsl_value(&output.to_value()), &json::from_dsl_value(&cold.to_value()));
+        let stock = caller.stock();
+        caller.retire(stock);
+    }
+}
+
+#[test]
+fn long_list_jobs_cancel_while_reading_and_while_writing() {
+    let fixture = fixture();
+    let fuel = fixture.get("fundedTurnFuel").unwrap().as_u64().unwrap();
+    let registry = ColdOwner::new(module_registry());
+    for row in long_rows() {
+        for cutoff in [1, 3, 40] {
+            let mut caller = caller_with_stock(Grant { maximum_items: 4 * LIMIT, ..STOCK });
+            let mut job = admit(&registry, &row);
+            for _ in 0..cutoff {
+                assert!(matches!(poll(job.as_mut(), &mut caller, fuel), OperatorJobStep::Working(_)));
+            }
+            job.cancel();
+            assert!(matches!(poll(job.as_mut(), &mut caller, fuel), OperatorJobStep::Cancelled(_)));
+            close(job.as_mut(), &mut caller);
+            let stock = caller.stock();
+            caller.retire(stock);
+        }
+    }
+}

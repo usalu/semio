@@ -438,7 +438,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(crate::schema::bcf_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::standards::v2_1::subsets::any::schema::inferences::bcf_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::standards::v2_1::subsets::any::schema::inferences::BcfInference, _>(crate::standards::v2_1::subsets::any::schema::inferences::bcf_artifact_inference_descriptor())
         .composers(crate::standards::v2_1::subsets::any::io::io_registry::entries())
         .languages(pilot_languages())
         .document_codec_bare::<BcfSnapshot, BcfMutation>(STDIO_BCF_DOCUMENT_SCHEMA, semio_framework_artifact_reference::Dialect { artifact_kind: "s.stdio.bcf", standard: semio_framework_artifact_reference::StandardId("2.1"), subset: semio_framework_artifact_reference::SubsetId("*") })

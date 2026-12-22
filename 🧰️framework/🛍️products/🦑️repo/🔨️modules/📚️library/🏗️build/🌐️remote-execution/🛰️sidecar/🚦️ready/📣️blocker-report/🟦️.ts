@@ -1,15 +1,19 @@
-/** 📣️ The readiness supervisor's blocker reports: every failed stage and every degraded readiness becomes a fleet-scoped blocker of the blockers domain, one blocker per fault across workers (volatile parts normalized away, whatever the stage), reported once per supervisor epoch, and a failing report never fails the supervisor.
+/** 📣️ The readiness supervisor's blocker reports: every failed stage and every degraded readiness becomes a fleet-scoped blocker of the blockers domain keyed on the stage run's cause, one blocker per cause across workers (volatile parts normalized away, whatever the stage), reported once per supervisor epoch, and a failing report never fails the supervisor.
  * @see ./🧬️schema/🔣️.json
+ * @see ../🔬️stage-cause/🟦️.ts
+ * @see ../🧬️schema/🔣️.json `Timings`
  * @see ../../../../../../🚧️blockers/🟦️.ts */
 import {Blockers,cutCodePoints,fingerprint,type ReportRequest} from "../../../../../../🚧️blockers/🟦️.ts";
+import {readyStageCauseLineV1,type ReadyStageCauseV1} from "../🔬️stage-cause/🟦️.ts";
+import ready from "../🧬️schema/🔣️.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const policy=schema.definitions.ReportPolicy.const;
 const plain=(row:string):string=>row.replace(new RegExp(policy.ansi,"gu"),"");
 const fill=(text:string,values:Readonly<Record<string,string>>):string=>text.replace(/\{(\w+)\}/gu,(_,key:string)=>values[key]??"");
 
-/** 🧾️ One stage outcome the supervisor saw: the stage, whether it failed or left readiness degraded, its outcome code, attempts, exit status and the last log lines. */
-export type ReadyBlockerOccurrenceV1=Readonly<{stage:string;state:"failed"|"degraded"|"in-flux"|"deferred";code:string;attempts:number;exit:number|null;lines:readonly string[];file?:string;errorCode?:string}>;
+/** 🧾️ One stage outcome the supervisor saw: the stage, whether it failed or left readiness degraded, its outcome code, attempts, exit status, the cause of the run and the last log lines. */
+export type ReadyBlockerOccurrenceV1=Readonly<{stage:string;state:"failed"|"degraded"|"in-flux"|"deferred";code:string;attempts:number;exit:number|null;cause:ReadyStageCauseV1;lines:readonly string[];file?:string;errorCode?:string}>;
 
 /** 🔌️ The effects of a reporter: the origin it reports for, a line to the supervisor log, a deferral of the report and its submission to the blockers store. */
 export type ReadyBlockerPortsV1=Readonly<{origin:string;say(line:string):void;schedule(run:()=>void):void;submit(request:ReportRequest&Readonly<{evidence:readonly string[]}>):unknown;now?():number;firstSeen?(fingerprint:string):number|undefined;writerOf?(file:string):string|undefined|Promise<string|undefined>}>;
@@ -30,20 +34,12 @@ export function readyBlockerCauseV1(lines:readonly string[]):string{
  return test(policy.opaquePatterns,found)?rows.slice(index+1).find(row=>!test(policy.noisePatterns,row)&&!test(policy.opaquePatterns,row))??found:found;
 }
 
-/** 🖋️ The cause line the emitting side appends to a failed stage's log lines when none of them carries a declared cause: the last line that is no declared noise as `Cause: <line>`, else the bilingual statement that the stage ended with `ending` and left no cause line; `null` when a declared cause line is already there. */
-export function readyBlockerCauseLineV1(lines:readonly string[],ending:Readonly<{en:string;de:string}>):string|null{
- const rows=[...lines].reverse().map(plain).filter(row=>row.trim().length>0),test=(patterns:readonly string[],row:string)=>patterns.some(pattern=>new RegExp(pattern,"u").test(row));
- if(rows.some(row=>test(policy.causePatterns,row)))return null;
- const found=rows.find(row=>!test(policy.noisePatterns,row));
- return found!==undefined?fill(policy.texts.causeLog,{line:cutCodePoints(found.trim(),policy.maximumCauseCharacters)}):`${fill(policy.texts.causeNone.en,{ending:ending.en})} / ${fill(policy.texts.causeNone.de,{ending:ending.de})}`;
-}
-
-/** 📮️ The fleet-scoped blocker report of one occurrence (blocking when the stage failed, degrading when readiness is degraded) with its bilingual suggestion and store evidence, or null for an outcome that is no fault. */
+/** 📮️ The fleet-scoped blocker report of one occurrence (blocking when the stage failed, degrading when readiness is degraded), keyed on the normalized stable summary of the run's cause, with the cause in the detail and the bilingual suggestion and store evidence (log, record, the worker's timed runs with their causes), or null for an outcome that is no fault. */
 export function readyBlockerRequestV1(origin:string,occurrence:ReadyBlockerOccurrenceV1):(ReportRequest&{area:string;evidence:string[]})|null{
  if(policy.ignoredCodes.includes(occurrence.code))return null;
- const values={origin,stage:occurrence.stage},log=fill(policy.logPath,values),record=fill(policy.recordPath,values),line=readyBlockerCauseV1(occurrence.lines);
- const suggestion=`${fill(policy.texts.suggestion.en,{log,stage:occurrence.stage})} / ${fill(policy.texts.suggestion.de,{log,stage:occurrence.stage})}`;
- return {agent:policy.agent,summary:readyBlockerSummaryV1(line,occurrence.code),detail:[`${fill(policy.texts.stage.en,{stage:occurrence.stage})} / ${fill(policy.texts.stage.de,{stage:occurrence.stage})}`,...occurrence.lines.slice(-policy.maximumDetailLines)].join("\n"),category:policy.category,severity:policy.severities[occurrence.state==="in-flux"||occurrence.state==="deferred"?"failed":occurrence.state],area:policy.area,suggestion:{summary:suggestion,kind:policy.suggestionKind,scope:policy.scope},evidence:[log,record]};
+ const values={origin,stage:occurrence.stage,file:ready.definitions.Policy.const.timingsName},log=fill(policy.logPath,values),record=fill(policy.recordPath,values),timings=fill(policy.timingsPath,values),cause=occurrence.cause;
+ const suggestion=`${fill(policy.texts.suggestion.en,{log,timings,stage:occurrence.stage,cause:cause.en})} / ${fill(policy.texts.suggestion.de,{log,timings,stage:occurrence.stage,cause:cause.de})}`;
+ return {agent:policy.agent,summary:readyBlockerSummaryV1(cause.summary,occurrence.code),detail:[readyStageCauseLineV1(cause),`${fill(policy.texts.stage.en,{stage:occurrence.stage})} / ${fill(policy.texts.stage.de,{stage:occurrence.stage})}`,...occurrence.lines.slice(-policy.maximumDetailLines)].join("\n"),category:policy.category,severity:policy.severities[occurrence.state==="in-flux"||occurrence.state==="deferred"?"failed":occurrence.state],area:policy.area,suggestion:{summary:suggestion,kind:policy.suggestionKind,scope:policy.scope},evidence:[log,record,timings]};
 }
 
 /** 🌬️ The severity of a source-in-flux fault: `friction` while it is young, `blocking` once the blocker of the fault was first seen `persistMilliseconds` ago (`firstSeenMs` is `null` for a fault seen the first time). */

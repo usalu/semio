@@ -4,7 +4,7 @@
 //! slug dirs directly — `🦀️.rs` is the sole mounting mechanism, same as mutations); each named
 //! inference gets its own `<emoji><slug>/` child (currently: `📦bounds/`).
 
-use super::bounds::compute_fem2d_bounds;
+use super::bounds::compute_fem2d_bounds_checkpointed;
 use crate::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshot;
 use ::semio_framework_schema::ArtifactSchema;
 use semio_framework_value_derive::FromValue;
@@ -22,10 +22,11 @@ pub struct Fem2dInference {
 
 impl protocol::Inference<Fem2dSnapshot> for Fem2dInference {
     fn infer(snapshot: &Fem2dSnapshot) -> Result<Self, semio_framework_value::ValueError> {
-        Ok({
-        Self { bounds: compute_fem2d_bounds(snapshot) }
-    
-        })
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &Fem2dSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        Ok(Self { bounds: compute_fem2d_bounds_checkpointed(snapshot, checkpoint)? })
     }
 }
 

@@ -1,0 +1,7 @@
+[
+  {"name":"later matching alarm wins","head":["{\"id\":\"4.dead\",\"value\":1}\n"],"tail":"{\"id\":\"4.dead\",\"value\":2}\n","leadingBytes":64,"expected":2},
+  {"name":"tail begins exactly after a newline","head":["other\n"],"tail":"{\"id\":\"4.dead\",\"value\":3}\n","leadingBytes":0,"expected":3},
+  {"name":"tail begins inside a line which resembles a complete alarm","head":["cut-off-prefix"],"tail":"{\"id\":\"4.dead\",\"value\":4}\n{\"id\":\"6.other\"}\n","leadingBytes":0,"expected":null},
+  {"name":"older alarm outside tail remains absent","head":["{\"id\":\"4.dead\",\"value\":5}\n"],"tail":"{\"id\":\"6.other\"}\n","leadingBytes":0,"expected":null},
+  {"name":"invalid UTF-8 bytes in an older line do not hide the alarm","head":["invalid"],"invalidByte":true,"tail":"\n{\"id\":\"4.dead\",\"value\":6}\n","leadingBytes":64,"expected":6}
+]

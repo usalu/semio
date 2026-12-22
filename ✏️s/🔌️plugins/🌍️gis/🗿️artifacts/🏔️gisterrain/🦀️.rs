@@ -126,7 +126,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
 pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     semio_plugin::ArtifactDeclaration::builder(definition()?)
         .schema(schema::gisterrain_artifact_schema_descriptor())
-        .inferences([standards::v1::subsets::any::schema::inferences::gisterrain_artifact_inference_descriptor()])
+        .snapshot_inference::<standards::v1::subsets::any::schema::inferences::GisTerrainInference, _>(standards::v1::subsets::any::schema::inferences::gisterrain_artifact_inference_descriptor())
         .composers(standards::v1::subsets::any::io::io_registry::entries())
         .document_codec_bare::<GisTerrainSnapshot, GisTerrainMutation>(GIS_3D_TERRAIN_SCHEMA, GISTERRAIN_DIALECT)
         .try_build()

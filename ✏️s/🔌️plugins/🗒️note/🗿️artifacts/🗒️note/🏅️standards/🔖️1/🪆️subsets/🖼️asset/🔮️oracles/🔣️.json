@@ -147,14 +147,14 @@
       "files": [
         {
           "role": "before-svg",
-          "path": "../🧫️fixtures/➕️adds-the-diagram-asset/⬅️before.svg",
+          "path": "../🧪️tests/🧫️fixtures/➕️adds-the-diagram-asset/⬅️before.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:33c861c534b51d3768bd43db877996b6e2d1ad7b5f1b7c57f983a0e7660944a8",
           "bytes": 852
         },
         {
           "role": "after-svg",
-          "path": "../🧫️fixtures/➕️adds-the-diagram-asset/➡️after.svg",
+          "path": "../🧪️tests/🧫️fixtures/➕️adds-the-diagram-asset/➡️after.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:90767b9386e4e2a28d0394a9a8e2a40c30ef2237b122e7dd3b6700c277cac180",
           "bytes": 1035
@@ -200,14 +200,14 @@
       "files": [
         {
           "role": "before-svg",
-          "path": "../🧫️fixtures/🔁️swaps-the-logo-payload/⬅️before.svg",
+          "path": "../🧪️tests/🧫️fixtures/🔁️swaps-the-logo-payload/⬅️before.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:33c861c534b51d3768bd43db877996b6e2d1ad7b5f1b7c57f983a0e7660944a8",
           "bytes": 852
         },
         {
           "role": "after-svg",
-          "path": "../🧫️fixtures/🔁️swaps-the-logo-payload/➡️after.svg",
+          "path": "../🧪️tests/🧫️fixtures/🔁️swaps-the-logo-payload/➡️after.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:d378c98fcae5dbe64b1ef2f9a8913fcf767591646ac0a82ec836b6322d90a3ba",
           "bytes": 912
@@ -253,14 +253,14 @@
       "files": [
         {
           "role": "before-svg",
-          "path": "../🧫️fixtures/🗑️removes-the-logo-asset/⬅️before.svg",
+          "path": "../🧪️tests/🧫️fixtures/🗑️removes-the-logo-asset/⬅️before.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:33c861c534b51d3768bd43db877996b6e2d1ad7b5f1b7c57f983a0e7660944a8",
           "bytes": 852
         },
         {
           "role": "after-svg",
-          "path": "../🧫️fixtures/🗑️removes-the-logo-asset/➡️after.svg",
+          "path": "../🧪️tests/🧫️fixtures/🗑️removes-the-logo-asset/➡️after.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:a7106fdefa2c7f24889d7618f968eaa1a2195b2fd861320341777b5463046f83",
           "bytes": 729

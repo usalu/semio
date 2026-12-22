@@ -764,7 +764,7 @@ async fn export_import_and_download_operations() {
 //#endregion 🔖️Export
 
 //#region 🔖️ExampleLoad
-/// 🚪️ The browser host answers `setActiveExample` by handing the published `LoadDocument` back through
+/// 🚪️ The browser host answers `setActiveExample` by handing the published `LoadOperationDocument` back through
 /// the document archive door. Without a retained initialization job the store refused the envelope with
 /// `artifact-store.persisted-initializer-refused`; every offered example must settle `Ready` and become
 /// the live document.
@@ -773,10 +773,14 @@ async fn every_example_load_settles_through_the_host_document_archive_door() {
     use set_active_example::{SetActiveExample, SHOOTING_EXAMPLE_DEFAULT_ID, SHOOTING_EXAMPLE_HEXAGONAL_CUT_CONCRETE_FOREST_LEFT};
     for (archive_id, example_id) in [(91_u64, SHOOTING_EXAMPLE_HEXAGONAL_CUT_CONCRETE_FOREST_LEFT), (92, SHOOTING_EXAMPLE_DEFAULT_ID)] {
         let mut app = shooting_app().await;
-        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app.0, &ShootingCommand::SetActiveExample(SetActiveExample { example_id: example_id.into() }), &artifact_app_laws::meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("setActiveExample is admitted");
+        let admitted = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app.0, &ShootingCommand::SetActiveExample(SetActiveExample { example_id: example_id.into() }), &artifact_app_laws::meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("setActiveExample is admitted");
         let settled = artifact_app_laws::settle_registered_typed_operation(&mut *app.0, context::SHOOTING_TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the example settles");
-        let loaded = settled.effects.into_iter().find_map(|effect| if let Effect::LoadDocument { pack, spr } = effect { Some((pack, spr)) } else { None });
-        let (parent_pack, parent_spr) = loaded.expect("an example publishes one whole-document load");
+        let mut loads = admitted.requested_effects.into_iter().chain(settled.effects).filter_map(|effect| {
+            if let Effect::LoadOperationDocument { pack, spr, origin } = effect { Some((pack, spr, origin)) } else { None }
+        });
+        let (parent_pack, parent_spr, origin) = loads.next().expect("an example publishes one typed whole-document load");
+        assert!(loads.next().is_none(), "an example publishes its load only once");
+        assert_eq!(origin.receiver, context::SHOOTING_TEST_INSTANCE);
         let expected = <ShootingSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&parent_pack).expect("the load carries a shooting document");
         artifact_app_laws::admit_document_archive_load(&mut *app.0, archive_id, protocol::DocumentArchivePack { parent_pack, parent_spr, members: Vec::new() }, app.1.cx()).expect("archive admission");
         let mut status = None;

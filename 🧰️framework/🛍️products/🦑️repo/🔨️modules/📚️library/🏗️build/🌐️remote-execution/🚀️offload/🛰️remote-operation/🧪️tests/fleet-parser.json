@@ -1,47 +1,6 @@
 [
-  {
-    "name": "catalogued graph",
-    "id": "graph",
-    "arguments": {
-      "json": true
-    },
-    "ok": true,
-    "argv": [
-      "graph",
-      "--json"
-    ]
-  },
-  {
-    "name": "catalogued test file",
-    "id": "test-file",
-    "arguments": {
-      "paths": [
-        "a/b.ts"
-      ],
-      "json": true
-    },
-    "ok": true,
-    "argv": [
-      "test-file",
-      "--json",
-      "--",
-      "a/b.ts"
-    ]
-  },
-  {
-    "name": "unlisted operation",
-    "id": "test-rust",
-    "arguments": {},
-    "ok": false,
-    "code": "refused-operation"
-  },
-  {
-    "name": "undeclared argument",
-    "id": "graph",
-    "arguments": {
-      "shell": "echo"
-    },
-    "ok": false,
-    "code": "refused-argument"
-  }
+  { "name": "declared graph command", "id": "graph", "arguments": { "json": true }, "ok": true, "argv": ["graph", "--json"] },
+  { "name": "unknown argument stays refused", "id": "graph", "arguments": { "unexpected": true }, "ok": false, "code": "refused-argument" },
+  { "name": "dedicated Rust command stays refused", "id": "test-rust", "arguments": {}, "ok": false, "code": "refused-operation" },
+  { "name": "undeclared Cargo parent stays refused", "id": "cargo", "arguments": {}, "ok": false, "code": "refused-operation" }
 ]

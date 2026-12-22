@@ -174,7 +174,7 @@ pub struct RasterLayerPatch {
     pub locked: Option<bool>,
     pub opacity: Option<f32>,
     #[dsl(key = "blend")]
-    pub blend_mode: Option<String>,
+    pub blend_mode: Option<RasterBlendMode>,
     #[dsl(key = "x")]
     pub transform_x: Option<f64>,
     #[dsl(key = "y")]

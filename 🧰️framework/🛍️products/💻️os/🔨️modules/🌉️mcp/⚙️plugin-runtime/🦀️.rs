@@ -11,12 +11,10 @@ pub mod artifact_app_frames;
 
 pub use semio_os_mcp_compiled_components as compiled_components;
 
-#[path = "../🏠️workspace/🗂️guest-document-codec/🦀️.rs"]
-pub mod guest_document_codec;
+pub use semio_os_mcp_guest_document_codec as guest_document_codec;
 
-#[cfg(test)]
-#[path = "../🏠️workspace/🪶️sqlite/🧪️tests/guest-input-slot.rs"]
-pub mod guest_document_codec_guest_sqlite_original;
+#[path = "../🏠️workspace/🤖️hub-agent-session/🦀️.rs"]
+pub mod hub_agent_session;
 
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "../🏠️workspace/📨️plugin-artifact-channel/🦀️.rs"]

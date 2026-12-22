@@ -5,7 +5,6 @@
 //! will read.
 
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Modifiers;
-use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan;
 use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{angle, dist, point2, same, P};
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{snap_mark, Pointer, Step, Tool, ToolContext, ToolEvent, PICK_PIXELS, REJECTED, STOREY_MISSING};
 use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
@@ -76,24 +75,25 @@ impl AnchorIndex {
     pub fn of(ctx: &ToolContext<'_>, storey: &str) -> Self {
         let mut items = Vec::new();
         let snapshot = ctx.snapshot;
-        for (id, wall) in snapshot.walls.iter().filter(|(_, wall)| wall.storey == storey) {
+        let shown = ctx.shown();
+        for (id, wall) in snapshot.walls.iter().filter(|(id, wall)| wall.storey == storey && shown.element(id)) {
             let (start, end) = match &wall.axis {
                 semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Axis::Line { start, end } | semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Axis::Arc { start, end, .. } => (p2(*start), p2(*end)),
             };
             items.push(Anchored { rank: 0, anchor: AnnotationAnchor::WallEnd { wall: id.clone(), end: AnchorEnd::Start }, marked: Some(start), reach: Reach::Point(start) });
             items.push(Anchored { rank: 0, anchor: AnnotationAnchor::WallEnd { wall: id.clone(), end: AnchorEnd::End }, marked: Some(end), reach: Reach::Point(end) });
         }
-        for (id, column) in snapshot.columns.iter().filter(|(_, column)| column.storey == storey) {
+        for (id, column) in snapshot.columns.iter().filter(|(id, column)| column.storey == storey && shown.element(id)) {
             items.push(Anchored { rank: 1, anchor: AnnotationAnchor::ColumnCentre { column: id.clone() }, marked: Some(p2(column.position)), reach: Reach::Point(p2(column.position)) });
         }
-        for (id, frame) in ctx.inference.opening_frames.iter().filter(|(id, frame)| frame.host_length > 0.0 && semio_s_artifact_bim_model_entities::editor::bim::entities::storey_of(snapshot, id).as_deref() == Some(storey)) {
+        for (id, frame) in ctx.inference.opening_frames.iter().filter(|(id, frame)| shown.element(id) && frame.host_length > 0.0 && semio_s_artifact_bim_model_entities::editor::bim::entities::storey_of(snapshot, id).as_deref() == Some(storey)) {
             items.push(Anchored { rank: 2, anchor: AnnotationAnchor::OpeningCentre { opening: id.clone() }, marked: Some(p2(frame.point)), reach: Reach::Point(p2(frame.point)) });
         }
         let building = snapshot.storeys.get(storey).map(|row| row.building.as_str());
-        for (id, grid) in snapshot.grids.iter().filter(|(_, grid)| Some(grid.building.as_str()) == building) {
+        for (id, grid) in snapshot.grids.iter().filter(|(id, grid)| Some(grid.building.as_str()) == building && shown.element(id)) {
             items.push(Anchored { rank: 3, anchor: AnnotationAnchor::Grid { grid: id.clone() }, marked: None, reach: Reach::Segment(p2(grid.start), p2(grid.end)) });
         }
-        for (id, wall) in snapshot.walls.iter().filter(|(_, wall)| wall.storey == storey) {
+        for (id, wall) in snapshot.walls.iter().filter(|(id, wall)| wall.storey == storey && shown.element(id)) {
             let Some(layout) = ctx.inference.wall_layout.get(id).filter(|layout| !layout.footprint.is_empty()) else { continue };
             for (side, face) in [(WallSide::Left, layout.left_face), (WallSide::Right, layout.right_face)] {
                 if face.bulge == 0.0 && !matches!(wall.axis, semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Axis::Arc { .. }) {
@@ -131,7 +131,7 @@ impl AnchorIndex {
 pub fn pick_anchor(ctx: &ToolContext<'_>, pointer: &Pointer) -> Picked {
     let reach = pointer.tolerance * PICK_PIXELS;
     let at = pointer.at;
-    let best = ctx.storey().and_then(|storey| ctx.memo("anchor-index", storey, || AnchorIndex::of(ctx, storey)).best(at, reach).0);
+    let best = ctx.storey().and_then(|storey| ctx.memo("anchor-index", &ctx.view_key(storey), || AnchorIndex::of(ctx, storey)).best(at, reach).0);
     match best {
         Some((anchor, marked)) => Picked { anchor, at: marked, snap: None },
         None => {
@@ -256,9 +256,8 @@ impl Annotate {
 
     fn tag(&mut self, ctx: &mut ToolContext<'_>, pointer: &Pointer) -> Step {
         let Some(storey) = ctx.storey().map(str::to_string) else { return Step::refuse(STOREY_MISSING) };
-        let Some(plan) = ctx.inference.plan_linework.get(&storey) else { return Step::default() };
         let reach = pointer.tolerance * PICK_PIXELS;
-        let Some((element, origin)) = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::pick(plan, (pointer.at[0], pointer.at[1]), reach).and_then(|element| reference_point(ctx.snapshot, &element).map(|origin| (element, origin))) else { return Step::default() };
+        let Some((element, origin)) = ctx.pick_element(pointer.at, reach).and_then(|element| reference_point(ctx.snapshot, &element).map(|origin| (element, origin))) else { return Step::default() };
         let category = if ctx.snapshot.spaces.contains_key(&element) {
             TagCategory::Number
         } else if ctx.snapshot.openings.contains_key(&element) {

@@ -117,8 +117,6 @@ pub fn instance(id: &str, placement: semio_s_artifact_bim_model_diff::standards:
         ("rotation".to_string(), array(&[0.0, 0.0, sin, cos])),
         ("scale".to_string(), array(&[1.0, 1.0, 1.0])),
         ("label".to_string(), DslValue::String(label.en)),
-        ("selected".to_string(), DslValue::Bool(false)),
-        ("hovered".to_string(), DslValue::Bool(false)),
     ])
 }
 
@@ -127,13 +125,15 @@ pub fn marker(part: &Part<'_>) -> World3dAnnotation {
     World3dAnnotation::marker(part.surface.id.clone(), semio_s_artifact_bim_model_modify::render::envelope::to_world(part.placement, semio_s_artifact_bim_model_modify::render::envelope::centre(part.surface)), text)
 }
 
-/// 🌡️ The overlay of the window, `None` while the setting is off or no conditioned space on a shown storey has surfaces.
+/// 🌡️ The overlay of the window, `None` while the setting is off or no conditioned space on a shown storey has surfaces. Surfaces of elements the window hides or does not isolate are left out.
 pub fn overlay(snapshot: &ModelSnapshot, inference: &ModelInference, config: &BimWorldWindowConfig) -> Option<Overlay> {
     if !config.energy_overlay {
         return None;
     }
     let mode = mode(config);
-    let parts = semio_s_artifact_bim_model_modify::render::envelope::parts(snapshot, inference, &|storey| shown(config, storey));
+    let listed = crate::editor::bim::kit::Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
+    let mut parts = semio_s_artifact_bim_model_modify::render::envelope::parts(snapshot, inference, &|storey| shown(config, storey));
+    parts.retain(|part| listed.element(&part.surface.element));
     if parts.is_empty() {
         return None;
     }

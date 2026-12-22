@@ -232,6 +232,14 @@ impl HandleTable {
         Ok(())
     }
 
+    /// ⏳️ Keeps the handles of the still-running job `job_id` alive: they expire one job lifetime after the last call.
+    pub fn renew_job(&self, job_id: &str, now_ms: u64) {
+        let mut records = self.records.lock().expect("handle table lock poisoned");
+        for record in records.values_mut().filter(|record| record.kind == HandleKind::Job && record.payload.get("jobId").and_then(serde_json::Value::as_str) == Some(job_id)) {
+            record.expires_ms = now_ms.saturating_add(HandleKind::Job.default_ttl_ms());
+        }
+    }
+
     /// 🧹️ Sweeps every expired record, returning the count removed — a later packet schedules this
     /// periodically; it is also exercised directly by [`resolve`](Self::resolve)'s own lazy expiry.
     pub fn gc_expired(&self, now_ms: u64) -> usize {

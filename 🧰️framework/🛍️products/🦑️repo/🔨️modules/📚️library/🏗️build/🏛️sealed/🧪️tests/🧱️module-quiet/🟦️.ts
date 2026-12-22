@@ -9,7 +9,7 @@ import{readSealedPointerV1,sealedEntryOfV1}from"../../🟦️.ts";
 import{moduleNewestChangeV1,resolveSealedImplementationV1,schemaRowsOfSnapshotV1,unresolvedImportRowsOfSnapshotV1}from"../../📤️promotion/🟦️.ts";
 import{fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1}from"../🧫️fixtures/🟦️.ts";
 
-const roots:string[]=[],encode=(path:string,text:string)=>({path,base64:Buffer.from(text).toString("base64")});
+const roots:string[]=[],encode=(path:string,text:string)=>({path,bytes:()=>Buffer.from(text)});
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const immediate=()=>Promise.resolve();
 const sealed=async(label="A")=>{const root=makeFixtureWorkspaceV1(label);roots.push(root);const entry=sealedEntryOfV1(root,fixtureEntryV1,testPolicyV1);await resolveSealedImplementationV1(root,entry,{capture:fixtureCaptureV1(root),policy:testPolicyV1,loader:fixtureLoaderV1});return{root,entry};};
@@ -61,7 +61,7 @@ test("a relative import of a file that neither the snapshot nor the tree holds i
  expect(unresolvedImportRowsOfSnapshotV1(w.root,[encode("tool/x.ts",'import a from "./🧬️schema.json";')]),"an asset of the live tree resolves").toEqual([]);
  const before=readSealedPointerV1(w.entry)!,ghost='import schema from"./🧬️schema/🔣️.json"with{type:"json"};export const v=schema;';
  writeFileSync(join(w.root,"tool","ghost.ts"),ghost);setFixtureTreeV1(w.root,"B");
- const withGhost=(root:string)=>async(signal:AbortSignal)=>{const candidate=await fixtureCaptureV1(root)(signal),sample=candidate.snapshot.files[0]!;return{...candidate,snapshot:{...candidate.snapshot,files:[...candidate.snapshot.files,{...sample,path:"tool/ghost.ts",sha256:createHash("sha256").update(ghost).digest("hex"),base64:Buffer.from(ghost).toString("base64"),imports:{}}]}};};
+ const withGhost=(root:string)=>async(signal:AbortSignal)=>{const candidate=await fixtureCaptureV1(root)(signal),sample=candidate.snapshot.files[0]!;return{...candidate,snapshot:{...candidate.snapshot,files:[...candidate.snapshot.files,{...sample,path:"tool/ghost.ts",sha256:createHash("sha256").update(ghost).digest("hex"),size:Buffer.byteLength(ghost),bytes:()=>Buffer.from(ghost),imports:{}}]}};};
  const refused=await resolveSealedImplementationV1(w.root,w.entry,{capture:withGhost(w.root),policy:testPolicyV1,loader:fixtureLoaderV1,sleep:immediate});
  expect(refused.status,"the unresolvable file leaves the closure, the rest promotes at its last proven bytes").toBe("promoted");expect(readFileSync(w.entry.snapshot(refused.pointer.digest),"utf8")).not.toContain("tool/ghost.ts");expect(refused.notices.join("\n")).toContain("./🧬️schema/🔣️.json");expect(readSealedPointerV1(w.entry)!.digest).not.toBe(before.digest);
  mkdirSync(join(w.root,"tool","🧬️schema"));writeFileSync(join(w.root,"tool","🧬️schema","🔣️.json"),"{}");

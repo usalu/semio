@@ -40,6 +40,7 @@ pub enum Wfc3dMutation {
     ChangeRule(crate::standards::v1::subsets::any::schema::mutations::change_rule::ChangeRule),
     ChangeEdge(crate::standards::v1::subsets::any::schema::mutations::change_edge::ChangeEdge),
     ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
+    RestrictSlot(crate::standards::v1::subsets::any::schema::mutations::restrict_slot::RestrictSlot),
 }
 #[path = "🎯️history-target/🦀️.rs"]
 mod history_target;
@@ -70,6 +71,7 @@ pub const KINDS: &[&str] = &[
     "change-rule",
     "change-edge",
     "change-solver",
+    "restrict-slot",
 ];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations
@@ -183,5 +185,10 @@ pub fn change_edge(id: String, from_slot_id: String, to_slot_id: String, relatio
 /// 🏗️ Builds a solver settings mutation for this aggregate.
 pub fn change_solver(solver: crate::schema::snapshot::Wfc3dSolver) -> Wfc3dMutation {
     crate::standards::v1::subsets::any::schema::mutations::change_solver::change_solver::<Wfc3dMutation>(solver)
+}
+
+/// 🏗️ Builder of the `restrict_slot` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn restrict_slot(id: String, tile_ids: Vec<String>) -> Wfc3dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::restrict_slot::restrict_slot::<Wfc3dMutation>(id, tile_ids)
 }
 //#endregion 🔖️ConcreteBuilders

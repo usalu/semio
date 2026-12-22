@@ -1,6 +1,7 @@
 //! ⚓️ Crash durability of the Rust replica, twin of `🟦️.ts`: the verdict on a local change of a recorded file, the NUL test, the durability barrier of applies and the ledger of restored torn files; the numbers and texts come from the same schema and catalogue.
 //! @see ./🧪️tests/🔣️.json
 
+use semio_framework_replica_journal::faults::finding_text_maximum;
 use serde_json::{json, Value};
 use std::{collections::BTreeSet, fs, io::{self, Read, Write}, path::{Path, PathBuf}, sync::LazyLock};
 
@@ -109,7 +110,9 @@ impl TornLedger {
 
 /// 🩺️ The finding of `count` restored torn files since `since_ms`, with the sentence in English and German.
 pub fn finding(origin: &str, count: u64, since_ms: u64, sample: &[String]) -> Value {
-    let say = |language: &str| MESSAGES["finding.torn-restored"][language].as_str().expect("durable message").replace("{count}", &count.to_string()).replace("{paths}", &sample.join(", "));
+    let (number, paths) = (count.to_string(), sample.join(", "));
+    let say = |language: &str| semio_framework_runtime_language::render_bounded(MESSAGES["finding.torn-restored"][language].as_str(), "finding.torn-restored", &[("count", &number), ("paths", &paths)], finding_text_maximum());
+    let sample: Vec<String> = sample.iter().map(|path| semio_framework_runtime_language::clipped(path, finding_text_maximum())).collect();
     json!({"version": 1, "kind": "torn-restored", "origin": origin, "reason": "all-nul", "count": count, "sinceMs": since_ms, "sample": sample, "en": say("en"), "de": say("de")})
 }
 

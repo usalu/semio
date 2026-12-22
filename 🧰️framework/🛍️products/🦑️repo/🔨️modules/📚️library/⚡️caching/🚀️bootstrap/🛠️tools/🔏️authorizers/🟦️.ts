@@ -47,10 +47,10 @@ export function nxAuthorizerCapturedByteLengthV1(source:NxAuthorizerSourcesV1,pa
 export function requireNxAuthorizerCapturedEntrypointsV1(source:NxAuthorizerSourcesV1,environment:Readonly<Record<string,string|undefined>>):void{
  const bytes=requireCapturedBytesV1(source);requireNxAuthorizerEntrySitesDeclaredV1(bytes,environment);requireNxAuthorizerWorkerRolesDispatchedV1(bytes,environment);
 }
-/** 🧬️ Encodes one admitted original body without duplicating its backing bytes. */
-export function nxAuthorizerCapturedBase64V1(source:NxAuthorizerSourcesV1,path:string):string{
+/** 🧬️ One admitted original body as a view of its backing bytes (nothing is copied or encoded). */
+export function nxAuthorizerCapturedImageV1(source:NxAuthorizerSourcesV1,path:string):Buffer{
  const bytes=requireCapturedBytesV1(source).get(path);if(!bytes)throw Error("Original captured authorizer body required");
- return Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength).toString("base64");
+ return Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength);
 }
 /** 📦️ Installed third-party tool packages that stay outside the captured closure and load natively from the pinned installation. */
 export const nxAuthorizerInstalledPackagesV1=Object.freeze(["typescript","vite"]);

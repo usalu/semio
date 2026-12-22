@@ -1,12 +1,14 @@
-//! 🪟️ One macro for every persisted-local window configuration of the BIM surfaces: given a `DslRecord` + `DslArtifact` state struct it
-//! derives the text/pack codecs, the sparse per-field diff, the `Replace` mutation (a `replace-<entity>` kind: payload is the window's whole configuration,
+//! 🪟️ The macros of every persisted-local configuration of the BIM surfaces: given a `DslRecord` + `DslArtifact` state struct they
+//! derive the text/pack codecs, the sparse per-field diff, the `Replace` mutation (a `replace-<entity>` kind: payload is the window's whole configuration,
 //! diff is only the fields that differ from the base, inverse is the same kind carrying the base configuration), the op codecs, the window-config owner
 //! and the three accessors (`current`, `from_snapshot`, `addressed`). Editor and viewer windows share it; each invocation owns its module.
 
-/// 🪟️ Declares one window configuration's sparse diff (`store::sparse_record_diff!`), its `ConfigRecord` mark, codecs, `Replace` mutation, owner and accessors.
+/// 🗃️ Declares one persisted configuration record: its sparse diff (`store::sparse_record_diff!`), its `ConfigRecord` mark, its text and pack codecs, its `Replace` mutation (payload is
+/// the whole record, diff only the fields that differ, inverse the same kind carrying the base) and the op codecs. A window configuration adds its owner through [`bim_window_config!`]; the
+/// app configuration is this record alone.
 #[macro_export]
-macro_rules! bim_window_config {
-    (config: $config:ident, diff: $diff:ident, mutation: $mutation:ident, owner: $owner:ident, window: $window:expr, schema: $schema:literal, owner_path: $path:literal, display: $display:literal, bytes: $bytes:expr, fields: { $($field:ident : $ty:ty),+ $(,)? } $(,)?) => {
+macro_rules! bim_config_record {
+    (config: $config:ident, diff: $diff:ident, mutation: $mutation:ident, kind: $kind:literal, schema: $schema:literal, owner_path: $path:literal, display: $display:literal, fields: { $($field:ident : $ty:ty),+ $(,)? } $(,)?) => {
         impl store::ConfigRecord for $config {}
 
         store::sparse_record_diff! { record: $config, diff: $diff, fields: { $($field: $ty),+ } }
@@ -88,7 +90,7 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for $conf
             const DESCRIPTORS: &'static [protocol::MutationLeafDescriptor] = &[protocol::MutationLeafDescriptor {
                 schema_version: 1,
                 owner: $path,
-                semantic_kind: "set-window-config",
+                semantic_kind: $kind,
                 display_name: $display,
                 emoji: "🎚️",
                 aggregate_variant: "Replace",
@@ -150,6 +152,14 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for $conf
                 Self::Receiving::admit(source, <Self as pack::snapshot::ArtifactDsl>::envelope_id(), limits, native, grant)
             }
         }
+    };
+}
+
+/// 🪟️ Declares one window configuration: the record of [`bim_config_record!`], its `WindowConfigOwner` and the accessors.
+#[macro_export]
+macro_rules! bim_window_config {
+    (config: $config:ident, diff: $diff:ident, mutation: $mutation:ident, owner: $owner:ident, window: $window:expr, schema: $schema:literal, owner_path: $path:literal, display: $display:literal, bytes: $bytes:expr, fields: { $($field:ident : $ty:ty),+ $(,)? } $(,)?) => {
+        $crate::bim_config_record! { config: $config, diff: $diff, mutation: $mutation, kind: "set-window-config", schema: $schema, owner_path: $path, display: $display, fields: { $($field: $ty),+ } }
 
         pub struct $owner;
 

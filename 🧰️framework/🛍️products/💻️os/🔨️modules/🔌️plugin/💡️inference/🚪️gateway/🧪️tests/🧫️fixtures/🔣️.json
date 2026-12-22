@@ -1,0 +1,38 @@
+{
+  "maximumPartialBytes": 1048576,
+  "cases": [
+    {
+      "name": "partial-newer-partial-final",
+      "steps": [{ "payload": "one of three", "complete": false }, { "payload": "two of three", "complete": false }, { "payload": "three of three", "complete": true }],
+      "partials": [{ "payload": "one of three" }, { "payload": "two of three" }],
+      "final": "three of three"
+    },
+    {
+      "name": "oversized-partial-is-skipped",
+      "steps": [{ "oversizedBy": 1, "complete": false }, { "payload": "small again", "complete": false }, { "payload": "done", "complete": true }],
+      "partials": [{ "diagnostic": "partial-too-large" }, { "payload": "small again" }],
+      "final": "done"
+    },
+    {
+      "name": "a-final-result-above-one-output-is-chunked",
+      "steps": [{ "oversizedBy": 1048576, "complete": true }],
+      "partials": [],
+      "final": null,
+      "finalOversizedBy": 1048576
+    },
+    {
+      "name": "cancel-after-partial",
+      "steps": [{ "payload": "one of three", "complete": false }],
+      "cancelAfterPartials": 1,
+      "partials": [{ "payload": "one of three" }],
+      "final": null
+    },
+    {
+      "name": "cancel-while-partial-is-handed-over",
+      "steps": [{ "payload": "never delivered", "complete": false }],
+      "cancelAtStage": 4,
+      "partials": [],
+      "final": null
+    }
+  ]
+}

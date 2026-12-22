@@ -150,29 +150,6 @@ impl HeadlessWorkspace {
         }))
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
-    fn read_folder_applied_history(&self, artifact_id: &str) -> Result<Vec<String>, GatewayError> {
-        let binding = self.plugin_artifact_binding(artifact_id).ok_or_else(|| {
-            GatewayError::new(GatewayErrorCode::NotFound, format!("`{artifact_id}` has no open history in this workspace"))
-        })?;
-        let WorkspaceOrigin::Folder { path } = &self.origin else {
-            return Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, "this workspace has no local folder history owner"));
-        };
-        let folder = store::sync::FolderEventLogStorage::new(path.clone());
-        semio_os_mcp_plugin_runtime::plugin_artifact_channel::folder_pair::history::read_applied(
-            &folder, artifact_id, &binding.schema, self.host_driver_policy, self.operation_policy,
-            semio_os_mcp_wire::notify::active_request_cancel_requested,
-            semio_os_mcp_wire::notify::publish_call_progress,
-        )?.ok_or_else(|| {
-            GatewayError::new(GatewayErrorCode::NotFound, "artifact has no persisted local history pair")
-        })
-    }
-
-    #[cfg(target_arch = "wasm32")]
-    fn read_folder_applied_history(&self, _: &str) -> Result<Vec<String>, GatewayError> {
-        Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, "this runtime has no local folder history owner"))
-    }
-
     /// 🗿️ The body and the schema are both answerable for a hub document: the body from the [Design notes](README.md#source-notes-159).
     pub(crate) fn read_artifact_resource(&self, artifact_id: &str, suffix: Option<&str>, uri: &str) -> Result<Vec<ResourceContent>, GatewayError> {
         if !semio_os_mcp_schema::schema::is_artifact_id(artifact_id) {
@@ -207,7 +184,10 @@ impl HeadlessWorkspace {
                     let body = serde_json::json!({ "artifactId": artifact_id, "schema": document.view.descriptor.artifact_schema, "artifactKind": catalog.dialect_kinds.get(&document.scope), "spaceId": document.scope.space_id });
                     return Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }]);
                 }
-                Some("history") => return Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, "artifact history remains unavailable until a revision-bound remote history surface exists").retryable()),
+                Some("history") => {
+                    let body = self.resource_history(artifact_id)?;
+                    return Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }]);
+                }
                 Some(_) => return Err(GatewayError::new(GatewayErrorCode::NotFound, format!("no such artifact sub-resource for {artifact_id}"))),
             }
         }
@@ -238,12 +218,8 @@ impl HeadlessWorkspace {
                 Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }])
             },
             Some("history") => {
-                let probe_edit_ids: Option<Vec<String>> = self.open_probes.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(artifact_id).map(|probe_store| probe_store.applied_edit_ids().iter().map(|id| id.to_string()).collect());
-                let applied_edit_ids = match probe_edit_ids {
-                    Some(ids) => ids,
-                    None => self.read_folder_applied_history(artifact_id)?,
-                };
-                Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(serde_json::json!({ "appliedEditIds": applied_edit_ids }).to_string()), blob: None }])
+                let body = self.resource_history(artifact_id)?;
+                Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }])
             },
             Some(other) => Err(GatewayError::new(GatewayErrorCode::NotFound, format!("no such artifact sub-resource: {other}"))),
         }

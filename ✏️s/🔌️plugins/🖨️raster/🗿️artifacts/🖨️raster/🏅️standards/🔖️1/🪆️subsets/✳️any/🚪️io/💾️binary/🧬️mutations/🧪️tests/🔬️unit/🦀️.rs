@@ -45,7 +45,7 @@ async fn op_binary_round_trips_and_agrees_with_text() {
             name: "Op Binary Test".into(),
             visible: true, locked: false,
             opacity: 1.0,
-            blend_mode: "normal".into(),
+            blend_mode: Default::default(),
             transform: RasterTransform::default(),
             mask: None,
             width: Some(64),
@@ -75,7 +75,7 @@ async fn raster_document_text_round_trips_store_with_applied_operation() {
                     name: "Levels".into(),
                     visible: true, locked: false,
                     opacity: 1.0,
-                    blend_mode: "normal".into(),
+                    blend_mode: Default::default(),
                     transform: RasterTransform::default(),
                     adjustment_kind: "levels".into(),
                     params: RasterOwnedMap::new(),
@@ -140,7 +140,7 @@ fn retained_mask_keys_and_transforms_survive_clone_and_bounded_retirement() {
         let id=semio_s_artifact_raster_raster_model::layer_node_id(&base.layers[0]).to_owned();
         if let RasterLayerNode::Pixel {mask:target,..}=&mut base.layers[0] {*target=Some(mask.clone());}
         let children=std::mem::take(&mut base.layers);
-        base.layers.push(RasterLayerNode::Group {id:"masked-group".into(),name:"Masked Group".into(),visible:true, locked: false,opacity:1.0,blend_mode:"normal".into(),transform:RasterTransform::default(),mask:Some(mask.clone()),children});
+        base.layers.push(RasterLayerNode::Group {id:"masked-group".into(),name:"Masked Group".into(),visible:true, locked: false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:Some(mask.clone()),children});
         let operation=RasterMutation::RenameLayer(rename_layer::RenameLayer {layer_id:id,new_name:"Renamed".into()});
         let candidate=drive_raster_candidate(&base,&operation,700+index as u64);
         let RasterLayerNode::Group {mask:group_mask,children,..}=&candidate.layers[0] else {panic!("group missing")};
@@ -299,7 +299,7 @@ fn raster_populated_dsl_materialization_max_plus_one_nested_cancel_fault_panic_a
     let mut parsed = <RasterOwnedMap<semio_framework_value::DslValue> as semio_framework_dsl_record::DslField>::from_value(&output).expect("a populated Raster owned map parses its own projection");
     assert_eq!(parsed.len(), semio_s_artifact_raster_raster_model::RASTER_OWNED_MAP_CAPACITY);
     parsed.retire();
-    let layer = RasterLayerNode::Adjustment { id: "dsl-output".into(), name: "DSL Output".into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), adjustment_kind: "nested".into(), params };
+    let layer = RasterLayerNode::Adjustment { id: "dsl-output".into(), name: "DSL Output".into(), visible: true, locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), adjustment_kind: "nested".into(), params };
     let snapshot = RasterSnapshot { schema: String::new(), id: String::new(), title: None, layers: vec![layer], assets: RasterOwnedMap::new() };
     retire_raster_value_cold(snapshot);
 }
@@ -326,7 +326,7 @@ fn raster_populated_serde_output_max_plus_one_nested_cancel_fault_panic_and_clos
     assert_eq!(rejected.reason, "raster-map.item-capacity");
     retire_raster_value_cold((rejected.key, rejected.value));
 
-    let layer = RasterLayerNode::Adjustment { id: "serde-output".into(), name: "Serde Output".into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), adjustment_kind: "nested".into(), params };
+    let layer = RasterLayerNode::Adjustment { id: "serde-output".into(), name: "Serde Output".into(), visible: true, locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), adjustment_kind: "nested".into(), params };
     let output = semio_framework_value::ToValue::to_value(&layer);
     let semio_framework_value::DslValue::Object(fields) = &output else { panic!("an adjustment layer projects as an object") };
     let projected = fields.iter().find(|(key, _)| key == "params").map(|(_, value)| value).expect("the projection carries the parameter map");
@@ -403,7 +403,7 @@ fn raster_populated_snapshot_output_max_plus_one_nested_cancel_fault_panic_and_c
     assert_eq!(rejected_asset.reason, "raster-map.item-capacity");
     retire_raster_value_cold((rejected_asset.key, rejected_asset.value));
 
-    let layer = RasterLayerNode::Adjustment { id: "retained-output".into(), name: "Retained Output".into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), adjustment_kind: "deep".into(), params };
+    let layer = RasterLayerNode::Adjustment { id: "retained-output".into(), name: "Retained Output".into(), visible: true, locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), adjustment_kind: "deep".into(), params };
     let snapshot = RasterSnapshot { schema: String::new(), id: String::new(), title: None, layers: vec![layer], assets };
     let packed = <RasterSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&snapshot);
     let decoded = <RasterSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&packed).expect("a populated Raster snapshot packs and decodes whole");
@@ -428,9 +428,9 @@ fn raster_maximum_combined_layer_and_value_depth_retires_to_terminal() {
     }
     let mut params = RasterOwnedMap::new();
     params.insert("deep".into(), value).expect("one fixed parameter page");
-    let mut layer = RasterLayerNode::Adjustment { id: "adjustment".into(), name: "Adjustment".into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), adjustment_kind: "levels".into(), params };
+    let mut layer = RasterLayerNode::Adjustment { id: "adjustment".into(), name: "Adjustment".into(), visible: true, locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), adjustment_kind: "levels".into(), params };
     for index in 1..32 {
-        layer = RasterLayerNode::Group { id: format!("group-{index}"), name: "Group".into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), mask: None, children: vec![layer] };
+        layer = RasterLayerNode::Group { id: format!("group-{index}"), name: "Group".into(), visible: true, locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: vec![layer] };
     }
     retire_raster_value_cold(RasterSnapshot { schema: String::new(), id: String::new(), title: None, layers: vec![layer], assets: RasterOwnedMap::new() });
 }
@@ -439,10 +439,10 @@ fn raster_maximum_combined_layer_and_value_depth_retires_to_terminal() {
 fn raster_nested_snapshot_and_child_handles_retire_one_owner_per_grant() {
     let mut params = RasterOwnedMap::new();
     params.insert("nested".repeat(16), semio_framework_value::DslValue::Object(vec![("array".repeat(16), semio_framework_value::DslValue::Array(vec![semio_framework_value::DslValue::String("payload".repeat(64)), semio_framework_value::DslValue::String("tail".into())]))])).expect("bounded fixture operation succeeds");
-    let adjustment = RasterLayerNode::Adjustment { id: "adjustment".into(), name: "Adjustment".into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), adjustment_kind: "levels".into(), params };
+    let adjustment = RasterLayerNode::Adjustment { id: "adjustment".into(), name: "Adjustment".into(), visible: true, locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), adjustment_kind: "levels".into(), params };
     let mut snapshot = empty_raster_document();
     snapshot.title = Some("Nested raster".into());
-    snapshot.layers.push(RasterLayerNode::Group { id: "group".into(), name: "Group".into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), mask: None, children: vec![adjustment] });
+    snapshot.layers.push(RasterLayerNode::Group { id: "group".into(), name: "Group".into(), visible: true, locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: vec![adjustment] });
     snapshot
         .assets
         .insert(
@@ -473,7 +473,7 @@ fn raster_owner_caps_and_all_mutation_variants_retire_one_owner_per_grant() {
         operation.selection.expect("the Raster wire carries its packed selection")
     };
     let pixel =
-        || Box::new(RasterLayerNode::Pixel { id: "pixel".into(), name: "Pixel".into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), mask: None, width: Some(1), height: Some(1), image_key: None });
+        || Box::new(RasterLayerNode::Pixel { id: "pixel".into(), name: "Pixel".into(), visible: true, locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(1), height: Some(1), image_key: None });
     let mutations = vec![
         RasterMutation::CreateLayer(create_layer::mutation::CreateLayer { parent_id: Some("root".into()), index: 0, layer: pixel() }),
         RasterMutation::DeleteLayer(delete_layer::mutation::DeleteLayer { layer_id: "pixel".into() }),
@@ -482,7 +482,7 @@ fn raster_owner_caps_and_all_mutation_variants_retire_one_owner_per_grant() {
         RasterMutation::ChangeLayerLocked(semio_s_artifact_raster_raster_mutations_layer_props::change_layer_locked::ChangeLayerLocked {layer_id:"pixel".into(),expected:false,locked:true}),
         RasterMutation::ChangeLayerVisible(change_layer_visible::mutation::ChangeLayerVisible { layer_id: "pixel".into(), new_visible: false }),
         RasterMutation::ChangeLayerOpacity(change_layer_opacity::mutation::ChangeLayerOpacity { layer_id: "pixel".into(), new_opacity: 0.5 }),
-        RasterMutation::ChangeLayerBlendMode(change_layer_blend_mode::mutation::ChangeLayerBlendMode { layer_id: "pixel".into(), new_blend_mode: "multiply".into() }),
+        RasterMutation::ChangeLayerBlendMode(change_layer_blend_mode::mutation::ChangeLayerBlendMode { layer_id: "pixel".into(), new_blend_mode: "multiply".parse().unwrap() }),
         RasterMutation::MoveLayer(move_layer::mutation::MoveLayer { layer_id: "pixel".into(), new_x: 1.0, new_y: 2.0 }),
         RasterMutation::ResizeLayer(resize_layer::mutation::ResizeLayer { layer_id: "pixel".into(), new_width: 2, new_height: 3 }),
         RasterMutation::ChangeLayerAdjustmentKind(change_layer_adjustment_kind::mutation::ChangeLayerAdjustmentKind { layer_id: "pixel".into(), new_adjustment_kind: "levels".into() }),
@@ -528,6 +528,7 @@ fn raster_owner_caps_and_all_mutation_variants_retire_one_owner_per_grant() {
             width: 1,
             height: 1,
             samples: vec![1, 2, 3, 255],
+            runs: Vec::new(),
         }),
     ];
     assert_eq!(mutations.len(), <RasterMutation as protocol::SemanticMutation<RasterSnapshot>>::kinds().len());
@@ -572,7 +573,7 @@ async fn command_envelope_round_trip_holds_for_an_applied_operation() {
                     name: "Command Envelope Pixel".into(),
                     visible: true, locked: false,
                     opacity: 1.0,
-                    blend_mode: "normal".into(),
+                    blend_mode: Default::default(),
                     transform: RasterTransform::default(),
                     mask: None,
                     width: Some(32),
@@ -725,7 +726,7 @@ fn original_binary_replays_image_selection_and_pixel_samples() {
     params.insert(tone.into(),semio_framework_value::DslValue::float(value)).expect("fixture tone parameter");
     let original=RasterMutationDsl::CreateLayer {
         parent_id:None,index:0,layer:Box::new(RasterLayerNode::Adjustment {
-            id:id.into(),name:"Tone".into(),visible:true,locked:false,opacity:1.0,blend_mode:"normal".into(),
+            id:id.into(),name:"Tone".into(),visible:true,locked:false,opacity:1.0,blend_mode:Default::default(),
             transform:RasterTransform::default(),adjustment_kind:"brightnessContrast".into(),params,
         }),
     };
@@ -810,7 +811,7 @@ fn original_binary_replays_image_selection_and_pixel_samples() {
     let bytes: Vec<u8> = serde_json::from_value(samples["bytes"].clone()).unwrap();
     let expected = RasterMutation::WritePixelRegion(semio_s_artifact_raster_raster_mutations_pixels::write_pixel_region::WritePixelRegion {
         layer_id: "painted-fixture".into(), target: "pixels".into(), x: 0, y: 0, width: 5, height: 1,
-        samples: bytes.clone(),
+        samples: bytes.clone(), runs: Vec::new(),
     });
     let wire = raster_mutation_to_dsl(&expected);
     let text=wire.print_op();

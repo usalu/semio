@@ -9,11 +9,11 @@ import {running,scratch,sourceDirectory,temp,cleanEnvironment,program,readerInst
 setDefaultTimeout(180_000);
 afterAll(()=>{for(const proc of running)try{proc.kill("SIGKILL");}catch{}for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 
-test("the install refreshes the installed gate copy only after the new copy answers a local status and refuses the shell verb, and never touches keys or roster",()=>{
+test("the install refreshes the installed gate copy only after the new copy answers a local status and refuses `shell` as an unknown verb, refuses a schema that names a shell verb, and never touches keys or roster",()=>{
  const meshReal=join(sourceDirectory,"..","🧷️sidecars","🕸️mesh"),tree=temp("gate-tree"),from=join(tree,"🥾️entry"),mesh=temp("gate-mesh"),environment=cleanEnvironment({SEMIO_FLEET_MESH_DIR:mesh,SEMIO_FLEET_ENTRY_DIR:temp("gate-entry")});
  const copy=(shell?:boolean,program?:string)=>{
   const target=join(tree,"🧷️sidecars","🕸️mesh");mkdirSync(join(target,"🧬️schema"),{recursive:true});mkdirSync(from,{recursive:true});
-  const schema=JSON.parse(readFileSync(join(meshReal,"🧬️schema","🔣️.json"),"utf8"));if(shell===true)schema.definitions.Policy.const.verbs.shell.enabled=true;
+  const schema=JSON.parse(readFileSync(join(meshReal,"🧬️schema","🔣️.json"),"utf8"));if(shell===true)schema.definitions.Policy.const.verbs.shell={arguments:"none"};
   writeFileSync(join(target,"🧬️schema","🔣️.json"),JSON.stringify(schema,null,1));writeFileSync(join(target,"🟨️.mjs"),program??readFileSync(join(meshReal,"🟨️.mjs"),"utf8"));if(program===undefined)copyGateCompanions(meshReal,target);
  };
  expect(refreshGateV1({from,environment})).toEqual({action:"no-source"});
@@ -22,7 +22,7 @@ test("the install refreshes the installed gate copy only after the new copy answ
  const old={"mesh.mjs":"// old gate\n","mesh-schema.json":"{}\n","authorized_keys":"keys\n","known_hosts":"known\n","origin.json":"{}\n","fleet_user_ed25519":"secret\n"};
  for(const [name,body] of Object.entries(old))writeFileSync(join(mesh,name),body);
  copy(true);
- expect(refreshGateV1({from,environment}).action,"a schema that enables shell is refused").toBe("refused");
+ expect(refreshGateV1({from,environment}).action,"a schema that names a shell verb is refused").toBe("refused");
  copy(false,"export const =;\n");
  expect(refreshGateV1({from,environment}).action,"a program that does not parse is refused").toBe("refused");
  for(const [name,body] of Object.entries(old))expect(readFileSync(join(mesh,name),"utf8"),`${name} stays after a refusal`).toBe(body);
@@ -31,11 +31,13 @@ test("the install refreshes the installed gate copy only after the new copy answ
  for(const name of ["authorized_keys","known_hosts","origin.json","fleet_user_ed25519"])expect(readFileSync(join(mesh,name),"utf8")).toBe(old[name as keyof typeof old]);
  const program=readFileSync(join(mesh,"mesh.mjs"),"utf8");
  expect(program).toContain('import meshSchemaDocument from "./mesh-schema.json"');
- expect(JSON.parse(readFileSync(join(mesh,"mesh-schema.json"),"utf8")).definitions.Policy.const.verbs.shell.enabled).toBe(false);
+ expect(Object.keys(JSON.parse(readFileSync(join(mesh,"mesh-schema.json"),"utf8")).definitions.Policy.const.verbs)).not.toContain("shell");
  expect(readdirSync(mesh).filter(name=>name.startsWith(".refresh-"))).toEqual([]);
  const ask=(command:string)=>Bun.spawnSync([process.execPath,join(mesh,"mesh.mjs"),"gate","local"],{env:{...environment,SSH_ORIGINAL_COMMAND:command},stdout:"pipe",stderr:"pipe"});
  expect(JSON.parse(ask("status").stdout.toString()).ok).toBe(true);
- expect(ask("shell id").exitCode).toBe(77);
+ const shell=ask("shell id");
+ expect(shell.exitCode).toBe(77);
+ expect(JSON.parse(shell.stdout.toString()).reason).toBe("verb-unknown");
  expect(refreshGateV1({from,environment})).toEqual({action:"current"});
 });
 

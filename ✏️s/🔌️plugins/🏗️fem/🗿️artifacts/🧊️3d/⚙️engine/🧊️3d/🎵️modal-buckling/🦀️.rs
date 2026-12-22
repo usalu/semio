@@ -41,21 +41,29 @@ pub fn fem3d_modal(doc: &Fem3dSnapshot) -> Result<semio_s_fem_analyses_model::Mo
     semio_s_fem_analyses::modal(&model, doc.analysis.modal_count).map_err(Fem3dError::from)
 }
 
+/// 🎼️ Every natural vibration mode of one solve: `(frequency_hz, node_id -> displacement values)`, lowest first.
+pub fn fem3d_modal_modes(doc: &Fem3dSnapshot) -> Result<Vec<(f64, std::collections::HashMap<String, [f64; 6]>)>, Fem3dError> {
+    let (nodes, elements, _solids, supports) = meshing::resolve_geometry(doc)?;
+    if nodes.is_empty() {
+        return Ok(Vec::new());
+    }
+    let order = mode_dof_order(&nodes, &elements);
+    let model = semio_s_fem_analyses_model::AnalysisModel { nodes, elements, supports };
+    let result = semio_s_fem_analyses::modal(&model, doc.analysis.modal_count)?;
+    Ok(result.frequencies_hz.iter().zip(&result.shapes).map(|(value, shape)| {
+        let mut values: std::collections::HashMap<String, [f64; 6]> = std::collections::HashMap::new();
+        for (i, (node_id, dof)) in order.iter().enumerate() {
+            values.entry(node_id.clone()).or_insert([0.0; 6])[dof.index()] = shape.get(i);
+        }
+        (*value, values)
+    }).collect())
+}
+
 /// 🌉️ Richer modal entry point: solves the same modal analysis as `fem3d_modal` but also unpacks mode
 /// `mode_index`'s shape into a per-node `[f64;6]` displacement map. Returns
 /// `(frequency_hz, node_id -> displacement values)`.
 pub fn fem3d_modal_mode_values(doc: &Fem3dSnapshot, mode_index: usize) -> Result<(f64, std::collections::HashMap<String, [f64; 6]>), Fem3dError> {
-    let (nodes, elements, _solids, supports) = meshing::resolve_geometry(doc)?;
-    let order = mode_dof_order(&nodes, &elements);
-    let model = semio_s_fem_analyses_model::AnalysisModel { nodes, elements, supports };
-    let result = semio_s_fem_analyses::modal(&model, doc.analysis.modal_count)?;
-    let freq = *result.frequencies_hz.get(mode_index).ok_or(Fem3dError::ModeIndexOutOfRange(mode_index))?;
-    let shape = result.shapes.get(mode_index).ok_or(Fem3dError::ModeIndexOutOfRange(mode_index))?;
-    let mut values: std::collections::HashMap<String, [f64; 6]> = std::collections::HashMap::new();
-    for (i, (node_id, dof)) in order.iter().enumerate() {
-        values.entry(node_id.clone()).or_insert([0.0; 6])[dof.index()] = shape.get(i);
-    }
-    Ok((freq, values))
+    fem3d_modal_modes(doc)?.into_iter().nth(mode_index).ok_or(Fem3dError::ModeIndexOutOfRange(mode_index))
 }
 
 /// 🌉️ Shared buckling-case resolution for `fem3d_buckling`/`fem3d_buckling_mode_values`, mirroring
@@ -74,22 +82,30 @@ pub fn fem3d_buckling(doc: &Fem3dSnapshot, case_id: &str) -> Result<semio_s_fem_
     semio_s_fem_analyses::buckling(&model, &case, doc.analysis.buckling_count, [0.0, 0.0, -crate::fem3d_engine::meshing::GRAVITY_G]).map_err(Fem3dError::from)
 }
 
-/// 🌉️ Richer buckling entry point: mirrors `fem3d_modal_mode_values` — solves the same buckling
-/// analysis as `fem3d_buckling` but also unpacks mode `mode_index`'s shape into a per-node
-/// displacement map. Returns `(load_factor, node_id -> displacement values)`.
-pub fn fem3d_buckling_mode_values(doc: &Fem3dSnapshot, case_id: &str, mode_index: usize) -> Result<(f64, std::collections::HashMap<String, [f64; 6]>), Fem3dError> {
+/// 🎼️ Every buckling mode of one solve: `(load factor, node_id -> displacement values)`, lowest first.
+pub fn fem3d_buckling_modes(doc: &Fem3dSnapshot, case_id: &str) -> Result<Vec<(f64, std::collections::HashMap<String, [f64; 6]>)>, Fem3dError> {
     let (nodes, elements, solids, supports) = meshing::resolve_geometry(doc)?;
+    if nodes.is_empty() {
+        return Ok(Vec::new());
+    }
     let order = mode_dof_order(&nodes, &elements);
     let case = buckling_case(doc, case_id, &solids)?;
     let model = semio_s_fem_analyses_model::AnalysisModel { nodes, elements, supports };
     let result = semio_s_fem_analyses::buckling(&model, &case, doc.analysis.buckling_count, [0.0, 0.0, -crate::fem3d_engine::meshing::GRAVITY_G])?;
-    let factor = *result.factors.get(mode_index).ok_or(Fem3dError::ModeIndexOutOfRange(mode_index))?;
-    let shape = result.shapes.get(mode_index).ok_or(Fem3dError::ModeIndexOutOfRange(mode_index))?;
-    let mut values: std::collections::HashMap<String, [f64; 6]> = std::collections::HashMap::new();
-    for (i, (node_id, dof)) in order.iter().enumerate() {
-        values.entry(node_id.clone()).or_insert([0.0; 6])[dof.index()] = shape.get(i);
-    }
-    Ok((factor, values))
+    Ok(result.factors.iter().zip(&result.shapes).map(|(value, shape)| {
+        let mut values: std::collections::HashMap<String, [f64; 6]> = std::collections::HashMap::new();
+        for (i, (node_id, dof)) in order.iter().enumerate() {
+            values.entry(node_id.clone()).or_insert([0.0; 6])[dof.index()] = shape.get(i);
+        }
+        (*value, values)
+    }).collect())
+}
+
+/// 🌉️ Richer buckling entry point: mirrors `fem3d_modal_mode_values` — solves the same buckling
+/// analysis as `fem3d_buckling` but also unpacks mode `mode_index`'s shape into a per-node
+/// displacement map. Returns `(load_factor, node_id -> displacement values)`.
+pub fn fem3d_buckling_mode_values(doc: &Fem3dSnapshot, case_id: &str, mode_index: usize) -> Result<(f64, std::collections::HashMap<String, [f64; 6]>), Fem3dError> {
+    fem3d_buckling_modes(doc, case_id)?.into_iter().nth(mode_index).ok_or(Fem3dError::ModeIndexOutOfRange(mode_index))
 }
 
 // #region 🧪️Tests

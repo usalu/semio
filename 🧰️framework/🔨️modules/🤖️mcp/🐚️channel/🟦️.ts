@@ -91,9 +91,18 @@ export type ShellAppCommandV1 =
   | { readonly kind: "frameworkHistory"; readonly action: { readonly kind: "createAlternative"; readonly name: string } | { readonly kind: "commitCheckpoint"; readonly message: string | null } }
   | { readonly kind: "readArtifact" }
   | { readonly kind: "readLocalInteraction" }
+  | { readonly kind: "readViewState" | "readConfigState" | "readDraftState" | "readWindowConfigState" }
+  | { readonly kind: "viewRun"; readonly capabilityId: string; readonly input: unknown }
+  | { readonly kind: "viewRun"; readonly modeId: string }
+  | { readonly kind: "readHistoryPatch" | "readConflictState" }
+  | { readonly kind: "historyVerb"; readonly verb: string; readonly args: Readonly<Record<string, unknown>> }
+  | { readonly kind: "readDecodedState"; readonly query: unknown }
+  | { readonly kind: "resolveConflict"; readonly conflictId: string; readonly resolution: number }
+  | { readonly kind: "setMergePolicy"; readonly policy: number }
   | { readonly kind: "pureCommand"; readonly capabilityId: string; readonly input: unknown; readonly context?: ResolvedPluginViewState | null; readonly ownerPluginId?: string; readonly ownerWindowId?: string }
   | { readonly kind: "transactionPrepare"; readonly txnId: string; readonly ops: ShellPreparedOpsV1; readonly origin: ShellMutationOriginV1 }
   | { readonly kind: "transactionCommit"; readonly txnId: string }
+  | { readonly kind: "approveReplacement"; readonly txnId: string }
   | { readonly kind: "transactionRollback"; readonly txnId: string }
   | { readonly kind: "transactionUndo"; readonly groupId: string }
   | { readonly kind: "transactionRedo"; readonly groupId: string }
@@ -114,13 +123,17 @@ export type ShellAppFrameV1 =
   | { readonly kind: "transactionUndone"; readonly groupId: string }
   | { readonly kind: "transactionRedone"; readonly groupId: string }
   | { readonly kind: "localInteraction"; readonly capture: LocalInteractionCapture }
+  | { readonly kind: "state"; readonly state: unknown }
   | { readonly kind: "artifact"; readonly pack: Uint8Array; readonly spr: Uint8Array }
   | { readonly kind: "exported"; readonly port: string; readonly descriptor: Uint8Array; readonly data: Uint8Array }
   | { readonly kind: "error"; readonly code: string; readonly message: string };
 
 /** ⚠️ The fault codes the gateway's own `map_fault` recognises. Anything else becomes an opaque
  * `INTERNAL` on the agent's side, so a shell that wants to be understood answers one of these. */
-export type ShellAppFaultCode = "viewer.read-only" | "capability-denied" | "app.command.rejected" | "transaction.generation-mismatch" | "transaction.instance-busy" | "budget.exceeded" | "capability.not-found" | "plugin.unavailable" | "channel.not-wired";
+/** 🔭️ Marks a prepared run that will replace the whole document, so the gateway asks for exactly that, once. */
+export const LIVE_REPLACEMENT_WARNING_V1 = "notice: this run replaces the whole document and its history for good";
+
+export type ShellAppFaultCode = "viewer.read-only" | "capability-denied" | "app.command.rejected" | "transaction.generation-mismatch" | "transaction.instance-busy" | "budget.exceeded" | "capability.not-found" | "plugin.unavailable" | "channel.not-wired" | "approval.required";
 
 export function shellAppFault(code: ShellAppFaultCode, message: string): ShellAppFrameV1 {
   return { kind: "error", code, message };
@@ -142,6 +155,12 @@ function requireString(record: Record<string, unknown>, key: string): string {
   const value = record[key];
   if (typeof value !== "string") throw new Error(`shell AppCommand payload is missing the string field \`${key}\``);
   return value;
+}
+
+function requireOrdinal(record: Record<string, unknown>, key: string, maximum: number): number {
+  const value = record[key];
+  if (!Number.isInteger(value) || (value as number) < 0 || (value as number) > maximum) throw new Error(`shell AppCommand payload field \`${key}\` is not an ordinal up to ${maximum}`);
+  return value as number;
 }
 
 function requireBytes(record: Record<string, unknown>, key: string): Uint8Array {
@@ -182,6 +201,27 @@ export function decodeShellAppCommand(bytes: Uint8Array): ShellAppCommandV1 {
       return { kind: "readArtifact" };
     case "readLocalInteraction":
       return { kind: "readLocalInteraction" };
+    case "readViewState":
+    case "readConfigState":
+    case "readDraftState":
+    case "readWindowConfigState":
+      return { kind };
+    case "readHistoryPatch":
+    case "readConflictState":
+      return { kind };
+    case "historyVerb": {
+      const args = record.args;
+      if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error("history verb arguments are not an object");
+      return { kind, verb: requireString(record, "verb"), args: args as Record<string, unknown> };
+    }
+    case "readDecodedState":
+      return { kind, query: record.query };
+    case "resolveConflict":
+      return { kind, conflictId: requireString(record, "conflictId"), resolution: requireOrdinal(record, "resolution", 1) };
+    case "setMergePolicy":
+      return { kind, policy: requireOrdinal(record, "policy", 2) };
+    case "viewRun":
+      return Object.hasOwn(record, "modeId") ? { kind, modeId: requireString(record, "modeId") } : { kind, capabilityId: requireString(record, "capabilityId"), input: record.input };
     case "pureCommand": {
       if (Object.hasOwn(record, "expectedDocumentWitness") || Object.hasOwn(record, "expected_document_witness")) throw new Error("Document witness admission is not wired for this shell channel");
       const hasOwner = Object.hasOwn(record, "ownerPluginId") || Object.hasOwn(record, "ownerWindowId");
@@ -200,6 +240,8 @@ export function decodeShellAppCommand(bytes: Uint8Array): ShellAppCommandV1 {
         origin: { kind: "agent", principal: requireString(origin, "principal"), invocationId: requireString(origin, "invocationId") },
       };
     }
+    case "approveReplacement":
+      return { kind: "approveReplacement", txnId: requireString(record, "txnId") };
     case "transactionCommit":
       return { kind: "transactionCommit", txnId: requireString(record, "txnId") };
     case "transactionRollback":
@@ -243,6 +285,8 @@ export function shellAppFrameToJson(frame: ShellAppFrameV1): Record<string, unkn
       return { version, kind: frame.kind, groupId: frame.groupId };
     case "localInteraction":
       return { version, kind: frame.kind, capture: frame.capture };
+    case "state":
+      return { version, kind: frame.kind, state: frame.state };
     case "artifact":
       return { version, kind: frame.kind, pack: encodeChannelBase64(frame.pack), spr: encodeChannelBase64(frame.spr) };
     case "exported":

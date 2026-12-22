@@ -5,6 +5,9 @@ extern crate semio_os_kernel as store;
 #[path = "../🏠️workspace/🛂️gateway-backend/🦀️.rs"]
 pub mod gateway_backend;
 
+#[path = "../🏠️workspace/🕰️artifact-history/🦀️.rs"]
+pub mod artifact_history;
+
 #[path = "../🏠️workspace/🪪️headless-workspace-state/🦀️.rs"]
 pub mod headless_workspace_state;
 

@@ -25,6 +25,7 @@
   },
   "Verb": {
    "enum": [
+    "ping",
     "status",
     "stopped",
     "resume",
@@ -42,13 +43,13 @@
     "sweep-lost",
     "read",
     "lost",
-    "shell"
+    "service"
    ]
   },
   "Policy": {
-   "description": "EN: The mesh policy. `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes and whether it is allowed (`shell` is off: no blanket shell); `input: json` marks the verbs whose request is one JSON object on stdin (`listing`, `sweep-lost`, `read`, `lost`): the client of `repo fleet mesh call --input` and the launch script stream it to the gate; `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform (`binaries`, the system ones first) and the pinned user-level OpenSSH of the repo tool system as the last candidate (`managed`: the `tool` id, the `executables` below its directory per kind and platform, the repo commands that list and set it up, the `repoCandidates` where the repo command lives, how often (`retryMilliseconds`) the setup is started again while no sshd exists and the `stamp` file that records it); the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry` unless the peer answered a probe within it; `entryRefreshMilliseconds`: how often a live sidecar rewrites its entry, well below the stale limit so replication lag never makes a live peer stale; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; a roster entry without a valid signature of its origin key is always ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, Einträge ohne gültige Signatur ihrer Herkunft werden immer ignoriert.",
+   "description": "EN: The mesh policy. `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes (`none`, `pids`, `cancel-word`, `digest`) and whether it is allowed (`enabled: false` is the kill switch that turns one verb off, refused as `verb-refused`, without a new gate); a word outside the set is an unknown verb and there is no shell verb; `input: json` marks the verbs whose request is one JSON object on stdin (`listing`, `sweep-lost`, `read`, `lost`): the client of `repo fleet mesh call --input` and the launch script stream it to the gate; `serviceReport` names everything the read-only verb `service` reads, which takes no argument and no request; `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform (`binaries`, the system ones first) and the pinned user-level OpenSSH of the repo tool system as the last candidate (`managed`: the `tool` id, the `executables` below its directory per kind and platform, the repo commands that list and set it up, the `repoCandidates` where the repo command lives, how often (`retryMilliseconds`) the setup is started again while no sshd exists and the `stamp` file that records it); the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), `serviceReport` alles, was das lesende Verb `service` liest (ohne Argument und ohne Anfrage), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry` unless the peer answered a probe within it; `entryRefreshMilliseconds`: how often a live sidecar rewrites its entry, well below the stale limit so replication lag never makes a live peer stale; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; a roster entry without a valid signature of its origin key is always ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, Einträge ohne gültige Signatur ihrer Herkunft werden immer ignoriert.",
    "const": {
-    "gateVersion": 38,
+    "gateVersion": 39,
     "adoptLease": {
      "prefix": ".lease-",
      "ttlMilliseconds": 120000,
@@ -94,16 +95,17 @@
      "cancelWord": "cancel"
     },
     "restartReady": {
+     "description": "EN: The verb `restart-ready`. `record` the record the sidecar supervisor keeps of the build agent, `roles` the role-state record the agent writes beside it (`RoleState` of the role-state schema of the agent), `machine` the facts of the machine and `ready` the readiness record in its origin folder of the store. The gate ends the agent (SIGTERM, SIGKILL after `graceMilliseconds`), waits up to `agentWaitMilliseconds` for a live agent of another pid (twice the longest restart back-off of the sidecar supervisor, `sidecars.restart.maximumMilliseconds` of the topology, plus the life of a record of an ended agent: a supervisor that counts the end as a failure waits out its back-off before it starts the next agent) and then up to `roleWaitMilliseconds` for that agent to decide its readiness role in its role-state record, looking every `confirmIntervalMilliseconds`; `switches` are the switches a role can be off by. DE: Das Verb `restart-ready`. `record` der Satz des Sidecar-Aufsehers über den Build-Agenten, `roles` der Rollenzustandssatz, den der Agent daneben schreibt, `machine` die Fakten der Maschine und `ready` der Bereitschaftssatz in ihrem Origin-Ordner des Speichers. Das Tor beendet den Agenten (SIGTERM, SIGKILL nach `graceMilliseconds`), wartet bis zu `agentWaitMilliseconds` auf einen lebenden Agenten mit anderer PID (zweimal die längste Neustart-Wartezeit des Sidecar-Aufsehers, `sidecars.restart.maximumMilliseconds` der Topologie, plus die Lebensdauer des Satzes eines beendeten Agenten) und danach bis zu `roleWaitMilliseconds`, bis dieser Agent seine Bereitschaftsrolle in seinem Rollenzustandssatz entschieden hat, und schaut alle `confirmIntervalMilliseconds` nach; `switches` sind die Schalter, durch die eine Rolle aus sein kann.",
      "record": ".cache/f/sidecars/build-agent.json",
+     "roles": ".cache/f/sidecars/build-agent-roles.json",
      "machine": ".cache/f/machine.json",
      "ready": "ready.json",
      "graceMilliseconds": 8000,
-     "confirmAttempts": 30,
+     "agentWaitMilliseconds": 180000,
+     "roleWaitMilliseconds": 60000,
      "confirmIntervalMilliseconds": 1000,
-     "log": ".cache/f/sidecars/build-agent.log",
-     "startMarker": " ready scheduling:",
-     "startAttempts": 60,
-     "tailBytes": 65536
+     "reasonCharacters": 240,
+     "switches": ["SEMIO_READY", "SEMIO_GRAPH_SERVER", "SEMIO_OWNER_POOL", "SEMIO_SPOOL"]
     },
     "restart": {
      "kickstartTimeoutMilliseconds": 120000,
@@ -204,9 +206,9 @@
       "arguments": "none",
       "input": "json"
      },
-     "shell": {
-      "enabled": false,
-      "arguments": "any"
+     "service": {
+      "enabled": true,
+      "arguments": "none"
      }
     },
     "log": {
@@ -776,6 +778,16 @@
      "gateVersionPattern": "export const meshGateVersionV1=",
      "runtimes": {"macos": ["bun", "node"], "linux": ["bun", "node"], "windows": ["bun.exe", "node.exe"]},
      "searchDirectories": {"macos": [".bun/bin", ".local/bin", "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"], "linux": [".bun/bin", ".local/bin", "/usr/local/bin", "/usr/bin"], "windows": [".bun\\bin", ".local\\bin", "AppData\\Local\\Programs\\nodejs"]}
+    },
+    "serviceReport": {
+     "description": "EN: What the read-only gate verb `service` reads (no argument, no request on stdin; the caller names no path, label or identifier): on macOS `launchd.program print <domain>/<uid>/<label>` for each of `launchd.labels` (the jobs the topology installs for the account, the mesh job included; the exit status `missingStatus` means launchd does not know the job), of which only `state`, `pid`, `last exit code`, `runs` and `program` of the job block are kept; `codesign.program -d -vvv -r-` (verbosity 3 prints the CDHash) on each of `codesign.binaries` below the home folder (the bundle and the executable of the fleet host of the consent, `hostPathsV1`), after its presence, kind and permission bits: identifier, team or ad-hoc, CDHash and the class of the designated requirement, `stable` only for one of `identifiers` (the identifiers of the stable identity policy); `tcc.program show --last <window> --style compact --predicate` with the predicate built from `tcc.subsystem` and `identifiers` only, of which the last `maximumLines` entries are kept. On Linux `systemd.program --user show <unit> --property=<properties>` for each of `systemd.units` (the user units of the topology: the mesh and the worker status; the replica, relay and compaction are system units). Every program runs without a shell with its `timeoutMilliseconds`; a failing one gives a typed error in its part; texts are cut to `textCharacters`, error texts to `errorCharacters`. DE: Was das lesende Torverb `service` liest (kein Argument, keine Anfrage auf stdin; der Aufrufer nennt keinen Pfad, kein Label und keine Kennung): unter macOS `launchctl print` für jedes der `launchd.labels` (nur Zustand, PID, letzter Exit-Code, Läufe und Programm des Job-Blocks), `codesign -d -vvv -r-` für die Binärdateien des Flotten-Hosts unter dem Home-Ordner nach Vorhandensein, Art und Rechtebits (Kennung, Team oder ad hoc, CDHash, Klasse der Anforderung) und die letzten TCC-Einträge mit einem festen Prädikat aus Subsystem und eigenen Kennungen; unter Linux `systemctl --user show` für die Benutzer-Units der Topologie. Jedes Programm läuft ohne Shell mit eigener Zeitgrenze; ein Fehler ergibt einen typisierten Fehler im jeweiligen Teil.",
+     "launchd": {"program": "/bin/launchctl", "domain": "gui", "labels": ["tech.semio.fleet.replica", "tech.semio.fleet.relay", "tech.semio.fleet.compact", "tech.semio.fleet.mesh", "tech.semio.fleet.worker-status"], "missingStatus": 113, "timeoutMilliseconds": 5000},
+     "systemd": {"program": "systemctl", "units": ["semio-fleet-mesh.service", "semio-fleet-worker-status.service"], "properties": ["LoadState", "ActiveState", "SubState", "MainPID", "ExecMainStatus", "ExecStart"], "timeoutMilliseconds": 5000},
+     "codesign": {"program": "/usr/bin/codesign", "binaries": [{"name": "host-app", "path": ["Library", "Application Support", "semio", "fleet", "host", "SemioFleetHost.app"]}, {"name": "host-executable", "path": ["Library", "Application Support", "semio", "fleet", "host", "SemioFleetHost.app", "Contents", "MacOS", "SemioFleetHost"]}], "timeoutMilliseconds": 10000},
+     "identifiers": ["tech.semio.repo", "tech.semio.fleet.host", "tech.semio.fleet.worker-status.client"],
+     "tcc": {"program": "/usr/bin/log", "subsystem": "com.apple.TCC", "window": "15m", "maximumLines": 40, "timeoutMilliseconds": 30000},
+     "textCharacters": 400,
+     "errorCharacters": 300
     }
    }
   },
@@ -1885,6 +1897,100 @@
     "atMs": {"type": "integer", "minimum": 0}
    }
   },
+  "ServiceError": {
+   "description": "EN: Why one fixed program of the verb `service` gave no answer: `timeout` (its `timeoutMilliseconds` ran out), `overflow` (more output than the spawn buffer), `spawn` (it did not start, for example missing), `exit` (a status other than 0, with the start of its output), `no-user-manager` (Linux: the account has no running systemd user manager). DE: Warum ein festes Programm des Verbs `service` keine Antwort gab: Zeitgrenze, Pufferüberlauf, nicht gestartet, Exit-Status ungleich 0 oder kein systemd-Benutzerdienst.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["reason", "exitCode", "text"],
+   "properties": {
+    "reason": {"enum": ["timeout", "overflow", "spawn", "exit", "no-user-manager"]},
+    "exitCode": {"type": ["integer", "null"]},
+    "text": {"type": "string", "maxLength": 300}
+   }
+  },
+  "ServiceUnit": {
+   "description": "EN: One launchd job (macOS) or systemd user unit (Linux) of `Policy.serviceReport`: its label, whether the service manager knows it, its state (launchd `state`; systemd `ActiveState (SubState)`), pid, last exit code, number of runs (launchd only) and program; all `null` with the `error` when the manager did not answer. DE: Ein launchd-Job oder eine systemd-Benutzer-Unit: Label, bekannt, Zustand, PID, letzter Exit-Code, Läufe (nur launchd), Programm; alles `null` mit `error`, wenn der Dienstverwalter nicht antwortete.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["label", "loaded", "state", "pid", "lastExitCode", "runs", "program", "error"],
+   "properties": {
+    "label": {"type": "string", "maxLength": 80},
+    "loaded": {"type": ["boolean", "null"]},
+    "state": {"type": ["string", "null"], "maxLength": 400},
+    "pid": {"type": ["integer", "null"], "minimum": 1},
+    "lastExitCode": {"type": ["integer", "null"]},
+    "runs": {"type": ["integer", "null"], "minimum": 0},
+    "program": {"type": ["string", "null"], "maxLength": 400},
+    "error": {"anyOf": [{"$ref": "#/definitions/ServiceError"}, {"type": "null"}]}
+   }
+  },
+  "ServiceSignature": {
+   "description": "EN: The code signature `codesign -d -vvv -r-` shows for one binary: identifier, team (`null` when not set), whether it is ad-hoc, the CDHash and the class of its designated requirement (the classes of the stable identity: `stable`, `certificate`, `cdhash`, `unsigned`, `unknown`). DE: Die Codesignatur einer Binärdatei: Kennung, Team, ad hoc, CDHash und Klasse der festgelegten Anforderung.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["identifier", "team", "adhoc", "cdhash", "class"],
+   "properties": {
+    "identifier": {"type": ["string", "null"], "maxLength": 400},
+    "team": {"type": ["string", "null"], "maxLength": 400},
+    "adhoc": {"type": "boolean"},
+    "cdhash": {"anyOf": [{"type": "string", "pattern": "^[0-9a-f]{40,64}$"}, {"type": "null"}]},
+    "class": {"enum": ["stable", "certificate", "cdhash", "unsigned", "unknown"]}
+   }
+  },
+  "ServiceBinary": {
+   "description": "EN: One binary of `Policy.serviceReport.codesign.binaries`: whether it is present, its kind and permission bits (four octal digits) and its signature; `error` when `codesign` gave no answer. DE: Eine Binärdatei: vorhanden, Art, Rechtebits und Signatur; `error`, wenn `codesign` keine Antwort gab.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["name", "present", "kind", "mode", "signature", "error"],
+   "properties": {
+    "name": {"type": "string", "maxLength": 40},
+    "present": {"type": "boolean"},
+    "kind": {"enum": ["file", "directory", "link", "other", null]},
+    "mode": {"anyOf": [{"type": "string", "pattern": "^[0-7]{4}$"}, {"type": "null"}]},
+    "signature": {"anyOf": [{"$ref": "#/definitions/ServiceSignature"}, {"type": "null"}]},
+    "error": {"anyOf": [{"$ref": "#/definitions/ServiceError"}, {"type": "null"}]}
+   }
+  },
+  "ServiceTccLine": {
+   "description": "EN: One entry of `log show --style compact`: its local time, type, process, pid and message (cut to `textCharacters`). DE: Ein Eintrag des Protokolls: Ortszeit, Typ, Prozess, PID und Meldung.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["at", "type", "process", "pid", "text"],
+   "properties": {
+    "at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}$"},
+    "type": {"type": "string", "minLength": 1, "maxLength": 4},
+    "process": {"type": "string", "maxLength": 80},
+    "pid": {"type": "integer", "minimum": 0},
+    "text": {"type": "string", "maxLength": 400}
+   }
+  },
+  "ServiceTcc": {
+   "description": "EN: The TCC entries about the own binaries: the fixed predicate and window that were asked, the last `maximumLines` entries (40), whether more matched and the `error` when `log` gave no answer. DE: Die TCC-Einträge zu den eigenen Binärdateien: festes Prädikat und Zeitfenster, die letzten Einträge, ob es mehr gab, und `error`, wenn `log` keine Antwort gab.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["predicate", "window", "lines", "truncated", "error"],
+   "properties": {
+    "predicate": {"type": "string", "maxLength": 1000},
+    "window": {"type": "string", "pattern": "^[0-9]{1,4}[smhd]$"},
+    "lines": {"type": "array", "maxItems": 40, "items": {"$ref": "#/definitions/ServiceTccLine"}},
+    "truncated": {"type": "boolean"},
+    "error": {"anyOf": [{"$ref": "#/definitions/ServiceError"}, {"type": "null"}]}
+   }
+  },
+  "GateService": {
+   "description": "EN: What the read-only gate verb `service` prints: the platform, the wall clock and three parts, each `null` where the platform has none: `units` (macOS: the launchd jobs; Linux: the systemd user units; Windows: `null`), `binaries` and `tcc` (macOS only). No argument, no request, nothing written. DE: Was das lesende Torverb `service` ausgibt: Plattform, Uhrzeit und drei Teile, jeweils `null`, wo die Plattform keinen hat: Dienste (launchd oder systemd), Binärdateien und TCC-Einträge (nur macOS).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "platform", "wallMs", "units", "binaries", "tcc"],
+   "properties": {
+    "version": {"const": 1},
+    "platform": {"$ref": "#/definitions/Platform"},
+    "wallMs": {"type": "integer", "minimum": 0},
+    "units": {"anyOf": [{"type": "array", "maxItems": 8, "items": {"$ref": "#/definitions/ServiceUnit"}}, {"type": "null"}]},
+    "binaries": {"anyOf": [{"type": "array", "maxItems": 8, "items": {"$ref": "#/definitions/ServiceBinary"}}, {"type": "null"}]},
+    "tcc": {"anyOf": [{"$ref": "#/definitions/ServiceTcc"}, {"type": "null"}]}
+   }
+  },
   "MeshState": {
    "description": "EN: `<store>/v1/origins/<origin>/mesh.json`, published by the mesh sidecar every round: whether the service and its sshd run (with the tail of the sshd log), the roster sequence it serves, how many peers it accepts and knows, the last probe of each peer and the last notice. DE: Der Netzzustand einer Herkunft.",
    "type": "object",
@@ -2591,10 +2697,74 @@
     "command": {
      "type": "string"
     },
+    "disabled": {
+     "description": "EN: A verb whose `enabled` is false in the policy this case is played with (the kill switch). DE: Ein Verb, dessen `enabled` in der Richtlinie dieses Falls falsch ist (der Notschalter).",
+     "$ref": "#/definitions/Verb"
+    },
     "expected": {
-     "type": "object"
+     "$ref": "#/definitions/GateVerdict"
     }
    }
+  },
+  "GateVerdict": {
+   "description": "EN: The verdict of the gate on a command: the verb of the closed set with its arguments, or the refusal with the reason (`empty`, `verb-unknown` with no verb, as for `shell`, `verb-refused` for a verb the policy turned off, `argument-invalid` with the verb). DE: Das Urteil des Tors über einen Befehl: das Verb der geschlossenen Menge mit seinen Argumenten oder die Ablehnung mit dem Grund (`empty`, `verb-unknown` ohne Verb, wie für `shell`, `verb-refused` für ein Verb, das die Richtlinie abgeschaltet hat, `argument-invalid` mit dem Verb).",
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "ok",
+      "verb",
+      "args"
+     ],
+     "properties": {
+      "ok": {
+       "const": true
+      },
+      "verb": {
+       "$ref": "#/definitions/Verb"
+      },
+      "args": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "ok",
+      "verb",
+      "reason"
+     ],
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "verb": {
+       "oneOf": [
+        {
+         "$ref": "#/definitions/Verb"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "reason": {
+       "enum": [
+        "empty",
+        "verb-unknown",
+        "verb-refused",
+        "argument-invalid"
+       ]
+      }
+     }
+    }
+   ]
   },
   "Fixture": {
    "description": "EN: The language-agnostic cases of the pure mesh rules, played by `🟨️.mjs`, the Rust twin and the Python oracle. DE: Die sprachunabhängigen Fälle der reinen Netzregeln.",
@@ -3502,6 +3672,34 @@
     }
    }
   }
- }
+ },
+  "ServiceFixture": {
+   "description": "EN: The language-agnostic cases of the parsers of the verb `service` (hand-written in the shape the tools print): `launchd` answers of `launchctl print`, `systemd` answers of `systemctl --user show`, `codesign` answers of `codesign -d -vvv -r-` (stdout and stderr together), `tcc` answers of `log show --style compact` (optionally with smaller bounds) and the fixed `predicate`; played by `🩺️service/🟨️.mjs`, the Rust twin and the Python oracle. DE: Die sprachneutralen Fälle der Parser des Verbs `service`, gespielt von JavaScript, Rust und dem Python-Orakel.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "launchd", "systemd", "codesign", "tcc", "predicate"],
+   "properties": {
+    "version": {"const": 1},
+    "launchd": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "text", "expected"], "properties": {"name": {"type": "string"}, "text": {"type": "string"}, "expected": {"$ref": "#/definitions/ServiceFieldsCase"}}}},
+    "systemd": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "text", "expected"], "properties": {"name": {"type": "string"}, "text": {"type": "string"}, "expected": {"$ref": "#/definitions/ServiceFieldsCase"}}}},
+    "codesign": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "text", "expected"], "properties": {"name": {"type": "string"}, "text": {"type": "string"}, "expected": {"$ref": "#/definitions/ServiceSignature"}}}},
+    "tcc": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "text", "expected"], "properties": {"name": {"type": "string"}, "text": {"type": "string"}, "maximumLines": {"type": "integer", "minimum": 1}, "textCharacters": {"type": "integer", "minimum": 1}, "expected": {"type": "object", "additionalProperties": false, "required": ["lines", "truncated"], "properties": {"lines": {"type": "array", "items": {"$ref": "#/definitions/ServiceTccLine"}}, "truncated": {"type": "boolean"}}}}}},
+    "predicate": {"type": "string"}
+   }
+  },
+  "ServiceFieldsCase": {
+   "description": "EN: The fields a parser of the verb `service` reads from one job or unit (`ServiceUnit` without label and error). DE: Die Felder, die ein Parser des Verbs `service` aus einem Job oder einer Unit liest.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["loaded", "state", "pid", "lastExitCode", "runs", "program"],
+   "properties": {
+    "loaded": {"type": ["boolean", "null"]},
+    "state": {"type": ["string", "null"]},
+    "pid": {"type": ["integer", "null"], "minimum": 1},
+    "lastExitCode": {"type": ["integer", "null"]},
+    "runs": {"type": ["integer", "null"], "minimum": 0},
+    "program": {"type": ["string", "null"]}
+   }
+  }
  }
 }

@@ -40,7 +40,7 @@ where
 {
     SubsetDeclaration {
         dialect: semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::REMODELING_DIALECT,
-        schema: SchemaDeclaration { descriptor: remodeling_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<semio_s_artifact_remodel_remodeling_inferences::standards::v1::subsets::any::schema::inferences::RemodelingInference, _>(semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::REMODELING_DIALECT.artifact_kind, remodeling_artifact_schema_descriptor(), inference_descriptors()),
         io: io(),
         viewer: viewer_surface::<viewer::RemodelingViewer, PA>(viewer::create_remodeling_viewer()),
         editor: editor_surface::<semio_s_artifact_remodel_remodeling_editor::editor::remodeling::RemodelingPlayApp, PA>(semio_s_artifact_remodel_remodeling_editor::editor::remodeling::create_remodeling_app()),

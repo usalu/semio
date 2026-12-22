@@ -1,0 +1,800 @@
+{
+ "cases": [
+  {
+   "name": "cantilever with a tip load",
+   "document": {
+    "nodes": [
+     {
+      "id": "c0",
+      "x": 0.0,
+      "y": 0.0
+     },
+     {
+      "id": "c1",
+      "x": 0.75,
+      "y": 0.0
+     },
+     {
+      "id": "c2",
+      "x": 1.5,
+      "y": 0.0
+     },
+     {
+      "id": "c3",
+      "x": 2.25,
+      "y": 0.0
+     },
+     {
+      "id": "c4",
+      "x": 3.0,
+      "y": 0.0
+     },
+     {
+      "id": "c5",
+      "x": 3.75,
+      "y": 0.0
+     },
+     {
+      "id": "c6",
+      "x": 4.5,
+      "y": 0.0
+     },
+     {
+      "id": "c7",
+      "x": 5.25,
+      "y": 0.0
+     },
+     {
+      "id": "c8",
+      "x": 6.0,
+      "y": 0.0
+     }
+    ],
+    "elements": [
+     {
+      "kind": "beam",
+      "id": "e1",
+      "start": "c0",
+      "end": "c1",
+      "materialId": "steel",
+      "sectionId": "ipe300"
+     },
+     {
+      "kind": "beam",
+      "id": "e2",
+      "start": "c1",
+      "end": "c2",
+      "materialId": "steel",
+      "sectionId": "ipe300"
+     },
+     {
+      "kind": "beam",
+      "id": "e3",
+      "start": "c2",
+      "end": "c3",
+      "materialId": "steel",
+      "sectionId": "ipe300"
+     },
+     {
+      "kind": "beam",
+      "id": "e4",
+      "start": "c3",
+      "end": "c4",
+      "materialId": "steel",
+      "sectionId": "ipe300"
+     },
+     {
+      "kind": "beam",
+      "id": "e5",
+      "start": "c4",
+      "end": "c5",
+      "materialId": "steel",
+      "sectionId": "ipe300"
+     },
+     {
+      "kind": "beam",
+      "id": "e6",
+      "start": "c5",
+      "end": "c6",
+      "materialId": "steel",
+      "sectionId": "ipe300"
+     },
+     {
+      "kind": "beam",
+      "id": "e7",
+      "start": "c6",
+      "end": "c7",
+      "materialId": "steel",
+      "sectionId": "ipe300"
+     },
+     {
+      "kind": "beam",
+      "id": "e8",
+      "start": "c7",
+      "end": "c8",
+      "materialId": "steel",
+      "sectionId": "ipe300"
+     }
+    ],
+    "regions": [],
+    "materials": [
+     {
+      "id": "steel",
+      "name": "Steel S355",
+      "e": 210000000000.0,
+      "nu": 0.3,
+      "rho": 7850.0
+     }
+    ],
+    "sections": [
+     {
+      "id": "ipe300",
+      "name": "IPE 300",
+      "area": 0.005381,
+      "iy": 8.356e-05
+     }
+    ],
+    "supports": [
+     {
+      "id": "sup_a",
+      "nodeId": "c0",
+      "fixed": [
+       "Tx",
+       "Ty",
+       "Rz"
+      ]
+     }
+    ],
+    "loadCases": [
+     {
+      "id": "tip",
+      "name": "Tip load",
+      "loads": [
+       {
+        "kind": "nodal",
+        "id": "l_tip",
+        "nodeId": "c8",
+        "dof": "Ty",
+        "value": -10000.0
+       }
+      ],
+      "selfWeight": false
+     }
+    ],
+    "combinations": [],
+    "analysis": {
+     "modalCount": 3,
+     "bucklingCount": 0,
+     "deformationScale": 100.0
+    }
+   },
+   "expected": [
+    {
+     "of": "displacement",
+     "node": "c8",
+     "dof": 1,
+     "formula": "P L^3 / (3 E I)",
+     "value": 0.04103125213704437
+    },
+    {
+     "of": "station",
+     "element": "e1",
+     "at": "first",
+     "quantity": "m",
+     "formula": "P L",
+     "value": 60000.0
+    },
+    {
+     "of": "station",
+     "element": "e1",
+     "at": "first",
+     "quantity": "v",
+     "formula": "P",
+     "value": 10000
+    },
+    {
+     "of": "frequency",
+     "mode": 0,
+     "formula": "(beta_n L)^2 / (2 pi L^2) sqrt(E I / (rho A))",
+     "value": 10.018688874827392,
+     "relativeTolerance": 0.02
+    },
+    {
+     "of": "frequency",
+     "mode": 1,
+     "formula": "(beta_n L)^2 / (2 pi L^2) sqrt(E I / (rho A))",
+     "value": 62.786052481324,
+     "relativeTolerance": 0.02
+    },
+    {
+     "of": "frequency",
+     "mode": 2,
+     "formula": "(beta_n L)^2 / (2 pi L^2) sqrt(E I / (rho A))",
+     "value": 175.8027553288929,
+     "relativeTolerance": 0.02
+    }
+   ]
+  },
+  {
+   "name": "simply supported beam under a uniform load",
+   "document": {
+    "nodes": [
+     {
+      "id": "a",
+      "x": 0.0,
+      "y": 0.0
+     },
+     {
+      "id": "m",
+      "x": 4.0,
+      "y": 0.0
+     },
+     {
+      "id": "b",
+      "x": 8.0,
+      "y": 0.0
+     }
+    ],
+    "elements": [
+     {
+      "kind": "beam",
+      "id": "e1",
+      "start": "a",
+      "end": "m",
+      "materialId": "steel",
+      "sectionId": "ipe400"
+     },
+     {
+      "kind": "beam",
+      "id": "e2",
+      "start": "m",
+      "end": "b",
+      "materialId": "steel",
+      "sectionId": "ipe400"
+     }
+    ],
+    "regions": [],
+    "materials": [
+     {
+      "id": "steel",
+      "name": "Steel S355",
+      "e": 210000000000.0,
+      "nu": 0.3,
+      "rho": 7850.0
+     }
+    ],
+    "sections": [
+     {
+      "id": "ipe400",
+      "name": "IPE 400",
+      "area": 0.00845,
+      "iy": 0.0002313
+     }
+    ],
+    "supports": [
+     {
+      "id": "sup_a",
+      "nodeId": "a",
+      "fixed": [
+       "Tx",
+       "Ty"
+      ]
+     },
+     {
+      "id": "sup_b",
+      "nodeId": "b",
+      "fixed": [
+       "Ty"
+      ]
+     }
+    ],
+    "loadCases": [
+     {
+      "id": "udl",
+      "name": "Uniform load",
+      "loads": [
+       {
+        "kind": "memberUdl",
+        "id": "l_1",
+        "elementId": "e1",
+        "wx": 0.0,
+        "wy": -12000.0
+       },
+       {
+        "kind": "memberUdl",
+        "id": "l_2",
+        "elementId": "e2",
+        "wx": 0.0,
+        "wy": -12000.0
+       }
+      ],
+      "selfWeight": false
+     }
+    ],
+    "combinations": [],
+    "analysis": {
+     "modalCount": 0,
+     "bucklingCount": 0,
+     "deformationScale": 100.0
+    }
+   },
+   "expected": [
+    {
+     "of": "displacement",
+     "node": "m",
+     "dof": 1,
+     "formula": "5 w L^4 / (384 E I)",
+     "value": 0.013176044304448974
+    },
+    {
+     "of": "station",
+     "element": "e1",
+     "at": "last",
+     "quantity": "m",
+     "formula": "w L^2 / 8",
+     "value": 96000.0
+    },
+    {
+     "of": "station",
+     "element": "e1",
+     "at": "first",
+     "quantity": "v",
+     "formula": "w L / 2",
+     "value": 48000.0
+    }
+   ]
+  },
+  {
+   "name": "axial bar in tension",
+   "document": {
+    "nodes": [
+     {
+      "id": "a",
+      "x": 0.0,
+      "y": 0.0
+     },
+     {
+      "id": "b",
+      "x": 2.0,
+      "y": 0.0
+     }
+    ],
+    "elements": [
+     {
+      "kind": "bar",
+      "id": "e1",
+      "start": "a",
+      "end": "b",
+      "materialId": "steel",
+      "sectionId": "rod"
+     }
+    ],
+    "regions": [],
+    "materials": [
+     {
+      "id": "steel",
+      "name": "Steel",
+      "e": 210000000000.0,
+      "nu": 0.3,
+      "rho": 7850
+     }
+    ],
+    "sections": [
+     {
+      "id": "rod",
+      "name": "Rod",
+      "area": 0.001,
+      "iy": 1e-06
+     }
+    ],
+    "supports": [
+     {
+      "id": "sa",
+      "nodeId": "a",
+      "fixed": [
+       "Tx",
+       "Ty"
+      ]
+     },
+     {
+      "id": "sb",
+      "nodeId": "b",
+      "fixed": [
+       "Ty"
+      ]
+     }
+    ],
+    "loadCases": [
+     {
+      "id": "pull",
+      "name": "Pull",
+      "loads": [
+       {
+        "kind": "nodal",
+        "id": "f",
+        "nodeId": "b",
+        "dof": "Tx",
+        "value": 50000.0
+       }
+      ],
+      "selfWeight": false
+     }
+    ],
+    "combinations": [],
+    "analysis": {
+     "modalCount": 0,
+     "bucklingCount": 0,
+     "deformationScale": 1.0
+    }
+   },
+   "expected": [
+    {
+     "of": "displacement",
+     "node": "b",
+     "dof": 0,
+     "formula": "P L / (E A)",
+     "value": 0.0004761904761904762
+    },
+    {
+     "of": "bar",
+     "element": "e1",
+     "formula": "P",
+     "value": 50000.0
+    }
+   ]
+  }
+ ],
+ "cases3d": [
+  {
+   "name": "3d cantilever with a tip load",
+   "document": {
+    "analysis": {
+     "bucklingCount": 0,
+     "deformationScale": 1.0,
+     "modalCount": 4
+    },
+    "combinations": [],
+    "elements": [
+     {
+      "end": "n1",
+      "id": "e0",
+      "kind": "frame",
+      "materialId": "steel",
+      "roll": 0.0,
+      "sectionId": "hea200",
+      "start": "n0"
+     },
+     {
+      "end": "n2",
+      "id": "e1",
+      "kind": "frame",
+      "materialId": "steel",
+      "roll": 0.0,
+      "sectionId": "hea200",
+      "start": "n1"
+     },
+     {
+      "end": "n3",
+      "id": "e2",
+      "kind": "frame",
+      "materialId": "steel",
+      "roll": 0.0,
+      "sectionId": "hea200",
+      "start": "n2"
+     },
+     {
+      "end": "n4",
+      "id": "e3",
+      "kind": "frame",
+      "materialId": "steel",
+      "roll": 0.0,
+      "sectionId": "hea200",
+      "start": "n3"
+     },
+     {
+      "end": "n5",
+      "id": "e4",
+      "kind": "frame",
+      "materialId": "steel",
+      "roll": 0.0,
+      "sectionId": "hea200",
+      "start": "n4"
+     },
+     {
+      "end": "n6",
+      "id": "e5",
+      "kind": "frame",
+      "materialId": "steel",
+      "roll": 0.0,
+      "sectionId": "hea200",
+      "start": "n5"
+     },
+     {
+      "end": "n7",
+      "id": "e6",
+      "kind": "frame",
+      "materialId": "steel",
+      "roll": 0.0,
+      "sectionId": "hea200",
+      "start": "n6"
+     },
+     {
+      "end": "n8",
+      "id": "e7",
+      "kind": "frame",
+      "materialId": "steel",
+      "roll": 0.0,
+      "sectionId": "hea200",
+      "start": "n7"
+     }
+    ],
+    "loadCases": [
+     {
+      "id": "tip",
+      "name": "Tip load",
+      "loads": [
+       {
+        "kind": "nodal",
+        "id": "l",
+        "nodeId": "n8",
+        "dof": "Tz",
+        "value": -10000.0
+       }
+      ],
+      "selfWeight": false
+     }
+    ],
+    "materials": [
+     {
+      "e": 210000000000.0,
+      "g": 80769230769.0,
+      "id": "steel",
+      "name": "Steel S355",
+      "nu": 0.3,
+      "rho": 7850.0
+     }
+    ],
+    "nodes": [
+     {
+      "id": "n0",
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     {
+      "id": "n1",
+      "x": 0.5,
+      "y": 0.0,
+      "z": 0.0
+     },
+     {
+      "id": "n2",
+      "x": 1.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     {
+      "id": "n3",
+      "x": 1.5,
+      "y": 0.0,
+      "z": 0.0
+     },
+     {
+      "id": "n4",
+      "x": 2.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     {
+      "id": "n5",
+      "x": 2.5,
+      "y": 0.0,
+      "z": 0.0
+     },
+     {
+      "id": "n6",
+      "x": 3.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     {
+      "id": "n7",
+      "x": 3.5,
+      "y": 0.0,
+      "z": 0.0
+     },
+     {
+      "id": "n8",
+      "x": 4.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    ],
+    "sections": [
+     {
+      "area": 0.00538,
+      "id": "hea200",
+      "iy": 3.692e-05,
+      "iz": 3.692e-05,
+      "j": 7.384e-05,
+      "name": "HEA 200"
+     }
+    ],
+    "solids": [],
+    "supports": [
+     {
+      "fixed": [
+       "Tx",
+       "Ty",
+       "Tz",
+       "Rx",
+       "Ry",
+       "Rz"
+      ],
+      "id": "fixity",
+      "nodeId": "n0"
+     }
+    ]
+   },
+   "expected": [
+    {
+     "of": "displacement",
+     "node": "n8",
+     "dof": 2,
+     "formula": "P L^3 / (3 E I)",
+     "value": 0.02751552047326695
+    },
+    {
+     "of": "station",
+     "element": "e0",
+     "at": "first",
+     "quantity": "m",
+     "formula": "P L",
+     "value": 40000.0
+    },
+    {
+     "of": "station",
+     "element": "e0",
+     "at": "first",
+     "quantity": "v",
+     "formula": "P",
+     "value": 10000.0
+    },
+    {
+     "of": "frequency",
+     "mode": 0,
+     "formula": "(beta_n L)^2 / (2 pi L^2) sqrt(E I / (rho A)), a pair for equal second moments",
+     "value": 14.985298449731722,
+     "relativeTolerance": 0.02
+    },
+    {
+     "of": "frequency",
+     "mode": 1,
+     "formula": "(beta_n L)^2 / (2 pi L^2) sqrt(E I / (rho A)), a pair for equal second moments",
+     "value": 14.985298449731722,
+     "relativeTolerance": 0.02
+    },
+    {
+     "of": "frequency",
+     "mode": 2,
+     "formula": "(beta_n L)^2 / (2 pi L^2) sqrt(E I / (rho A)), a pair for equal second moments",
+     "value": 93.91126390571429,
+     "relativeTolerance": 0.02
+    },
+    {
+     "of": "frequency",
+     "mode": 3,
+     "formula": "(beta_n L)^2 / (2 pi L^2) sqrt(E I / (rho A)), a pair for equal second moments",
+     "value": 93.91126390571429,
+     "relativeTolerance": 0.02
+    }
+   ]
+  },
+  {
+   "name": "3d axial bar in tension",
+   "document": {
+    "nodes": [
+     {
+      "id": "a",
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     {
+      "id": "b",
+      "x": 2.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    ],
+    "elements": [
+     {
+      "kind": "bar",
+      "id": "e1",
+      "start": "a",
+      "end": "b",
+      "materialId": "steel",
+      "sectionId": "rod"
+     }
+    ],
+    "materials": [
+     {
+      "id": "steel",
+      "name": "Steel",
+      "e": 210000000000.0,
+      "g": 80769230769.23077,
+      "nu": 0.3,
+      "rho": 7850
+     }
+    ],
+    "sections": [
+     {
+      "id": "rod",
+      "name": "Rod",
+      "area": 0.001,
+      "iy": 1e-06,
+      "iz": 1e-06,
+      "j": 2e-06
+     }
+    ],
+    "solids": [],
+    "supports": [
+     {
+      "id": "sa",
+      "nodeId": "a",
+      "fixed": [
+       "Tx",
+       "Ty",
+       "Tz"
+      ]
+     },
+     {
+      "id": "sb",
+      "nodeId": "b",
+      "fixed": [
+       "Ty",
+       "Tz"
+      ]
+     }
+    ],
+    "loadCases": [
+     {
+      "id": "pull",
+      "name": "Pull",
+      "loads": [
+       {
+        "kind": "nodal",
+        "id": "f",
+        "nodeId": "b",
+        "dof": "Tx",
+        "value": 50000.0
+       }
+      ],
+      "selfWeight": false
+     }
+    ],
+    "combinations": [],
+    "analysis": {
+     "modalCount": 0,
+     "bucklingCount": 0,
+     "deformationScale": 1.0
+    }
+   },
+   "expected": [
+    {
+     "of": "displacement",
+     "node": "b",
+     "dof": 0,
+     "formula": "P L / (E A)",
+     "value": 0.0004761904761904762
+    },
+    {
+     "of": "bar",
+     "element": "e1",
+     "formula": "P",
+     "value": 50000.0
+    }
+   ]
+  }
+ ]
+}

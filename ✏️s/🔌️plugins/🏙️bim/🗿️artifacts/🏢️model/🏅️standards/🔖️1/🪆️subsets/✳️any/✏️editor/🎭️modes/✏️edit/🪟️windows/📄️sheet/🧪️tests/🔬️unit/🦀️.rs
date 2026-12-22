@@ -8,7 +8,7 @@ use semio_plugin::SurfaceKind;
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
 #[allow(unused_imports)]
-use semio_s_artifact_bim_model_kit::editor::bim::kit::{canvas_surface, meta_record, Rgba};
+use semio_s_artifact_bim_model_kit::editor::bim::kit::{canvas_surface, meta_record};
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_incremental_tests::standards::v1::subsets::any::io::export::sheets::ink::{sheet_marks, Mark, TitleLabels};
 #[allow(unused_imports)]

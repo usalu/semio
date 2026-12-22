@@ -1,6 +1,15 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$defs": {
+    "HistoryRead": {"type": "object", "required": ["version", "kind"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"enum": ["readHistoryPatch", "readConflictState"]}}},
+    "HistoryVerb": {"type": "object", "required": ["version", "kind", "verb", "args"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"const": "historyVerb"}, "verb": {"type": "string", "minLength": 1}, "args": {"type": "object"}}},
+    "DecodedStateRead": {"type": "object", "required": ["version", "kind", "query"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"const": "readDecodedState"}, "query": {"type": "object", "required": ["part"]}}},
+    "ConflictResolve": {"type": "object", "required": ["version", "kind", "conflictId", "resolution"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"const": "resolveConflict"}, "conflictId": {"type": "string", "minLength": 1}, "resolution": {"type": "integer", "minimum": 0, "maximum": 1}}},
+    "MergePolicySet": {"type": "object", "required": ["version", "kind", "policy"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"const": "setMergePolicy"}, "policy": {"type": "integer", "minimum": 0, "maximum": 2}}},
+    "ViewRead": {"type": "object", "required": ["version", "kind"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"enum": ["readViewState", "readConfigState", "readDraftState", "readWindowConfigState"]}}},
+    "ViewRun": {"type": "object", "required": ["version", "kind", "capabilityId", "input"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"const": "viewRun"}, "capabilityId": {"type": "string", "minLength": 1}, "input": {}}},
+    "ModeRun": {"type": "object", "required": ["version", "kind", "modeId"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"const": "viewRun"}, "modeId": {"type": "string", "minLength": 1}}},
+    "State": {"type": "object", "required": ["version", "kind", "state"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"const": "state"}, "state": {}}},
     "PreparedOps": {
       "type": "object",
       "required": [
@@ -341,7 +350,7 @@
       }
     }
   },
-  "oneOf": [
+  "oneOf": [{"$ref": "#/$defs/HistoryRead"}, {"$ref": "#/$defs/HistoryVerb"}, {"$ref": "#/$defs/DecodedStateRead"}, {"$ref": "#/$defs/ConflictResolve"}, {"$ref": "#/$defs/MergePolicySet"}, {"$ref": "#/$defs/ViewRead"}, {"$ref": "#/$defs/ViewRun"}, {"$ref": "#/$defs/ModeRun"}, {"$ref": "#/$defs/State"}, 
     {
       "$ref": "#/$defs/Emit"
     },

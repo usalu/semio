@@ -56,7 +56,7 @@ fn demo() -> (ModelSnapshot, ModelInference) {
 fn text(snapshot: &ModelSnapshot, inference: &ModelInference, locale: Locale) -> String {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let view = ViewModel { tree_viewport_rows: Some(96), ..ViewModel::new(locale, Terminology::Native) };
-    let node = render(snapshot, inference, semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view), &TreeWindows::for_body(&view, BODY_KEY)).expect("the outliner renders");
+    let node = render(snapshot, inference, semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view), &view, &TreeWindows::for_body(&view, BODY_KEY)).expect("the outliner renders");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("projects")
 }
 
@@ -97,7 +97,7 @@ async fn a_huge_group_stays_closed_and_an_opened_one_materialises_only_the_reque
     let mut view = ViewModel::new(Locale::En, Terminology::Native);
     view.tree_windows = vec![semio_plugin::TreeWindowRequest { body_key: BODY_KEY.into(), node_key: group, open: Some(true), offset: 100, rows: 20 }];
     let windows = TreeWindows::for_body(&view, BODY_KEY);
-    let node = render(&snapshot, &inference, semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view), &windows).expect("renders");
+    let node = render(&snapshot, &inference, semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view), &view, &windows).expect("renders");
     let rendered = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("projects");
     let materialised = rendered.matches("Bulk ").count();
     assert!((1..=60).contains(&materialised), "{materialised} of 600 rows were built for a 20-row request");

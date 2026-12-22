@@ -15,6 +15,7 @@ describe("world left press", () => {
     for (const activeUtility of ["select", "selectMarquee", "selectLasso", "fill", "worldRelocate", "brush", "volumeBrush", "surfaceBrush"]) expect(world3dLeftPressOrbits(plain, { activeUtility })).toBe(false);
     expect(world3dLeftPressOrbits(plain, { paintMode: true })).toBe(false);
     expect(world3dLeftPressOrbits(plain, { engagementSessionActive: true })).toBe(false);
+    expect(world3dLeftPressOrbits({ ...plain, altKey: true }, { engagementSessionActive: true })).toBe(true);
   });
 
   test("a release more than the drag threshold away is an orbit drag, not a pick", () => {

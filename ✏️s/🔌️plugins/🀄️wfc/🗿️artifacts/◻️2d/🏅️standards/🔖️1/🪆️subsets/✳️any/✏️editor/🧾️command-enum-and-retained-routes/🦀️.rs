@@ -51,6 +51,20 @@ pub enum Wfc2dEditorCommand {
     ChangeActiveTile { tile_id: String },
     #[dsl(key = "solve")]
     Solve,
+    #[dsl(key = "pin-slots")]
+    PinSlots { ids: Vec<String>, tile_id: String },
+    #[dsl(key = "restrict-slots")]
+    RestrictSlots { ids: Vec<String>, tile_ids: Vec<String> },
+    #[dsl(key = "release-slots")]
+    ReleaseSlots { ids: Vec<String> },
+    #[dsl(key = "keep-preview")]
+    KeepPreview { ids: Vec<String> },
+    #[dsl(key = "collapse-selected-slots")]
+    CollapseSelectedSlots { ids: Vec<String> },
+    #[dsl(key = "select-neighbours")]
+    SelectNeighbours { ids: Vec<String> },
+    #[dsl(key = "select-connected")]
+    SelectConnected { ids: Vec<String> },
     #[dsl(key = "commit-fill")]
     CommitFill { payload_json: String },
     #[dsl(key = "set-active-example")]
@@ -102,6 +116,13 @@ pub fn wfc2d_command_id(command: &Wfc2dEditorCommand) -> &'static str {
         Wfc2dEditorCommand::ChangeCamera { .. } => "change-camera",
         Wfc2dEditorCommand::ChangeActiveTile { .. } => "change-active-tile",
         Wfc2dEditorCommand::Solve => "solve",
+        Wfc2dEditorCommand::PinSlots { .. } => "pin-slots",
+        Wfc2dEditorCommand::RestrictSlots { .. } => "restrict-slots",
+        Wfc2dEditorCommand::ReleaseSlots { .. } => "release-slots",
+        Wfc2dEditorCommand::KeepPreview { .. } => "keep-preview",
+        Wfc2dEditorCommand::CollapseSelectedSlots { .. } => "collapse-selected-slots",
+        Wfc2dEditorCommand::SelectNeighbours { .. } => "select-neighbours",
+        Wfc2dEditorCommand::SelectConnected { .. } => "select-connected",
         Wfc2dEditorCommand::CommitFill { .. } => fill::COMMIT_FILL_ACTION_ID,
         Wfc2dEditorCommand::SetActiveExample { .. } => WFC_2D_SET_ACTIVE_EXAMPLE,
         Wfc2dEditorCommand::NodeGraphEdit { .. } => WFC_2D_NODE_GRAPH_EDIT,
@@ -146,6 +167,13 @@ pub const WFC_2D_RETAINED_TOOL_IDS: &[&str] = &[
     "change-camera",
     "change-active-tile",
     "solve",
+    "pin-slots",
+    "restrict-slots",
+    "release-slots",
+    "keep-preview",
+    "collapse-selected-slots",
+    "select-neighbours",
+    "select-connected",
     fill::COMMIT_FILL_ACTION_ID,
     WFC_2D_SET_ACTIVE_EXAMPLE,
     WFC_2D_NODE_GRAPH_EDIT,
@@ -198,6 +226,13 @@ const WFC_2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     config_route("change-camera"),
     config_route("change-active-tile"),
     ArtifactToolPublicationContract { tool_id: "solve", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    artifact_route("pin-slots"),
+    artifact_route("restrict-slots"),
+    artifact_route("release-slots"),
+    artifact_route("keep-preview"),
+    ArtifactToolPublicationContract { tool_id: "collapse-selected-slots", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "select-neighbours", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "select-connected", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: fill::COMMIT_FILL_ACTION_ID, lanes: &[ArtifactToolPublicationLane::Transient] },
     ArtifactToolPublicationContract { tool_id: WFC_2D_SET_ACTIVE_EXAMPLE, lanes: &[ArtifactToolPublicationLane::HostOnly] },
     artifact_route(WFC_2D_NODE_GRAPH_EDIT),
@@ -250,11 +285,26 @@ impl ArtifactCommandWork<EditorApp<Wfc2dEditor>> for Wfc2dCommandWork {
         if self.completed || wfc2d_command_id(input.command) != self.tool_id {
             return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.retained.route"), "the bounded WFC 2D work rejects an undeclared or completed route"));
         }
-        let emit = dispatch_selected(input.command, input.snapshot, input.config, &input.operation.authoring_seed, &wfc2d_selection(input.interaction, "slot"), &wfc2d_selection(input.interaction, artifact_panel::WFC_2D_INTERACTION_ARTIFACT))?;
+        let instance = input.operation.app_instance_id;
+        let shown = match input.command {
+            Wfc2dEditorCommand::KeepPreview { .. } => fill::Wfc2dSolveSession::shown(instance, &input.operation.canonical_base_revision),
+            _ => Default::default(),
+        };
+        let emit = dispatch_selected(input.command, input.snapshot, input.config, &input.operation.authoring_seed, &wfc2d_selection(input.interaction, WFC_2D_SLOT_DOMAIN), &shown)?;
+        match input.command {
+            Wfc2dEditorCommand::Solve => fill::Wfc2dSolveSession::set_scope(instance, None),
+            Wfc2dEditorCommand::CollapseSelectedSlots { ids } => fill::Wfc2dSolveSession::set_scope(instance, Some(wfc2d_targets(input.snapshot, ids, &wfc2d_selection(input.interaction, WFC_2D_SLOT_DOMAIN)))),
+            _ => {}
+        }
         let transient = match input.command {
             Wfc2dEditorCommand::CommitFill { payload_json } => {
                 let payload = fill::decode_fill_payload(payload_json.as_bytes()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.fill.payload"), "the fill commit payload does not decode"))?;
-                if payload.completed_for(Some(&input.operation.canonical_base_revision)) { payload.set_solve_mutations() } else { Vec::new() }
+                if payload.completed_for(Some(&input.operation.canonical_base_revision)) {
+                    fill::Wfc2dSolveSession::commit(instance, payload.source_revision.clone(), payload.assignments.iter().filter_map(|(slot, tile)| Some((slot.clone(), tile.clone()?))).collect());
+                    payload.set_solve_mutations()
+                } else {
+                    Vec::new()
+                }
             }
             _ => Vec::new(),
         };

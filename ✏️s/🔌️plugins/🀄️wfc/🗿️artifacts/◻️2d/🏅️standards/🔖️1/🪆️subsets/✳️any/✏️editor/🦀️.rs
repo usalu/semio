@@ -14,6 +14,7 @@
 use crate::editor::wfc2d::config::{wfc2d_active_tile_id, Wfc2dConfig, Wfc2dConfigMutation};
 use crate::editor::wfc2d::modes::edit;
 use crate::editor::wfc2d::panels::artifact as artifact_panel;
+use artifact_panel::{WFC_2D_ENTITY_PREFIXES, WFC_2D_SLOT_DOMAIN};
 use crate::editor::wfc2d::modes::edit::tools::{drag, fill};
 use crate::editor::wfc2d::modes::edit::windows::{graph, preview};
 use crate::editor::wfc2d::transient::{Wfc2dTransient, Wfc2dTransientMutation};
@@ -65,6 +66,12 @@ use semio_framework_tool_machine::{node_graph_edit_rows, NodeDragRecord, NodeGra
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_framework_2d_compute::EngineHandles;
 
+#[path = "🧭️slot-facts/🦀️.rs"]
+pub mod slot_facts;
+
+#[path = "✋️manual-collapse/🦀️.rs"]
+pub mod manual_collapse;
+
 #[path = "🧾️command-enum-and-retained-routes/🦀️.rs"]
 mod command_enum_and_retained_routes;
 pub use command_enum_and_retained_routes::{
@@ -80,13 +87,13 @@ pub use graph_view_args_and_gestures::{
     WFC_2D_GRAPH_VIEW_SCALE,
 };
 use graph_view_args_and_gestures::{
-    arg_bool, arg_f64, arg_optional_string, arg_string, arg_u64, require_edge, wfc2d_authored_media, wfc2d_fresh_edge_id, wfc2d_fresh_id, wfc2d_unknown_body, require_fresh,
+    arg_bool, arg_f64, arg_list, arg_optional_string, arg_string, arg_u64, require_edge, wfc2d_authored_media, wfc2d_fresh_edge_id, wfc2d_fresh_id, wfc2d_unknown_body, require_fresh,
     require_rule, require_slot, require_tile, wfc2d_load_document_effect,
 };
 
 #[path = "🧭️dispatch-and-artifact-editor/🦀️.rs"]
 mod dispatch_and_artifact_editor;
-pub use dispatch_and_artifact_editor::{dispatch, dispatch_selected, render_body, render_body_selected, render_body_with_payload, render_with_selection, render_with_transient, wfc2d_selection};
+pub use dispatch_and_artifact_editor::{dispatch, dispatch_selected, wfc2d_targets, render_body, render_body_selected, render_body_with_payload, render_with_selection, render_with_transient, wfc2d_selection};
 
 #[path = "🚀️editor-assembly/🦀️.rs"]
 mod editor_assembly;

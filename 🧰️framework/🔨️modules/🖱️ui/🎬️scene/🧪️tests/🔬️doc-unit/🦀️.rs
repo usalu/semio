@@ -78,8 +78,8 @@ impl SceneDoc for Probe {
 
 #[test]
 fn only_an_overlay_carrier_is_wrapped_and_a_torn_one_leaves_the_scene_unchanged() {
-    assert_eq!(Probe::carrier_text("probe.structure", "abc"), "abc");
-    assert_eq!(Probe::carrier_text("probe.overlay", "abc"), "3\nabc");
+    assert_eq!(Probe::carrier_text("probe.structure", "abc".into()), "abc");
+    assert_eq!(Probe::carrier_text("probe.overlay", "abc".into()), "3\nabc");
     let mut scene = Probe::default();
     assert!(scene.merge_carrier("probe.structure", "raw"));
     assert!(scene.merge_carrier("probe.overlay", "3\nabc"));

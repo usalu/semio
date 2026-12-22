@@ -316,6 +316,7 @@ async fn serve() -> Result<(), HubError> {
             socket_binding_gates,
             extensions_root,
             merge_policy,
+            actor_key: Arc::new(semio_hub_ledgers::access_grants::HubActorKey::load_or_create(&data_dir)?),
         }
         .into();
         let listener = tokio::net::TcpListener::from_std(bound)?;

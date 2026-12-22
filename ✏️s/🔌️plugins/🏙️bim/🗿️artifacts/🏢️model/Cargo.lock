@@ -9,6 +9,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 
 [[package]]
+name = "arrayvec"
+version = "0.7.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7c02d123df017efcdfbd739ef81735b36c5ba83ec3c59c80a9d7ecc718f92e50"
+
+[[package]]
+name = "autocfg"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c08606f8c3cbf4ce6ec8e28fb0014a2c086708fe954eaa885384a6165172e7e8"
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -37,6 +49,15 @@ name = "equivalent"
 version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
+
+[[package]]
+name = "euclid"
+version = "0.22.14"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f1a05365e3b1c6d1650318537c7460c6923f1abdd272ad6842baa2b509957a06"
+dependencies = [
+ "num-traits",
+]
 
 [[package]]
 name = "foldhash"
@@ -225,6 +246,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "kurbo"
+version = "0.13.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4b60dfc32f652b926df6192e55525b16d186c69d47876c3ead4da5cc9f8450e2"
+dependencies = [
+ "arrayvec",
+ "euclid",
+ "polycool",
+ "smallvec",
+]
+
+[[package]]
 name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -277,6 +310,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "num-traits"
+version = "0.2.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
+dependencies = [
+ "autocfg",
+]
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -287,6 +329,15 @@ name = "pin-project-lite"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
+
+[[package]]
+name = "polycool"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "50596ddc09eb5ad5f75cacd40209568e66df71baf86e1499a0e99c4cff12a5a6"
+dependencies = [
+ "arrayvec",
+]
 
 [[package]]
 name = "prettyplease"
@@ -1997,9 +2048,57 @@ name = "semio-framework-pixels-codecs"
 version = "0.1.0"
 dependencies = [
  "semio-framework-2d-retire",
- "semio-framework-deflate",
- "semio-framework-io-base64",
+ "semio-framework-pixels-image",
+ "semio-framework-pixels-jpeg",
+ "semio-framework-pixels-png",
+ "semio-framework-pixels-raster",
+]
+
+[[package]]
+name = "semio-framework-pixels-gif"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-image"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-retire",
  "semio-framework-io-binary-source",
+ "semio-framework-pixels-gif",
+ "semio-framework-pixels-jpeg",
+ "semio-framework-pixels-png",
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-pixels-jpeg"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-pixels-png"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-deflate",
+ "semio-framework-io-binary-source",
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-raster"
+version = "0.1.0"
+dependencies = [
  "semio-framework-value",
  "semio-framework-value-persistent",
 ]
@@ -3540,6 +3639,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-hash",
+ "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-schema-state",
@@ -8783,6 +8883,7 @@ dependencies = [
  "semio-s-artifact-bim-model-mut-any-189",
  "semio-s-artifact-bim-model-mut-any-19",
  "semio-s-artifact-bim-model-mut-any-190",
+ "semio-s-artifact-bim-model-mut-any-191",
  "semio-s-artifact-bim-model-mut-any-2",
  "semio-s-artifact-bim-model-mut-any-20",
  "semio-s-artifact-bim-model-mut-any-21",
@@ -8997,6 +9098,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-bim-model-authored",
  "semio-s-artifact-bim-model-components",
  "semio-s-artifact-bim-model-coordination",
  "semio-s-artifact-bim-model-dispatch-context",
@@ -10253,6 +10355,7 @@ name = "semio-s-artifact-bim-model-gestures-tests"
 version = "0.1.0"
 dependencies = [
  "gltf",
+ "kurbo",
  "quick-xml",
  "semio-framework",
  "semio-framework-2d",
@@ -10301,6 +10404,7 @@ dependencies = [
  "semio-s-artifact-bim-model-mut-any-186",
  "semio-s-artifact-bim-model-mut-any-190",
  "semio-s-artifact-bim-model-mut-any-2",
+ "semio-s-artifact-bim-model-mut-any-5",
  "semio-s-artifact-bim-model-plan-linework",
  "semio-s-artifact-bim-model-quantities",
  "semio-s-artifact-bim-model-ramp-runs",
@@ -10927,10 +11031,12 @@ dependencies = [
  "semio-s-artifact-bim-model-mut-any-158",
  "semio-s-artifact-bim-model-mut-any-159",
  "semio-s-artifact-bim-model-mut-any-161",
+ "semio-s-artifact-bim-model-mut-any-163",
  "semio-s-artifact-bim-model-mut-any-164",
  "semio-s-artifact-bim-model-mut-any-167",
  "semio-s-artifact-bim-model-mut-any-168",
  "semio-s-artifact-bim-model-mut-any-169",
+ "semio-s-artifact-bim-model-mut-any-171",
  "semio-s-artifact-bim-model-mut-any-177",
  "semio-s-artifact-bim-model-mut-any-179",
  "semio-s-artifact-bim-model-mut-any-180",
@@ -10942,17 +11048,22 @@ dependencies = [
  "semio-s-artifact-bim-model-mut-any-189",
  "semio-s-artifact-bim-model-mut-any-190",
  "semio-s-artifact-bim-model-mut-any-2",
+ "semio-s-artifact-bim-model-mut-any-26",
  "semio-s-artifact-bim-model-mut-any-37",
  "semio-s-artifact-bim-model-mut-any-40",
  "semio-s-artifact-bim-model-mut-any-41",
  "semio-s-artifact-bim-model-mut-any-5",
  "semio-s-artifact-bim-model-mut-any-54",
  "semio-s-artifact-bim-model-mut-any-56",
+ "semio-s-artifact-bim-model-mut-any-63",
+ "semio-s-artifact-bim-model-mut-any-66",
  "semio-s-artifact-bim-model-mut-any-7",
  "semio-s-artifact-bim-model-mut-any-79",
+ "semio-s-artifact-bim-model-mut-any-81",
  "semio-s-artifact-bim-model-mut-any-84",
  "semio-s-artifact-bim-model-mut-any-87",
  "semio-s-artifact-bim-model-mut-any-88",
+ "semio-s-artifact-bim-model-mut-any-91",
  "semio-s-artifact-bim-model-plan-linework",
  "semio-s-artifact-bim-model-quantities",
  "semio-s-artifact-bim-model-ramp-runs",
@@ -10960,6 +11071,7 @@ dependencies = [
  "semio-s-artifact-bim-model-sheets",
  "semio-s-artifact-bim-model-snapshot",
  "semio-s-artifact-bim-model-storey-levels",
+ "semio-s-artifact-bim-model-tests",
  "semio-s-artifact-bim-model-tests-2",
  "semio-s-artifact-bim-model-wall-layout",
  "semio-s-artifact-stdio-contract",
@@ -16277,6 +16389,7 @@ dependencies = [
  "semio-s-artifact-bim-model-mut-any-188",
  "semio-s-artifact-bim-model-mut-any-189",
  "semio-s-artifact-bim-model-mut-any-19",
+ "semio-s-artifact-bim-model-mut-any-191",
  "semio-s-artifact-bim-model-mut-any-2",
  "semio-s-artifact-bim-model-mut-any-20",
  "semio-s-artifact-bim-model-mut-any-21",
@@ -16373,6 +16486,56 @@ dependencies = [
  "semio-s-artifact-bim-model-tests-2",
  "semio-s-artifact-bim-model-tests-5",
  "semio-s-artifact-bim-model-wall-geometry",
+ "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-gltf-model",
+ "semio-s-artifact-stdio-json",
+ "semio-s-artifact-stdio-svg",
+ "semio-s-artifact-stdio-xml",
+ "semio-ui-contract",
+ "semio-ui-locale",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-bim-model-mut-any-191"
+version = "0.1.0"
+dependencies = [
+ "gltf",
+ "quick-xml",
+ "semio-framework",
+ "semio-framework-2d",
+ "semio-framework-2d-compute",
+ "semio-framework-action-bus",
+ "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-async-macros",
+ "semio-framework-composition-admission",
+ "semio-framework-deflate",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-expression",
+ "semio-framework-geometry",
+ "semio-framework-io-base64",
+ "semio-framework-job",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-schema-composition",
+ "semio-framework-schema-registry",
+ "semio-framework-schema-state",
+ "semio-framework-test-fixtures",
+ "semio-framework-test-original-snapshot-owners",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-bim-model-authored",
+ "semio-s-artifact-bim-model-diff",
+ "semio-s-artifact-bim-model-snapshot",
+ "semio-s-artifact-bim-model-tests-2",
  "semio-s-artifact-stdio-contract",
  "semio-s-artifact-stdio-gltf-model",
  "semio-s-artifact-stdio-json",
@@ -21957,6 +22120,7 @@ dependencies = [
  "semio-s-artifact-bim-model-mut-any-173",
  "semio-s-artifact-bim-model-mut-any-175",
  "semio-s-artifact-bim-model-mut-any-190",
+ "semio-s-artifact-bim-model-mut-any-191",
  "semio-s-artifact-bim-model-mut-any-39",
  "semio-s-artifact-bim-model-mut-any-42",
  "semio-s-artifact-bim-model-mut-any-43",
@@ -27786,6 +27950,12 @@ name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
+
+[[package]]
+name = "smallvec"
+version = "1.15.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "67b1b7a3b5fe4f1376887184045fcf45c69e92af734b7aaddc05fb777b6fbd03"
 
 [[package]]
 name = "socket2"

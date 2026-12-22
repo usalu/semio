@@ -46,7 +46,7 @@ it("replaces a pending preview and paints the SVG background only once", async (
     width: 256, height: 128, format: "svg", background: translucent.background,
     lights: { ambientIntensity: 1, ambientColor: "#fff", sunAzimuth: 0, sunElevation: 45, sunIntensity: 1, sunColor: "#fff" },
   };
-  const after: IconRenderRequest = { ...before, drawing: { background: true, fill: false, mergeLines: true } };
+  const after: IconRenderRequest = { ...before, drawing: { background: true, fill: false, hiddenLines: true } };
   const hidden: IconRenderRequest = { ...after, drawing: { ...after.drawing, background: false } };
   const calls: { request: IconRenderRequest; signal?: AbortSignal }[] = [];
   const restore = configureHostPorts({ iconRender: {
@@ -99,7 +99,7 @@ it("reports completed rendering stages and cancels the exact preview", async () 
       const view = render(<IconRenderHost node={{ type: "componentScene", surfaceId: "progress-test", controllerId: "progress-test", componentKind: "icon-render", iconRender: { requestJson: JSON.stringify(request) } }} onAction={() => {}} />);
       await waitFor(() => expect(view.container.querySelector("progress")).not.toBeNull());
       const progress = view.container.querySelector("progress")!;
-      expect(progress.getAttribute("value")).toBe("2");
+      await waitFor(() => expect(progress.getAttribute("value")).toBe("2"));
       expect(progress.getAttribute("max")).toBe("4");
       fireEvent.click(view.getByRole("button", { name: cancel }));
       expect(running?.aborted).toBe(true);
@@ -107,5 +107,31 @@ it("reports completed rendering stages and cancels the exact preview", async () 
       expect(view.getByText(cancelled)).toBeTruthy();
       expect(view.container.querySelector("progress")).toBeNull();
     } finally { cleanup(); restore(); }
+  }
+});
+
+it("keeps the previous drawing visible with progress and starts only the newest request of a burst", async () => {
+  await uiI18n.changeLanguage("en");
+  const calls: IconRenderRequest[] = [];
+  const restore = configureHostPorts({ iconRender: { render: (request) => {
+    calls.push(request);
+    return calls.length === 1 ? Promise.resolve({ dataUrl: "data:image/svg+xml,%3Csvg/%3E" }) : new Promise(() => {});
+  } } });
+  const view = (zoom: number) => {
+    const request = { assetUrl: "mesh://status", camera: { position: [0, -5, 0], target: [0, 0, 0], zoom }, width: 256, height: 128, format: "svg" };
+    return <IconRenderHost node={{ type: "componentScene", surfaceId: "burst-test", controllerId: "burst-test", componentKind: "icon-render", iconRender: { requestJson: JSON.stringify(request) } }} onAction={() => {}} />;
+  };
+  try {
+    const rendered = render(view(1));
+    await waitFor(() => expect(rendered.container.querySelector("img")).not.toBeNull());
+    expect(rendered.container.querySelector("progress")).toBeNull();
+    for (const zoom of [2, 3, 4]) rendered.rerender(view(zoom));
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls[1]?.camera.zoom).toBe(4);
+    expect(rendered.container.querySelector("img")).not.toBeNull();
+    expect(rendered.container.querySelector("progress")).not.toBeNull();
+  } finally {
+    cleanup();
+    restore();
   }
 });

@@ -192,3 +192,25 @@ export function renderMessageV1(messages: Readonly<Record<string, Readonly<Recor
     return String(value);
   });
 }
+
+/** ✂️ Cuts `text` to at most `maximum` characters (code points, as JSON Schema counts), never inside one: the middle gives way to `…`. The twin of `clipped`. */
+export function clippedTextV1(text: string, maximum: number): string {
+  const characters = Array.from(text);
+  if (characters.length <= maximum) return text;
+  const kept = Math.max(maximum - 1, 0), tail = Math.floor(kept / 2);
+  return characters.slice(0, kept - tail).join("") + (maximum > 0 ? "…" : "") + characters.slice(characters.length - tail).join("");
+}
+
+/** 📏️ Renders like {@link renderMessageV1} in at most `maximum` characters: every value longer than the largest common share that fits is cut to it, so the authored sentence stays whole; a template that is too long on its own is cut itself. The twin of `render_bounded`. */
+export function renderBoundedMessageV1(messages: Readonly<Record<string, Readonly<Record<string, string>>>>, key: string, language: string, values: Readonly<Record<string, string | number | undefined>>, maximum: number): string {
+  const length = (text: string): number => Array.from(text).length, full = renderMessageV1(messages, key, language, values);
+  if (length(full) <= maximum) return full;
+  const shared = (share: number): string => renderMessageV1(messages, key, language, Object.fromEntries(Object.entries(values).map(([name, value]) => [name, value === undefined ? value : clippedTextV1(String(value), share)])));
+  let fits = 0, over = Math.max(0, ...Object.values(values).map((value) => length(String(value ?? ""))));
+  while (over > fits + 1) {
+    const middle = fits + Math.floor((over - fits) / 2);
+    if (length(shared(middle)) <= maximum) fits = middle;
+    else over = middle;
+  }
+  return clippedTextV1(shared(fits), maximum);
+}

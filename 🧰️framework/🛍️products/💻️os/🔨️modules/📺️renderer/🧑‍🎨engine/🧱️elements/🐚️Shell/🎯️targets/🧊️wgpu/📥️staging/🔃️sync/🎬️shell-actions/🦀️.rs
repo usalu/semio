@@ -128,12 +128,21 @@ impl SyncState {
 
     /// 🪢️ Hands the document's actor the canonical pair its guest was seeded from; nothing for a document bound to
     /// no hub.
-    pub fn install_document_seed(&self, prepared: &ShellPreparedDocumentOpen, pair: Option<semio_os_kernel::os_directory::CanonicalCheckpointPairV1>) -> Result<(), String> {
-        let (Some(pair), Some(seed)) = (pair, prepared.seed.as_ref()) else { return Ok(()) };
+    pub fn install_document_seed(&self, prepared: &ShellPreparedDocumentOpen, pair: Option<semio_os_kernel::os_directory::CanonicalCheckpointPairV1>) -> Result<Option<ShellSeededDocument>, String> {
+        let (pair, seed) = match (pair, prepared.seed.as_ref()) {
+            (None, None) => return Ok(None),
+            (Some(pair), Some(seed)) if seed.scope.document_id == prepared.document_id => (pair, seed),
+            _ => return Err("the canonical checkpoint pair does not match the prepared document".into()),
+        };
         if !self.document_host.set_document_seed(&ArtifactDocumentKey::hub(seed.scope.space_id.clone(), seed.scope.document_id.clone()), pair) {
             return Err("the canonical checkpoint pair could not be handed to the document actor".into());
         }
-        Ok(())
+        Ok(Some(ShellSeededDocument {
+            scope: seed.scope.clone(),
+            plugin_id: prepared.session.plugin_id.clone(),
+            app_id: prepared.session.app.id.clone(),
+            instance_id: prepared.session.instance_id,
+        }))
     }
 }
 

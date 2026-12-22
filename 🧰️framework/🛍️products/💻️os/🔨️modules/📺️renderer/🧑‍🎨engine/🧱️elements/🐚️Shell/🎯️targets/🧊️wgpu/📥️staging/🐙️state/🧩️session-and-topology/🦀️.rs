@@ -107,6 +107,8 @@ impl ShellState {
                 #[cfg(not(target_arch = "wasm32"))]
                 gateway_cleanup: None,
                 plugins,
+                trusted_draw_roster_instances: std::array::from_fn(|_| None),
+                trusted_draw_roster_policy: None,
                 extensions: Vec::new(),
                 plugin_filter,
                 host_capability,
@@ -150,6 +152,7 @@ impl ShellState {
                 pending_icon_import: None,
                 open_conflicts: Vec::new(),
                 selected_conflict_id: None,
+                open_with_focus_role: None,
                 conflicts_seeded: false,
             },
             directory: DirectoryState {
@@ -212,6 +215,7 @@ impl ShellState {
                 hub_check_in: None,
             },
             docs: DocumentState {
+                draw_roster_documents: std::array::from_fn(|_| None),
                 session: None,
                 workspace_clipboard: None,
                 #[cfg(not(target_arch = "wasm32"))]
@@ -301,6 +305,8 @@ impl ShellState {
                 panel_anchors: Default::default(),
                 dock_tabs: ShellDock::default(),
                 dock_override: None,
+                panel_path_memory: HashMap::new(),
+                extra_window_params: HashMap::new(),
                 dock_collapsed_branches: HashMap::new(),
                 dock_tab_drag: None,
                 dock_loaded_app_id: None,

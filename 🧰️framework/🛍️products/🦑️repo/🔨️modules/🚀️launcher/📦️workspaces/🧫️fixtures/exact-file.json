@@ -1,0 +1,32 @@
+[
+  {
+    "name": "the same bytes",
+    "content": "contract",
+    "expected": "contract",
+    "exact": true
+  },
+  {
+    "name": "a longer file",
+    "content": "contract!",
+    "expected": "contract",
+    "exact": false
+  },
+  {
+    "name": "a shorter file",
+    "content": "contrac",
+    "expected": "contract",
+    "exact": false
+  },
+  {
+    "name": "other bytes of the same length",
+    "content": "contracT",
+    "expected": "contract",
+    "exact": false
+  },
+  {
+    "name": "a missing file",
+    "content": null,
+    "expected": "contract",
+    "exact": false
+  }
+]

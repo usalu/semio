@@ -12,10 +12,11 @@ const validDigest=value=>typeof value==="string"&&/^[a-f0-9]{64}$/u.test(value);
 const read=path=>{try{return JSON.parse(readFileSync(path,"utf8"));}catch{return undefined;}};
 const fill=(text,values)=>text.replace(/\{(\w+)\}/gu,(whole,key)=>key in values?String(values[key]):whole);
 
-/** 🛟️ The intact stored generations of the door, newest first: the current pointer, then each previous digest whose receipt names a loader; a generation counts only when its snapshot and loader hash to their names.
+/** 🛟️ The intact stored generations of the door, newest first: the current pointer, then each previous digest whose receipt names a loader; a generation counts only when its snapshot and loader hash to their names and every content its manifest names is in the store and hashes to its name.
  * @see ./🔣️.json the policy, ../🟦️.ts the trampoline that runs the same store normally */
 export function storedGenerationsV1(root,options={}){
  const doorEntry=options.doorEntry??policy.doorEntry,directory=join(root,...(options.cacheDirectory??policy.storeDirectory).split("/"),hash(doorEntry).slice(0,policy.entryKeyCharacters)),current=read(join(directory,"current.json")),intact=options.intact??((path,digest)=>{try{return hash(readFileSync(path))===digest;}catch{return false;}});
+ const holds=options.holds??((store,text)=>{try{return JSON.parse(text).files.every(file=>validDigest(file.sha256)&&hash(readFileSync(join(store,policy.contentsDirectory,file.sha256.slice(0,policy.contentsFanout),file.sha256)))===file.sha256);}catch{return false;}});
  if(current?.version!==1||current.entry!==doorEntry||!Array.isArray(current.previous)||current.previous.length>sealed.keepPrevious)return [];
  const rows=[{digest:current.digest,loader:current.loader,rank:0}];
  for(const [index,digest] of current.previous.entries()){
@@ -24,7 +25,7 @@ export function storedGenerationsV1(root,options={}){
   if(receipt?.entry!==doorEntry||receipt.digest!==digest)continue;
   rows.push({digest,loader:receipt.loader,rank:index+1});
  }
- return rows.filter(row=>validDigest(row.digest)&&validDigest(row.loader)&&intact(join(directory,row.loader+".loader.js"),row.loader)&&intact(join(directory,row.digest+".json"),row.digest)).map(row=>({...row,snapshot:join(directory,row.digest+".json"),loaderFile:join(directory,row.loader+".loader.js")}));
+ return rows.filter(row=>validDigest(row.digest)&&validDigest(row.loader)&&intact(join(directory,row.loader+".loader.js"),row.loader)&&intact(join(directory,row.digest+".json"),row.digest)&&holds(dirname(directory),readFileSync(join(directory,row.digest+".json"),"utf8"))).map(row=>({...row,snapshot:join(directory,row.digest+".json"),loaderFile:join(directory,row.loader+".loader.js")}));
 }
 
 /** 🪂️ A module directory that lets the stored door resolve the third-party packages it leaves external while the dependency store of the checkout dangles: each package of the policy is copied (a plain tree below a `node_modules` folder, so the installed-version check of the stored door reads its own `package.json` and not the cache path) from the newest `<version>@@@1` entry of the download cache of the tools image, which is a different image from the dependency image and survives its retirement. The caller releases the owned directory after use. Answers `undefined` when no package is found.
@@ -73,7 +74,7 @@ export function spawnStoredDoorV1({root,argv,environment,generation}){
   let snapshot,child;
   try{
    if(process.platform!=="win32")snapshot=openSync(generation.snapshot,"r");
-   child=spawn(process.execPath,[generation.loaderFile,generation.digest,policy.doorRole,...argv],{windowsHide:true,stdio:["inherit","inherit","inherit",snapshot??"pipe","pipe"],env:{...environment,[policy.rootVariable]:root,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}});
+   child=spawn(process.execPath,[generation.loaderFile,generation.digest,policy.doorRole,...argv],{windowsHide:true,stdio:["inherit","inherit","inherit",snapshot??"pipe","pipe"],env:{...environment,[policy.rootVariable]:root,[policy.contentsEnvironment]:dirname(dirname(generation.snapshot)),BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}});
   }catch{accept(policy.unavailableExit);return;}
   finally{if(snapshot!==undefined)closeSync(snapshot);}
   const feed=child.stdio[3];

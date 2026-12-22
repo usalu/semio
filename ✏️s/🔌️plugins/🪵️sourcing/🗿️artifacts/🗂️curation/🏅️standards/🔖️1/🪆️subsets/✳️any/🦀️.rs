@@ -19,7 +19,7 @@ fn inference_descriptors() -> &'static [::semio_framework_schema_registry::Artif
 pub fn subset<A: crate::SourcingApplication>() -> SubsetDeclaration<A> {
     SubsetDeclaration {
         dialect: SOURCING_DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::curation_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::CurationInference, _>(SOURCING_DIALECT.artifact_kind, schema::curation_artifact_schema_descriptor(), inference_descriptors()),
         io: io::io(),
         viewer: viewer_surface::<viewer::SourcingViewer, A>(viewer::create_sourcing_viewer()),
         editor: editor_surface::<editor::SourcingCurationApp, A>(editor::create_sourcing_curation_app()),

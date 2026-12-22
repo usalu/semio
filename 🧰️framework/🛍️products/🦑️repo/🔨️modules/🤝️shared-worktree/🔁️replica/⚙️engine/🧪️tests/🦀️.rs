@@ -44,7 +44,10 @@ fn run(scenario: &Value) {
     for step in scenario["steps"].as_array().unwrap() {
         let who = step["who"].as_str().unwrap_or("a").to_owned();
         if step["do"] == "race" {
-            for name in [who.as_str(), step["peer"].as_str().unwrap()] {
+            let stamp = |name: &str| { let each = &people[name]; each.dirty.iter().filter_map(|path| fs::metadata(path.split('/').fold(each.settings.worktree.clone(), |base, part| base.join(part))).ok()?.modified().ok()).max() };
+            let mut order = [who.as_str(), step["peer"].as_str().unwrap()];
+            order.sort_by_key(|name| std::cmp::Reverse(stamp(name)));
+            for name in order {
                 let each = people.get_mut(name).unwrap();
                 let paths = std::mem::take(&mut each.dirty);
                 each.replica.as_mut().unwrap().publish_paths(&paths).unwrap();
@@ -513,9 +516,11 @@ fn a_published_copy_on_disk_is_replaced_a_newer_edit_is_kept_and_an_older_unpubl
             let mut a = Replica::open(sa.clone()).unwrap();
             a.publish_all().unwrap();
             let mut b = Replica::open(sb.clone()).unwrap();
-            b.refresh().unwrap();
-            b.follow_once().unwrap();
-            assert_eq!(fs::read_to_string(sb.worktree.join(path)).unwrap(), fixture["base"].as_str().unwrap());
+            if case["neverApplied"] != true {
+                b.refresh().unwrap();
+                b.follow_once().unwrap();
+                assert_eq!(fs::read_to_string(sb.worktree.join(path)).unwrap(), fixture["base"].as_str().unwrap());
+            }
             let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
             let applied_age = case["appliedAgeSeconds"].as_u64().unwrap_or(0);
             if applied_age > 0 { if let Some(known) = b.files.get_mut(path) { known.mtime_ms = (now - applied_age) as f64 * 1000.0; } }
@@ -533,8 +538,8 @@ fn a_published_copy_on_disk_is_replaced_a_newer_edit_is_kept_and_an_older_unpubl
             assert_eq!(fs::read_to_string(sb.worktree.join(path)).unwrap(), case["expect"]["receiver"].as_str().unwrap(), "{}", case["name"]);
             assert_eq!(fs::read_to_string(sa.worktree.join(path)).unwrap(), case["expect"]["sender"].as_str().unwrap(), "{}", case["name"]);
             if case["expect"]["conflict"] == true { assert!(reported, "{}: a conflict is reported", case["name"]); }
-            if case["expect"]["ledgerLoser"] == "disk" {
-                let sha = semio_framework_hash::sha256_hex(case["disk"].as_str().unwrap().as_bytes());
+            if let Some(loser) = case["expect"]["ledgerLoser"].as_str() {
+                let sha = semio_framework_hash::sha256_hex(if loser == "head" { fixture["newest"].as_str().unwrap() } else { case["disk"].as_str().unwrap() }.as_bytes());
                 let rows: Vec<Value> = ledger_rows(&sb.worktree).into_iter().filter(|row| row["path"] == path && row["loserSha256"] == sha.as_str() && row["retrievable"] == true).collect();
                 assert_eq!(rows.len(), 1, "{}: the losing edit is one retrievable ledger record: {rows:?}", case["name"]);
                 assert!(semio_framework_replica_journal::blob::blob_path(&store, &sha).is_ok_and(|file| file.exists()), "{}: its blob is in the shared store", case["name"]);
@@ -728,7 +733,7 @@ fn a_local_write_of_the_content_an_apply_replaced_is_held_and_the_applied_conten
 }
 
 #[test]
-fn a_file_written_long_before_its_base_is_not_published_and_the_fleet_content_is_restored() {
+fn a_file_written_long_before_its_base_goes_out_with_the_head_as_base_in_a_running_replica_and_the_replaced_head_is_recorded_and_reachable() {
     let (store, time) = faulty_world();
     let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
     let read = |settings: &Settings| fs::read_to_string(settings.worktree.join("v.txt")).unwrap();
@@ -745,15 +750,25 @@ fn a_file_written_long_before_its_base_is_not_published_and_the_fleet_content_is
     let stale = published_elsewhere(&store);
     put(&sb.worktree, "v.txt", stale, now_seconds - 3_600);
     let held = b.publish_paths(&["v.txt".to_owned()]).unwrap();
-    assert_eq!((held.published, held.stale.len(), held.echo.len()), (0, 1, 0));
-    assert!(kinds(&b).contains(&"stale-base-write"));
+    assert_eq!((held.published, held.stale.len(), held.echo.len()), (1, 0, 0));
+    assert_eq!(sent_of(&store, "b", "v.txt"), vec![Some(semio_framework_hash::sha256_hex(b"applied")[..8].to_owned())], "the head is its base");
+    assert_head_recorded_and_reachable(&store, &sb.worktree, "applied", "long before");
     settle(&mut [&mut a, &mut b], 2);
-    assert_eq!((read(&sa), read(&sb)), ("applied".to_owned(), "applied".to_owned()));
+    assert_eq!((read(&sa), read(&sb)), (stale.to_owned(), stale.to_owned()));
 }
 
-/// 🧓️ A stale copy stays stale however old its stamp is: bytes the fleet never published, written 40 days before the base, are not published and the head is restored.
+/// 📣️ The replaced head is traceable and reversible: the ledger of `worktree` holds a retrievable record whose loser is `head` (the version the edit went on top of) and the blob of those bytes in the shared store holds exactly them.
+fn assert_head_recorded_and_reachable(store: &Path, worktree: &Path, head: &str, label: &str) {
+    let sha = semio_framework_hash::sha256_hex(head.as_bytes());
+    let rows: Vec<Value> = ledger_rows(worktree).into_iter().filter(|row| row["loserSha256"] == sha.as_str() && row["retrievable"] == true).collect();
+    assert_eq!(rows.len(), 1, "{label}: the replaced head has one retrievable ledger record: {rows:?}");
+    let blob = semio_framework_replica_journal::blob::blob_path(store, &sha).unwrap();
+    assert_eq!(fs::read(&blob).unwrap(), head.as_bytes(), "{label}: the blob in the store holds the replaced head");
+}
+
+/// 🏃️ In a running replica the content decides, not the stamp: bytes written 40 days before the base go out on top of the head with the head as base, the replaced head is recorded in the ledger and its bytes stay reachable in the store.
 #[test]
-fn a_file_written_forty_days_before_its_base_is_a_stale_copy_even_when_the_fleet_never_published_it() {
+fn a_file_written_forty_days_before_its_base_goes_out_with_the_head_as_base_in_a_running_replica_and_the_replaced_head_is_recorded_and_reachable() {
     let (store, time) = faulty_world();
     let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
     let read = |settings: &Settings| fs::read_to_string(settings.worktree.join("v.txt")).unwrap();
@@ -769,10 +784,11 @@ fn a_file_written_forty_days_before_its_base_is_a_stale_copy_even_when_the_fleet
     assert_eq!(read(&sb), "applied");
     put(&sb.worktree, "v.txt", "work never published", now_seconds - 40 * 86_400);
     let held = b.publish_paths(&["v.txt".to_owned()]).unwrap();
-    assert_eq!((held.published, held.stale.len(), held.echo.len()), (0, 1, 0));
-    assert!(kinds(&b).contains(&"stale-base-write"));
+    assert_eq!((held.published, held.stale.len(), held.echo.len()), (1, 0, 0));
+    assert_eq!(sent_of(&store, "b", "v.txt"), vec![Some(semio_framework_hash::sha256_hex(b"applied")[..8].to_owned())], "the head is its base");
+    assert_head_recorded_and_reachable(&store, &sb.worktree, "applied", "forty days");
     settle(&mut [&mut a, &mut b], 2);
-    assert_eq!((read(&sa), read(&sb)), ("applied".to_owned(), "applied".to_owned()));
+    assert_eq!((read(&sa), read(&sb)), ("work never published".to_owned(), "work never published".to_owned()));
 }
 
 #[test]
@@ -1904,7 +1920,7 @@ fn a_bootstrap_file_with_an_older_known_version_is_kept_then_stale_at_the_publis
 }
 
 #[test]
-fn a_bootstrap_file_with_new_bytes_is_published_as_an_edit_on_the_head_and_nothing_is_parked_in_lost() {
+fn a_bootstrap_file_with_new_bytes_over_a_head_it_never_applied_is_held_with_its_bytes_and_not_published() {
     let (store, time) = faulty_world();
     let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
     let seconds = time.get() / 1_000;
@@ -1914,12 +1930,12 @@ fn a_bootstrap_file_with_new_bytes_is_published_as_an_edit_on_the_head_and_nothi
     time.set(time.get() + 5_000);
     put(&sb.worktree, "plants/ash.json", "\"an edit made while the daemon was down\"", seconds + 5);
     let mut b = Replica::open(sb.clone()).unwrap();
-    b.follow_once().unwrap();
-    b.publish_all().unwrap();
+    for _ in 0..3 { b.follow_once().unwrap(); b.publish_all().unwrap(); time.set(time.get() + 1_000); }
     a.follow_once().unwrap();
-    assert_eq!(fs::read_to_string(sa.worktree.join("plants").join("ash.json")).unwrap(), "\"an edit made while the daemon was down\"", "the edit became the head");
-    assert_eq!(fs::read_to_string(sb.worktree.join("plants").join("ash.json")).unwrap(), "\"an edit made while the daemon was down\"", "the edit stays on disk");
-    assert!(lost_texts(&sb.worktree, "plants/ash.json").iter().all(|body| body != "\"an edit made while the daemon was down\""), "the edit itself is never parked in lost");
+    assert_eq!(fs::read_to_string(sa.worktree.join("plants").join("ash.json")).unwrap(), "\"version one\"", "the head stays");
+    assert_eq!(fs::read_to_string(sb.worktree.join("plants").join("ash.json")).unwrap(), "\"version one\"", "the head replaces the file");
+    assert!(lost_texts(&sb.worktree, "plants/ash.json").iter().any(|body| body == "\"an edit made while the daemon was down\""), "the edit is kept under lost");
+    assert!(sent_of(&store, "b", "plants/ash.json").is_empty(), "nothing is published over a head this replica never applied");
 }
 
 #[test]
@@ -3587,7 +3603,7 @@ fn the_shared_clash_vectors_rank_a_composed_spelling_above_a_decomposed_one_and_
 }
 
 #[test]
-fn a_revert_intent_publishes_the_older_disk_content_once_where_the_stale_copy_guard_holds_it() {
+fn a_revert_intent_publishes_the_older_disk_content_once_where_the_stale_copy_guard_holds_it_after_a_resume() {
     use semio_framework_replica_delete_breaker::{ledger::write_intent, Intent};
     let (store, time) = faulty_world();
     let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
@@ -3600,6 +3616,11 @@ fn a_revert_intent_publishes_the_older_disk_content_once_where_the_stale_copy_gu
     put(&sa.worktree, "v.txt", "applied", now_seconds + 10);
     time.set(time.get() + 1_000_000);
     settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(b.save_state(&|| false).unwrap(), 1);
+    drop(b);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    time.set(time.get() + 5_000);
+    b.mark_resumed();
     let stale = published_elsewhere(&store);
     put(&sb.worktree, "v.txt", stale, now_seconds - 3_600);
     let held = b.publish_paths(&["v.txt".to_owned()]).unwrap();
@@ -4914,7 +4935,7 @@ fn scan_until_done(replica: &mut Replica) {
 }
 
 #[test]
-fn a_verified_row_publishes_its_base_and_an_unverified_row_publishes_none() {
+fn a_verified_row_publishes_its_base_and_an_unverified_row_publishes_the_head_as_its_base() {
     let store = temp("vstore");
     let sa = settings_of("a", &store);
     put(&sa.worktree, "notes.txt", "one", 1_700_000_000);
@@ -4932,7 +4953,7 @@ fn a_verified_row_publishes_its_base_and_an_unverified_row_publishes_none() {
     a.publish_paths(&["notes.txt".to_owned()]).unwrap();
     let bases = bases_of(&store, "a", "notes.txt");
     assert_eq!(bases.len(), 3);
-    assert!(bases[2].is_none(), "an edit over an unverified row publishes no base: {bases:?}");
+    assert!(bases[2].is_some(), "an edit over an unverified row publishes the head as its base, never none: {bases:?}");
     assert_eq!(flag_of(&a, "notes.txt"), Some(false), "the edit is matched against the disk, so the row is verified again");
 }
 
@@ -4980,7 +5001,7 @@ fn keep_local_and_install_merged_leave_an_unverified_row_and_the_publish_matches
     assert_eq!(flag_of(&b, "m.txt"), Some(false), "an applied row is verified by the stamp of its apply");
     assert_eq!(flag_of(&b, "k.txt"), Some(true), "keep_local: the head is the known state of a file that holds other bytes");
     b.publish_all().unwrap();
-    assert_eq!(bases_of(&store, "b", "k.txt"), [None], "the publish of a kept edit carries no base");
+    assert!(bases_of(&store, "b", "k.txt").is_empty(), "a kept edit over a head this replica never applied is held, not published");
     assert_eq!(flag_of(&b, "k.txt"), Some(false), "the publish matched the row against the disk");
     time.set(time.get() + 60_000);
     put(&sb.worktree, "m.txt", &lines("l1", "l5 by b"), seconds + 90);
@@ -4990,7 +5011,7 @@ fn keep_local_and_install_merged_leave_an_unverified_row_and_the_publish_matches
     assert_eq!(fs::read_to_string(sb.worktree.join("m.txt")).unwrap(), lines("l1 by a", "l5 by b"));
     assert_eq!(flag_of(&b, "m.txt"), Some(true), "install_merged: the merge is a local edit on top of the head");
     b.publish_all().unwrap();
-    assert_eq!(bases_of(&store, "b", "m.txt"), [None], "the publish of a merge carries no base");
+    assert!(bases_of(&store, "b", "m.txt")[0].is_some(), "the publish of a merge carries the head as its base");
     assert_eq!(flag_of(&b, "m.txt"), Some(false));
 }
 
@@ -5164,6 +5185,7 @@ fn a_stale_put_that_a_peer_applied_while_the_authority_kept_its_file_is_answered
     assert!(matches!(&head.operation, semio_framework_replica_journal::event::Operation::Put { sha256, .. } if *sha256 == digest("authoritative")) && head.hlc.ends_with("-a"));
     a.publish_all().unwrap();
     assert_eq!(a.manifest.get("v.txt").unwrap().hlc, head.hlc);
+    assert_no_blind_puts(&store);
 }
 
 #[test]
@@ -5253,14 +5275,15 @@ fn case_a_new_content_on_an_unverified_base_over_the_head_of_another_origin_is_h
 }
 
 #[test]
-fn case_b_the_previous_version_in_a_file_older_than_the_apply_of_the_head_is_the_old_file_and_a_deliberate_restore_after_it_publishes() {
-    let (_store, time, sc, _a, mut c) = applied_world("one", "two");
+fn case_b_the_previous_version_in_a_file_older_than_the_apply_of_the_head_goes_out_in_a_running_replica_with_the_head_as_base_and_is_recorded_and_a_deliberate_restore_after_it_publishes_too() {
+    let (store, time, sc, _a, mut c) = applied_world("one", "two");
     assert_eq!(fs::read_to_string(sc.worktree.join("v.txt")).unwrap(), "two");
     let applied = c.files.get("v.txt").unwrap().mtime_ms as u64 / 1_000;
     put(&sc.worktree, "v.txt", "one", applied - 100);
     let report = c.publish_paths(&["v.txt".to_owned()]).unwrap();
-    assert_eq!((report.published, report.stale.len()), (0, 1));
-    assert!(!lost(&sc.worktree).is_empty());
+    assert_eq!((report.published, report.stale.len()), (1, 0));
+    assert_eq!(sent_of(&store, "c", "v.txt"), vec![Some(semio_framework_hash::sha256_hex(b"two")[..8].to_owned())], "the head is its base");
+    assert_head_recorded_and_reachable(&store, &sc.worktree, "two", "case b");
     time.set(time.get() + 5_000);
     put(&sc.worktree, "v.txt", "one", time.get() / 1_000 + 30);
     let (_store, time, sc, _a, mut c) = applied_world("one", "two");
@@ -5338,11 +5361,11 @@ fn case_d_a_held_file_that_changed_again_between_the_decision_and_the_replacemen
 }
 
 #[test]
-fn case_d_a_synthetic_stamp_below_the_floor_is_no_evidence_and_new_content_publishes() {
+fn case_d_a_synthetic_stamp_below_the_floor_is_no_evidence_and_new_content_over_a_never_applied_head_is_held() {
     let (_store, time, _sc, mut c) = queued_local_file(|_| 1_700_000_001);
     let mut sent = 0;
     for _ in 0..3 { c.follow_once().unwrap(); sent += c.publish_paths(&["notes.txt".to_owned()]).unwrap().published; time.set(time.get() + 1_000); }
-    assert_eq!(sent, 1);
+    assert_eq!(sent, 0, "a head this replica never applied is never the base of a put, whatever the stamp");
 }
 
 fn sent_of(store: &Path, origin: &str, path: &str) -> Vec<Option<String>> {
@@ -5358,7 +5381,7 @@ fn sent_of(store: &Path, origin: &str, path: &str) -> Vec<Option<String>> {
 }
 
 fn git_in(cwd: &Path, args: &[&str]) {
-    let run = std::process::Command::new("git").args(["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]).args(args).current_dir(cwd).output().unwrap();
+    let run = std::process::Command::new("git").args(["-c", "core.fsmonitor=false", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]).args(args).current_dir(cwd).output().unwrap();
     assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
 }
 
@@ -5476,11 +5499,11 @@ fn case_e_a_round_checks_at_most_the_limit_and_holds_the_rest_visibly_so_no_repl
 }
 
 #[test]
-fn case_d_a_local_file_saved_after_a_foreign_head_publishes_as_a_concurrent_edit() {
+fn case_d_a_local_file_saved_after_a_foreign_head_it_never_applied_is_held_and_not_published() {
     let (_store, time, _sc, mut c) = queued_local_file(|now| (now / 1_000) as i64 + 10);
     let mut sent = 0;
     for _ in 0..3 { c.follow_once().unwrap(); sent += c.publish_paths(&["notes.txt".to_owned()]).unwrap().published; time.set(time.get() + 1_000); }
-    assert_eq!(sent, 1);
+    assert_eq!(sent, 0, "a head this replica never applied is never the base of a put, whatever the stamp");
 }
 
 struct Returned { sent: Vec<Option<String>>, disk_c: String, disk_a: String, lost_c: Vec<String>, conflict: String, ledger: Vec<Value> }
@@ -5518,6 +5541,7 @@ fn returned(l1: &str, h: &str, newer: bool, restart: bool, drop_base: bool) -> R
     }
     let sent = sent_of(&store, "c", "z.ts");
     let lost_c = lost_texts(&sc.worktree, "z.ts");
+    assert_no_blind_puts(&store);
     Returned { sent, disk_c: fs::read_to_string(sc.worktree.join("z.ts")).unwrap_or_default(), disk_a: fs::read_to_string(sa.worktree.join("z.ts")).unwrap_or_default(), lost_c, conflict, ledger: ledger_rows(&sc.worktree) }
 }
 
@@ -5534,23 +5558,16 @@ fn case_f_d1_and_d3_a_clean_merge_is_written_and_published_with_the_head_as_base
 }
 
 #[test]
-fn case_f_d2_and_d4_last_writer_wins_per_path_an_older_clash_leaves_the_head_a_newer_clash_goes_on_top_both_with_a_conflict_in_en_and_de() {
+fn case_f_d2_and_d4_an_older_and_a_newer_edit_after_the_apply_both_go_on_top_with_a_conflict_in_en_and_de_and_the_head_in_the_ledger() {
     let (local, head) = ("l1\nLLLL\nl3\nl4\n", "l1\nHHHH\nl3\nl4\n");
     for newer in [false, true] {
         let row = returned(local, head, newer, false, false);
         assert!(row.conflict.contains("z.ts") && row.conflict.contains("Konflikt") && row.conflict.contains("lost") && row.conflict.contains(&semio_framework_hash::sha256_hex(local.as_bytes())[..12]) && row.conflict.contains(&semio_framework_hash::sha256_hex(head.as_bytes())[..12]), "newer={newer}: {}", row.conflict);
         let clashes: Vec<String> = row.ledger.iter().filter(|each| each["reason"] == "clash" && each["retrievable"] == true).map(|each| each["loserSha256"].as_str().unwrap_or_default().to_owned()).collect();
-        let loser = semio_framework_hash::sha256_hex(if newer { head } else { local }.as_bytes());
-        assert!(clashes.contains(&loser), "newer={newer}: the losing side is in the ledger: {clashes:?}");
-        if newer {
-            assert_eq!(row.sent, vec![None], "a newer edit goes on top of the head");
-            assert_eq!(row.disk_c, local);
-            assert!(row.lost_c.iter().any(|text| text == head), "the head is kept: {:?}", row.lost_c);
-        } else {
-            assert!(row.sent.is_empty(), "an older edit is not published");
-            assert_eq!((row.disk_c.as_str(), row.disk_a.as_str()), (head, head), "the head stays");
-            assert!(row.lost_c.iter().any(|text| text == local), "the local bytes are kept: {:?}", row.lost_c);
-        }
+        assert!(clashes.contains(&semio_framework_hash::sha256_hex(head.as_bytes())), "newer={newer}: the head is the loser in the ledger: {clashes:?}");
+        assert_eq!(row.sent, vec![Some(semio_framework_hash::sha256_hex(head.as_bytes())[..8].to_owned())], "newer={newer}: the edit written after the apply goes on top of the head, with the head as its base, whatever its stamp says");
+        assert_eq!(row.disk_c, local);
+        assert!(row.lost_c.iter().any(|text| text == head), "the head is kept: {:?}", row.lost_c);
     }
 }
 
@@ -5558,7 +5575,7 @@ fn case_f_d2_and_d4_last_writer_wins_per_path_an_older_clash_leaves_the_head_a_n
 fn case_f_the_applied_base_survives_a_restart_between_the_keep_and_the_publish() {
     let row = returned("l1\nLLLL\nl3\nl4\n", "l1\nHHHH\nl3\nl4\n", true, true, false);
     assert!(row.conflict.contains("Konflikt") && row.conflict.contains("z.ts"), "the clash is still a visible conflict after the restart: {}", row.conflict);
-    assert_eq!(row.sent, vec![None]);
+    assert_eq!(row.sent, vec![Some(semio_framework_hash::sha256_hex(b"l1\nHHHH\nl3\nl4\n")[..8].to_owned())]);
     assert_eq!(row.disk_c, "l1\nLLLL\nl3\nl4\n");
 }
 
@@ -5566,7 +5583,7 @@ fn case_f_the_applied_base_survives_a_restart_between_the_keep_and_the_publish()
 fn case_f_an_applied_base_whose_bytes_are_gone_is_a_clash_and_visible() {
     let row = returned("L1xx\nl2\nl3\nl4\n", "l1\nl2\nl3\nHHHH\n", false, false, true);
     assert!(row.conflict.contains("Konflikt"), "{}", row.conflict);
-    assert!(row.sent.is_empty());
+    assert_eq!(row.sent, vec![Some(semio_framework_hash::sha256_hex(b"l1\nl2\nl3\nHHHH\n")[..8].to_owned())], "an edit after the apply goes on top, with the head as its base, when the merge cannot be made");
 }
 
 #[test]
@@ -5643,16 +5660,38 @@ fn walkdir_all(root: &Path) -> Vec<PathBuf> {
     out
 }
 
+/// 🛡️ The invariant of the publish: no put over a path that already has a fleet head is ever published without a base. Scans the journals of every origin of `store` and fails on a put with `base: null` that has an earlier put of a different content at its path.
+fn assert_no_blind_puts(store: &Path) {
+    use std::collections::BTreeMap;
+    let mut paths: BTreeMap<String, Vec<(String, Option<String>, Option<String>)>> = BTreeMap::new();
+    for origin in fs::read_dir(store.join("v1").join("origins")).into_iter().flatten().flatten() {
+        for segment in fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten() {
+            for line in fs::read_to_string(segment.path()).unwrap_or_default().lines() {
+                let Ok(value) = serde_json::from_str::<Value>(line) else { continue };
+                let (Some(path), Some(hlc)) = (value["path"].as_str(), value["hlc"].as_str()) else { continue };
+                if path.starts_with(".git/") || path.starts_with(".cache/") || value["operation"] != "put" { continue; }
+                paths.entry(path.to_owned()).or_default().push((hlc.to_owned(), value["sha256"].as_str().map(str::to_owned), value["base"].as_str().map(str::to_owned)));
+            }
+        }
+    }
+    for (path, mut rows) in paths {
+        rows.sort();
+        for (index, row) in rows.iter().enumerate() {
+            let head = rows[..index].last();
+            assert!(row.2.is_some() || head.is_none_or(|earlier| earlier.1 == row.1), "a put without a base over the head of {path}: {row:?} over {head:?}");
+        }
+    }
+}
+
 fn rows_of(rows: &[Value], path: &str) -> Vec<Value> { rows.iter().filter(|row| row["path"] == path).cloned().collect() }
 
 #[test]
-fn case_i_the_head_stays_over_an_older_clash_with_exactly_one_record_that_names_the_local_edit_as_loser_and_retrievable() {
-    let (local, head) = ("l1\nLLLL\nl3\nl4\n", "l1\nHHHH\nl3\nl4\n");
-    let row = returned(local, head, false, false, false);
-    let rows = rows_of(&row.ledger, "z.ts");
+fn case_i_the_head_stays_over_an_older_file_that_was_never_applied_with_exactly_one_record_that_names_the_local_edit_as_loser_and_retrievable() {
+    let local = "w1\nLLLL\nw3\nw4\n";
+    let row = edit_world(AppliedWorld { middle: None, prior: None, local, age_seconds: 3_456_000, restart: false, commit_local: false, drop_state: false, apply_base: false });
     assert_current_form(&row.ledger);
-    assert_eq!(rows.len(), 1, "{rows:?}");
-    assert_eq!((rows[0]["loserSha256"].as_str(), rows[0]["retrievable"].as_bool(), rows[0]["winnerSha256"].as_str(), rows[0]["loserOrigin"].as_str()), (Some(semio_framework_hash::sha256_hex(local.as_bytes()).as_str()), Some(true), Some(semio_framework_hash::sha256_hex(head.as_bytes()).as_str()), Some("c")), "{rows:?}");
+    assert_eq!(row.ledger.len(), 1, "{:?}", row.ledger);
+    assert_eq!((row.ledger[0]["loserSha256"].as_str(), row.ledger[0]["retrievable"].as_bool(), row.ledger[0]["winnerSha256"].as_str(), row.ledger[0]["loserOrigin"].as_str()), (Some(semio_framework_hash::sha256_hex(local.as_bytes()).as_str()), Some(true), Some(semio_framework_hash::sha256_hex(WORLD_HEAD.as_bytes()).as_str()), Some("c")), "{:?}", row.ledger);
 }
 
 #[test]
@@ -5666,14 +5705,15 @@ fn case_i_a_newer_clash_goes_on_top_with_exactly_one_record_that_names_the_head_
 }
 
 #[test]
-fn case_i_an_untracked_kept_file_saved_after_the_head_goes_on_top_with_exactly_one_record_that_names_the_head_as_loser() {
+fn case_i_an_untracked_kept_file_saved_after_the_head_is_held_with_exactly_one_retrievable_record_of_its_bytes() {
     let (store, time, sc, mut c) = queued_local_file(|now| (now / 1_000) as i64 + 10);
     for _ in 0..3 { c.follow_once().unwrap(); c.publish_paths(&["notes.txt".to_owned()]).unwrap(); time.set(time.get() + 1_000); }
     assert_current_form(&ledger_rows(&sc.worktree));
-    let rows = rows_of(&ledger_rows(&sc.worktree), "notes.txt");
+    let mine = semio_framework_hash::sha256_hex(b"work nobody had\n");
+    let rows: Vec<Value> = rows_of(&ledger_rows(&sc.worktree), "notes.txt").into_iter().filter(|row| row["loserSha256"].as_str() == Some(mine.as_str())).collect();
     assert_eq!(rows.len(), 1, "{rows:?}");
-    assert_eq!((rows[0]["loserSha256"].as_str(), rows[0]["retrievable"].as_bool(), rows[0]["reason"].as_str()), (Some(semio_framework_hash::sha256_hex(b"three\n").as_str()), Some(true), Some("clash")), "{rows:?}");
-    assert!(semio_framework_replica_journal::blob::blob_path(&store, &semio_framework_hash::sha256_hex(b"three\n")).is_ok_and(|file| file.exists()));
+    assert_eq!((rows[0]["retrievable"].as_bool(), rows[0]["reason"].as_str()), (Some(true), Some("clash")), "{rows:?}");
+    assert!(semio_framework_replica_journal::blob::blob_path(&store, &mine).is_ok_and(|file| file.exists()));
 }
 
 #[test]
@@ -5747,8 +5787,527 @@ fn case_i_a_delete_loss_past_the_soft_limit_keeps_every_unacknowledged_record() 
     assert_current_form(&rows);
 }
 
+struct Applied { store: PathBuf, sent: Vec<Option<String>>, disk_c: String, lost_c: Vec<String>, ledger: Vec<Value>, finding: String }
+
+struct AppliedWorld<'a> { prior: Option<&'a str>, middle: Option<&'a str>, local: &'a str, age_seconds: u64, restart: bool, commit_local: bool, drop_state: bool, apply_base: bool }
+
+const WORLD_BASE: &str = "w1\nw2\nw3\nw4\n";
+const WORLD_HEAD: &str = "w1\nHHHH\nw3\nw4\n";
+
+fn edit_world(world: AppliedWorld) -> Applied {
+    let (store, time) = faulty_world();
+    let (sa, sc) = (timed("a", &store, &time), timed("c", &store, &time));
+    let mut a = Replica::open(sa.clone()).unwrap();
+    let mut c = Replica::open(sc.clone()).unwrap();
+    let now_s = |time: &Rc<std::cell::Cell<u64>>| time.get() / 1_000;
+    if let Some(prior) = world.prior {
+        put(&sa.worktree, "z.ts", prior, now_s(&time) - 9_000);
+        a.publish_all().unwrap();
+        time.set(time.get() + 1_000);
+    }
+    put(&sa.worktree, "z.ts", WORLD_BASE, now_s(&time) - if world.prior.is_some() { 0 } else { 8_000 });
+    a.publish_all().unwrap();
+    time.set(time.get() + 1_000);
+    if world.apply_base { c.follow_once().unwrap(); }
+    if let Some(middle) = world.middle {
+        time.set(time.get() + 5_000);
+        put(&sa.worktree, "z.ts", middle, now_s(&time));
+        a.publish_all().unwrap();
+    }
+    time.set(time.get() + 10_000);
+    put(&sa.worktree, "z.ts", WORLD_HEAD, now_s(&time));
+    a.publish_all().unwrap();
+    time.set(time.get() + 1_000);
+    put(&sc.worktree, "z.ts", world.local, now_s(&time) - world.age_seconds);
+    if world.commit_local {
+        git_in(&sc.worktree, &["init", "-q"]);
+        git_in(&sc.worktree, &["add", "-A"]);
+        git_in(&sc.worktree, &["commit", "-q", "-m", "local"]);
+    }
+    if world.apply_base { c.follow_once().unwrap(); }
+    if world.restart { assert_eq!(c.save_state(&|| false).unwrap(), 1); drop(c); c = Replica::open(sc.clone()).unwrap(); }
+    if world.drop_state { drop(c); let _ = fs::remove_dir_all(sc.worktree.join(".cache").join("f")); c = Replica::open(sc.clone()).unwrap(); }
+    let mut finding = String::new();
+    for _ in 0..4 {
+        c.follow_once().unwrap();
+        c.publish_paths(&["z.ts".to_owned()]).unwrap();
+        if let Some(fault) = c.faults.open().find(|fault| fault.kind == "stale-base-write" && fault.path.as_deref() == Some("z.ts")) { finding = fault.reason.clone(); }
+        time.set(time.get() + 1_000);
+    }
+    c.follow_once().unwrap();
+    assert_no_blind_puts(&store);
+    Applied { store: store.clone(), sent: sent_of(&store, "c", "z.ts"), disk_c: fs::read_to_string(sc.worktree.join("z.ts")).unwrap_or_default(), lost_c: lost_texts(&sc.worktree, "z.ts"), ledger: rows_of(&ledger_rows(&sc.worktree), "z.ts"), finding }
+}
+
+fn assert_on_top(row: &Applied, local: &str, head_base: bool, label: &str) {
+    let expected = Some(semio_framework_hash::sha256_hex(WORLD_HEAD.as_bytes())[..8].to_owned());
+    let _ = head_base;
+    assert_eq!(row.sent, vec![expected], "{label}: the edit is published on top with the head as its base, never without one");
+    assert_eq!(row.disk_c, local, "{label}");
+    assert!(row.lost_c.iter().any(|text| text == WORLD_HEAD), "{label}: the head is kept under lost/: {:?}", row.lost_c);
+    assert_eq!(row.ledger.len(), 1, "{label}: {:?}", row.ledger);
+    assert_eq!((row.ledger[0]["loserSha256"].as_str(), row.ledger[0]["reason"].as_str(), row.ledger[0]["retrievable"].as_bool()), (Some(semio_framework_hash::sha256_hex(WORLD_HEAD.as_bytes()).as_str()), Some("clash"), Some(true)), "{label}");
+}
+
+fn assert_replay_loses(row: &Applied, replayed: &str, label: &str) {
+    assert!(row.sent.is_empty(), "{label}: nothing is published: {:?}", row.sent);
+    assert_eq!(row.disk_c, WORLD_HEAD, "{label}: the head replaces the file");
+    assert_eq!(row.ledger.len(), 1, "{label}: every replaced file has a ledger record: {:?}", row.ledger);
+    assert_eq!((row.ledger[0]["loserSha256"].as_str(), row.ledger[0]["retrievable"].as_bool(), row.ledger[0]["winnerSha256"].as_str()), (Some(semio_framework_hash::sha256_hex(replayed.as_bytes()).as_str()), Some(true), Some(semio_framework_hash::sha256_hex(WORLD_HEAD.as_bytes()).as_str())), "{label}: {:?}", row.ledger);
+    assert!(matches!(row.ledger[0]["reason"].as_str(), Some("stale-file") | Some("replayed-history")), "{label}: {:?}", row.ledger);
+    assert!(semio_framework_replica_journal::blob::blob_path(&row.store, &semio_framework_hash::sha256_hex(replayed.as_bytes())).is_ok_and(|file| file.exists()), "{label}: the bytes are a blob in the store");
+}
+
+const WORLD_LOCAL: &str = "w1\nLLLL\nw3\nw4\n";
+
 #[test]
-fn case_h_a_merge_published_with_no_base_is_applied_by_a_receiver_that_already_has_the_head_and_is_not_held_as_a_blind_put() {
+fn case_j_t1_an_old_stamp_written_after_the_apply_with_new_content_goes_on_top_whatever_the_stamp_says() {
+    for age in [400, 3_456_000] {
+        let row = edit_world(AppliedWorld { middle: None, prior: None, local: WORLD_LOCAL, age_seconds: age, restart: false, commit_local: false, drop_state: false, apply_base: true });
+        assert_on_top(&row, WORLD_LOCAL, false, &format!("stamp {age} s old"));
+    }
+}
+
+#[test]
+fn case_j_t2_a_revert_to_fleet_known_older_content_after_the_apply_wins_whatever_the_stamp_says() {
+    for age in [400, 3_456_000] {
+        let old = "w1\nOLD\nw3\nw4\n";
+        let row = edit_world(AppliedWorld { middle: None, prior: Some(old), local: old, age_seconds: age, restart: false, commit_local: false, drop_state: false, apply_base: true });
+        assert_on_top(&row, old, true, &format!("fleet-known older content, stamp {age} s old"));
+    }
+}
+
+#[test]
+fn case_j_t2_a_revert_to_git_content_after_the_apply_wins() {
+    let row = edit_world(AppliedWorld { middle: None, prior: None, local: WORLD_LOCAL, age_seconds: 400, restart: false, commit_local: true, drop_state: false, apply_base: true });
+    assert_on_top(&row, WORLD_LOCAL, false, "committed content");
+}
+
+#[test]
+fn case_j_t2_known_content_newer_than_the_applied_one_that_was_never_applied_here_is_a_replay_and_loses_with_a_record() {
+    let middle = "w1\nMID\nw3\nw4\n";
+    for age in [400, 3_456_000] {
+        let row = edit_world(AppliedWorld { middle: Some(middle), prior: None, local: middle, age_seconds: age, restart: false, commit_local: false, drop_state: false, apply_base: true });
+        assert_replay_loses(&row, middle, &format!("never applied newer version, stamp {age} s old"));
+    }
+}
+
+#[test]
+fn case_j_t2_known_content_without_an_applied_digest_is_a_replay_and_loses_with_a_record() {
+    let old = "w1\nOLD\nw3\nw4\n";
+    let row = edit_world(AppliedWorld { middle: None, prior: Some(old), local: old, age_seconds: 400, restart: false, commit_local: false, drop_state: false, apply_base: false });
+    assert_replay_loses(&row, old, "no applied digest");
+}
+
+#[test]
+fn case_j_t3_a_file_over_a_head_the_replica_never_applied_is_held_whatever_its_stamp() {
+    let old = edit_world(AppliedWorld { middle: None, prior: None, local: WORLD_LOCAL, age_seconds: 3_456_000, restart: false, commit_local: false, drop_state: false, apply_base: false });
+    assert!(old.sent.is_empty(), "an older stamp loses: {:?}", old.sent);
+    assert_eq!(old.disk_c, WORLD_HEAD);
+    assert!(old.lost_c.iter().any(|text| text == WORLD_LOCAL), "{:?}", old.lost_c);
+    let fresh = edit_world(AppliedWorld { middle: None, prior: None, local: WORLD_LOCAL, age_seconds: 0, restart: false, commit_local: false, drop_state: false, apply_base: false });
+    assert!(fresh.sent.is_empty(), "a head this replica never applied is not the base of a put, whatever the stamp: {:?}", fresh.sent);
+    assert_eq!(fresh.disk_c, WORLD_HEAD);
+    assert!(fresh.lost_c.iter().any(|text| text == WORLD_LOCAL), "{:?}", fresh.lost_c);
+}
+
+#[test]
+fn case_j_t4_a_lost_register_is_a_file_never_applied_and_the_stamp_decides() {
+    let row = edit_world(AppliedWorld { middle: None, prior: None, local: WORLD_LOCAL, age_seconds: 3_456_000, restart: false, commit_local: false, drop_state: true, apply_base: true });
+    assert!(row.sent.is_empty(), "{:?}", row.sent);
+    assert_eq!(row.disk_c, WORLD_HEAD);
+    assert!(row.lost_c.iter().any(|text| text == WORLD_LOCAL), "{:?}", row.lost_c);
+}
+
+#[test]
+fn case_j_t5_the_applied_digest_survives_a_restart_between_the_keep_and_the_publish_for_new_content_and_for_a_revert() {
+    let on_top = edit_world(AppliedWorld { middle: None, prior: None, local: WORLD_LOCAL, age_seconds: 3_456_000, restart: true, commit_local: false, drop_state: false, apply_base: true });
+    assert_on_top(&on_top, WORLD_LOCAL, false, "new content after a restart");
+    let old = "w1\nOLD\nw3\nw4\n";
+    let revert = edit_world(AppliedWorld { middle: None, prior: Some(old), local: old, age_seconds: 3_456_000, restart: true, commit_local: false, drop_state: false, apply_base: true });
+    assert_on_top(&revert, old, true, "revert after a restart");
+}
+
+#[test]
+fn case_j_t6_a_file_equal_to_the_applied_digest_is_no_edit_and_publishes_nothing() {
+    let row = edit_world(AppliedWorld { middle: None, prior: None, local: WORLD_BASE, age_seconds: 3_456_000, restart: false, commit_local: false, drop_state: false, apply_base: true });
+    assert!(row.sent.is_empty(), "{:?}", row.sent);
+    assert_eq!(row.disk_c, WORLD_HEAD);
+    assert!(row.ledger.is_empty(), "{:?}", row.ledger);
+}
+
+#[test]
+fn case_j_t7_new_content_after_the_apply_that_merges_cleanly_merges_first() {
+    let row = edit_world(AppliedWorld { middle: None, prior: None, local: "w1\nw2\nw3\nL4xx\n", age_seconds: 3_456_000, restart: false, commit_local: false, drop_state: false, apply_base: true });
+    assert_eq!(row.sent.len(), 1, "{:?}", row.sent);
+    assert_eq!(row.disk_c, "w1\nHHHH\nw3\nL4xx\n");
+}
+
+struct Burst { lost: Vec<String>, bases: Vec<Vec<Option<String>>>, sent: Vec<usize>, disks: Vec<String>, rows: Vec<Value>, finding: String }
+
+fn burst_world(count: usize, gap_seconds: u64) -> Burst {
+    let (store, time) = faulty_world();
+    let (sa, sc) = (timed("a", &store, &time), timed("c", &store, &time));
+    let mut a = Replica::open(sa.clone()).unwrap();
+    let mut c = Replica::open(sc.clone()).unwrap();
+    let now_s = |time: &Rc<std::cell::Cell<u64>>| time.get() / 1_000;
+    let names: Vec<String> = (0..count).map(|index| format!("burst/f{index}.ts")).collect();
+    for name in &names { put(&sa.worktree, name, "w1\nOLD\nw3\nw4\n", now_s(&time) - 9_000); }
+    a.publish_all().unwrap();
+    time.set(time.get() + 1_000);
+    for name in &names {
+        put(&sa.worktree, name, WORLD_BASE, now_s(&time));
+    }
+    a.publish_all().unwrap();
+    time.set(time.get() + 1_000);
+    c.follow_once().unwrap();
+    time.set(time.get() + 10_000);
+    for name in &names {
+        put(&sa.worktree, name, WORLD_HEAD, now_s(&time));
+    }
+    a.publish_all().unwrap();
+    time.set(time.get() + 1_000);
+    let base = now_s(&time) - 3_456_000;
+    for (index, name) in names.iter().enumerate() {
+        put(&sc.worktree, name, "w1\nOLD\nw3\nw4\n", base + index as u64 * gap_seconds);
+    }
+    c.follow_once().unwrap();
+    let mut finding = String::new();
+    for _ in 0..4 {
+        c.follow_once().unwrap();
+        c.publish_paths(&names).unwrap();
+        if let Some(fault) = c.faults.open().find(|fault| fault.kind == "stale-base-write" && fault.reason.contains("put back to known older content")) { finding = fault.reason.clone(); }
+        time.set(time.get() + 1_000);
+    }
+    c.follow_once().unwrap();
+    assert_no_blind_puts(&store);
+    Burst { lost: lost(&sc.worktree), bases: names.iter().map(|name| sent_of(&store, "c", name)).collect(), sent: names.iter().map(|name| sent_of(&store, "c", name).len()).collect(), disks: names.iter().map(|name| fs::read_to_string(sc.worktree.join(name)).unwrap_or_default()).collect(), rows: ledger_rows(&sc.worktree), finding }
+}
+
+#[test]
+fn case_k_burst_three_files_put_back_to_known_older_content_within_two_seconds_are_held_as_one_conflict_with_a_record_per_file() {
+    let row = burst_world(3, 1);
+    assert_eq!(row.sent, vec![0, 0, 0], "nothing of the burst is published");
+    assert!(row.disks.iter().all(|text| text == WORLD_HEAD), "the head replaces every file: {:?}", row.disks);
+    let kept = row.rows.iter().filter(|each| each["reason"] == "replayed-history" && each["retrievable"] == true && each["loserSha256"] == semio_framework_hash::sha256_hex(b"w1\nOLD\nw3\nw4\n").as_str()).count();
+    assert_eq!(kept, 3, "one ledger record per file: {:?}", row.rows);
+    assert!(row.finding.contains("3 files") && row.finding.contains("Konflikt"), "one conflict in EN and DE: {}", row.finding);
+}
+
+#[test]
+fn case_k_burst_two_files_or_files_further_apart_than_the_window_still_win_as_undos() {
+    for (count, gap) in [(2, 1), (3, 3)] {
+        let row = burst_world(count, gap);
+        assert!(row.sent.iter().all(|sent| *sent == 1), "{count} files {gap} s apart go on top: {:?}", row.sent);
+        assert!(row.disks.iter().all(|text| text == "w1\nOLD\nw3\nw4\n"), "{:?}", row.disks);
+        assert!(row.finding.is_empty(), "no burst conflict: {}", row.finding);
+    }
+}
+
+fn plain_burst_world(count: usize, gap_seconds: u64, age_seconds: u64, own: &[bool]) -> Burst {
+    plain_burst_world_with(count, gap_seconds, age_seconds, own, false)
+}
+
+fn plain_burst_world_with(count: usize, gap_seconds: u64, age_seconds: u64, own: &[bool], resume: bool) -> Burst {
+    let (store, time) = faulty_world();
+    let (sa, sc) = (timed("a", &store, &time), timed("c", &store, &time));
+    let mut a = Replica::open(sa.clone()).unwrap();
+    let mut c = Replica::open(sc.clone()).unwrap();
+    let now_s = |time: &Rc<std::cell::Cell<u64>>| time.get() / 1_000;
+    let names: Vec<String> = (0..count).map(|index| format!("plain/f{index}.ts")).collect();
+    let mine = |index: usize| own.get(index).copied().unwrap_or(false);
+    for (step, text) in ["w1\nOLD\nw3\nw4\n", WORLD_BASE, WORLD_HEAD].iter().enumerate() {
+        for (index, name) in names.iter().enumerate() { if step == 0 && mine(index) { put(&sc.worktree, name, text, now_s(&time) + step as u64); } else if step > 0 || !mine(index) { put(&sa.worktree, name, text, now_s(&time) + step as u64); } }
+        if step == 0 { c.publish_all().unwrap(); if own.iter().any(|flag| *flag) { a.follow_once().unwrap(); } }
+        a.publish_all().unwrap();
+        time.set(time.get() + 1_000);
+    }
+    c.follow_once().unwrap();
+    time.set(time.get() + 600_000);
+    let base = now_s(&time) - age_seconds;
+    for (index, name) in names.iter().enumerate() { put(&sc.worktree, name, "w1\nOLD\nw3\nw4\n", base + index as u64 * gap_seconds); }
+    if resume { assert_eq!(c.save_state(&|| false).unwrap(), 1); drop(c); c = Replica::open(sc.clone()).unwrap(); time.set(time.get() + 5_000); c.mark_resumed(); }
+    let mut finding = String::new();
+    for _ in 0..4 {
+        c.follow_once().unwrap();
+        c.publish_paths(&names).unwrap();
+        if let Some(fault) = c.faults.open().find(|fault| fault.kind == "stale-base-write" && fault.reason.contains("put back to known older content")) { finding = fault.reason.clone(); }
+        time.set(time.get() + 1_000);
+    }
+    c.follow_once().unwrap();
+    assert_no_blind_puts(&store);
+    Burst { lost: lost(&sc.worktree), bases: names.iter().map(|name| sent_of(&store, "c", name)).collect(), sent: names.iter().map(|name| sent_of(&store, "c", name).len()).collect(), disks: names.iter().map(|name| fs::read_to_string(sc.worktree.join(name)).unwrap_or_default()).collect(), rows: ledger_rows(&sc.worktree), finding }
+}
+
+#[test]
+fn case_k_plain_burst_three_files_put_back_to_known_older_content_over_an_applied_head_are_held_as_one_conflict_while_a_single_plain_undo_goes_out() {
+    let held = plain_burst_world(3, 1, 3_456_000, &[]);
+    assert_eq!(held.sent, vec![0, 0, 0], "nothing of the plain burst is published");
+    assert!(held.disks.iter().all(|text| text == WORLD_HEAD), "the head replaces every file: {:?}", held.disks);
+    let kept = held.rows.iter().filter(|each| each["reason"] == "replayed-history" && each["retrievable"] == true && each["loserSha256"] == semio_framework_hash::sha256_hex(b"w1\nOLD\nw3\nw4\n").as_str()).count();
+    assert_eq!(kept, 3, "one ledger record per file: {:?}", held.rows);
+    assert!(held.finding.contains("3 files") && held.finding.contains("Konflikt"), "one conflict in EN and DE: {}", held.finding);
+    for (count, gap) in [(1, 1), (2, 1), (3, 3)] {
+        let row = plain_burst_world(count, gap, 0, &[]);
+        assert!(row.sent.iter().all(|sent| *sent == 1), "{count} plain undo(s) {gap} s apart go out: {:?}", row.sent);
+        assert!(row.disks.iter().all(|text| text == "w1\nOLD\nw3\nw4\n"), "{:?}", row.disks);
+        assert!(row.finding.is_empty(), "no burst conflict: {}", row.finding);
+    }
+}
+
+#[test]
+fn case_k_a_single_plain_undo_stamped_forty_days_old_after_the_apply_goes_out_with_the_head_as_base_the_content_decides() {
+    let row = plain_burst_world(1, 1, 3_456_000, &[]);
+    assert_eq!(row.sent, vec![1], "{:?}", row.sent);
+    assert_eq!(row.bases, vec![vec![Some(semio_framework_hash::sha256_hex(WORLD_HEAD.as_bytes())[..8].to_owned())]], "the head is its base");
+    assert_eq!(row.disks, vec!["w1\nOLD\nw3\nw4\n".to_owned()]);
+    assert!(row.finding.is_empty(), "no burst conflict: {}", row.finding);
+}
+
+#[test]
+fn case_k_plain_burst_of_own_re_applies_goes_out_and_one_foreign_older_file_holds_the_whole_burst_end_to_end() {
+    let own = plain_burst_world(3, 1, 3_456_000, &[true, true, true]);
+    assert_eq!(own.sent, vec![2, 2, 2], "each file: its own first put and the re-apply");
+    assert!(own.disks.iter().all(|text| text == "w1\nOLD\nw3\nw4\n"), "{:?}", own.disks);
+    assert!(own.finding.is_empty() && own.lost.is_empty(), "nothing is held or replaced: {} {:?}", own.finding, own.lost);
+    let mixed = plain_burst_world(3, 1, 3_456_000, &[true, true, false]);
+    assert!(mixed.disks.iter().all(|text| text == WORLD_HEAD), "the whole burst is held, the head replaces every file: {:?} {:?}", mixed.disks, mixed.sent);
+    assert!(mixed.finding.contains("3 files") && mixed.finding.contains("Konflikt"), "{}", mixed.finding);
+    assert_eq!(mixed.lost.len(), 3, "the bytes of every file are kept under lost/: {:?}", mixed.lost);
+}
+
+#[test]
+fn case_k_a_lone_undo_with_a_forty_day_stamp_goes_out_in_a_running_replica_and_the_same_file_after_a_resume_is_held_with_its_bytes_and_a_ledger_row() {
+    let running = plain_burst_world_with(1, 1, 3_456_000, &[], false);
+    assert_eq!(running.sent, vec![1], "a running replica: the content decides");
+    assert_eq!(running.disks, vec!["w1\nOLD\nw3\nw4\n".to_owned()]);
+    let resumed = plain_burst_world_with(1, 1, 3_456_000, &[], true);
+    assert_eq!(resumed.sent, vec![0], "after a resume the stamp protections hold it: {:?}", resumed.sent);
+    assert_eq!(resumed.disks, vec![WORLD_HEAD.to_owned()], "the head replaces the file");
+    assert!(!resumed.lost.is_empty(), "the bytes are kept under lost/");
+    assert!(resumed.rows.iter().any(|row| row["loserSha256"] == semio_framework_hash::sha256_hex(b"w1\nOLD\nw3\nw4\n").as_str() && row["retrievable"] == true), "a ledger row with the blob: {:?}", resumed.rows);
+}
+
+#[test]
+fn case_l_no_put_over_an_existing_head_is_published_without_that_head_as_its_base_on_any_publish_path() {
+    for (apply_base, restart, drop_state, commit_local, age) in [(true, false, false, false, 400), (true, false, false, false, 3_456_000), (true, true, false, false, 3_456_000), (false, false, false, false, 3_456_000), (false, false, false, false, 0), (true, false, true, false, 3_456_000), (true, false, false, true, 400)] {
+        for prior in [None, Some("w1\nOLD\nw3\nw4\n")] {
+            for local in [WORLD_LOCAL, "w1\nOLD\nw3\nw4\n", WORLD_BASE, "w1\nw2\nw3\nL4xx\n"] {
+                let _ = edit_world(AppliedWorld { middle: None, prior, local, age_seconds: age, restart, commit_local, drop_state, apply_base });
+            }
+        }
+    }
+    for (count, gap, age, own, resume) in [(3, 1, 3_456_000, vec![], false), (3, 1, 3_456_000, vec![true, true, true], false), (3, 1, 3_456_000, vec![true, true, false], false), (1, 1, 3_456_000, vec![], false), (1, 1, 3_456_000, vec![], true), (2, 1, 0, vec![], false), (3, 3, 0, vec![], false)] {
+        let _ = plain_burst_world_with(count, gap, age, &own, resume);
+    }
+    for (count, gap) in [(3, 1), (2, 1), (3, 3)] { let _ = burst_world(count, gap); }
+    for (local, head, newer, restart, drop_base) in [("l1\nLLLL\nl3\nl4\n", "l1\nHHHH\nl3\nl4\n", false, false, false), ("l1\nLLLL\nl3\nl4\n", "l1\nHHHH\nl3\nl4\n", true, true, false), ("L1xx\nl2\nl3\nl4\n", "l1\nl2\nl3\nHHHH\n", false, false, true), ("L1xx\nl2\nl3\nl4\n", "l1\nl2\nl3\nHHHH\n", true, false, false)] { let _ = returned(local, head, newer, restart, drop_base); }
+}
+
+#[test]
+fn case_l_only_the_known_modules_construct_a_put_event() {
+    fn walk(directory: &Path, found: &mut Vec<String>) {
+        for entry in fs::read_dir(directory).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() { if path.file_name().is_some_and(|name| name != "target" && name != "node_modules" && !name.to_string_lossy().contains("tests")) { walk(&path, found); } continue; }
+            if path.extension().is_some_and(|extension| extension == "rs") && fs::read_to_string(&path).unwrap_or_default().lines().any(|line| line.contains("Event {") && line.contains("Operation::Put {")) { found.push(path.to_string_lossy().into_owned()); }
+        }
+    }
+    let mut found = Vec::new();
+    walk(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.."), &mut found);
+    found.sort();
+    let names: Vec<String> = found.iter().map(|path| path.rsplit('/').nth(1).unwrap_or_default().to_owned()).collect();
+    let expected = ["🏛️reassert", "📮️publish", "🛬️follow", "🧬️lineage"];
+    assert!(names.iter().all(|name| expected.contains(&name.as_str())), "a new module constructs a put event: review it against the invariant (a put over a head carries the head as base) and add it to case_l: {names:?}");
+}
+
+#[test]
+fn case_m_a_put_over_a_delete_that_the_replica_applied_names_the_deleted_content_as_its_base() {
+    let (store, time) = faulty_world();
+    let (sa, sc) = (timed("a", &store, &time), timed("c", &store, &time));
+    let mut a = Replica::open(sa.clone()).unwrap();
+    let mut c = Replica::open(sc.clone()).unwrap();
+    put(&sa.worktree, "d.txt", "first content", time.get() / 1_000);
+    a.publish_all().unwrap();
+    time.set(time.get() + 1_000);
+    c.follow_once().unwrap();
+    fs::remove_file(sa.worktree.join("d.txt")).unwrap();
+    time.set(time.get() + 1_000);
+    a.publish_all().unwrap();
+    time.set(time.get() + 1_000);
+    c.follow_once().unwrap();
+    assert!(!sc.worktree.join("d.txt").exists(), "the delete is applied");
+    time.set(time.get() + 10_000);
+    put(&sc.worktree, "d.txt", "written anew", time.get() / 1_000);
+    for _ in 0..3 { c.publish_paths(&["d.txt".to_owned()]).unwrap(); time.set(time.get() + 1_000); }
+    assert_eq!(sent_of(&store, "c", "d.txt"), vec![Some(semio_framework_hash::sha256_hex(b"first content")[..8].to_owned())], "the base is the content the delete removed");
+    assert_no_blind_puts(&store);
+}
+
+#[test]
+fn case_m_a_put_over_a_delete_that_the_replica_never_saw_is_held_and_recorded_and_never_resurrects_the_file() {
+    let (store, time) = faulty_world();
+    let (sa, sc) = (timed("a", &store, &time), timed("c", &store, &time));
+    let mut a = Replica::open(sa.clone()).unwrap();
+    put(&sa.worktree, "d.txt", "first content", time.get() / 1_000);
+    a.publish_all().unwrap();
+    time.set(time.get() + 1_000);
+    fs::remove_file(sa.worktree.join("d.txt")).unwrap();
+    a.publish_all().unwrap();
+    time.set(time.get() + 20_000);
+    let mut c = Replica::open(sc.clone()).unwrap();
+    put(&sc.worktree, "d.txt", "resurrected by a tool", time.get() / 1_000 - 3_600);
+    c.refresh().unwrap();
+    for _ in 0..3 { c.publish_paths(&["d.txt".to_owned()]).unwrap(); time.set(time.get() + 1_000); }
+    assert!(sent_of(&store, "c", "d.txt").is_empty(), "nothing is published over the delete");
+    let sha = semio_framework_hash::sha256_hex(b"resurrected by a tool");
+    let rows: Vec<Value> = ledger_rows(&sc.worktree).into_iter().filter(|row| row["loserSha256"] == sha.as_str() && row["retrievable"] == true && row["winnerOperation"] == "delete").collect();
+    assert_eq!(rows.len(), 1, "one retrievable ledger record whose winner is the delete: {:?}", ledger_rows(&sc.worktree));
+    assert_eq!(fs::read(semio_framework_replica_journal::blob::blob_path(&store, &sha).unwrap()).unwrap(), b"resurrected by a tool");
+    assert!(lost(&sc.worktree).iter().any(|name| name.ends_with("d.txt")), "the bytes are kept under lost/");
+    assert_no_blind_puts(&store);
+}
+
+#[test]
+fn case_n_lockfiles_regenerated_while_sync_was_off_over_a_foreign_head_the_replica_never_applied_are_held_with_their_bytes_and_not_published() {
+    let (store, time) = faulty_world();
+    let (sa, sc) = (timed("a", &store, &time), timed("c", &store, &time));
+    let mut a = Replica::open(sa.clone()).unwrap();
+    let names = ["Cargo.lock", "Cargo.toml"];
+    for name in names { put(&sa.worktree, name, &format!("{name} fleet head\n"), time.get() / 1_000); }
+    a.publish_all().unwrap();
+    time.set(time.get() + 3_600_000);
+    let mut c = Replica::open(sc.clone()).unwrap();
+    for name in names { put(&sc.worktree, name, &format!("{name} regenerated by cargo\n"), time.get() / 1_000 - 600); }
+    c.follow_once().unwrap();
+    for _ in 0..3 { c.follow_once().unwrap(); c.publish_paths(&names.map(str::to_owned)).unwrap(); time.set(time.get() + 1_000); }
+    for name in names {
+        assert!(sent_of(&store, "c", name).is_empty(), "{name}: nothing is published over a head this replica never applied, whatever the stamp");
+        let sha = semio_framework_hash::sha256_hex(format!("{name} regenerated by cargo\n").as_bytes());
+        let rows: Vec<Value> = ledger_rows(&sc.worktree).into_iter().filter(|row| row["loserSha256"] == sha.as_str() && row["retrievable"] == true).collect();
+        assert_eq!(rows.len(), 1, "{name}: one retrievable ledger record: {:?}", ledger_rows(&sc.worktree));
+        assert_eq!(fs::read(semio_framework_replica_journal::blob::blob_path(&store, &sha).unwrap()).unwrap(), format!("{name} regenerated by cargo\n").as_bytes());
+        assert!(lost(&sc.worktree).iter().any(|entry| entry.ends_with(name)), "{name}: the bytes are kept under lost/");
+    }
+    assert_no_blind_puts(&store);
+}
+
+fn restore_world(count: usize, resume: bool, foreign_edit: bool) -> (PathBuf, Settings, Vec<String>, String) {
+    let (store, time) = faulty_world();
+    let (sa, sc) = (timed("a", &store, &time), timed("c", &store, &time));
+    let mut a = Replica::open(sa.clone()).unwrap();
+    let mut c = Replica::open(sc.clone()).unwrap();
+    let now_s = |time: &Rc<std::cell::Cell<u64>>| time.get() / 1_000;
+    let names: Vec<String> = (0..count).map(|index| format!("restore/f{index}.ts")).collect();
+    for name in &names { put(&sa.worktree, name, "p1\nPREVIOUS\np3\n", now_s(&time) - 600); }
+    a.publish_all().unwrap();
+    time.set(time.get() + 1_000);
+    c.follow_once().unwrap();
+    time.set(time.get() + 60_000);
+    let written_at = now_s(&time);
+    for name in &names { put(&sc.worktree, name, "p1\nWRITTEN\np3\n", written_at); }
+    c.publish_all().unwrap();
+    time.set(time.get() + 5_000);
+    c.follow_once().unwrap();
+    if foreign_edit {
+        a.follow_once().unwrap();
+        put(&sa.worktree, &names[0], "p1\nFOREIGN\np3\n", now_s(&time));
+        a.publish_paths(&names[..1]).unwrap();
+        time.set(time.get() + 1_000);
+        c.follow_once().unwrap();
+    }
+    time.set(time.get() + 25_000);
+    for name in &names { put(&sc.worktree, name, "p1\nPREVIOUS\np3\n", written_at); }
+    time.set(time.get() + 3_000);
+    if resume { assert_eq!(c.save_state(&|| false).unwrap(), 1); drop(c); c = Replica::open(sc.clone()).unwrap(); time.set(time.get() + 5_000); c.mark_resumed(); }
+    let mut finding = String::new();
+    for _ in 0..4 {
+        c.follow_once().unwrap();
+        c.publish_paths(&names).unwrap();
+        if let Some(fault) = c.faults.open().find(|fault| fault.kind == "stale-base-write" && fault.reason.contains("put back to known older content")) { finding = fault.reason.clone(); }
+        time.set(time.get() + 1_000);
+    }
+    (store, sc, names, finding)
+}
+
+#[test]
+fn case_o_a_running_replica_publishes_every_restore_of_a_set_written_a_moment_ago_with_the_head_as_base_and_a_ledger_row() {
+    for count in [12, 60] {
+        let (store, sc, names, _c) = restore_world(count, false, false);
+        let gap = 0;
+        let (previous, written) = (semio_framework_hash::sha256_hex(b"p1\nPREVIOUS\np3\n"), semio_framework_hash::sha256_hex(b"p1\nWRITTEN\np3\n"));
+        let rows = ledger_rows(&sc.worktree);
+        for name in &names {
+            let sent = sent_of(&store, "c", name);
+            assert_eq!(sent.len(), 2, "{name} (count {count}, gap {gap}): the write and the restore are published: {sent:?}");
+            assert_eq!(sent[1], Some(written[..8].to_owned()), "{name}: the restore names the head as its base");
+            assert_eq!(fs::read_to_string(sc.worktree.join(name)).unwrap(), "p1\nPREVIOUS\np3\n", "{name}: the restore stays on disk, the head does not overwrite it");
+            assert_eq!(rows.iter().filter(|row| row["path"] == name.as_str() && row["loserSha256"] == written.as_str() && row["retrievable"] == true).count(), 1, "{name}: one retrievable ledger row for the replaced head: {rows:?}");
+        }
+        let _ = previous;
+        assert_no_blind_puts(&store);
+    }
+}
+
+#[test]
+fn case_p_a_foreign_edit_on_top_of_one_file_of_an_own_set_makes_that_head_foreign_and_a_burst_restore_holds_only_that_file() {
+    let (store, sc, names, finding) = restore_world(8, false, true);
+    let (previous, written) = (semio_framework_hash::sha256_hex(b"p1\nPREVIOUS\np3\n"), semio_framework_hash::sha256_hex(b"p1\nWRITTEN\np3\n"));
+    let rows = ledger_rows(&sc.worktree);
+    for name in &names[1..] {
+        let sent = sent_of(&store, "c", name);
+        assert_eq!(sent.len(), 2, "{name}: the restore of a still-own file goes out: {sent:?}");
+        assert_eq!(sent[1], Some(written[..8].to_owned()), "{name}: with the head as its base");
+        assert_eq!(fs::read_to_string(sc.worktree.join(name)).unwrap(), "p1\nPREVIOUS\np3\n", "{name}");
+        assert_eq!(rows.iter().filter(|row| row["path"] == name.as_str() && row["loserSha256"] == written.as_str() && row["retrievable"] == true).count(), 1, "{name}: one ledger row for the replaced own head: {rows:?}");
+    }
+    let held = &names[0];
+    assert_eq!(sent_of(&store, "c", held).len(), 1, "the foreign-edited file publishes nothing");
+    assert_eq!(fs::read_to_string(sc.worktree.join(held)).unwrap(), "p1\nFOREIGN\np3\n", "the foreign head stays");
+    assert!(lost_texts(&sc.worktree, held).iter().any(|text| text == "p1\nPREVIOUS\np3\n"), "the bytes are kept under lost/");
+    assert_eq!(rows.iter().filter(|row| row["path"] == held.as_str() && row["loserSha256"] == previous.as_str() && row["retrievable"] == true).count(), 1, "one retrievable ledger row for the held bytes: {rows:?}");
+    assert!(finding.contains("restore/f0.ts") && !finding.contains("restore/f1.ts"), "a visible conflict names only the held file: {finding}");
+    assert_no_blind_puts(&store);
+}
+
+#[test]
+fn case_o_after_a_resume_the_same_restore_is_held_visibly_with_its_bytes_and_a_ledger_row() {
+    let (store, sc, names, _c) = restore_world(12, true, false);
+    let previous = semio_framework_hash::sha256_hex(b"p1\nPREVIOUS\np3\n");
+    let rows = ledger_rows(&sc.worktree);
+    for name in &names {
+        assert_eq!(sent_of(&store, "c", name).len(), 1, "{name}: nothing is published after the resume");
+        assert_eq!(fs::read_to_string(sc.worktree.join(name)).unwrap(), "p1\nWRITTEN\np3\n", "{name}: the head is applied");
+        assert!(lost_texts(&sc.worktree, name).iter().any(|text| text == "p1\nPREVIOUS\np3\n"), "{name}: the bytes are kept under lost/");
+        assert_eq!(rows.iter().filter(|row| row["path"] == name.as_str() && row["loserSha256"] == previous.as_str() && row["retrievable"] == true).count(), 1, "{name}: one retrievable row: {rows:?}");
+    }
+    assert_no_blind_puts(&store);
+}
+
+#[test]
+fn case_m_a_reassert_over_a_delete_head_republishes_nothing() {
+    use semio_framework_replica_engine_authority::Request;
+    let (store, time) = faulty_world();
+    let (sa, sc) = (timed("a", &store, &time), timed("c", &store, &time));
+    let digest = |text: &str| semio_framework_hash::sha256_hex(text.as_bytes());
+    put(&sa.worktree, "d.txt", "authoritative", 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut c = Replica::open(sc.clone()).unwrap();
+    c.follow_once().unwrap();
+    time.set(time.get() + 5_000);
+    fs::remove_file(sa.worktree.join("d.txt")).unwrap();
+    a.publish_all().unwrap();
+    let head = a.manifest.get("d.txt").unwrap().hlc.clone();
+    put(&sa.worktree, "d.txt", "authoritative", 1_700_000_100);
+    let ask = Request { path: "d.txt".into(), sha256: digest("authoritative"), base: digest("authoritative"), hlc: head, origin: "c".into(), at_ms: time.get() };
+    let outcome = a.reassert_authority(&[ask]).unwrap();
+    assert_eq!(outcome.republished, 0, "a delete head is never resurrected by a reassert: {:?}", outcome.skipped);
+    assert_no_blind_puts(&store);
+}
+
+#[test]
+fn case_h_a_merge_published_with_the_head_as_its_base_is_applied_by_a_receiver_that_already_has_the_head_and_is_not_held_as_a_blind_put() {
     let (store, time) = faulty_world();
     let (sa, sc, sr) = (timed("a", &store, &time), timed("c", &store, &time), timed("r", &store, &time));
     let mut a = Replica::open(sa.clone()).unwrap();
@@ -5768,7 +6327,7 @@ fn case_h_a_merge_published_with_no_base_is_applied_by_a_receiver_that_already_h
     assert_eq!(fs::read_to_string(sr.worktree.join("m.ts")).unwrap(), "l1\nl2\nl3\nHHHH\n", "the receiver has the head");
     put(&sc.worktree, "m.ts", "L1xx\nl2\nl3\nl4\n", now_s(&time) - 1_800);
     for _ in 0..3 { c.follow_once().unwrap(); c.publish_paths(&["m.ts".to_owned()]).unwrap(); time.set(time.get() + 1_000); }
-    assert_eq!(sent_of(&store, "c", "m.ts"), vec![None], "the merged put carries no base");
+    assert_eq!(sent_of(&store, "c", "m.ts"), vec![Some(semio_framework_hash::sha256_hex(b"l1\nl2\nl3\nHHHH\n")[..8].to_owned())], "the merged put carries the head as its base");
     for _ in 0..4 { r.follow_once().unwrap(); time.set(time.get() + 1_000); }
     assert_eq!(fs::read_to_string(sr.worktree.join("m.ts")).unwrap(), "L1xx\nl2\nl3\nHHHH\n", "the receiver applied the merge");
     assert!(r.faults.open().all(|fault| fault.kind != "stale-put-held"), "the merge is not held as a blind put: {:?}", r.faults.open().map(|fault| fault.reason.clone()).collect::<Vec<_>>());

@@ -20,11 +20,13 @@ pub struct BimViewerWorldWindowConfig {
     pub projection: WorldProjectionConfig,
     pub hidden_storeys: Vec<String>,
     pub framed: bool,
+    pub hidden_elements: Vec<String>,
+    pub isolated_elements: Vec<String>,
 }
 
 impl Default for BimViewerWorldWindowConfig {
     fn default() -> Self {
-        Self { orbit: store::Viewport3dOrbit { position: [12.0, -12.0, 9.0], target: [0.0; 3], zoom: 1.0, up: None }, projection: WorldProjectionConfig::default(), hidden_storeys: Vec::new(), framed: false }
+        Self { orbit: store::Viewport3dOrbit { position: [12.0, -12.0, 9.0], target: [0.0; 3], zoom: 1.0, up: None }, projection: WorldProjectionConfig::default(), hidden_storeys: Vec::new(), framed: false, hidden_elements: Vec::new(), isolated_elements: Vec::new() }
     }
 }
 
@@ -37,8 +39,8 @@ semio_s_artifact_bim_model_tests::bim_window_config! {
     schema: "bim.model.viewer-world-window.config",
     owner_path: "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️world/🎚️config",
     display: "Set BIM Viewer World Window Configuration",
-    bytes: 16_384,
-    fields: { orbit: store::Viewport3dOrbit, projection: WorldProjectionConfig, hidden_storeys: Vec<String>, framed: bool },
+    bytes: 65_536,
+    fields: { orbit: store::Viewport3dOrbit, projection: WorldProjectionConfig, hidden_storeys: Vec<String>, framed: bool, hidden_elements: Vec<String>, isolated_elements: Vec<String> },
 }
 //#endregion 🔖️Config
 

@@ -49,6 +49,12 @@ impl protocol::InferenceSpec<ProcedureSnapshot> for ProcedureInference {
     fn fields() -> &'static [protocol::InferenceFieldSpec] {
         &[protocol::InferenceFieldSpec { id: "s.imperative.procedure.inference.topology", reads: &["flow"] }]
     }
+    fn infer_composed(snapshot: &ProcedureSnapshot, children: &dyn protocol::InferenceChildren, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        let content: semio_s_artifact_stdio_semio_flow::schema::snapshot::SemioFlowSnapshot = protocol::inference_child(children, "flow", &snapshot.flow.child_id)?;
+        checkpoint()?;
+        let path = semio_s_artifact_imperative_procedure_snapshot::path_from_flow_content_snapshot(&content);
+        Ok(Self { topology: compute_procedure_topology(&path) })
+    }
 }
 //#endregion 🔖️Inference
 

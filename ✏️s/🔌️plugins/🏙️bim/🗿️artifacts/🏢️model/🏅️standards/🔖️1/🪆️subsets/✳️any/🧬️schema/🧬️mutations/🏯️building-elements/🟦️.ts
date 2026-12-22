@@ -168,6 +168,12 @@ export interface SetRoofShape {
   base_offset?: number;
 }
 
+export interface SetRoofTypeOf {
+  mutation: "setRoofTypeOf";
+  id: string;
+  roof_type: string;
+}
+
 export interface CreateOpening {
   mutation: "createOpening";
   id: string;

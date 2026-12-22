@@ -1,4 +1,4 @@
-/** 📝️ Text representation for `stdio.semio.inference`. */
+/** 📝️ Text representation for `s.stdio.semio.inference`. */
 export type SemioInferenceText = string;
 
 //#region 🚪️Parsers

@@ -76,6 +76,12 @@ pub mod editor {
         #[cfg(test)]
         #[path = "../../../🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs"]
         pub mod completeness_tests;
+        #[cfg(test)]
+        #[path = "../../../🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️refresh-scope/🦀️.rs"]
+        pub mod refresh_scope_tests;
+        #[cfg(test)]
+        #[path = "../../../🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs"]
+        pub mod demand_tests;
         
         
         #[path = "."]

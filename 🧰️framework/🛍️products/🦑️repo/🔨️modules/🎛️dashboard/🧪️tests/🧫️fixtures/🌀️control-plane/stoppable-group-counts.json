@@ -1,0 +1,82 @@
+{
+  "archivedRows": 1000,
+  "events": [
+    {
+      "id": "a",
+      "status": "pending",
+      "group": "web",
+      "groups": {
+        "web": 1
+      }
+    },
+    {
+      "id": "b",
+      "status": "running",
+      "group": "web",
+      "groups": {
+        "web": 2
+      }
+    },
+    {
+      "id": "c",
+      "status": "running",
+      "group": null,
+      "groups": {
+        "web": 2
+      }
+    },
+    {
+      "id": "a",
+      "status": "running",
+      "group": "web",
+      "groups": {
+        "web": 2
+      }
+    },
+    {
+      "id": "a",
+      "status": "stopping",
+      "group": "web",
+      "groups": {
+        "web": 1
+      }
+    },
+    {
+      "id": "c",
+      "status": "running",
+      "group": "api",
+      "groups": {
+        "api": 1,
+        "web": 1
+      }
+    },
+    {
+      "id": "b",
+      "status": "exited",
+      "group": "web",
+      "groups": {
+        "api": 1
+      }
+    },
+    {
+      "id": "c",
+      "status": null,
+      "group": null,
+      "groups": {}
+    },
+    {
+      "id": "archive-0",
+      "status": "running",
+      "group": "old-0",
+      "groups": {
+        "old-0": 1
+      }
+    },
+    {
+      "id": "archive-0",
+      "status": "failed",
+      "group": "old-0",
+      "groups": {}
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "cases": [
+    {
+      "name": "destructive member under when-destructive approval",
+      "approval": "whenDestructive",
+      "destructive": true,
+      "autoApprove": "never",
+      "viewOnly": [
+        false
+      ],
+      "begin": "APPROVAL_REQUIRED"
+    },
+    {
+      "name": "always-approved member",
+      "approval": "always",
+      "destructive": false,
+      "autoApprove": "never",
+      "viewOnly": [
+        false
+      ],
+      "begin": "APPROVAL_REQUIRED"
+    },
+    {
+      "name": "destructive view-only member",
+      "approval": "whenDestructive",
+      "destructive": true,
+      "autoApprove": "never",
+      "viewOnly": [
+        true
+      ],
+      "begin": "APPROVAL_REQUIRED"
+    },
+    {
+      "name": "harmless member under when-destructive approval",
+      "approval": "whenDestructive",
+      "destructive": false,
+      "autoApprove": "never",
+      "viewOnly": [
+        false
+      ],
+      "begin": "admitted"
+    },
+    {
+      "name": "destructive member that never asks",
+      "approval": "never",
+      "destructive": true,
+      "autoApprove": "never",
+      "viewOnly": [
+        false
+      ],
+      "begin": "admitted"
+    },
+    {
+      "name": "destructive member the gateway approves itself",
+      "approval": "always",
+      "destructive": true,
+      "autoApprove": "all",
+      "viewOnly": [
+        false
+      ],
+      "begin": "admitted"
+    },
+    {
+      "name": "two view-only members",
+      "approval": "never",
+      "destructive": false,
+      "autoApprove": "never",
+      "viewOnly": [
+        true,
+        true
+      ],
+      "begin": "INPUT_INVALID"
+    }
+  ]
+}

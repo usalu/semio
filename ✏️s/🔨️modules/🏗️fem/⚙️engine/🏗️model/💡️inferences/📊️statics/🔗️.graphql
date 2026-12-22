@@ -1,0 +1,10 @@
+"📊️ The linear statics inference of a finite element document."
+type FemStaticsInference { cases: [FemStaticCase!]! }
+type FemStaticCase { sourceId: String! displacements: [FemDisplacement!]! reactions: [FemReaction!]! elements: [FemElement!]! residualNorm: Float! reactionSum: [Float!]! }
+type FemDisplacement { nodeId: String! values: [Float!]! }
+type FemReaction { nodeId: String! dof: FemDof! value: Float! }
+enum FemDof { tx ty tz rx ry rz }
+type FemElement { elementId: String! result: FemElementResult! }
+type FemElementResult { kind: String! n: Float stations: [FemStation!] gauss: [FemGauss!] }
+type FemStation { x: Float! n: Float! v: Float! m: Float! }
+type FemGauss { sxx: Float syy: Float szz: Float sxy: Float syz: Float sxz: Float vonMises: Float mx: Float my: Float mxy: Float nxx: Float nyy: Float nxy: Float mxx: Float myy: Float vonMisesTop: Float vonMisesBottom: Float }

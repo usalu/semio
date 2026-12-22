@@ -1,0 +1,33 @@
+[
+  {
+    "name": "capacity refusal then success",
+    "attempts": [
+      101,
+      0
+    ],
+    "outerExit": 0,
+    "expectedStates": [
+      "failed",
+      "finished"
+    ],
+    "outerState": "finished"
+  },
+  {
+    "name": "cancellation during next admission",
+    "attempts": [
+      101
+    ],
+    "outerExit": 130,
+    "expectedStates": [
+      "failed"
+    ],
+    "outerState": "failed"
+  },
+  {
+    "name": "preparation fails before child",
+    "attempts": [],
+    "outerExit": 2,
+    "expectedStates": [],
+    "outerState": "failed"
+  }
+]

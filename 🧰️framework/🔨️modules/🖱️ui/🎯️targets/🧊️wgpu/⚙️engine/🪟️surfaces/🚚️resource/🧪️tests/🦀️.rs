@@ -13,6 +13,40 @@ fn image_resource_keys_are_not_world_lane_carriers() {
 }
 
 #[test]
+fn inline_discovery_resolves_declared_lanes_and_exact_readiness() {
+    let fixture: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("🔣️inline-discovery.json")).unwrap();
+    for case in fixture["lanes"].as_array().unwrap() {
+        let kind = match case["kind"].as_str().unwrap() {
+            "World3d" => ui_contract::SurfaceKind::World3d,
+            "Canvas2d" => ui_contract::SurfaceKind::Canvas2d,
+            "IconRender" => ui_contract::SurfaceKind::IconRender,
+            "Table" => ui_contract::SurfaceKind::Table,
+            other => panic!("unknown surface kind {other}"),
+        };
+        assert_eq!(declared_scene_lane_key(kind, case["name"].as_str().unwrap()), case["key"].as_str(), "{case}");
+    }
+    for case in fixture["readiness"].as_array().unwrap() {
+        let number = |name: &str| case[name].as_u64().unwrap();
+        let mut driver = SceneResourceDriver { phase: SceneResourcePhase::Handoff, record: 3, lane: 2, ..Default::default() };
+        driver.complete_inline_discovery(number("completedGeneration"), ui_contract::UiRevision(number("completedRevision")));
+        assert_eq!((driver.record, driver.lane), (0, 0));
+        assert_eq!(driver.publication_ready(number("generation"), ui_contract::UiRevision(number("revision"))), case["ready"].as_bool().unwrap(), "{case}");
+        driver.begin_discard();
+        assert!(!driver.publication_ready(number("completedGeneration"), ui_contract::UiRevision(number("completedRevision"))));
+    }
+}
+
+#[test]
+fn publication_requires_done_and_the_owned_revision() {
+    let fixture: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("🔣️publication-ready.json")).unwrap();
+    for case in fixture.as_array().unwrap() {
+        let phase = match case["phase"].as_str().unwrap() { "done" => SceneResourcePhase::Done, "handoff" => SceneResourcePhase::Handoff, "discard" => SceneResourcePhase::Discard, other => panic!("unknown phase {other}") };
+        let driver = SceneResourceDriver { phase, ready_generation: case["ownedGeneration"].as_u64(), ready_revision: case["ownedRevision"].as_u64().map(ui_contract::UiRevision), ..Default::default() };
+        assert_eq!(driver.publication_ready(case["generation"].as_u64().unwrap(), ui_contract::UiRevision(case["revision"].as_u64().unwrap())), case["ready"].as_bool().unwrap(), "{case}");
+    }
+}
+
+#[test]
 fn accumulated_page_requires_paid_storage_and_verified_content() {
     let resource = WindowResource::new("window", "surface/lane/0", "héllo").unwrap();
     let page = WindowResourcePage { resource, index: 1 };

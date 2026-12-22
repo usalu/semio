@@ -1,10 +1,10 @@
 import{renderMessageV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {noticeLanguagesV1} from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {readFile,readdir,stat} from "node:fs/promises";
-import {tmpdir} from "node:os";
+import {homedir,tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {isAbsolute,resolve} from "node:path";
-import {groupV1,peerStorePathV1,platformV1,readTopologyV1} from "../../🗺️topology/🟦️.ts";
+import {groupV1,macosReplicaAgentV1,peerStorePathV1,platformV1,readTopologyV1,responsibleBinaryV1} from "../../🗺️topology/🟦️.ts";
 import {compactV1,dryOpenReplicaV1,localPathsV1,fleetCompactV1,joinV1,OriginTakenV1,ReplicaBusyV1,StateKeptV1,requestRepairV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,smokeBootV1,storeReachableV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type StatusReportV1} from "../🟦️.ts";
 import {homedOriginsV1,relayOnceV1,relayV1} from "../🛰️relay/🟦️.ts";
 import {readinessReportV1,type ReadinessRowV1} from "../../🩺️attest/🚦️readiness/🟦️.ts";
@@ -85,6 +85,12 @@ const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
 /** 💬️ Renders one catalogue message in one language. */
 export function replicaTextV1(language:ReplicaLanguageV1,key:string,variables:Variables={}):string{
  return renderMessageV1(({...texts.messages,...conflictTexts.messages,...breakerTexts.messages,...undoTexts.messages,...quarantineTexts.messages} as Readonly<Record<string,Readonly<Record<ReplicaLanguageV1,string>>>>),key,language,variables);
+}
+
+/** 💬️ Renders one notice in one language; a value `@<key>` is that message in the same language, rendered with the other values, so a referenced message may itself hold a resolved reference. */
+export function replicaNoticeV1(language:ReplicaLanguageV1,key:string,variables:Variables={}):string{
+ const refer=(values:Variables):Variables=>Object.fromEntries(Object.entries(variables).map(([name,value])=>[name,typeof value=="string"&&value.startsWith("@")?replicaTextV1(language,value.slice(1),values):value]));
+ return replicaTextV1(language,key,refer(refer(variables)));
 }
 
 function both(key:string,variables:Variables={}):string{return LANGUAGES.map(language=>replicaTextV1(language,key,variables)).join("\n");}
@@ -169,20 +175,20 @@ async function resolveOptions(parsed:ReplicaArgumentsV1,context:ReplicaCommandCo
 
 function reporter(context:ReplicaCommandContextV1,languages:readonly ReplicaLanguageV1[]):(key:string,variables?:Variables)=>void{
  return (key,variables)=>{
-  for(const language of languages){
-   const resolved:Record<string,string|number>={};
-   for(const [name,value] of Object.entries(variables??{}))resolved[name]=typeof value=="string"&&value.startsWith("@")?replicaTextV1(language,value.slice(1)):value;
-   context.notice(replicaTextV1(language,key,resolved));
-  }
+  for(const language of languages)context.notice(replicaNoticeV1(language,key,variables));
  };
 }
 
 const stream=(context:ReplicaCommandContextV1)=>(event:ReplicaEventV1):void=>{context.write(JSON.stringify(event));};
 
-const accessHint=(platform:string):string=>`@access.hint.${platform==="darwin"||platform==="macos"?"macos":"other"}`;
+/** 🔐️ The notice of a replica that cannot read its worktree: its key and variables; on macOS `{binary}` names the process that the installed launch agent `label` (property list text `plist`) makes responsible (pure). */
+export function replicaAccessNoticeV1(access:NonNullable<StatusReportV1["access"]>,label:string,plist:string|undefined):Readonly<{key:string;variables:Variables}>{
+ const macos=access.platform==="darwin"||access.platform==="macos";
+ return {key:`status.access.${access.state==="denied"?"denied":"waiting-for-consent"}`,variables:{worktree:access.worktree,platform:access.platform,hint:`@access.hint.${macos?"macos":"other"}`,...macos?{label,binary:responsibleBinaryV1(plist,"@access.program.unknown")}:{}}};
+}
 
-function showStatus(report:StatusReportV1,say:(key:string,variables?:Variables)=>void):void{
- if(report.access!==undefined)say(`status.access.${report.access.state==="denied"?"denied":"waiting-for-consent"}`,{worktree:report.access.worktree,platform:report.access.platform,hint:accessHint(report.access.platform)});
+function showStatus(report:StatusReportV1,say:(key:string,variables?:Variables)=>void,agent:Readonly<{label:string;plist:string|undefined}>):void{
+ if(report.access!==undefined){const notice=replicaAccessNoticeV1(report.access,agent.label,agent.plist);say(notice.key,notice.variables);}
  say("status.header",{origin:report.originId,group:report.groupId,store:report.storeRoot,state:report.reachable?"@status.reachable":"@status.unreachable"});
  if(report.sync)say("status.sync.on");else say("status.sync.off");
  if(report.daemon.running)say("status.daemon.running",{pid:report.daemon.pid??0});else say("status.daemon.stopped");
@@ -697,7 +703,8 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
   const report=await statusV1(options,parsed.flags.has("--deep"),signal);
   if(parsed.flags.has("--json"))context.write(JSON.stringify(report));
   else{
-   showStatus(report,say);
+   const agent=macosReplicaAgentV1(context.environment.HOME??homedir());
+   showStatus(report,say,{label:agent.label,plist:report.access===undefined?undefined:await readFile(agent.plist,"utf8").catch(()=>undefined)});
    await noticeConflicts(conflictHomeOf(options.worktree,options.storeRoot,options.originId),say);
    if(report.reachable){const fleet=await fleetReportV1(storeRoot,Date.now(),signal).catch(()=>undefined);if(fleet!==undefined&&(fleet.rows.length>0||fleet.warnings.length>0))await showFleet(fleet,say,"status.fleet.header",storeRoot);}
    await showPeerStores(options.groupId,options.originId,say);

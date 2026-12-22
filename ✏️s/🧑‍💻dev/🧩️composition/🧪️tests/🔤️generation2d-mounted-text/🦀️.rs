@@ -31,7 +31,7 @@ impl DrawHost {
             if let Some(bytes) = step.payload {
                 if invocation.capability == "evaluate" { self.evaluations += 1; }
                 if invocation.capability == "readText" {
-                    let value = semio_framework_pack::record::decode_value_record_body_exact(&bytes, 1, &semio_framework_pack::record::DecodeOptions::default().limits).expect("text reply Pack");
+                    let value = pack::record::decode_value_record_body_exact(&bytes, 1, &pack::record::DecodeOptions::default().limits).expect("text reply Pack");
                     let json = semio_framework_pack_json::from_dsl_value(&value);
                     let reply: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_string(&json)).expect("text reply JSON");
                     let request: serde_json::Value = serde_json::from_str(&invocation.request_json).expect("text request JSON");

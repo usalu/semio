@@ -300,10 +300,10 @@ function freshRefusalCounts(): Record<InputRefusalReasonV1, number> {
   };
 }
 
-export function createInputLedgerV1(options?: { readonly waiterSlots?: number; readonly historySlots?: number }): InputLedgerV1 {
+export function createInputLedgerV1(options?: { readonly waiterSlots?: number; readonly historySlots?: number; readonly seqBase?: number }): InputLedgerV1 {
   const waiterSlots = options?.waiterSlots ?? INPUT_LEDGER_WAITER_SLOTS_V1;
   const historySlots = options?.historySlots ?? INPUT_LEDGER_HISTORY_SLOTS_V1;
-  let nextSeq = 0;
+  let nextSeq = options?.seqBase ?? 0;
   const open = new Map<number, InputLedgerEntryV1>();
   const closed = new Map<number, { readonly entry: InputLedgerEntryV1; readonly outcome: InputOutcomeV1 }>();
   const waiters = new Map<number, ((outcome: InputOutcomeV1) => void)[]>();

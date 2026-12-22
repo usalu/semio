@@ -14,6 +14,18 @@
     { "name": "without a data folder nothing is persisted", "dataDir": null, "bindings": [0], "identity": "09-fresh", "attached": [], "decision": null },
     { "name": "without a document identity nothing is persisted", "dataDir": "/data", "bindings": [0], "identity": null, "attached": [], "decision": null },
     { "name": "an attached document of its own is left alone", "dataDir": "/data", "bindings": [], "identity": "09-fresh", "attached": ["09-fresh"], "decision": null },
-    { "name": "an already reattached remembered document is left alone", "dataDir": "/data", "bindings": [0], "identity": "09-fresh", "attached": ["01-old"], "decision": null }
+    { "name": "an already reattached remembered document is left alone", "dataDir": "/data", "bindings": [0], "identity": "09-fresh", "attached": ["01-old"], "decision": null },
+    { "name": "a program holding an imported document is never attached under another remembered document", "dataDir": "/data", "bindings": [0], "identity": "09-imported", "attached": [], "holdsDocument": true, "decision": { "kind": "attach", "path": "/data/os/autosave/layout-s.layout.layout_1_editor" } },
+    { "name": "a program holding its remembered document reattaches that folder", "dataDir": "/data", "bindings": [0], "identity": "01-old", "attached": [], "holdsDocument": true, "decision": { "kind": "reconnect", "documentId": "01-old" } }
+  ],
+  "identityReads": [
+    { "name": "the identity of this very program instance is used", "readOf": "layout#2", "program": "layout#2", "used": true },
+    { "name": "the predecessor's identity is never attributed to its successor", "readOf": "layout#1", "program": "layout#2", "used": false },
+    { "name": "without a program there is no identity", "readOf": "layout#1", "program": null, "used": false }
+  ],
+  "supersedingAttachments": [
+    { "name": "a newer document in the program's own folder supersedes the older one there", "bindings": [0, 1], "documentId": "09-imported", "path": "/data/os/autosave/layout-s.layout.layout_1_editor", "superseded": ["01-old"] },
+    { "name": "reattaching the same document supersedes nothing", "bindings": [0], "documentId": "01-old", "path": "/data/os/autosave/layout-s.layout.layout_1_editor", "superseded": [] },
+    { "name": "a folder the person chose supersedes nothing", "bindings": [0, 1], "documentId": "09-imported", "path": "/data/other", "superseded": [] }
   ]
 }

@@ -95,7 +95,7 @@ impl<'ctx> ActionsCtx<'ctx> {
             document_id: imported.document_id.clone(), schema: schema.clone(),
             bindings: Vec::new(), backbone_uri: None, seed: None, plugin: imported.program.clone(), session,
         };
-        let kept = match self.finish_document_open(prepared).await {
+        let kept = match self.finish_document_open(prepared, None).await {
             Ok(()) => self.keep_browser_document(&imported, &schema, &folder, admit).await,
             Err(error) => Err(error),
         };

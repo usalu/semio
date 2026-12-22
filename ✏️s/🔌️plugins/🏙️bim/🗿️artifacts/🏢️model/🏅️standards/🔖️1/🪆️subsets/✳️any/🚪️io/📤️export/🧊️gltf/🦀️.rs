@@ -1,7 +1,7 @@
 //! 🧊️ `s.bim.model@1/*` → `s.stdio.gltf@2.0/*`: the element solids of a [`ModelSnapshot`] as a binary glTF 2.0 scene.
-//! One node per element (named by its name or id, `extras` carry id, kind and storey) under the site, building and storey nodes; one mesh per element with one primitive per material;
+//! One node per element (named by its name or id, `extras` carry id, kind and storey) under the site, building and storey nodes (a storey node names itself in `extras.layer`); one mesh per element with one primitive per material;
 //! PBR materials from the model materials (translucent glazing); Z-up model coordinates converted to glTF's Y-up. The solids are the ones of the `element-solids` inference.
-//! 🔖 `IoFidelity::Lossy`: glTF has no slot for parametric constraints, types, layers, property sets or quantities; geometry, hierarchy, names and colours are exact.
+//! 🔖 `IoFidelity::Lossy`: glTF has no slot for parametric constraints, types, material layers, property sets or quantities; geometry, hierarchy, names, storey layers and colours are exact.
 //! 📎 https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html
 
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{instance, kinds};

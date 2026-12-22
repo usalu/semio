@@ -18,8 +18,12 @@ pub struct Invocation<'a> {
     pub tail: &'a [OsString],
 }
 
+/// 📣️ Writes one diagnostic line of the capacity commands to the owner's terminal and reports a refused write instead of panicking.
+pub type Diagnostic = fn(&[u8]) -> io::Result<()>;
+
 /// 🛤️ The runtime preparation the owning command line supplies to the capacity commands, so that this crate never reaches back into the script runtime that dispatches to it.
 pub trait Runtime {
+    fn diagnostic(&self) -> Diagnostic;
     fn executable(&self, root: &Path, registry: &Value, name: &str, env: version::Environment<'_>) -> Option<PathBuf>;
     fn prepare_workspace(&self, root: &Path, registry: &Value, args: &[String], env: version::Environment<'_>) -> Option<Result<(), i32>>;
     fn configure_build_executable(&self, command: &mut Command, executable: &Path);

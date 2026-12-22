@@ -1,42 +1,145 @@
+//! 🔬️ Runs the shared cases through the registry and checks that every operator is complete.
+//! @see ../🧫️fixtures/🔣️.json
+
 use super::*;
 use flow_extension_sdk::{build_manifest_json, evaluate_json};
+use neural_engine::{inject_channel_defaults, ColdOwner, Dictionary, OperatorInfo};
+use semio_framework_pack_json::{JsonMemberPolicy, Value as Json};
+use std::collections::HashSet;
 
-#[semio_framework_async_macros::async_test]
-async fn variable_relay_forwards_named_channel() {
-    let mut registry = Registry::new();
-    register(&mut registry);
-    let registry = neural_engine::ColdOwner::new(registry);
-    let input = Dictionary::new().insert("name", Value::Atom(Atom::String("width".into()))).insert("schema", Value::Atom(Atom::String("number".into()))).insert("width", Value::Dictionary(number_dictionary(2.0)));
-    let out = registry.dispatch_cold("core.variable", input).unwrap();
-    let width = out.get("width").and_then(|v| v.as_dictionary()).expect("width channel");
-    assert_eq!(width.schema(), Some("number"));
+const CASES: &str = include_str!("../🧫️fixtures/🔣️.json");
+const TRANSLATIONS: &str = include_str!("../../🌐️translations/🔣️.json");
+
+fn registry() -> ColdOwner<Registry> {
+    ColdOwner::new(module_registry())
 }
 
-#[semio_framework_async_macros::async_test]
-async fn number_emits_schema_dictionary() {
-    let mut registry = Registry::new();
-    register(&mut registry);
-    let registry = neural_engine::ColdOwner::new(registry);
-    let out = registry.dispatch_cold("core.number", Dictionary::new().insert("value", Value::Atom(Atom::Decimal(2.5)))).unwrap();
-    let number = out.get("number").and_then(|v| v.as_dictionary()).expect("number channel");
-    assert_eq!(number.schema(), Some("number"));
-    assert_eq!(number.get("value").and_then(|v| v.as_atom()).and_then(|a| a.as_f64()), Some(2.5));
+fn parse(json: &str) -> Json {
+    semio_framework_pack_json::parse(json, JsonMemberPolicy::Reject).unwrap()
 }
 
-#[semio_framework_async_macros::async_test]
-async fn manifest_lists_schemas_and_operators() {
-    let json = build_manifest_json("core", "Core", "0.1.0", &neural_engine::ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![]);
-    assert!(json.contains("\"schemas\""));
-    assert!(json.contains("core.number"));
-    assert!(json.contains("\"number\""));
+fn cases() -> Vec<Json> {
+    parse(CASES).as_array().unwrap().to_vec()
 }
 
-#[semio_framework_async_macros::async_test]
-async fn evaluate_json_text() {
-    let input_json = semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("value".to_string(), semio_framework_pack_json::Value::from("hi"))]));
-    let out_json = evaluate_json(&neural_engine::ColdOwner::new(module_registry()), "core.text", &input_json);
-    let out = semio_framework_pack_json::parse(&out_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    let text = out.get("text").expect("text channel");
-    assert_eq!(text.get("$schema").and_then(semio_framework_pack_json::Value::as_str), Some("text"));
-    assert_eq!(text.get("value").and_then(semio_framework_pack_json::Value::as_str), Some("hi"));
+fn close(actual: &Json, expected: &Json) -> bool {
+    match (actual.as_f64(), expected.as_f64()) {
+        (Some(actual), Some(expected)) => (actual - expected).abs() <= 1e-9 * expected.abs().max(1.0),
+        _ => match (actual.as_object(), expected.as_object()) {
+            (Some(actual_fields), Some(expected_fields)) => actual_fields.len() == expected_fields.len() && expected_fields.iter().all(|(key, value)| actual.get(key).is_some_and(|found| close(found, value))),
+            _ => actual == expected,
+        },
+    }
+}
+
+#[test]
+fn every_shared_case_is_met() {
+    let registry = registry();
+    let mut failures = Vec::new();
+    for case in cases() {
+        let operator = case.get("operator").and_then(Json::as_str).unwrap();
+        let input: Dictionary = semio_framework_pack_json::from_json_str(&semio_framework_pack_json::to_string(case.get("input").unwrap()), JsonMemberPolicy::Reject).unwrap();
+        let input = ColdOwner::new(inject_channel_defaults(input, registry.operator_info(operator).unwrap()));
+        let written = semio_framework_pack_json::to_string(case.get("input").unwrap());
+        match (registry.dispatch_cold(operator, input.into_inner()), case.get("refusal").and_then(Json::as_str)) {
+            (Ok(output), None) => {
+                let actual = parse(&semio_framework_pack_json::to_json_string(&*output));
+                if !close(&actual, case.get("output").unwrap()) { failures.push(format!("{operator} {written}: got {}", semio_framework_pack_json::to_string(&actual))); }
+            }
+            (Err(refusal), Some(expected)) if refusal.to_string() == expected => {}
+            (Err(refusal), _) => failures.push(format!("{operator} {written}: refused with {refusal}")),
+            (Ok(_), Some(expected)) => failures.push(format!("{operator} {written}: expected refusal {expected}")),
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+fn operators(registry: &Registry) -> Vec<OperatorInfo> {
+    registry.operator_infos().cloned().collect()
+}
+
+#[test]
+fn every_operator_has_cases_and_a_refusal() {
+    let cases = cases();
+    for info in operators(&registry()) {
+        let of_operator: Vec<&Json> = cases.iter().filter(|case| case.get("operator").and_then(Json::as_str) == Some(info.id.as_str())).collect();
+        assert!(!of_operator.is_empty(), "{} has no case", info.id);
+        if info.id != "core.empty" && info.id != "core.typeOf" {
+            assert!(of_operator.len() >= 3 && of_operator.iter().any(|case| case.get("refusal").is_some()), "{} lacks cases", info.id);
+        }
+    }
+}
+
+#[test]
+fn every_operator_is_described() {
+    let mut names = HashSet::new();
+    let mut icons = HashSet::new();
+    for info in operators(&registry()) {
+        assert!(names.insert(info.name.clone()), "{} repeats a name", info.id);
+        assert!(icons.insert(info.icon.clone()), "{} repeats an icon", info.id);
+        assert!(info.icon.starts_with("emoji:") && !info.group.is_empty() && info.summary.chars().count() <= 80, "{}", info.id);
+        assert!(info.abbreviation.chars().count() <= 4, "{} abbreviation", info.id);
+        for channels in [&info.inputs, &info.outputs] {
+            let mut seen = HashSet::new();
+            for channel in channels.iter() {
+                assert!(channel.code.chars().count() <= 2 && channel.abbreviation.chars().count() <= 4, "{} {}", info.id, channel.name);
+                for (kind, label) in [("code", &channel.code), ("abbreviation", &channel.abbreviation), ("name", &channel.name), ("fullName", &channel.full_name)] {
+                    assert!(seen.insert((kind, label.clone())), "{} repeats {kind} {label}", info.id);
+                }
+                assert!(channel.name == "*" || channel.name == "input" || !channel.value_types.is_empty(), "{} {} has no value type", info.id, channel.name);
+            }
+        }
+        for input in &info.inputs {
+            assert!(input.name == "*" || input.default.is_some(), "{} {} has no default", info.id, input.name);
+            assert!(info.outputs.iter().all(|output| output.name != input.name || input.name == "*"), "{} {}", info.id, input.name);
+        }
+    }
+}
+
+#[test]
+fn every_text_is_translated() {
+    let translations = parse(TRANSLATIONS);
+    let infos = operators(&registry());
+    assert_eq!(translations.as_object().unwrap().len(), infos.len());
+    for info in infos {
+        let entry = translations.get(&info.id).unwrap_or_else(|| panic!("{} is not translated", info.id));
+        let channels = entry.get("channels").and_then(Json::as_object).unwrap();
+        let declared: HashSet<&str> = info.inputs.iter().chain(&info.outputs).map(|channel| channel.name.as_str()).collect();
+        assert_eq!(channels.len(), declared.len(), "{}", info.id);
+        let texts = [entry.get("name"), entry.get("summary")].into_iter().chain(declared.iter().map(|name| entry.get("channels").and_then(|channels| channels.get(name))));
+        for text in texts {
+            for language in ["en", "de"] {
+                let written = text.and_then(|text| text.get(language)).and_then(Json::as_str).unwrap_or_default();
+                assert!(!written.is_empty() && written != info.id, "{} lacks {language}", info.id);
+            }
+        }
+        assert_eq!(entry.get("summary").and_then(|summary| summary.get("en")).and_then(Json::as_str), Some(info.summary.as_str()), "{}", info.id);
+    }
+}
+
+#[test]
+fn a_fresh_node_evaluates_from_its_defaults() {
+    let registry = registry();
+    for info in operators(&registry) {
+        if info.id == "core.variable" { continue; }
+        let input = ColdOwner::new(inject_channel_defaults(Dictionary::new(), &info));
+        let output = registry.dispatch_cold(&info.id, input.into_inner());
+        assert!(output.is_ok(), "{}: {:?}", info.id, output.err());
+    }
+}
+
+#[test]
+fn the_shared_value_schemas_are_registered() {
+    let registry = registry();
+    for schema in ["number", "text", "boolean", "image", "list", "dictionary", "empty", "color", "date", "dateTime", "duration", "quantity"] {
+        assert!(registry.schema(schema).is_some(), "{schema}");
+    }
+}
+
+#[test]
+fn the_manifest_and_json_evaluation_carry_the_operators() {
+    let manifest = build_manifest_json("core", "Core", "0.1.0", &registry(), vec!["onStartup".into()], vec![], vec![], vec![]);
+    assert!(manifest.contains("\"schemas\"") && manifest.contains("core.number") && manifest.contains("core.convertUnit"));
+    let output = parse(&evaluate_json(&registry(), "core.text", "{\"value\":\"hi\"}"));
+    assert_eq!(output.get("text").and_then(|text| text.get("value")).and_then(Json::as_str), Some("hi"));
 }

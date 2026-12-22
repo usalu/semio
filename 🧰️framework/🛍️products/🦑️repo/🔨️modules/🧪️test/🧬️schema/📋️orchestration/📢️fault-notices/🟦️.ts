@@ -4,14 +4,14 @@
  */
 
 import { type SchemaDiagnostic } from "../../../📦️packages/🟦️typescript/🟦️.ts";
-import { type FaultNoticeDefinition, isFaultNoticeCode, validateFaultNotices } from "@semio-tech/framework-manifest";
+import { carriedRefusalIdentifier, type FaultNoticeDefinition, INTERNAL_FAULT_NOTICE_SUFFIX, isFaultNoticeCode, refusalNoticeCode, validateFaultNotices } from "@semio-tech/framework-manifest";
 import { readJsonObject } from "../📚️schema-documents/🟦️.ts";
 import { rustCallArguments, rustFunctions, rustGroupEnd, rustImplBlocks, rustLex, rustPathAt, type RustToken } from "../🦀️rust-tokens/🟦️.ts";
 import { rustSources } from "../🌳️mutation-tree/🟦️.ts";
 
 //#region 📢️FaultNotices
 /** 🚥️ The classes of a `schema-fault-notice` finding (design §20.12): a guest code no table labels (`faultNoticeMissing`), a guest code
- * that cannot be an app notice code (`faultNoticeSyntax`: fewer than three kebab segments), a guest code in a framework namespace the
+ * that cannot be an app notice code (`faultNoticeSyntax`: fewer than three kebab segments, and no notice under its `refusalNoticeCode`), a guest code in a framework namespace the
  * framework table does not label (`faultNoticeFramework`), an English-only fault without a code (`faultAnonymous`: `Fault::from` of a
  * literal, `format!` or `to_string()`), a declared table breaking a rule (`faultNoticeInvalid`), a `fn fault_notices` body the gate
  * cannot read (`faultNoticeUnresolved`), a declared code no guest source emits (`faultNoticeStale`), and a committed descriptor whose
@@ -385,11 +385,16 @@ export function faultNoticeReport(repoRoot: string, under = "", scope: FaultNoti
     const flow = flows.get(key) ?? { toolFlow: false, live: false };
     flows.set(key, { toolFlow: flow.toolFlow || (!site.defaulted && faultSiteInToolFlow(site, emitting)), live: flow.live || !site.defaulted });
   }
+  const carried = (plugin: string, text: string | null): string | null => {
+    const code = text === null ? null : refusalNoticeCode(carriedRefusalIdentifier(text));
+    return code !== null && declared.get(plugin)?.has(code) ? code : null;
+  };
   for (const site of sites) {
     const plugin = faultNoticePlugin(site.path)!;
     const sdk = plugin === FAULT_NOTICE_SDK_OWNER;
     if (site.code === null || FAULT_NOTICE_CATCH_ALL.has(site.code)) {
       if (site.code !== null && typeof helpersOf(site.path).get(site.within ?? "") === "string") continue;
+      if (site.code === null && carried(plugin, site.text) !== null) continue;
       row(plugin).anonymous += 1;
       finding(plugin, "faultAnonymous", site.path, site.code !== null ? `${site.code} (${site.via}) names no refusal — name it and declare its notice` : `Fault::from(${site.text === null ? "text" : JSON.stringify(site.text)}) carries no code — name the refusal and declare its notice`, { named: site.text, toolFlow: faultSiteInToolFlow(site, emitting), sdk, live: !site.defaulted });
       continue;
@@ -399,7 +404,7 @@ export function faultNoticeReport(repoRoot: string, under = "", scope: FaultNoti
     if (codes.has(site.code)) continue;
     codes.add(site.code);
     row(plugin).codes += 1;
-    if (framework.has(site.code) || declared.get(plugin)?.has(site.code)) {
+    if (framework.has(site.code) || declared.get(plugin)?.has(site.code) || carried(plugin, site.code) !== null) {
       row(plugin).labelled += 1;
       continue;
     }
@@ -409,7 +414,26 @@ export function faultNoticeReport(repoRoot: string, under = "", scope: FaultNoti
     const namespace = site.code.split(".")[0]!;
     finding(plugin, sdk || FAULT_NOTICE_FRAMEWORK_NAMESPACES.has(namespace) ? "faultNoticeFramework" : isFaultNoticeCode(site.code) ? "faultNoticeMissing" : "faultNoticeSyntax", site.path, `${site.code} (${site.via})`, { named: site.code, sdk, ...flows.get(key)! });
   }
-  for (const [plugin, codes] of declared) for (const code of codes) if (!emitted.get(plugin)?.has(code)) finding(plugin, "faultNoticeStale", declarations.find((declaration) => faultNoticePlugin(declaration.path) === plugin)!.path, `${code} is declared but no guest source of ${plugin} emits it`);
+  const written = new Map<string, Set<string>>();
+  const namesInSource = (plugin: string, code: string): boolean => {
+    let names = written.get(plugin);
+    if (names === undefined) {
+      names = new Set();
+      written.set(plugin, names);
+      for (const root of under === "" ? [FAULT_NOTICE_PLUGINS_ROOT] : [under]) {
+        for (const { path, source } of rustSources(repoRoot, root, () => true)) {
+          if (faultNoticePlugin(path) !== plugin || path.split("/").some((segment) => segment === "🧪️tests" || segment === "📢️fault-notices")) continue;
+          const tokens = rustLex(source);
+          tokens.forEach((token, at) => {
+            const rowKey = tokens[at + 1]?.text === "," && tokens.slice(at + 2, at + 7).some((next) => next.text === "LocalizedLabel");
+            if (!rowKey && token.kind === "literal" && token.text.startsWith('"')) names.add(refusalNoticeCode(rustStringValue(token.text)) ?? "");
+          });
+        }
+      }
+    }
+    return names.has(refusalNoticeCode(code) ?? code);
+  };
+  for (const [plugin, codes] of declared) for (const code of codes) if (!emitted.get(plugin)?.has(code) && !code.endsWith(INTERNAL_FAULT_NOTICE_SUFFIX) && !namesInSource(plugin, code)) finding(plugin, "faultNoticeStale", declarations.find((declaration) => faultNoticePlugin(declaration.path) === plugin)!.path, `${code} is declared but no guest source of ${plugin} emits it`);
   for (const plugin of new Set([...census.keys()])) {
     const path = `🌎️hub/🧩️compositions/${plugin}/🔣️.json`;
     const descriptor = readJsonObject(repoRoot, path);

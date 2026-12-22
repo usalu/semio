@@ -5,12 +5,12 @@
 //! Filters: a number cell against a numeric value compares as numbers (equality within 1e-9), everything else compares the case-folded display text; `Contains` is a substring test, `Empty` an empty cell.
 
 use crate::standards::v1::subsets::any::schema::inferences::quantities::ElementQuantity;
-use crate::standards::v1::subsets::any::schema::inferences::schedules::rows::{sources, AuthoredView, Reader};
+use crate::standards::v1::subsets::any::schema::inferences::schedules::rows::{computed, sources, AuthoredView, Reader, Source};
 use crate::standards::v1::subsets::any::schema::inferences::schedules::{RowKind, ScheduleCell, ScheduleRow, ScheduleTable};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Schedule;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ScheduleKey, ScheduleOp};
 use std::cmp::Ordering;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 //#region 🔖️Order
 fn chunks(text: &str) -> Vec<(bool, String)> {
@@ -178,8 +178,20 @@ fn itemized(lines: &[&Line], depth: usize, groups: &[usize], columns: &[(usize, 
 //#endregion 🔖️Rows
 
 //#region 🔖️Table
+/// ⏳️ What a table built between two runs does not know yet: the elements no run has measured, and the order of the last table where a computed cell decides the order.
+#[derive(Default)]
+pub struct Pending {
+    pub unmeasured: BTreeSet<String>,
+    pub rank: Option<BTreeMap<String, usize>>,
+}
+
 /// 📋️ The table of `schedule` from the quantities of its candidates and the authored view.
 pub fn table_of(schedule: &Schedule, view: &AuthoredView, quantities: &BTreeMap<&str, &ElementQuantity>) -> ScheduleTable {
+    table_over(schedule, view, quantities, &Pending::default())
+}
+
+/// ⏳️ [`table_of`] that leaves the computed cells of unmeasured elements empty, keeps their rows whatever a filter on such a cell says, and keeps the order of `pending.rank`.
+pub fn table_over(schedule: &Schedule, view: &AuthoredView, quantities: &BTreeMap<&str, &ElementQuantity>, pending: &Pending) -> ScheduleTable {
     let reader = Reader::new(schedule, view);
     let mut keys: Vec<ScheduleKey> = schedule.columns.iter().map(|column| column.key.clone()).collect();
     for key in schedule.sort.iter().map(|sort| &sort.key).chain(schedule.filter.iter().map(|filter| &filter.key)).chain(schedule.group.iter().map(|group| &group.key)) {
@@ -188,13 +200,19 @@ pub fn table_of(schedule: &Schedule, view: &AuthoredView, quantities: &BTreeMap<
         }
     }
     let at = |key: &ScheduleKey| keys.iter().position(|known| known == key).expect("every key of the definition was collected");
-    let mut lines: Vec<Line> = sources(schedule, quantities).iter().map(|source| Line { id: source.id.to_string(), cells: keys.iter().map(|key| reader.cell(source, key)).collect() }).collect();
+    let mut found = sources(schedule, quantities);
+    let missing: Vec<Source<'_>> = quantities.iter().filter(|(id, _)| pending.unmeasured.contains(**id) && !found.iter().any(|source| source.id == **id)).map(|(id, quantity)| Source { id, quantity, layer: None, finish: None }).collect();
+    found.extend(missing);
+    found.sort_by(|a, b| a.id.cmp(b.id));
+    let unknown = |id: &str, key: &ScheduleKey| pending.unmeasured.contains(id) && computed(schedule.category, key);
+    let mut lines: Vec<Line> = found.iter().map(|source| Line { id: source.id.to_string(), cells: keys.iter().map(|key| if unknown(source.id, key) { ScheduleCell::Empty } else { reader.cell(source, key) }).collect() }).collect();
     let filters: Vec<(usize, ScheduleOp, &str)> = schedule.filter.iter().map(|filter| (at(&filter.key), filter.op, filter.value.as_str())).collect();
-    lines.retain(|line| filters.iter().all(|(index, op, value)| passes(&line.cells[*index], *op, value)));
+    lines.retain(|line| filters.iter().all(|(index, op, value)| unknown(&line.id, &keys[*index]) || passes(&line.cells[*index], *op, value)));
     let groups: Vec<usize> = schedule.group.iter().map(|group| at(&group.key)).collect();
     let sorts: Vec<(usize, bool)> = groups.iter().map(|index| (*index, false)).chain(schedule.sort.iter().map(|sort| (at(&sort.key), sort.descending))).collect();
     lines.sort_by(|a, b| {
-        sorts
+        let place = |line: &Line| pending.rank.as_ref().map_or(0, |rank| rank.get(&line.id).copied().unwrap_or(usize::MAX));
+        let found = sorts
             .iter()
             .map(|(index, descending)| {
                 let found = order(&a.cells[*index], &b.cells[*index]);
@@ -205,7 +223,8 @@ pub fn table_of(schedule: &Schedule, view: &AuthoredView, quantities: &BTreeMap<
                 }
             })
             .find(|found| *found != Ordering::Equal)
-            .unwrap_or(Ordering::Equal)
+            .unwrap_or(Ordering::Equal);
+        place(a).cmp(&place(b)).then(found)
     });
     let columns: Vec<(usize, bool)> = schedule.columns.iter().enumerate().map(|(position, column)| (position, column.total)).collect();
     let all: Vec<&Line> = lines.iter().collect();

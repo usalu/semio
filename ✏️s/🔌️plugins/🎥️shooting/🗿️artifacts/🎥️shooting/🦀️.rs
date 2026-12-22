@@ -139,7 +139,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
 pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     semio_plugin::ArtifactDeclaration::builder(definition()?)
         .schema(standards::v1::subsets::any::schema::shooting_artifact_schema_descriptor())
-        .inferences([standards::v1::subsets::any::schema::inferences::shooting_artifact_inference_descriptor()])
+        .snapshot_inference::<standards::v1::subsets::any::schema::inferences::ShootingInference, _>(standards::v1::subsets::any::schema::inferences::shooting_artifact_inference_descriptor())
         .composers(standards::v1::subsets::any::io::io_registry::entries())
         .languages(pilot_languages())
         .document_codec::<semio_plugin::app::EditorApp<editor::shooting::ShootingPlayApp>>()
@@ -151,7 +151,7 @@ pub use crate::standards::v1::subsets::any::schema::snapshot::ShootingSnapshot;
 
 // 🌍️ Scene records of the shooting artifact: the cameras, assets, shots, lighting records with their defaults and the camera math. See [`super`].
 
-pub use semio_s_artifact_shooting_shooting_inferences::{ShootingAmbient, ShootingAsset, ShootingCamera, ShootingDrawing, ShootingMaterial, ShootingSavedCamera, ShootingSceneLighting, ShootingShadow, ShootingShot, ShootingSun, default_camera_position, default_camera_target, default_fov, default_glb_format, one_f64, quat_from_axis_angle, quat_mul, shooting_asset_scale};
+pub use semio_s_artifact_shooting_shooting_inferences::{ShootingAmbient, ShootingAsset, ShootingCamera, ShootingDrawing, ShootingLayerMapping, ShootingMaterial, ShootingSavedCamera, ShootingSceneLighting, ShootingShadow, ShootingShot, ShootingSun, default_camera_position, default_camera_target, default_fov, default_glb_format, one_f64, quat_from_axis_angle, quat_mul, shooting_asset_scale};
 
 pub use semio_s_artifact_shooting_shooting_inferences::{empty_shooting_snapshot, shooting_resolve_shot_camera};
 

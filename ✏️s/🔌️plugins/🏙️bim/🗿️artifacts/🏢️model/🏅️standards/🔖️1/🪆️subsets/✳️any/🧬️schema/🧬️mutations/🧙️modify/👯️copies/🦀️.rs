@@ -168,11 +168,17 @@ pub fn duplicate(base: &ModelSnapshot, ids: &[String], prefix: &str, maps: &[Map
             roots.push(minted);
         }
         for (id, minted) in &hosts {
-            let Some(wall) = base.components.get(id).and_then(|row| row.host.as_ref()).and_then(|host| hosts.get(host)) else {
-                continue;
-            };
-            if let Some(Entry::Created(copied)) = diff.components.as_mut().and_then(|delta| delta.0.get_mut(minted)) {
-                copied.host = Some(wall.clone());
+            if let Some(wall) = base.components.get(id).and_then(|row| row.host.as_ref()).and_then(|host| hosts.get(host)) {
+                if let Some(Entry::Created(copied)) = diff.components.as_mut().and_then(|delta| delta.0.get_mut(minted)) {
+                    copied.host = Some(wall.clone());
+                }
+            }
+            if let Some(element) = base.railings.get(id).and_then(|row| row.host.as_ref()).and_then(|host| hosts.get(&host.element)) {
+                if let Some(Entry::Created(copied)) = diff.railings.as_mut().and_then(|delta| delta.0.get_mut(minted)) {
+                    if let Some(host) = copied.host.as_mut() {
+                        host.element = element.clone();
+                    }
+                }
             }
         }
         for key in &found.component_overrides {

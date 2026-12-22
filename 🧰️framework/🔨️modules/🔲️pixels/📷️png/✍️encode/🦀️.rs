@@ -1,6 +1,6 @@
 //! 📷️ Incremental lossless PNG encoding for cancellable image edits.
 use crate::{validate_image, PixelEditError, PixelProgress, RasterImage};
-use crate::component::deflate::ZLIB_ENCODE_BLOCK;
+use crate::deflate::ZLIB_ENCODE_BLOCK;
 use semio_framework_value::RetirementDemand;
 use std::hash::Hasher;
 #[path="🎟️work/🦀️.rs"]
@@ -9,6 +9,18 @@ pub use original_work::PngEncodeWork;
 #[path="🎟️work/📄️paged.rs"]
 mod paged_original_work;
 pub use paged_original_work::{PagedPngEncodeWork,PagedPngRasterSource};
+
+impl PagedPngRasterSource for crate::retirement::PagedRasterLease {
+    fn width(&self) -> u32 { self.width }
+    fn height(&self) -> u32 { self.height }
+    fn byte_len(&self) -> usize { self.samples.len().saturating_mul(4) }
+    fn byte_at(&self, index: usize) -> Option<u8> {
+        semio_framework_value::ByteReadSource::byte_at(&**self, index)
+    }
+    fn byte_depth(&self, index: usize) -> Result<usize, semio_framework_value::ValueError> {
+        self.samples.next_get_depth_demand(index / 4).map_err(Into::into)
+    }
+}
 #[path="🎟️uri/🦀️.rs"]
 mod uri_work;
 pub use uri_work::PngUriWork;
@@ -47,7 +59,7 @@ pub struct EncodedPngImage {
 pub struct PngEncodeJob<S:PngRasterSource=RasterImage> {
     #[doc(hidden)] pub image: S,
     #[doc(hidden)] pub bytes: Vec<u8>,
-    encoder: crate::component::deflate::ZlibEncodeCursor,
+    encoder: crate::deflate::ZlibEncodeCursor,
     hasher: std::collections::hash_map::DefaultHasher,
     cursor: usize,
     #[doc(hidden)] pub total: usize,
@@ -71,14 +83,22 @@ impl<S:PngRasterSource> PngEncodeJob<S> {
         if bytes.try_reserve_exact(demand.capacity_bytes).is_err() {
             return Err((PixelEditError::Invalid("PNG candidate allocation failed"), image));
         }
-        bytes.extend_from_slice(&crate::component::PNG_SIGNATURE);
+        bytes.extend_from_slice(&crate::PNG_SIGNATURE);
         let mut header = [0, 0, 0, 0, 0, 0, 0, 0, 8, 6, 0, 0, 0];
         header[..4].copy_from_slice(&image.raster().width.to_be_bytes());
         header[4..8].copy_from_slice(&image.raster().height.to_be_bytes());
-        crate::component::write_chunk(&mut bytes, b"IHDR", &header);
+        crate::write_chunk(&mut bytes, b"IHDR", &header);
         let mut hasher=std::collections::hash_map::DefaultHasher::new();
         hasher.write(&image.raster().width.to_le_bytes());hasher.write(&image.raster().height.to_le_bytes());
-        Ok(Self {image,bytes,encoder:crate::component::deflate::ZlibEncodeCursor::new(),hasher,cursor:0,total,cancelled:false,maximum_bytes})
+        Ok(Self {image,bytes,encoder:crate::deflate::ZlibEncodeCursor::new(),hasher,cursor:0,total,cancelled:false,maximum_bytes})
+    }
+
+    /// 🎨️ Declares the samples as sRGB (perceptual intent) ahead of the first data chunk.
+    pub fn with_srgb(mut self) -> Self {
+        if self.cursor == 0 {
+            crate::write_chunk(&mut self.bytes, b"sRGB", &[0]);
+        }
+        self
     }
 
     /// 📐️ Quotes the exact contiguous backing and header bytes before moving the raster.
@@ -112,12 +132,12 @@ impl<S:PngRasterSource> PngEncodeJob<S> {
                 }
             }
             self.hasher.write(block);
-            let at = crate::component::begin_chunk(&mut self.bytes, b"IDAT");
+            let at = crate::begin_chunk(&mut self.bytes, b"IDAT");
             self.encoder.push(block, end == self.total, &mut self.bytes);
-            crate::component::finish_chunk(&mut self.bytes, at);
+            crate::finish_chunk(&mut self.bytes, at);
             if self.bytes.len()>self.maximum_bytes{return Err(PixelEditError::Invalid("PNG encoded byte limit exceeded"));}
             self.cursor=end;
-            if self.cursor==self.total {crate::component::write_chunk(&mut self.bytes,b"IEND",&[]);}
+            if self.cursor==self.total {crate::write_chunk(&mut self.bytes,b"IEND",&[]);}
         }
         Ok(self.progress())
     }

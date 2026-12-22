@@ -65,6 +65,8 @@ A relative destination is resolved from the caller’s working directory. The de
 
 A namespace link the launcher cannot use (an unreadable contract, a generation path outside the declared store, an unprovable target) never blocks the operations the neutral catalogue declares with `requires: none` (`dependencies`, `tools`, `capacity`, `doctor`, ...): they repair or report that very state, so the launcher prints one notice in every language (`namespaceBypassed`) naming `repo dependencies sync --all` and hands over. An operation that needs dependencies is refused with `namespaceUnusable` naming the same command, never with a bare "Unexpected error". Only a link into a foreign store (`namespaceDangling`) is refused for every operation.
 
+The same hand-over applies to a script lying directly in the fleet entry directory ([`🥾️fleet-entry`](./🥾️fleet-entry/🔣️.json): `SEMIO_FLEET_ENTRY_DIR`, else the per-account directory of the boot program): these are self-contained bundles, so the machine's sync service starts although `node_modules` is unusable. Only an absolute, clean path to a plain file counts; a foreign machine state (`namespaceForeignState`) and every other script are refused as before (`🧪️tests/🏷️managed-workspaces`). The declaration is its own document because installed launchers decode the registry strictly.
+
 A new dependency generation is only published while the installed launcher is not older than this checkout needs: `🔖️current/🔣️.json` pins `minimumLauncher`, `repo --version` of the launcher on the `PATH` (asked from outside every checkout, so no language is needed) must name at least that version, otherwise `repo dependencies sync` and `repo tools setup` refuse before publishing anything and name the installer above in every language (`🧪️tests/🔖️current-launcher`). Raise `minimumLauncher` together with `Version` of the Go launcher whenever the launcher has to understand something a generation writer starts to publish; a launcher without a version line counts as older than every versioned one. No installed launcher cannot be stranded and passes.
 
 For a development checkout, run `🔩️native/🥾️bootstrap/🐚️.sh setup` or `🔵️.ps1 setup`. The seed runs the managed `repo run repo-mcp:install` target. That target publishes a verified native generation and activates it through the stable user entry, including when a previous generation is in use.
@@ -80,6 +82,8 @@ The registry carries a `contract` number that is read before anything else: a re
 ## 🧪️ Tests
 
 Language-agnostic vectors: `🧫️fixtures/🔣️.json` (selection, script options, launch vectors, PATH, provisioning mutations), the shared entrypoint vectors, the shared language fixture and the shared workspace corpus. Third-party references: Ajv validates the registry against its schema (`🗂️registry-schema`), the SQLite and Ajv oracles of the entrypoint case judge the route, and the language case reads the same rows as the TypeScript resolver.
+
+Before a change of the registry or the launcher lands, `python3 -I 🧪️tests/🕰️installed-launcher/🐍️.py <checkout>` shows whether the launchers already installed still accept the tree; the launcher suite runs it too.
 
 `📦️workspace-links` checks the neutral local-package corpus with Go and Ajv, imports a real package under the registered runtime from an initially empty `node_modules`, and exercises concurrent publication, bounded manifests and rosters, portable name collisions, escaped and unrelated links, and cancellation between publications.
 
@@ -128,6 +132,10 @@ Der Installer stellt die gepinnten Versionen von Node und Rustup bereit, prüft 
 **Besitz des öffentlichen Einstiegs.** Seed-Installer und nativer Installer (`repo run repo-mcp:install`) teilen einen Vertrag, `launcherSeed` in `💻️client/🔌️mcp/📥️installation/🧬️schema/🔣️.json`: Ein Launcher-Seed ist eine physische native Programmdatei, die die Kennung seiner Versionszeile trägt (`, seed, runtime `), wo auch immer sie installiert wurde. Der Seed-Installer ersetzt nur einen fehlenden Eintrag, einen Eintragslink im Zielverzeichnis oder einen Launcher-Seed; einen nativen Befehl oder eine Datei eines anderen Installers überschreibt er nie. Der native Installer übernimmt den öffentlichen Einstieg `~/.local/bin/repo`, wenn er der geprüfte Launcher-Link, das Frontend selbst, die Datei der früheren Quittung oder irgendein Launcher-Seed ist, und lehnt alles andere ab. Keiner braucht den genauen Pfad des anderen, daher wird ein von älterer Einrichtung nach `~/.local/bin` kopierter Seed sauber übernommen.
 
 Für einen Entwicklungs-Checkout verwende `🔩️native/🥾️bootstrap/🐚️.sh setup` oder `🔵️.ps1 setup`. Der Starter führt das verwaltete Ziel `repo run repo-mcp:install` aus. Dieses Ziel veröffentlicht eine geprüfte native Generation und aktiviert sie über den stabilen Nutzereinstieg, auch wenn eine frühere Generation noch läuft.
+
+Ein Skript unmittelbar im Einstiegsverzeichnis der Flotte ([`🥾️fleet-entry`](./🥾️fleet-entry/🔣️.json): `SEMIO_FLEET_ENTRY_DIR`, sonst das Verzeichnis des Boot-Programms je Konto) läuft auch dann, wenn der `node_modules`-Verweis nicht benutzbar ist: Diese Bündel sind in sich geschlossen, daher startet der Synchronisationsdienst der Maschine. Nur ein absoluter, bereinigter Pfad auf eine gewöhnliche Datei zählt; ein fremder Maschinenzustand (`namespaceForeignState`) und jedes andere Skript werden wie bisher abgelehnt (`🧪️tests/🏷️managed-workspaces`). Die Deklaration ist ein eigenes Dokument, weil installierte Launcher die Registratur streng lesen.
+
+Vor dem Einspielen einer Änderung an Registratur oder Launcher zeigt `python3 -I 🧪️tests/🕰️installed-launcher/🐍️.py <Checkout>`, ob die bereits installierten Launcher den Baum noch annehmen.
 
 ## 🔁️ Registratur-Vertrag und ausgelasteter Dienst
 

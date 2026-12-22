@@ -5,4 +5,16 @@ message BimPlanWindowConfig {
   string view = 1;
   bool framed = 2;
   semio.framework.ui.viewport.Viewport2d viewport = 3;
+  repeated string isolated_elements = 4;
+  repeated string hidden_elements = 5;
+  repeated OptionSelection selected_options = 6;
+  repeated WorksetVisibility workset_visibility = 7;
+}
+message OptionSelection {
+  string group = 1;
+  string option = 2;
+}
+message WorksetVisibility {
+  string workset = 1;
+  bool visible = 2;
 }

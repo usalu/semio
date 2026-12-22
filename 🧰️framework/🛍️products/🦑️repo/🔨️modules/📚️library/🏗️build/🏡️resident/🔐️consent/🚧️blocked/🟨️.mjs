@@ -110,7 +110,7 @@ export function consentBlockedFaultV1(verdict,{root,binary,door,identity="unknow
  if(verdict.state!=="denied"&&verdict.state!=="waiting")throw refuseBuildV1("invalid","resident.a-denied-or-waiting-probe-is-required");
  const step=verdict.step??"start",key=verdict.cause==="denied"?"resident.consent-blocked-denied":"resident.consent-blocked-timeout";
  const text=language=>({binary,folder:verdict.folder,root,place:verdict.place??root,door,seconds:Math.ceil(timeoutMilliseconds/1000),step:fillV1(`resident.consent-blocked-part-${step}`,{},language)});
- const say=(name,language)=>fillV1(name,text(language),language),hint=language=>signature==="cdhash"?" "+fillV1("resident.consent-blocked-signature",{binary,script:policy.identityScript},language):"",stepOf=language=>isHostExecutableV1(binary)?fillV1("resident.consent-blocked-step-host",{app:binary.slice(0,binary.indexOf(".app/")+4)},language):say("resident.consent-blocked-step",language)+hint(language);
+ const say=(name,language)=>fillV1(name,text(language),language),hint=language=>signature==="cdhash"?" "+fillV1("resident.consent-blocked-signature",{binary,script:policy.identityScript},language):"",stepOf=language=>isHostExecutableV1(binary)?fillV1("resident.consent-blocked-step-host",{app:binary.slice(0,binary.indexOf(".app/")+4),folder:verdict.folder},language):say("resident.consent-blocked-step",language)+hint(language);
  return Object.freeze({version:1,fault:"consent-blocked",door,cause:verdict.cause,step,folder:verdict.folder,root,place:verdict.place??root,binary,identity,signature,atMs:now(),exit:policy.exit,en:say(key,"en"),de:say(key,"de"),userStep:Object.freeze({en:stepOf("en"),de:stepOf("de")})});
 }
 

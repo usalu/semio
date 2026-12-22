@@ -82,3 +82,11 @@ After a rebirth the floor (22.8 GiB) leaves only about 7 GiB of host growth for 
 ## Follow-up 2026-12-22: the rebirth is opt-in
 
 Neither a compiler-lane command nor `repo tools setup all` retires the child any more. Only `SEMIO_COMPILER_CHILD_REBIRTH=waiting` (queue behind holders) or `=opportunistic` (only when idle) asks for it; any other value keeps the child. This replaces the run command named above. Covered by `🌱️birth/🧪️tests/ensure.test.ts`; 37 tests pass across ensure, rebirth and allocation. Still never run on the real image.
+
+## First real run: 2026-12-22 05:28 to 05:37, succeeded
+
+- Reason: GIS2D's second component failed with `NativeBuildReserveShortfallV1` (2047 MiB free, 2048 MiB required). The two components need about 9 GiB of units, plus about 3 GiB of other content and the 2 GiB reserve.
+- Run through `compiler-image-rebirth-detached.sh` with `SEMIO_COMPILER_CHILD_REBIRTH=waiting`. The child was retired at 11776 MiB and born again at 16282 MiB, same path. Host free space afterwards: 28 GiB.
+- Lost: all compiled units, including the finished first GIS2D component. The published `semio-os-mcp` was copied out first.
+- Side effects of `repo tools setup all worker`: it also reinstalled the repository's pinned assistants. `~/.local/bin/claude` (2.1.304) and `cursor-agent` were written at 05:35 and 05:36; `codex` and `agy` kept their older files. A rebirth should have its own command.
+- During the run the log repeats `Funded child without a creator claim ignored (a retirement stopped half way)` for this child, and `compiler-helpers` could not be prepared (`Exact nested cache store invocation required`). Neither stopped it; causes not examined.

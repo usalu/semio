@@ -76,8 +76,8 @@ fn invalid(message: &'static str) -> ValueError { ValueError::literal(ValueRefus
 
 fn selected_id(request: &Request) -> Result<&str, ValueError> {
     let Some(ArtifactReservedToolInput::Action { interaction, .. }) = request.input.as_ref() else { return Err(invalid("clipboard requires an action")); };
-    let ids = &interaction.get().selection.get("layers").ok_or_else(|| invalid("clipboard requires one selected layer"))?.ids;
-    if ids.len() != 1 { return Err(invalid("clipboard requires one selected layer")); }
+    let ids = &interaction.get().selection.get("layers").ok_or_else(|| invalid("raster.clipboard.one-layer-required"))?.ids;
+    if ids.len() != 1 { return Err(invalid("raster.clipboard.one-layer-required")); }
     Ok(ids[0].as_str())
 }
 
@@ -123,9 +123,9 @@ impl CopyCutWork {
             2 => {
                 let (node, affine, locked, _) = self.lookup.as_ref().expect("clipboard lookup was created").result(request.snapshot.as_ref())?
                     .ok_or_else(|| ValueError::invariant("clipboard lookup is not complete"))?;
-                if is_cut && locked { return Err(invalid("clipboard cannot cut a locked layer").into()); }
+                if is_cut && locked { return Err(invalid("raster.clipboard.locked-layer").into()); }
                 let view = source::borrow(request.snapshot.as_ref(), node, request.config.pixel_selection.as_ref())?;
-                let semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel { width, height, .. } = node else { return Err(invalid("clipboard requires a pixel layer").into()); };
+                let semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel { width, height, .. } = node else { return Err(invalid("raster.clipboard.pixel-layer-required").into()); };
                 let affine = source_pixel_affine(affine, [width.unwrap_or(view.width), height.unwrap_or(view.height)], [view.width, view.height])
                     .ok_or_else(|| invalid("clipboard source transform is invalid"))?;
                 let bounds = if let Some(spans) = view.spans {
@@ -135,7 +135,7 @@ impl CopyCutWork {
                         }
                         return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
                     }
-                    self.crop.result().ok_or_else(|| invalid("clipboard selection contains no pixels"))?
+                    self.crop.result().ok_or_else(|| invalid("raster.clipboard.selection-empty"))?
                 } else {
                     PixelRect { x: 0, y: 0, width: view.width, height: view.height }
                 };

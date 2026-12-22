@@ -72,12 +72,12 @@ pub fn canvas_2d_surface(id: impl Into<String>, scene: &semio_ui_scene::Canvas2d
 /// 🌍️ Encodes one World3d scene into the semantic UI contract: the meshes/instances lanes ride as
 /// paged carriers, so a meshed solid with per-vertex stress is bounded by carrier pages rather than
 /// refused by the 32 KiB surface doc (`ui.scene.encode: World3d scene admission failed`).
-pub fn world_3d_surface(id: impl Into<String>, scene: &semio_ui_scene::World3dScene, name: &str, resources: Option<&semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+pub fn world_3d_surface(id: impl Into<String>, scene: semio_ui_scene::World3dScene, name: &str, resources: Option<&semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let id = id.into();
     let kind = semio_ui_contract::SurfaceKind::World3d;
     match resources {
         Some(requests) => semio_plugin::scene_surface_with_resources(&id, kind, scene, name, None, requests),
-        None => semio_plugin::scene_surface(&id, kind, scene, name, None),
+        None => semio_plugin::scene_surface(&id, kind, &scene, name, None),
     }
 }
 

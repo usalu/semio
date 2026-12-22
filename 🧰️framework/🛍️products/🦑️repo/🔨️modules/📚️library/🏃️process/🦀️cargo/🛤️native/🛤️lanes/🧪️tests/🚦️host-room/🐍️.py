@@ -1,6 +1,12 @@
 """🚦️ Independent oracle of the host room of the lane pool: the room is the free disk above the shared disk-recovery floor, a running lane still owes its expected final size less what it already holds (never below 0), a dead holder owes nothing. `python3 🐍️.py` writes the expectations into the fixture, `python3 🐍️.py check` verifies the fixture byte for byte.
 @see ../../../🦀️.rs"""
 import json, os, sys
+import importlib.util, pathlib
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixtures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixtures)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURE = os.path.join(HERE, "..", "🧫️fixtures", "💽️host-room.json")
@@ -114,6 +120,7 @@ def build():
 
 if __name__ == "__main__":
     text = json.dumps(build(), indent=1, ensure_ascii=False) + "\n"
-    if sys.argv[1:] == ["check"]:
-        sys.exit(0 if open(FIXTURE).read() == text else 1)
-    open(FIXTURE, "w").write(text)
+    try:
+        fixtures.expect_fixture(FIXTURE, text)
+    except fixtures.FixtureMismatch as mismatch:
+        sys.exit(str(mismatch))

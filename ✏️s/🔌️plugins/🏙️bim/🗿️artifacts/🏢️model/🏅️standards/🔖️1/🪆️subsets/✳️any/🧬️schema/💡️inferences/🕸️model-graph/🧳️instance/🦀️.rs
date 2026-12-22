@@ -8,7 +8,7 @@
 //! An engine fault never shows as an empty model: a read keeps the last complete inference and adds the finding [`DiagnosticCode::InferenceFault`], which the diagnostics panel and the problem counters show in English and German
 //! ([`shown`]); the calls whose caller can refuse (`try_*`, exports, jobs) hand the fault over as a value.
 
-use crate::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, ModelInferenceSession, RunProgress, SessionRun, SnapshotStamp, UpdateReport};
+use crate::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, Demand, ModelInferenceSession, RunProgress, SessionRun, SnapshotStamp, UpdateReport};
 use semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::{ordered, Diagnostic, DiagnosticCode, DiagnosticIndex};
 use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::spaces::SpaceRoom;
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
@@ -60,6 +60,11 @@ pub fn shown<'a>(session: &'a ModelInferenceSession, result: Result<(), Inferenc
     }
 }
 
+/// 🚨️ Whether `inference` is a last complete one shown for a run that failed ([`shown`]): it does not belong to the revision it is shown for, so nothing derived from it may be kept under that revision.
+pub fn faulted(inference: &ModelInference) -> bool {
+    inference.diagnostics.iter().any(|diagnostic| diagnostic.code == DiagnosticCode::InferenceFault)
+}
+
 /// 💡️ Reads the inference of `snapshot` for one mounted instance, bringing that instance's session up to `snapshot` first. A run that fails reads as the last complete inference plus the fault finding (see [`shown`]).
 pub fn with_inference<R>(instance: Instance<'_>, snapshot: &ModelSnapshot, read: impl FnOnce(&ModelInference) -> R) -> R {
     lend(instance, DOCUMENT, |session| {
@@ -96,6 +101,62 @@ pub fn with_view_inference<R>(instance: Instance<'_>, doc: &semio_plugin::Artifa
         }
         read(&shown(session, result))
     })
+}
+
+/// 🎯️ [`with_inference`] for a reader that shows only `demand` and is followed by nothing that needs the rest.
+pub fn with_demand<R>(instance: Instance<'_>, snapshot: &ModelSnapshot, demand: &Demand, read: impl FnOnce(&ModelInference) -> R) -> R {
+    lend(instance, DOCUMENT, |session| {
+        let result = session.try_toward(None, snapshot, demand, usize::MAX).map(|_| ());
+        read(&shown(session, result))
+    })
+}
+
+/// 🎯️ [`with_view_inference`] for a consumer that says what it shows: only that (and its ancestors) is brought up to the view before `read`, which also learns how far the rest is (`None`: everything is current).
+pub fn with_view_demand<R>(instance: Instance<'_>, doc: &semio_plugin::ArtifactView<'_, ModelSnapshot>, demand: &Demand, read: impl FnOnce(&ModelInference, Option<RunProgress>) -> R) -> R {
+    let revision = doc.committed_render_operation().map(|operation| operation.canonical_base_revision);
+    lend(instance, if revision.is_some() { DOCUMENT } else { PREVIEW }, |session| {
+        let result = session.try_toward(revision.map(SnapshotStamp), doc.snapshot, demand, usize::MAX).map(|_| ());
+        if let Some(revision) = revision.filter(|_| result.is_ok()) {
+            session.record_rendered_revision(revision);
+        }
+        let open = session.open_progress();
+        read(&shown(session, result), open)
+    })
+}
+
+/// 🎯️ [`with_view_demand`] for the snapshot a command or gesture reads ([`with_document_inference`] with a demand).
+pub fn with_document_demand<R>(instance: Instance<'_>, doc: &semio_plugin::ArtifactView<'_, ModelSnapshot>, demand: &Demand, read: impl FnOnce(&ModelInference, Option<RunProgress>) -> R) -> R {
+    lend(instance, DOCUMENT, |session| {
+        let result = session.try_toward(stamp_of(doc), doc.snapshot, demand, usize::MAX).map(|_| ());
+        let open = session.open_progress();
+        read(&shown(session, result), open)
+    })
+}
+
+/// 🐢️ [`with_view_demand`] for a view that shows at once what it has, even before anything was computed: the nodes `wanted` names are brought up first by the background run and `read` learns whether what it shows is still being
+/// updated. A read without a committed revision waits for all of `wanted`, because nothing follows it.
+pub fn with_view_deferred<R>(instance: Instance<'_>, doc: &semio_plugin::ArtifactView<'_, ModelSnapshot>, wanted: &Demand, read: impl FnOnce(&ModelInference, bool) -> R) -> R {
+    let revision = doc.committed_render_operation().map(|operation| operation.canonical_base_revision);
+    lend(instance, if revision.is_some() { DOCUMENT } else { PREVIEW }, |session| {
+        let demand = if revision.is_some() { Demand::default() } else { wanted.clone() };
+        let result = session.try_toward(revision.map(SnapshotStamp), doc.snapshot, &demand, usize::MAX).map(|_| ());
+        if let Some(revision) = revision.filter(|_| result.is_ok()) {
+            session.record_rendered_revision(revision);
+        }
+        session.prefer(wanted);
+        let updating = !session.is_current(wanted);
+        read(&shown(session, result), updating)
+    })
+}
+
+/// ⏳️ How far the instance's open run is; `None` once diagnostics, counts and checks are current.
+pub fn checking(instance: Instance<'_>) -> Option<RunProgress> {
+    lend(instance, DOCUMENT, |session| session.open_progress())
+}
+
+/// 🌒️ Whether the instance wants its background job for `revision` now (`true` once for each revision that was left open).
+pub fn claim_background(instance: Instance<'_>, revision: [u8; 32]) -> bool {
+    lend(instance, DOCUMENT, |session| session.claim_background(revision))
 }
 
 /// 💡️ [`with_inference`] whose run failure is a value: a fault of the engine is returned instead of shown.
@@ -191,13 +252,17 @@ pub struct Analysis {
     run: Option<SessionRun>,
     rendered_revision: Option<[u8; 32]>,
     stamp: Option<SnapshotStamp>,
+    started: bool,
+    cancelled: bool,
+    reached: usize,
+    fraction: f32,
     done: bool,
 }
 
 impl Analysis {
     /// 🏗️ An analysis of the document that `instance` shows.
     pub fn new(instance: Instance<'_>) -> Self {
-        Self { access:Default::default(),instance: instance.cloned(), local: None, run: None, rendered_revision: None, stamp: None, done: false }
+        Self { access:Default::default(),instance: instance.cloned(), local: None, run: None, rendered_revision: None, stamp: None, started: false, cancelled: false, reached: 0, fraction: 0.0, done: false }
     }
 
     /// 🪪️ Uses an already rendered projection only for the admitted command's exact document revision.
@@ -225,12 +290,15 @@ impl Analysis {
     ) -> Result<Option<R>, semio_framework_job::OriginalTurnFailure> {
         use semio_framework_value::{ValueError, ValueRefusalKind};
         let unavailable = || ValueError::literal(ValueRefusalKind::UnsupportedOwner, PROJECTION_UNAVAILABLE);
-        instance.with_inference_session(DOCUMENT, access, cx, |_| Err(unavailable().into()), |session, cx| {
+        instance.with_inference_session(DOCUMENT, access, cx, |_| Err(unavailable().into()), |session, cx| -> Result<Option<R>, semio_framework_job::OriginalTurnFailure> {
             if !session.has_rendered_revision(revision) {
                 return Err(unavailable().into());
             }
-            Ok(read(session.inference(), cx))
-        })?.transpose()
+            if !session.settle_rendered(cx).map_err(|_| unavailable())? {
+                return Ok(None);
+            }
+            Ok(Some(read(session.inference(), cx)))
+        })?.transpose().map(Option::flatten)
     }
 
     /// ✅️ Whether the session is settled at the snapshot.
@@ -240,7 +308,7 @@ impl Analysis {
 
     /// 📈️ How far the run is, as a fraction of its plan; it never decreases.
     pub fn fraction(&self) -> f32 {
-        if self.done { 1.0 } else { self.run.as_ref().map_or(0.0, |run| run.progress().fraction) }
+        if self.done { 1.0 } else { self.run.as_ref().map_or(self.fraction, |run| run.progress().fraction) }
     }
 
     fn session<R>(&mut self,cx:&mut semio_framework_job::StepContext<'_>,act:impl FnOnce(&mut ModelInferenceSession,&mut Option<SessionRun>,&mut semio_framework_job::StepContext<'_>)->R)->Result<Option<R>,InferenceWorkFailure> {
@@ -264,21 +332,26 @@ impl Analysis {
         if self.done {
             return Ok(AnalysisObservation { progress: RunProgress { fraction: 1.0, done: true, ..RunProgress::default() }, phase: AnalysisPhase::Finish, advanced: false });
         }
+        if let Some(SnapshotStamp(revision)) = self.stamp {
+            return self.advance_background(revision, snapshot, cx);
+        }
         let had_run = self.run.is_some();
         let before = self.run.as_ref().map_or(0, SessionRun::finished);
         let paid_before = cx.retained_progress();
         let mut entered = false;
         let rendered_revision = self.rendered_revision;
-        let stamp = self.stamp;
         let progress = self.session(cx,|session,slot,cx| {
             entered = true;
             if let Some(revision) = rendered_revision {
                 if !session.has_rendered_revision(revision) {
                     return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, PROJECTION_UNAVAILABLE).into());
                 }
+                if !session.settle_rendered(cx).map_err(InferenceWorkFailure::from)? {
+                    return Ok(RunProgress::default());
+                }
                 return Ok(if cx.charge_work_unit() { RunProgress { fraction: 1.0, done: true, ..RunProgress::default() } } else { RunProgress::default() });
             }
-            let Some(mut run)=slot.take()else{*slot=session.begin_sync_funded(stamp,cx)?;return Ok(RunProgress::default())};
+            let Some(mut run)=slot.take()else{*slot=session.begin_sync_funded(None,cx)?;return Ok(RunProgress::default())};
             match session.step(&mut run,snapshot,cx) {
                 Ok(progress) if progress.done=>{let result=session.finish(&mut run,snapshot,cx).map(|_|progress);if result.is_err(){*slot=Some(run)}result},
                 Ok(progress) => {
@@ -295,6 +368,31 @@ impl Analysis {
         self.done = progress.done;
         let (phase, advanced) = analysis_milestone(entered, had_run, self.run.is_some(), cx.retained_progress() != paid_before, before, progress.completed, progress.done);
         Ok(AnalysisObservation { progress, phase, advanced })
+    }
+
+    fn advance_background(&mut self,revision:[u8;32],snapshot:&ModelSnapshot,cx:&mut semio_framework_job::StepContext<'_>)->Result<AnalysisObservation,InferenceWorkFailure> {
+        let reached = self.reached;
+        let idle = move |phase| AnalysisObservation { progress: RunProgress { completed: reached, ..RunProgress::default() }, phase, advanced: false };
+        if cx.should_yield() || cx.fuel_remaining() == 0 {
+            return Ok(idle(AnalysisPhase::Graph));
+        }
+        if self.cancelled {
+            self.session(cx, |session, _, _| session.report_cancelled())?;
+            return Err(InferenceError::Cancelled.into());
+        }
+        let first = !self.started;
+        let entered = idle(AnalysisPhase::Session);
+        let Some(open) = self.session(cx, |session, _, _| session.step_background(revision, snapshot, first))? else { return Ok(entered) };
+        self.started = true;
+        cx.consume_fuel(1);
+        let Some(open) = open? else {
+            self.done = true;
+            return Ok(AnalysisObservation { progress: RunProgress { completed: self.reached, total: self.reached, fraction: 1.0, done: true }, phase: AnalysisPhase::Finish, advanced: true });
+        };
+        let advanced = open.completed > self.reached;
+        self.reached = self.reached.max(open.completed);
+        self.fraction = self.fraction.max(open.fraction);
+        Ok(AnalysisObservation { progress: RunProgress { fraction: self.fraction, ..open }, phase: AnalysisPhase::Graph, advanced })
     }
 
     fn reference_session<R>(&mut self, act: impl FnOnce(&mut ModelInferenceSession, &mut Option<SessionRun>) -> R) -> R {
@@ -345,6 +443,7 @@ impl Analysis {
 
     /// 🛑️ Cancels the analysis: the run is closed as cancelled and the session keeps every node it finished.
     pub fn cancel(&mut self,_snapshot:&ModelSnapshot) {
+        self.cancelled = true;
         if let Some(run)=self.run.as_mut(){run.cancel();}
     }
 }

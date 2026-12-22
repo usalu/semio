@@ -80,6 +80,9 @@ Concretely, the working loop is:
 | "do these five things as one change" | `transaction_begin` → … → `transaction_commit` | One undo step, all-or-nothing. `transaction_rollback` abandons it. |
 | "read the current document bytes" | `artifact_snapshot` | The current canonical pack/history pair, with provenance. This call does not create a checkpoint. |
 | "no, undo that" | `history_undo`, `history_redo` | The same undo stack your own edits use. |
+| "show me the history" / "set a checkpoint" | `history_get`, `history_apply` | The full history and every history verb, with no undo token. Undo withdraws only this agent's own edits (same principal, across sessions) and says so otherwise; `restore` with an `editId` brings a withdrawn edit back as a new edit. |
+| "drop that conflicting change" | `conflict_resolve` | Discarding asks a human first, like a destructive action; history verbs keep every entry and need no approval. |
+| "what is in this document right now?" | `artifact_state` | Document, config, window configs, children (decoded JSON), presence and conflicts, each with a typed reason when unavailable; `at` reads the document at an earlier checkpoint or edit. |
 | "run the solver on this" | `inference_run`, or `inference_submit`/`inference_events`/`inference_cancel` | A plugin's own computation (GIS geometry, a WFC solve), locally or as a hub job. |
 | "check or export it" | `artifact_validate`, `artifact_export` | Validation checks the canonical pair with its owner codec. Export uses the owning app's media output. |
 
@@ -365,15 +368,16 @@ how the client opens, with a single handler layer beneath. Do not "simplify" thi
 
 ## Surface
 
-Twenty-eight stable tools; the long tail of plugin capabilities is reached through the catalog rather than
+Thirty-five stable tools; the long tail of plugin capabilities is reached through the catalog rather than
 by advertising thousands of tools:
 
 - discovery — `capabilities_search`, `capabilities_describe`, `context_resolve`
 - authoring — `action_prepare`, `action_invoke`, `action_cancel`, `transaction_begin|commit|rollback`
-- history — `history_undo`, `history_redo`
+- history and state — `history_undo`, `history_redo`, `history_get`, `history_apply`, `artifact_state`, `conflict_resolve`
 - artifacts — `artifact_create|open|validate|export|snapshot`
 - inference — `inference_list`, `inference_get`, `inference_run` (any plugin-declared inference
-  service, executed in that plugin's own guest), plus the hub-backed job quartet
+  service, executed in that plugin's own guest; a read computes on demand, a long run answers with a
+  job handle for `job_get`/`job_cancel`), plus the hub-backed job quartet
   `inference_submit|events|cancel|approve` — routed by the submitted document's **own descriptor
   kind** through the declared `HUB_INFERENCE_ROUTES` table, so an artifact kind with no hub-backed
   service is refused locally, naming that kind's declared services and `inference_run`, instead of
@@ -390,9 +394,9 @@ Resources are `semio://…` URIs. Listed: `capability`, `workspace`, `workspace/
 `artifact/{id}` and one `artifact/{id}/inference` per open artifact, `window`, `ui/active-context`,
 `ui/agent-messages`, `ui/selection`. Templated: `capability/{id}`, `artifact/{artifactId}`,
 `artifact/{artifactId}/inference/{field}`, `window/{windowId}`, `job/{jobId}`. An artifact's readable
-sub-resources are `schema`, `validation`, `history` and `inference[/{field}]` — a hub-origin workspace
-answers the first three with a typed, retryable `PLUGIN_UNAVAILABLE` naming what is still missing,
-never a fabricated body. A hub-bound workspace additionally lists per-document `descriptor` and
+sub-resources are `schema`, `validation`, `history` and `inference[/{field}]`. `history` is the whole
+body of `history_get`; a hub-origin workspace binds the document itself for the read, as `artifact_open`
+does, and never fabricates a body. A hub-bound workspace additionally lists per-document `descriptor` and
 `checkpoint` scope resources. Every listed URI is unique: the registry de-duplicates by URI, so a
 client keying off resource identity never double-counts.
 

@@ -2,7 +2,7 @@
 use semio_framework_job::{OriginalNativeLease,OriginalTurnFailure,StepContext};
 use semio_framework_pack_json::JsonWriteSource;
 use semio_framework_value::{ValueError,ValueRefusalKind};
-use super::GuestRelayNativeHome;
+use super::{GuestRelayNativeHome,GuestRelayBytes};
 use crate::GuestRelayOutput;
 /// 🔤️ A producer and the native parent lend their values under one actual Source callback.
 pub trait GuestRelayJsonSource{fn with_home_json(&mut self,home:&mut OriginalNativeLease<GuestRelayNativeHome>,cx:&mut StepContext<'_>,receive:&mut dyn FnMut(&dyn JsonWriteSource,&mut GuestRelayNativeHome,&mut StepContext<'_>)->Result<(),OriginalTurnFailure>)->Result<bool,OriginalTurnFailure>;}
@@ -12,14 +12,18 @@ impl<S:JsonWriteSource> GuestRelayJsonSource for GuestRelayBorrowedJson<'_,S>{
  fn with_home_json(&mut self,home:&mut OriginalNativeLease<GuestRelayNativeHome>,cx:&mut StepContext<'_>,receive:&mut dyn FnMut(&dyn JsonWriteSource,&mut GuestRelayNativeHome,&mut StepContext<'_>)->Result<(),OriginalTurnFailure>)->Result<bool,OriginalTurnFailure>{home.with_native(cx,|home,cx|receive(self.0,home,cx))}
 }
 /// 📄️ Byte producers lend their exact immutable backing together with the native parent.
-pub trait GuestRelayByteSource{fn with_home_bytes(&mut self,home:&mut OriginalNativeLease<GuestRelayNativeHome>,cx:&mut StepContext<'_>,receive:&mut dyn FnMut(&[u8],&mut GuestRelayNativeHome,&mut StepContext<'_>)->Result<(),OriginalTurnFailure>)->Result<bool,OriginalTurnFailure>;}
+pub trait GuestRelayByteSource{fn with_home_bytes(&mut self,home:&mut OriginalNativeLease<GuestRelayNativeHome>,cx:&mut StepContext<'_>,receive:&mut dyn FnMut(&GuestRelayBytes<'_>,&mut GuestRelayNativeHome,&mut StepContext<'_>)->Result<(),OriginalTurnFailure>)->Result<bool,OriginalTurnFailure>;}
 impl GuestRelayByteSource for GuestRelayOutput{
- fn with_home_bytes(&mut self,home:&mut OriginalNativeLease<GuestRelayNativeHome>,cx:&mut StepContext<'_>,receive:&mut dyn FnMut(&[u8],&mut GuestRelayNativeHome,&mut StepContext<'_>)->Result<(),OriginalTurnFailure>)->Result<bool,OriginalTurnFailure>{self.native.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"output lease is absent"))?.with_native_pair(home,cx,|output,home,cx|receive(output.bytes()?,home,cx))}
+ fn with_home_bytes(&mut self,home:&mut OriginalNativeLease<GuestRelayNativeHome>,cx:&mut StepContext<'_>,receive:&mut dyn FnMut(&GuestRelayBytes<'_>,&mut GuestRelayNativeHome,&mut StepContext<'_>)->Result<(),OriginalTurnFailure>)->Result<bool,OriginalTurnFailure>{self.native.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"output lease is absent"))?.with_native_pair(home,cx,|output,home,cx|receive(&GuestRelayBytes::from_slice(output.bytes()?),home,cx))}
 }
 /// 📎️ A caller-owned immutable byte span stays borrowed for the full live future.
 pub struct GuestRelayBorrowedBytes<'a>(pub &'a[u8]);
 impl GuestRelayByteSource for GuestRelayBorrowedBytes<'_>{
- fn with_home_bytes(&mut self,home:&mut OriginalNativeLease<GuestRelayNativeHome>,cx:&mut StepContext<'_>,receive:&mut dyn FnMut(&[u8],&mut GuestRelayNativeHome,&mut StepContext<'_>)->Result<(),OriginalTurnFailure>)->Result<bool,OriginalTurnFailure>{home.with_native(cx,|home,cx|receive(self.0,home,cx))}
+ fn with_home_bytes(&mut self,home:&mut OriginalNativeLease<GuestRelayNativeHome>,cx:&mut StepContext<'_>,receive:&mut dyn FnMut(&GuestRelayBytes<'_>,&mut GuestRelayNativeHome,&mut StepContext<'_>)->Result<(),OriginalTurnFailure>)->Result<bool,OriginalTurnFailure>{home.with_native(cx,|home,cx|receive(&GuestRelayBytes::from_slice(self.0),home,cx))}
+}
+
+impl GuestRelayByteSource for GuestRelayBytes<'_>{
+ fn with_home_bytes(&mut self,home:&mut OriginalNativeLease<GuestRelayNativeHome>,cx:&mut StepContext<'_>,receive:&mut dyn FnMut(&GuestRelayBytes<'_>,&mut GuestRelayNativeHome,&mut StepContext<'_>)->Result<(),OriginalTurnFailure>)->Result<bool,OriginalTurnFailure>{home.with_native(cx,|home,cx|receive(self,home,cx))}
 }
 
 /// 🔄️ A controlled transformation lends a JSON view of an existing output without releasing its owner.

@@ -108,7 +108,7 @@ for(const row of rows){
 const rowOf=(closure:ReadonlySet<string>,path:string,edit?:string):BuildSourceClosureV1["files"][number]=>{
  const local=relative(checkout,path),bytes=Buffer.from(edit??readFileSync(path)),imports:Record<string,string>={};
  if(!path.endsWith(".json"))for(const specifier of staticSpecifiers(path)){if(!specifier.startsWith("."))continue;const target=normalize(join(dirname(path),specifier));if(closure.has(target))imports[specifier]=relative(checkout,target);}
- return {path:local,sha256:createHash("sha256").update(bytes).digest("hex"),base64:bytes.toString("base64"),imports};
+ return {path:local,sha256:createHash("sha256").update(bytes).digest("hex"),size:bytes.length,imports};
 };
 const snapshotOf=(closure:ReadonlySet<string>,edits:Readonly<Record<string,string>>={}):BuildSourceClosureV1=>({version:1,root:checkout,entry:relative(checkout,entry),files:[...closure].sort().map(path=>rowOf(closure,path,edits[relative(checkout,path)]))});
 const sample=(paths:readonly string[],producers:readonly string[]):string[]=>{const step=Math.max(1,Math.ceil(paths.length/16));return paths.filter((path,index)=>index%step===0||producers.some(fragment=>path.includes(fragment)));};

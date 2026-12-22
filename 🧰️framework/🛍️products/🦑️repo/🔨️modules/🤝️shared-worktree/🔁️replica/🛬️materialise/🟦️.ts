@@ -9,7 +9,7 @@ import {appendConflictEventV1,holdsConflictsV1,openConflictsV1,type ConflictChoi
 import {createStagedPutsV1,stagedPutStampV1} from "../📥️staged-put/🟦️.ts";
 import {mergeBytesLimitV1,mergeTextV1} from "../🔀️merge/🟦️.ts";
 import {admitEntryScriptV1,entryGuardedV1} from "../🥾️entry/🟦️.ts";
-import {ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,REBASELINE_POLICY_V1,rebaselineEditVerdictV1,STALE_BASE_POLICY_V1,baseGuardVerdictV1,lineageRelationV1,type EchoRecordV1} from "../../🎣️tiers/🟦️.ts";
+import {ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,REBASELINE_POLICY_V1,rebaselineEditVerdictV1,STALE_BASE_POLICY_V1,baseGuardVerdictV1,keptClashVerdictV1,lineageRelationV1,type EchoRecordV1} from "../../🎣️tiers/🟦️.ts";
 import {absorbLooseV1} from "../🪨️loose-drain/🟦️.ts";
 import {looseObjectIdV1} from "../🧷️packgate/🪨️loose/🟦️.ts";
 import {packPartsV1} from "../🧷️packgate/🟦️.ts";
@@ -147,11 +147,21 @@ export function rebasedCopyV1(replica:ReplicaV1,here:Stats,known:StateEntry|unde
  return here.isFile()&&existsSync(join(replica.settings.worktree,REBASELINE_POLICY_V1.file))&&!editedAfterRebaselineV1(replica,here.mtimeMs,known,hlc);
 }
 
+/** 📐️ Where known content stands against the digest this replica applied (schema `KeptClashCase`): `ahead` when the history of the path puts it after the applied version (never applied here, a replay), `behind` when it is older or only known elsewhere (a person's undo wins), `unknown` for new content. Twin of `content_standing` of the Rust replica.
+ * @see ../../🎣️tiers/🧬️schema/🔣️.json `KeptClashCase` */
+export function contentStandingV1(replica:ReplicaV1,path:string,content:string,applied:string|null,knownElsewhere:boolean):"unknown"|"behind"|"ahead"{
+ const id=replica.book.find(path),chain=(id===undefined?[]:histories.get(replica)?.get(id)??[]).map(item=>item.sha256).filter((sha):sha is string=>sha!==null&&sha!==undefined&&!sha.startsWith("link ")).map(sha=>shortSha(sha)!);
+ const one=chain.indexOf(shortSha(content)!),two=applied===null?-1:chain.indexOf(shortSha(applied)!);
+ if(one>=0&&two>=0)return one>two?"ahead":"behind";
+ if(one>=0)return "behind";
+ return knownElsewhere?"behind":"unknown";
+}
+
 /** 🛡️ Whether the local file at `target` may be replaced by the inbound put (schema `BaseGuardCase`, `baseGuardVerdictV1`): its bytes are a version of the path the fleet published (the ring and history of the path, or a blob of that hash in the store: nothing but the old copy is lost, and it goes to `lost/`), or the file is a stale tree that a receive-only restart declared (`rebasedCopyV1`). Clock and age decide nothing: an edit nobody published is never replaced, however old its stamp is; it stays and conflicts. Content ids: the local sha-256, the applied row of this replica, the inbound content.
  * @see ../../🎣️tiers/🧬️schema/🔣️.json `BaseGuardCase` */
 export async function replacesLocalV1(replica:ReplicaV1,target:string,here:Stats,path:string,entry:FleetManifestEntryV1,known?:StateEntry):Promise<boolean>{
  if(!here.isFile())return false;
- const local=(await hashFileV1(target)).sha256,applied=known?.operation==="put"?known.sha256??null:null,published=replacedByHeadV1(replica,path,local)||existsSync(blobPathV1(replica.settings.storeRoot,local));
+ const local=(await hashFileV1(target)).sha256,applied=known?.operation==="put"?known.sha256??null:null,fleetHeld=replacedByHeadV1(replica,path,local)||existsSync(blobPathV1(replica.settings.storeRoot,local)),published=fleetHeld&&(applied===null||keptClashVerdictV1("conflict","differs",contentStandingV1(replica,path,local,applied,false),false,false,"on-top")==="replay");
  const verdict=baseGuardVerdictV1(local,applied,null,entry.sha256??null,"behind",published,rebasedCopyV1(replica,here,known,entry.hlc));
  return verdict==="apply"||verdict==="set-back";
 }
@@ -269,6 +279,7 @@ async function installMerged(replica:ReplicaV1,path:string,target:string,merged:
  const nativeCode=await replaceTarget(replica,temporary,target,await lstat(target).catch(()=>undefined));
  if(nativeCode!==undefined){await rm(temporary,{force:true});return;}
  durabilityOf(replica).note(dirname(target));
+ {const stat=await lstat(target).catch(()=>undefined);if(stat?.isFile()===true&&entry.sha256!==undefined){const table=keptTable(replica);table.set(path,{mtimeMs:stat.mtimeMs,base:entry.sha256});keptSave(replica,table);}}
  replica.say({event:"merged",path,hlc:entry.hlc,lost:lostEventPathV1(entry.hlc,path)});
 }
 

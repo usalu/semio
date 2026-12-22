@@ -3,6 +3,7 @@ use crate::{RasterCommand,RasterSnapshot,RasterMutation,RasterConfig,RasterConfi
 use crate::commands::work_app::RasterWorkApp;
 use crate::config::SetPixelSelectionEdit;
 use crate::selection::RasterPixelSelection;
+use crate::selection::refinement::{advance_colour_range,RasterRefinement,RasterRefinementJob,RasterSelectionBounds};
 use semio_plugin::retained_command::{ArtifactCommandInputs,ArtifactCommandWork,ArtifactCommandWorkStep};
 use semio_plugin::{ArtifactView,ConfigView,Emit,Fault};
 use semio_framework_pixels::editing::{PixelSelectionJob,PixelFloodSelectionJob,SelectionShape,SelectionMerge,SelectionCombineJob};
@@ -21,7 +22,7 @@ mod coverage;
 use coverage::SelectionSpanWriter;
 
 #[derive(semio_framework_value::RetireOwned)]
-struct SelectionGarbage {request:Option<SelectPixels>,publication:Vec<RasterConfigMutation>,points:Vec<[f64;2]>,shape_points:Vec<[f64;2]>,coverage:Vec<u8>,mask:Vec<u8>,flood_mask:Vec<u8>,intersections:Vec<f64>,seen:Vec<bool>,queue:Vec<u32>,source:Option<ArcLease<RasterImage>>,pending_flood_image:Option<RasterImage>,pending_flood_source:Option<ArcLease<RasterImage>>}
+struct SelectionGarbage {request:Option<SelectPixels>,publication:Vec<RasterConfigMutation>,points:Vec<[f64;2]>,shape_points:Vec<[f64;2]>,coverage:Vec<u8>,mask:Vec<u8>,flood_mask:Vec<u8>,intersections:Vec<f64>,seen:Vec<bool>,queue:Vec<u32>,source:Option<ArcLease<RasterImage>>,pending_flood_image:Option<RasterImage>,pending_flood_source:Option<ArcLease<RasterImage>>,matched:Vec<u8>,plane:Vec<u16>,ring:Vec<u32>}
 
 #[derive(Clone,Debug,Default,PartialEq,semio_framework_value::ToValue,semio_framework_dsl_record_derive::DslRecord,semio_framework_value::RetireOwned)]
 #[value(rename_all="camelCase")]
@@ -56,13 +57,13 @@ impl SelectPixels{
                 "layerId"=>matches!(value,DslValue::String(text)if text.chars().take(257).count()<=256),
                 "expectedImageKey"=>matches!(value,DslValue::Null)||matches!(value,DslValue::String(text)if text.chars().take(257).count()<=256),
                 "target"=>value.as_str().is_some_and(|text|matches!(text,"pixels"|"mask")),
-                "method"=>value.as_str().is_some_and(|text|matches!(text,"rectangle"|"ellipse"|"lasso"|"wand"|"all"|"invert"|"none")),
+                "method"=>value.as_str().is_some_and(selection_method),
                 "mode"=>value.as_str().is_some_and(|text|matches!(text,"replace"|"add"|"subtract"|"intersect")),
                 _=>selection_extent(value).is_some(),
             };
             if !valid{return Err(value_refused("selection intent field is invalid"));}
         }
-        let semantic=seen & !768 == 35 && fields.iter().any(|(key,value)| key=="method" && value.as_str().is_some_and(|method| matches!(method,"all"|"none"|"invert")));
+        let semantic=seen & !768 == 35 && fields.iter().any(|(key,value)| key=="method" && value.as_str().is_some_and(pathless_method));
         if !semantic && seen&251!=251{return Err(value_refused("selection intent is missing fields"));}Ok(())
     }
     /// 🪟️ Payload ownership moves out of its scoped action envelope; unused metadata stays with the ingress retirement owner.
@@ -82,7 +83,7 @@ impl SelectPixels{
             ("mode",DslValue::String(text))=>result.mode=text,
             ("path",DslValue::String(text))=>result.path=text,
             _=>{},
-        }}if result.width==0 && result.height==0 && matches!(result.method.as_str(),"all"|"none"|"invert") {result.mode="replace".into();result.path="[]".into();}Ok(result)
+        }}if result.width==0 && result.height==0 && pathless_method(&result.method) {result.mode="replace".into();result.path="[]".into();}Ok(result)
     }
 }
 
@@ -93,6 +94,10 @@ impl semio_framework_value::FromValue for SelectPixels{
         let DslValue::Object(mut fields)=value else{unreachable!()};Self::take_fields(&mut fields)
     }
 }
+
+/// 🧰️ Methods a request can name without geometry: they read the extent from the layer and take an empty path.
+fn pathless_method(method:&str)->bool{matches!(method,"all"|"none"|"invert"|"colorRange")||RasterRefinement::from_method(method).is_some()}
+fn selection_method(method:&str)->bool{matches!(method,"rectangle"|"ellipse"|"lasso"|"wand")||pathless_method(method)}
 
 fn selection_extent(value:&semio_framework_value::DslValue)->Option<u32>{
     let semio_framework_value::DslValue::Number(number)=value else{return None};
@@ -105,6 +110,22 @@ fn value_refused(message:&'static str)->ValueError{ValueError::literal(ValueRefu
 
 pub fn handle(_payload:&SelectPixels,_doc:&ArtifactView<'_,RasterSnapshot>,_cfg:&ConfigView<'_,RasterConfig>)->Result<Emit<RasterMutation,RasterConfigMutation>,Fault>{Err(Fault::from("raster-select-pixels-requires-retained-work"))}
 
+/// 🎯️ The session coverage this request refines or combines with.
+fn previous_selection<'a>(config:&'a RasterConfig,request:&SelectPixels)->Option<&'a RasterPixelSelection>{
+    config.pixel_selection.as_ref().filter(|selection|selection.layer_id==request.layer_id&&selection.target==request.target&&selection.width==request.width&&selection.height==request.height)
+}
+
+/// 🎨️ The sampled pixel of a one-point path, else the foreground colour, or the mask value while the mask is edited.
+fn colour_reference(point:Option<&[f64;2]>,pixels:&[u8],width:u32,config:&RasterConfig)->Result<[u8;4],OriginalTurnFailure>{
+    if let Some([x,y])=point{
+        let offset=(y.floor() as usize*width as usize+x.floor() as usize)*4%pixels.len().max(1);
+        return pixels.get(offset..offset+4).and_then(|pixel|pixel.try_into().ok()).ok_or_else(||refused("raster-selection-source-missing"));
+    }
+    if config.paint_target=="mask"{return Ok([255,255,255,config.mask_value.min(255) as u8]);}
+    let channels=crate::commands::paint_stroke::hex_color(&config.brush_color).ok_or_else(||refused("raster-selection-colour-invalid"))?;
+    Ok(std::array::from_fn(|index|(channels[index]*255.0).round() as u8))
+}
+
 #[derive(Default)]
 pub struct SelectPixelsWork {
     request:Option<SelectPixels>,
@@ -115,6 +136,9 @@ pub struct SelectPixelsWork {
     source:Option<RasterPixelSourceWork>,
     shape:Option<PixelSelectionJob>,
     flood:Option<PixelFloodSelectionJob>,
+    matched:Vec<u8>,
+    bounds:Option<RasterSelectionBounds>,
+    refinement:Option<RasterRefinementJob>,
     raster_done:bool,
     coverage:Vec<u8>,
     previous_span:usize,
@@ -139,9 +163,9 @@ pub struct SelectPixelsWork {
 
 impl SelectPixelsWork {
     fn count(&self)->usize{self.request.as_ref().map_or(0,|request|request.width as usize*request.height as usize)}
-    fn point_capacity(&self)->usize{self.request.as_ref().map_or(0,|request|match request.method.as_str(){"lasso"=>4096,"rectangle"|"ellipse"=>2,"wand"=>1,_=>0})}
-    fn capacity(&self)->usize{self.points.capacity()*size_of::<[f64;2]>()+self.coverage.capacity()+self.shape.as_ref().map_or(0,PixelSelectionJob::storage_capacity_bytes)+self.flood.as_ref().map_or(0,PixelFloodSelectionJob::storage_capacity_bytes)}
-    fn initialized(&self)->usize{self.points.len()*size_of::<[f64;2]>()+self.coverage.len()+self.shape.as_ref().map_or(0,PixelSelectionJob::initialized_bytes)+self.flood.as_ref().map_or(0,PixelFloodSelectionJob::initialized_bytes)}
+    fn point_capacity(&self)->usize{self.request.as_ref().map_or(0,|request|match request.method.as_str(){"lasso"=>4096,"rectangle"|"ellipse"=>2,"wand"|"colorRange"=>1,_=>0})}
+    fn capacity(&self)->usize{self.points.capacity()*size_of::<[f64;2]>()+self.coverage.capacity()+self.shape.as_ref().map_or(0,PixelSelectionJob::storage_capacity_bytes)+self.flood.as_ref().map_or(0,PixelFloodSelectionJob::storage_capacity_bytes)+self.matched.capacity()+self.refinement.as_ref().map_or(0,RasterRefinementJob::storage_capacity_bytes)}
+    fn initialized(&self)->usize{self.points.len()*size_of::<[f64;2]>()+self.coverage.len()+self.shape.as_ref().map_or(0,PixelSelectionJob::initialized_bytes)+self.flood.as_ref().map_or(0,PixelFloodSelectionJob::initialized_bytes)+self.matched.len()+self.refinement.as_ref().map_or(0,RasterRefinementJob::initialized_bytes)}
     fn path_step(&mut self,maximum_work:usize,continue_work:&mut dyn FnMut()->bool)->Result<bool,OriginalTurnFailure>{
         let capacity=self.point_capacity();let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;let path=request.path.as_bytes();
         self.cpu_units=0;
@@ -162,16 +186,28 @@ impl SelectPixelsWork {
     }
     fn initialize(&mut self,input:&RasterSnapshot,config:&RasterConfig)->Result<(),OriginalTurnFailure>{
         let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;
-        if request.path.len()>1024*1024||request.target!=config.paint_target||!matches!(request.mode.as_str(),"replace"|"add"|"subtract"|"intersect")||!matches!(request.method.as_str(),"rectangle"|"ellipse"|"lasso"|"wand"|"all"|"invert"|"none"){return Err(refused("raster-selection-intent-invalid"));}
+        if request.path.len()>1024*1024||request.target!=config.paint_target||!matches!(request.mode.as_str(),"replace"|"add"|"subtract"|"intersect")||!selection_method(&request.method){return Err(refused("raster-selection-intent-invalid"));}
         self.snapshot_binding=input as *const RasterSnapshot as usize;self.config_binding=config as *const RasterConfig as usize;
         if request.method=="none"{self.stage=8;return Ok(());}
         if request.layer_id.is_empty()||request.layer_id.chars().take(257).count()>256{return Err(refused("raster-selection-target-invalid"));}
-        if request.width!=0 || request.height!=0 || !matches!(request.method.as_str(),"all"|"invert") {semio_framework_pixels::editing::validate_extent(request.width,request.height).map_err(|_|refused("raster-selection-extent-invalid"))?;}
+        if request.width!=0 || request.height!=0 || !pathless_method(&request.method) {semio_framework_pixels::editing::validate_extent(request.width,request.height).map_err(|_|refused("raster-selection-extent-invalid"))?;}
         self.stage=11;Ok(())
     }
-    fn initialize_raster(&mut self,tolerance:u8)->Result<(),OriginalTurnFailure>{
+    fn initialize_raster(&mut self,config:&RasterConfig)->Result<(),OriginalTurnFailure>{
         self.vertices=self.points.len();
+        let tolerance=config.fill_tolerance.min(255) as u8;
         let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;
+        if RasterRefinement::from_method(&request.method).is_some(){
+            if !self.points.is_empty(){return Err(refused("raster-selection-path-invalid"));}
+            if previous_selection(config,request).is_none_or(|selection|selection.spans.is_empty()){return Err(refused("raster-selection-empty"));}
+            self.stage=4;return Ok(());
+        }
+        if request.method=="colorRange"{
+            if self.points.first().is_some_and(|point|point[0]<0.0||point[1]<0.0||point[0]>=f64::from(request.width)||point[1]>=f64::from(request.height)){return Err(refused("raster-selection-seed-invalid"));}
+            if self.points.len()>1{return Err(refused("raster-selection-path-invalid"));}
+            let count=self.count();self.matched.try_reserve_exact(count).map_err(|_|refused("raster-selection-reservation-failed"))?;
+            self.stage=if self.request.as_ref().is_some_and(|request|request.expected_image_key.is_none()){3}else{2};return Ok(());
+        }
         if request.method == "invert" {
             if !self.points.is_empty(){return Err(refused("raster-selection-path-invalid"));}
             self.shape=Some(PixelSelectionJob::begin(request.width,request.height,SelectionShape::Box {ellipse:false,x:0.0,y:0.0,width:f64::from(request.width),height:f64::from(request.height)}).map_err(|_|refused("raster-selection-shape-invalid"))?);self.stage=3;return Ok(());
@@ -211,22 +247,32 @@ impl SelectPixelsWork {
                 if self.source.is_none(){let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;if let Some((source,progress))=RasterPixelSourceWork::begin(snapshot,&request.layer_id,&request.target,grant)?{receipt=progress;self.source=Some(source);}return Ok((false,receipt));}
                 let source=self.source.as_mut().ok_or_else(||refused("raster-selection-source-missing"))?;
                 let step=source.advance_geometry(snapshot,grant)?;let done=matches!(step,RetainedCloneStep::Complete(_));receipt=step.progress();
-                if done{let descriptor=source.descriptor()?;let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;if !descriptor.visible{return Err(refused("raster-selection-source-changed"));}if request.width==0 && request.height==0 && matches!(request.method.as_str(),"all"|"invert") {let request=self.request.as_mut().unwrap();request.width=descriptor.width;request.height=descriptor.height;request.expected_image_key=descriptor.image_key.clone();}else if descriptor.width!=request.width||descriptor.height!=request.height||descriptor.image_key!=request.expected_image_key{return Err(refused("raster-selection-source-changed"));}self.stage=1;}
+                if done{let descriptor=source.descriptor()?;let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;if !descriptor.visible{return Err(refused("raster-selection-source-changed"));}if request.width==0 && request.height==0 && pathless_method(&request.method) {let request=self.request.as_mut().unwrap();request.width=descriptor.width;request.height=descriptor.height;request.expected_image_key=descriptor.image_key.clone();}else if descriptor.width!=request.width||descriptor.height!=request.height||descriptor.image_key!=request.expected_image_key{return Err(refused("raster-selection-source-changed"));}self.stage=1;}
             }
             2=>{
                 if self.source.is_none(){let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;if let Some((source,progress))=RasterPixelSourceWork::begin(snapshot,&request.layer_id,&request.target,grant)?{receipt=progress;self.source=Some(source);}return Ok((false,receipt));}
                 let source=self.source.as_mut().ok_or_else(||refused("raster-selection-source-missing"))?;
                 let step=source.advance(snapshot,grant)?;let done=matches!(step,RetainedCloneStep::Complete(_));receipt=match step{RetainedCloneStep::Progress(progress)|RetainedCloneStep::Complete(progress)=>progress};
-                if done{self.stage=9;}
+                if done{
+                    if self.request.as_ref().is_some_and(|request|request.method=="colorRange"){*self.pending_flood_image=Some(source.take_pixels().ok_or_else(||refused("raster-selection-source-missing"))?);self.stage=3;}else{self.stage=9;}
+                }
             }
             3=>{
-                let progress=if let Some(shape)=self.shape.as_mut(){let progress=shape.advance_budget_with_control(maximum_work,grant.maximum_copy_bytes.min(32768),continue_work);self.pixel_writes=Some(shape.last_write_bytes());self.cpu_units=shape.last_work_units();progress}else{let flood=self.flood.as_mut().ok_or_else(||refused("raster-selection-job-missing"))?;let progress=flood.advance((grant.maximum_copy_bytes.min(32768)/16).max(1).min(maximum_work.max(1)));self.pixel_writes=Some(flood.last_write_bytes());self.cpu_units=flood.last_work_units();progress}.map_err(|_|refused("raster-selection-raster-failed"))?;
+                let progress=if self.request.as_ref().is_some_and(|request|request.method=="colorRange"){
+                    let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;let count=self.count();
+                    let uniform=if request.target=="mask"{[255;4]}else{[0;4]};
+                    let pixels=self.pending_flood_image.as_ref().map_or(&uniform[..],|image|image.pixels.as_slice());
+                    let reference=colour_reference(self.points.first(),pixels,request.width,config)?;
+                    let before=self.matched.len();
+                    let progress=advance_colour_range(pixels,reference,config.fill_tolerance.min(255) as u8,count,&mut self.matched,maximum_work.min(grant.maximum_copy_bytes.min(32768)),continue_work).map_err(refused)?;
+                    self.cpu_units=self.matched.len()-before;self.pixel_writes=Some(self.cpu_units);Ok(progress)
+                }else if let Some(shape)=self.shape.as_mut(){let progress=shape.advance_budget_with_control(maximum_work,grant.maximum_copy_bytes.min(32768),continue_work);self.pixel_writes=Some(shape.last_write_bytes());self.cpu_units=shape.last_work_units();progress}else{let flood=self.flood.as_mut().ok_or_else(||refused("raster-selection-job-missing"))?;let progress=flood.advance((grant.maximum_copy_bytes.min(32768)/16).max(1).min(maximum_work.max(1)));self.pixel_writes=Some(flood.last_write_bytes());self.cpu_units=flood.last_work_units();progress}.map_err(|_|refused("raster-selection-raster-failed"))?;
                 if progress.done{self.raster_done=true;self.stage=4;}
             }
             4=>{
                 let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;let count=self.count();let budget=grant.maximum_copy_bytes.min(32768);let mut written=0;self.cpu_units=0;
                 if self.coverage.capacity()==0{self.coverage.try_reserve_exact(count).map_err(|_|refused("raster-selection-reservation-failed"))?;}
-                let previous=config.pixel_selection.as_ref().filter(|selection|selection.layer_id==request.layer_id&&selection.target==request.target&&selection.width==request.width&&selection.height==request.height);
+                let previous=previous_selection(config,request);let refining=RasterRefinement::from_method(&request.method).is_some();
                 while self.coverage.len()<count&&self.cpu_units<maximum_work&&continue_work(){
                     let index=self.coverage.len();
                     if self.previous_active.is_some_and(|(_,end,_)|end<=index){self.previous_active=None;self.previous_span+=1;}
@@ -234,16 +280,17 @@ impl SelectPixelsWork {
                         if budget.saturating_sub(written)<size_of::<RasterSelectionSpan>(){break;}
                         let demand=previous.spans.rank_observation_demand(self.previous_span)?;if grant.maximum_depth<demand.depth{break;}
                         let bound=2+16*demand.depth.saturating_sub(1);if maximum_work.saturating_sub(self.cpu_units)<bound{break;}
-                        let(span,work)=previous.spans.get_with_work(self.previous_span);self.cpu_units+=work as usize;let span=span.ok_or_else(||refused("raster-selection-previous-span-missing"))?;self.previous_active=Some((span.start as usize,span.start as usize+span.length as usize,span.coverage.min(255)as u8));written+=size_of::<RasterSelectionSpan>();continue;
+                        let(span,work)=previous.spans.get_with_work(self.previous_span);self.cpu_units+=work as usize;let span=span.ok_or_else(||refused("raster-selection-previous-span-missing"))?;if refining{RasterSelectionBounds::include_span(&mut self.bounds,span.start as usize,span.length as usize,request.width as usize);}self.previous_active=Some((span.start as usize,span.start as usize+span.length as usize,span.coverage.min(255)as u8));written+=size_of::<RasterSelectionSpan>();continue;
                     }}
                     if written==budget{break;}self.coverage.push(self.previous_active.filter(|(start,_,_)|*start<=index).map_or(0,|(_,_,alpha)|alpha));written+=1;self.cpu_units+=1;
                 }
-                self.pixel_writes=Some(written);if self.coverage.len()==count{self.stage=5;}
+                self.pixel_writes=Some(written);if self.coverage.len()==count{self.stage=if refining{12}else{5};}
             }
             5=>{
                 let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;let count=self.count();let factor=if request.method=="invert"{3}else{2};let chunk=(grant.maximum_copy_bytes.min(32768)/factor).min(maximum_work/factor);if chunk==0{self.cpu_units=0;self.pixel_writes=Some(0);return Ok((false,receipt));}let end=count.min(self.combined+chunk);
-                let next=if let Some(shape)=&self.shape{shape.result()}else{self.flood.as_ref().ok_or_else(||refused("raster-selection-job-missing"))?.result()}.map_err(|_|refused("raster-selection-result-missing"))?;
-                let mode=if request.method=="invert"{SelectionMerge::Replace}else{match request.mode.as_str(){"add"=>SelectionMerge::Add,"subtract"=>SelectionMerge::Subtract,"intersect"=>SelectionMerge::Intersect,_=>SelectionMerge::Replace}};
+                let refined=RasterRefinement::from_method(&request.method).is_some();
+                let next:&[u8]=if refined{&self.coverage}else if request.method=="colorRange"{&self.matched}else if let Some(shape)=&self.shape{shape.result().map_err(|_|refused("raster-selection-result-missing"))?}else{self.flood.as_ref().ok_or_else(||refused("raster-selection-job-missing"))?.result().map_err(|_|refused("raster-selection-result-missing"))?};
+                let mode=if request.method=="invert"||refined{SelectionMerge::Replace}else{match request.mode.as_str(){"add"=>SelectionMerge::Add,"subtract"=>SelectionMerge::Subtract,"intersect"=>SelectionMerge::Intersect,_=>SelectionMerge::Replace}};
                 let inverted:Option<Vec<u8>>=(request.method=="invert").then(||self.coverage[self.combined..end].iter().map(|coverage|255-*coverage).collect());let next=inverted.as_deref().unwrap_or(&next[self.combined..end]);
                 let mut job=SelectionCombineJob::new(Some(&self.coverage[self.combined..end]),next,mode).map_err(|_|refused("raster-selection-combine-invalid"))?;job.advance(32768).map_err(|_|refused("raster-selection-combine-failed"))?;
                 self.temporary_bytes=job.output.capacity()+inverted.as_ref().map_or(0,Vec::capacity);
@@ -266,7 +313,20 @@ impl SelectPixelsWork {
                 self.pixel_writes = Some(size_of::<SelectionSpanWriter>());
                 self.stage = 7;
             }
-            10=>self.initialize_raster(config.fill_tolerance.min(255) as u8)?,
+            10=>self.initialize_raster(config)?,
+            12=>{
+                if let Some(job)=self.refinement.as_mut(){
+                    let progress=job.advance(&mut self.coverage,maximum_work.min(grant.maximum_copy_bytes.min(32768)/2),continue_work).map_err(refused)?;
+                    self.cpu_units=job.last_work_units();self.pixel_writes=Some(job.last_write_bytes());
+                    if progress.done{self.stage=5;}
+                }else{
+                    let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;
+                    let kind=RasterRefinement::from_method(&request.method).ok_or_else(||refused("raster-selection-method-invalid"))?;
+                    let bounds=self.bounds.ok_or_else(||refused("raster-selection-empty"))?;
+                    self.refinement=Some(RasterRefinementJob::new(request.width,request.height,bounds,kind,config.selection_radius).map_err(refused)?);
+                    self.pixel_writes=Some(0);
+                }
+            }
             _=>return Ok((true,receipt)),
         }Ok((self.stage==8,receipt))
     }
@@ -340,7 +400,8 @@ impl SelectPixelsWork {
         if self.closing{return;}self.closing=true;
         let (mask,intersections,extra_points)=self.shape.take().map(|job|{let storage=job.into_storage();(storage.mask,storage.intersections,storage.points)}).unwrap_or_default();
         let (flood_mask,seen,queue,source)=self.flood.take().map(|job|{let storage=job.into_storage();(storage.mask,storage.seen,storage.queue,storage.source.map(ArcLease::new))}).unwrap_or_default();
-        self.garbage.replace(SelectionGarbage {request:self.request.take(),publication:std::mem::take(&mut self.publication),points:std::mem::take(&mut self.points),shape_points:extra_points,coverage:std::mem::take(&mut self.coverage),mask,flood_mask,intersections,seen,queue,source,pending_flood_image:self.pending_flood_image.take(),pending_flood_source:self.pending_flood_source.take()});
+        let (plane,ring)=self.refinement.take().map(|job|(job.plane,job.ring)).unwrap_or_default();
+        self.garbage.replace(SelectionGarbage {request:self.request.take(),publication:std::mem::take(&mut self.publication),points:std::mem::take(&mut self.points),shape_points:extra_points,coverage:std::mem::take(&mut self.coverage),mask,flood_mask,intersections,seen,queue,source,pending_flood_image:self.pending_flood_image.take(),pending_flood_source:self.pending_flood_source.take(),matched:std::mem::take(&mut self.matched),plane,ring});
     }
     fn close_one(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{let grant=effect.grant();
         self.begin_closing();
@@ -348,7 +409,7 @@ impl SelectPixelsWork {
         if let Some(owner)=self.writer.as_mut(){if !owner.empty(){return owner.close_step(body,effect)}let bytes=size_of::<Option<SelectionSpanWriter>>();if grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return semio_framework_value::RetirementPollExit::settle(effect,Ok(RetainedCloneStep::Progress(Default::default())))}self.writer=None;return semio_framework_value::RetirementPollExit::settle(effect,Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})));}
         if self.retirement.is_some(){store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.retirement,body,effect)}else{let turn=store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.garbage,&mut self.retirement,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map_err(Into::into),work:turn.work})}
     }
-    fn empty(&self)->bool{self.closing&&self.request.is_none()&&self.source.is_none()&&self.writer.is_none()&&self.shape.is_none()&&self.flood.is_none()&&self.pending_flood_image.is_none()&&self.pending_flood_source.is_none()&&self.garbage.is_none()&&self.retirement.is_none()}
+    fn empty(&self)->bool{self.closing&&self.request.is_none()&&self.source.is_none()&&self.writer.is_none()&&self.shape.is_none()&&self.flood.is_none()&&self.refinement.is_none()&&self.pending_flood_image.is_none()&&self.pending_flood_source.is_none()&&self.garbage.is_none()&&self.retirement.is_none()}
 }
 
 #[cfg(not(feature = "command-whitebox-tests"))]
@@ -365,7 +426,7 @@ impl<A:RasterWorkApp> ArtifactCommandWork<A> for SelectPixelsWork {
         if self.stage==9{return self.flood_source_demand();}
         if self.stage==7{return self.writer.as_ref().ok_or_else(||value_refused("selection writer missing"))?.demands(maximum_copy_bytes);}
         if matches!(self.stage,2|11){if let Some(source)=&self.source{return if self.stage==11{source.geometry_demands(maximum_copy_bytes)}else{source.demands(maximum_copy_bytes)};}let request=self.request.as_ref().ok_or_else(||value_refused("selection request missing"))?;return RasterPixelSourceWork::begin_demands(input.snapshot,&request.layer_id,&request.target);}
-        let capacity=match self.stage{1 if self.points.capacity()==0=>self.point_capacity()*size_of::<[f64;2]>(),4 if self.coverage.capacity()==0=>self.count(),5=>32768,10=>self.count()*6+self.points.len()*size_of::<f64>(),_=>0};
+        let capacity=match self.stage{1 if self.points.capacity()==0=>self.point_capacity()*size_of::<[f64;2]>(),4 if self.coverage.capacity()==0=>self.count(),5=>32768,10=>self.count()*6+self.points.len()*size_of::<f64>(),12 if self.refinement.is_none()=>{let request=self.request.as_ref().ok_or_else(||value_refused("selection request missing"))?;let kind=RasterRefinement::from_method(&request.method).ok_or_else(||value_refused("raster-selection-method-invalid"))?;RasterRefinementJob::capacity_bytes(request.width,request.height,self.bounds.ok_or_else(||value_refused("raster-selection-empty"))?,kind,input.config.selection_radius).map_err(value_refused)?},_=>0};
         let copy=32768;
         let depth=if self.stage==4{input.config.pixel_selection.as_ref().filter(|selection|self.previous_span<selection.spans.len()).map_or(Ok(4),|selection|selection.spans.rank_observation_demand(self.previous_span).map(|demand|demand.depth.max(4)))?}else{4};
         Ok(RetirementDemand {copy_bytes:copy,capacity_bytes:capacity,release_bytes:if self.stage==5{32768}else{0},depth})
@@ -395,7 +456,7 @@ impl<A:RasterWorkApp> ArtifactCommandWork<A> for SelectPixelsWork {
         let advanced=self.advance_controlled(input.snapshot,input.config,cx.retained_grant(),maximum_work,&mut||!cx.should_yield()&&!cx.is_cancelled());cx.consume_fuel(self.cpu_units as u64);
         let (done,receipt)=advanced?;cx.consume_retained(receipt)?;
         if !source_step{cx.consume_retained(RetainedCloneProgress {copied_items:1,copied_bytes:self.pixel_writes.unwrap_or_else(||self.initialized().saturating_sub(initialized)+self.temporary_bytes),retained_capacity_bytes:self.capacity().saturating_sub(before)+self.temporary_bytes,released_bytes:self.temporary_bytes})?;}
-        if !done{return Ok(ArtifactCommandWorkStep::Progress {stage:["selection-target","selection-path","selection-source","selection-raster","selection-restore","selection-combine","selection-reserve","selection-spans"][self.stage.min(7) as usize],preview:b""});}
+        if !done{return Ok(ArtifactCommandWorkStep::Progress {stage:if self.stage==12{"selection-refine"}else{["selection-target","selection-path","selection-source","selection-raster","selection-restore","selection-combine","selection-reserve","selection-spans"][self.stage.min(7) as usize]},preview:b""});}
         Ok(ArtifactCommandWorkStep::Progress{stage:"selection-publication",preview:b""})
     }
     fn begin_close(&mut self){self.begin_closing();}

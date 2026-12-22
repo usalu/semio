@@ -87,6 +87,36 @@ pub fn candidates(snapshot: &ModelSnapshot, schedule: &Schedule) -> Vec<String> 
 }
 //#endregion 🔖️Scope
 
+/// 🧮️ Whether the cells of `key` in a schedule of `category` come from the quantities of a run; every other cell is authored and read from the snapshot.
+pub fn computed(category: ScheduleCategory, key: &ScheduleKey) -> bool {
+    let ScheduleKey::Field { field } = key else { return false };
+    let opening = matches!(category, ScheduleCategory::Window | ScheduleCategory::Door | ScheduleCategory::Void);
+    match field {
+        ScheduleField::Width => !(opening || category == ScheduleCategory::Stair),
+        ScheduleField::Height => !(opening || category == ScheduleCategory::Railing),
+        ScheduleField::Id | ScheduleField::Name | ScheduleField::Kind | ScheduleField::Storey | ScheduleField::Level | ScheduleField::Type | ScheduleField::Phase | ScheduleField::Host | ScheduleField::Number | ScheduleField::Usage | ScheduleField::Swing | ScheduleField::Leaves | ScheduleField::Panes | ScheduleField::UValue | ScheduleField::GValue | ScheduleField::Count => false,
+        ScheduleField::Material
+        | ScheduleField::Surface
+        | ScheduleField::Length
+        | ScheduleField::Perimeter
+        | ScheduleField::GrossSideArea
+        | ScheduleField::OpeningArea
+        | ScheduleField::NetSideArea
+        | ScheduleField::GrossArea
+        | ScheduleField::NetArea
+        | ScheduleField::SurfaceArea
+        | ScheduleField::GrossVolume
+        | ScheduleField::NetVolume
+        | ScheduleField::Mass
+        | ScheduleField::Risers
+        | ScheduleField::Thickness
+        | ScheduleField::LayerArea
+        | ScheduleField::LayerVolume
+        | ScheduleField::LayerMass
+        | ScheduleField::FinishArea => true,
+    }
+}
+
 //#region 🔖️Facts
 /// 🧾️ The authored facts of one element a schedule can show: every cell is already a [`ScheduleCell`], so the table never reads the snapshot again.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue)]

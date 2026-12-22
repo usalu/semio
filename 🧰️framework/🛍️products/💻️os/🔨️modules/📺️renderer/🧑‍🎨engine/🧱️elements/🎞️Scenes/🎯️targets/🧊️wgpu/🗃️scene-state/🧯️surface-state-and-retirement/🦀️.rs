@@ -147,7 +147,15 @@ impl SceneSurfaceRetirement {
                 assert!(raster.terminal_is_empty(), "component raster owner must be empty before releasing its grant");
                 let bytes = std::mem::size_of::<Option<PendingRasterSurfaceRetirement>>() + std::mem::size_of::<usize>();
                 semio_framework_job::close_original_quoted_retained_step(cx, semio_framework_value::RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }, 1, |_| {
-                    let result = PENDING_RASTER_STATE.with(|cell| { let mut state = cell.borrow_mut(); let map = state.as_mut().ok_or_else(|| semio_framework_value::ValueError::invariant("component raster map disappeared"))?; map.acknowledge_retired_owner(); self.raster = None; Ok(semio_framework_value::RetainedCloneStep::Progress(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })) });
+                    let result = PENDING_RASTER_STATE.with(|cell| -> Result<_, semio_framework_value::ValueError> {
+                        let mut state = cell.borrow_mut();
+                        let map = state.as_mut().ok_or_else(|| semio_framework_value::ValueError::invariant("component raster map disappeared"))?;
+                        map.acknowledge_retired_owner();
+                        self.raster = None;
+                        Ok(semio_framework_value::RetainedCloneStep::Progress(semio_framework_value::RetainedCloneProgress {
+                            copied_items: 1, copied_bytes: bytes, ..Default::default()
+                        }))
+                    });
                     semio_framework_value::RetainedWorkOutcome { result, work: 1 }
                 })?;
             }
@@ -155,7 +163,7 @@ impl SceneSurfaceRetirement {
         }
         if !self.raster_started {
             let (has_map, has_entry) = PENDING_RASTER_STATE.with(|cell| { let state = cell.borrow(); (state.is_some(), state.as_ref().is_some_and(|map| map.token(&self.host_id).is_some())) });
-            let (mut demand, child_work) = if has_entry { AdmittedSurfaceMap::<PendingRasterSurface>::take_exact_demand() } else { (semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<bool>(), depth: 1, ..Default::default() }, 1) };
+            let (mut demand, child_work) = if has_entry { AdmittedSurfaceMap::<Box<PendingRasterSurface>>::take_exact_demand() } else { (semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<bool>(), depth: 1, ..Default::default() }, 1) };
             let extra = if has_entry { std::mem::size_of::<Option<PendingRasterSurfaceRetirement>>() + std::mem::size_of::<bool>() } else { 0 }; demand.copy_bytes += extra;
             let scan = if has_map { (2 * SCENE_SURFACE_CAPACITY as u64).saturating_mul(self.host_id.len().saturating_add(2) as u64) } else { 0 };
             let work = scan.saturating_add(child_work);
@@ -174,7 +182,7 @@ impl SceneSurfaceRetirement {
                         if map.get_token(token).is_some_and(|surface| surface.queue.checked_out.is_some()) { return Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())); }
                         let mut owner = None;
                         let Some(mut progress) = map.take_exact_funded(token, &mut owner, effect)? else { return Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())) };
-                        self.raster = owner.map(PendingRasterSurfaceRetirement::new); self.raster_started = true; progress.copied_bytes += extra;
+                        self.raster = owner.map(PendingRasterSurfaceRetirement::new_boxed); self.raster_started = true; progress.copied_bytes += extra;
                         Ok(semio_framework_value::RetainedCloneStep::Progress(progress))
                     })
                 })();

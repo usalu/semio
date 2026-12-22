@@ -96,7 +96,7 @@ impl ArtifactCommandWork<App> for RasterPngFileWork {
 
     fn receive_original_command(&mut self, command: &mut RasterCommand, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         let RasterCommand::ImportPngFile(file) = command else { return Err(import_invalid().into()) };
-        let offset = base64_offset(&file.payload).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "Raster import requires a bounded PNG data URL"))?;
+        let offset = base64_offset(&file.payload).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "Raster import requires a bounded image data URL"))?;
         self.import.ingress.begin_at(&mut file.payload, offset, cx)
     }
 

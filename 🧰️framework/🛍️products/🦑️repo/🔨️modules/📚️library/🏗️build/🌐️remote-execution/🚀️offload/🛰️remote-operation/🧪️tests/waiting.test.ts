@@ -22,6 +22,10 @@ test("the fixture agrees with the independent oracle and the schema's closed ref
  expect(remoteDeclineOfV1("g1-m10 refused")).toBeUndefined();
  expect(remoteDeclineOfV1(fixture.scenarios[0]!.declines[0])).toMatchObject({worker:"g1-m10",stage:"refused",predicate:"memory",kind:"momentary",measured:100,needed:512});
  expect(remoteDeclineOfV1(fixture.scenarios[1]!.declines[0])).toMatchObject({worker:"g1-m03",stage:"excluded",predicate:"absent",kind:"permanent"});
+ const said=fixture.scenarios.at(-1)!.declines[0]!;
+ expect(remoteDeclineOfV1(said)).toMatchObject({worker:"g1-m11",stage:"refused",predicate:"not-ready",kind:"permanent",message:said.slice(said.indexOf('saying "')+8,-2)});
+ expect(remoteDeclineOfV1(said)?.message).toEndWith("ist gescheitert (blocked: a.ts:1:1 broken)");
+ expect(remoteDeclineOfV1(said.replace("refused by not-ready saying","excluded by headroom saying"))).toBeUndefined();
 });
 
 test("the run waits in the scheduler queue only when the oracle says so, and names what it waits for",async()=>{

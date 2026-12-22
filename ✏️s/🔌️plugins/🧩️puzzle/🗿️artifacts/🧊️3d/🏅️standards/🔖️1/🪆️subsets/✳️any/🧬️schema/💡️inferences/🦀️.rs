@@ -12,7 +12,7 @@ extern crate semio_os_kernel as store;
 extern crate semio_os_kernel as vcs;
 extern crate semio_framework_value_derive as value_derive;
 
-use crate::flatten::flatten_snapshot;
+use crate::flatten::flatten_snapshot_checkpointed;
 use semio_s_artifact_puzzle_3d_model::snapshot::Puzzle3dSnapshot;
 use ::semio_framework_schema::ArtifactSchema;
 use std::collections::BTreeMap;
@@ -30,10 +30,11 @@ pub struct Puzzle3dInference {
 
 impl protocol::Inference<Puzzle3dSnapshot> for Puzzle3dInference {
     fn infer(snapshot: &Puzzle3dSnapshot) -> Result<Self, semio_framework_value::ValueError> {
-        Ok({
-        Self { flat_positions: flatten_snapshot(snapshot).into_iter().collect() }
-    
-        })
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &Puzzle3dSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        Ok(Self { flat_positions: flatten_snapshot_checkpointed(snapshot, checkpoint)?.into_iter().collect() })
     }
 }
 

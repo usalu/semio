@@ -13,7 +13,7 @@ import opened from "../../🧱️elements/🏛️ShellHost/📂️opened-program
 
 const selection = vi.hoisted(() => ({ files: [] as File[], downloads: [] as string[], segmented: [] as number[][], aborted: false }));
 vi.mock("../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts", async importOriginal => ({ ...await importOriginal<object>(), downloadMediaExportBytes: (file: string) => { selection.downloads.push(file); }, shellSegmentedDownloadSinkFactory: async (file: string) => ({ write: async (bytes: Uint8Array) => { selection.segmented.push([...bytes]); }, close: async () => { selection.downloads.push(file); }, abort: async () => { selection.aborted = true; } }), requestFileSelectionV1: async () => selection.files }));
-vi.mock("../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts", async importOriginal => ({ ...await importOriginal<object>(), routePickedFileV1: async () => ({ kind: "routed", artifactRef: "s.stdio.txt@utf-8/*" }) }));
+vi.mock("../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts", async importOriginal => ({ ...await importOriginal<object>(), routePickedFileV1: async () => ({ kind: "routed", artifactRef: "s.stdio.txt@utf-8/*", resolution: { format: { extensions: [".txt"] } } }) }));
 vi.mock("../../🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts", async importOriginal => { const original = await importOriginal<typeof import("../../🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts")>(); return { ...original, naturalFileFormatV1: (app: Parameters<typeof original.naturalFileFormatV1>[0]) => original.naturalFileFormatV1(app) ?? { formatKind: "txt", extension: ".txt", mediaType: "text/plain", binary: false } }; });
 vi.mock("../../🧱️elements/🛠️ShellHelpers/📌️panel/🟦️.ts", async importOriginal => ({ ...await importOriginal<object>(), studioPanelFocusingSpawned: (_latest: unknown, spawned: unknown) => spawned }));
 afterEach(() => vi.restoreAllMocks());
@@ -578,4 +578,18 @@ it("a standalone program host checkpoints the uncommitted edits of the program i
   expect(view.calls.filter(call => ["catalog", "commitCheckpoint", "adopt"].includes(call))).toEqual(["catalog", "commitCheckpoint", "adopt"]);
   expect(view.core.onAction).toHaveBeenCalledWith(expect.objectContaining({ controllerId: "pdf", action: "commitCheckpoint" }));
   expect(view.core.sessionRef.current.instanceId).toBe(7);
+});
+it("asks which editor opens a file that several can, opens with the chosen one and opens nothing when the question is dismissed", async () => {
+  for (const choice of ["other", null]) {
+    const view = setup(), app = view.core.loadedPluginsRef.current[0]!.manifest.apps[0]!;
+    const named = { ...app, label: "Native", dialect: { artifactKind: "txt", standard: "1", subset: "*" } };
+    const other = { ...named, id: "other", label: "Other", dialect: { artifactKind: "s.test.model", standard: "1", subset: "*" } };
+    view.core.loadedPluginsRef.current[0]!.manifest = { label: "Plugin", apps: [{ ...named, role: "editor" }, { ...other, role: "editor" }] } as never;
+    const request = vi.fn(async (_question: { options: readonly { id: string }[] }) => choice === null ? null : view.handle.pluginId + "\u0000" + choice);
+    Object.assign(view.core, { openWithPrompts: { request } });
+    await view.state.openNaturalFile();
+    expect(request.mock.calls[0]![0].options.map(option => option.id.split("\u0000")[1])).toEqual(["other", app.id]);
+    expect(view.handle.importAppMedia).toHaveBeenCalledTimes(choice === null ? 0 : 1);
+    if (choice === null) expect(view.handle.createApp).not.toHaveBeenCalled();
+  }
 });

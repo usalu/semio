@@ -136,7 +136,9 @@ export function verifyNativeReleaseReceiptV1(text, platform, binaryDigest, bytes
     const artifact = (object, role, stem) => closed(object, release.properties[role].required)
         && object.name === name(platform, stem) && digest(object.sha256) && Number.isSafeInteger(object.bytes) && object.bytes > 0;
     const hashes = release.required.filter(key => release.properties[key].$ref === "#/definitions/digest");
-    if (!closed(value, release.required, ["grantFormat", "dispatcher"])
+    const adopted = value?.adopted;
+    if (!closed(value, release.required, ["grantFormat", "dispatcher", "adopted"])
+        || (Object.hasOwn(value, "adopted") && !(closed(adopted, release.properties.adopted.required) && release.properties.adopted.required.every(key => digest(adopted[key]))))
         || (Object.hasOwn(value, "grantFormat") && !(Number.isSafeInteger(value.grantFormat) && value.grantFormat >= release.properties.grantFormat.minimum))
         || value.version !== release.properties.version.const || text !== JSON.stringify(value) + "\n"
         || !hashes.every(key => digest(value[key])) || !artifact(binary, "binary", layout.binaryName)

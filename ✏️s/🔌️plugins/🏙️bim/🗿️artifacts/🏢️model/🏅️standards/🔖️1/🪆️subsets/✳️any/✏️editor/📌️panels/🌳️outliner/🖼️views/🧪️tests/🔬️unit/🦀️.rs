@@ -37,7 +37,7 @@ fn plan(building: &str, name: &str, kind: ViewKind, storey: &str) -> View {
 fn text(snapshot: &ModelSnapshot, locale: Locale) -> String {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let view = ViewModel::new(locale, Terminology::Native);
-    let node = render(snapshot, &ModelInference::default(), semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view), &semio_plugin::TreeWindows::for_body(&view, BODY_KEY)).expect("the outliner renders");
+    let node = render(snapshot, &ModelInference::default(), semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view), &view, &semio_plugin::TreeWindows::for_body(&view, BODY_KEY)).expect("the outliner renders");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("projects")
 }
 
@@ -72,11 +72,11 @@ async fn only_the_views_of_the_building_count_and_no_view_means_no_row() {
     let windows = semio_plugin::TreeWindows::for_body(&windows_view, BODY_KEY);
     let labels = semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&windows_view);
     assert!(groups(&snapshot, &building).is_empty());
-    assert!(views_row(&windows, &snapshot, labels, &building).is_none());
+    assert!(views_row(&windows, &windows_view, &snapshot, labels, &building).is_none());
     snapshot.views.cold_insert("v-elsewhere".into(), View::standard("another-building", "Elsewhere", ViewKind::Perspective));
-    assert!(groups(&snapshot, &building).is_empty() && views_row(&windows, &snapshot, labels, &building).is_none());
+    assert!(groups(&snapshot, &building).is_empty() && views_row(&windows, &windows_view, &snapshot, labels, &building).is_none());
     snapshot.views.cold_insert("v-here".into(), View::standard(&building, "Here", ViewKind::Perspective));
-    let row = views_row(&windows, &snapshot, labels, &building).expect("the building has a views row").expect("the views row builds");
+    let row = views_row(&windows, &windows_view, &snapshot, labels, &building).expect("the building has a views row").expect("the views row builds");
     assert!(semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(row)).is_ok());
 }
 

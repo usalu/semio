@@ -118,8 +118,8 @@
    "kind": "credential",
    "expected": {
     "kind": "credential",
-    "en": "g1-m12: no usable fleet credential (consent is blocked: give SemioFleetHost.app Full Disk Access once).",
-    "de": "g1-m12: keine nutzbaren Flotten-Zugangsdaten (Zustimmung blockiert: SemioFleetHost.app einmal Voller Festplattenzugriff geben)."
+    "en": "g1-m12: no usable fleet credential (consent is blocked: switch on Documents Folder (and Network Volumes on a worker) for SemioFleetHost.app under Files & Folders once).",
+    "de": "g1-m12: keine nutzbaren Flotten-Zugangsdaten (Zustimmung blockiert: unter Dateien & Ordner einmal den Ordner Dokumente (und auf einem Worker Netzwerkvolumes) für SemioFleetHost.app einschalten)."
    }
   },
   {
@@ -402,6 +402,186 @@
     "kind": "ready",
     "en": "g1-m12: reports setup ready.",
     "de": "g1-m12: meldet Einrichtungsbereitschaft."
+   }
+  },
+  {
+   "name": "a ready worker whose new implementation is being promoted serves nothing until promoted",
+   "evidence": {
+    "origin": "g1-m11",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 999950,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 5,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true,
+    "serving": {
+     "serves": false,
+     "reason": "promoting",
+     "detail": "42",
+     "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+     "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+    }
+   },
+   "kind": "not-serving",
+   "expected": {
+    "kind": "not-serving",
+    "en": "g1-m11: ready, but not serving until promoted: the new implementation has been promoting for 42 s.",
+    "de": "g1-m11: bereit, aber bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert."
+   }
+  },
+  {
+   "name": "a ready worker whose promotion failed serves nothing until promoted and names the failure",
+   "evidence": {
+    "origin": "g1-m11",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 999950,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 5,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true,
+    "serving": {
+     "serves": false,
+     "reason": "promotion-failed",
+     "detail": "error[E0599]: no method named `sync` found for struct `Log`",
+     "en": "not serving until promoted: the promotion of the new implementation failed (error[E0599]: no method named `sync` found for struct `Log`)",
+     "de": "bedient nicht bis zur Beförderung: die Beförderung der neuen Implementierung ist gescheitert (error[E0599]: no method named `sync` found for struct `Log`)"
+    }
+   },
+   "kind": "not-serving",
+   "expected": {
+    "kind": "not-serving",
+    "en": "g1-m11: ready, but not serving until promoted: the promotion of the new implementation failed (error[E0599]: no method named `sync` found for struct `Log`).",
+    "de": "g1-m11: bereit, aber bedient nicht bis zur Beförderung: die Beförderung der neuen Implementierung ist gescheitert (error[E0599]: no method named `sync` found for struct `Log`)."
+   }
+  },
+  {
+   "name": "a ready worker that serves its previous implementation while the new one is promoted is ready and says so",
+   "evidence": {
+    "origin": "g1-m11",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 999950,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 5,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true,
+    "serving": {
+     "serves": true,
+     "reason": "previous",
+     "detail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "en": "ready, serving the previous implementation (state aaaaaaaaaaaa) while the new one is promoted: the own sources of its commands are unchanged",
+     "de": "bereit, bedient mit der vorigen Implementierung (Zustand aaaaaaaaaaaa), während die neue befördert wird: die eigenen Quellen seiner Befehle sind unverändert"
+    }
+   },
+   "kind": "ready",
+   "expected": {
+    "kind": "ready",
+    "en": "g1-m11: ready, serving the previous implementation (state aaaaaaaaaaaa) while the new one is promoted: the own sources of its commands are unchanged.",
+    "de": "g1-m11: bereit, bedient mit der vorigen Implementierung (Zustand aaaaaaaaaaaa), während die neue befördert wird: die eigenen Quellen seiner Befehle sind unverändert."
+   }
+  },
+  {
+   "name": "a ready worker that serves its sealed implementation is plainly ready",
+   "evidence": {
+    "origin": "g1-m11",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 999950,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 5,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true,
+    "serving": {
+     "serves": true,
+     "reason": "sealed",
+     "detail": "",
+     "en": "serves: its sealed implementation is the one of its replica",
+     "de": "bedient: seine versiegelte Implementierung ist die seines Replikats"
+    }
+   },
+   "kind": "ready",
+   "expected": {
+    "kind": "ready",
+    "en": "g1-m11: reports setup ready.",
+    "de": "g1-m11: meldet Einrichtungsbereitschaft."
+   }
+  },
+  {
+   "name": "a verdict of not serving does not hide a stage that is still working",
+   "evidence": {
+    "origin": "g1-m11",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 999950,
+     "ready": false,
+     "stage": "repo-mcp",
+     "stageIndex": 2,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": "error: could not compile `semio`",
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true,
+    "serving": {
+     "serves": false,
+     "reason": "promoting",
+     "detail": "42",
+     "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+     "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+    }
+   },
+   "kind": "stage",
+   "expected": {
+    "kind": "stage",
+    "en": "g1-m11: working in stage repo-mcp 2/5: error: could not compile `semio`",
+    "de": "g1-m11: arbeitet in Stufe repo-mcp 2/5: error: could not compile `semio`"
    }
   },
   {
@@ -741,6 +921,413 @@
     "kind": "unverified-record",
     "en": "g1-m01: current setup readiness is unverified (the machine shows no sign of life for 150 minutes and its readiness record is 150 minutes old).",
     "de": "g1-m01: die aktuelle Einrichtungsbereitschaft ist nicht bestätigt (die Maschine zeigt seit 150 Minuten kein Lebenszeichen und ihr Bereitschaftseintrag ist 150 Minuten alt)."
+   }
+  },
+  {
+   "name": "a stage the supervisor stopped while it waited names that stop as the last cause of the stage",
+   "evidence": {
+    "origin": "g1-m16",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 999950,
+     "ready": false,
+     "stage": "native",
+     "stageIndex": 1,
+     "stageCount": 5,
+     "refusal": "stage-stalled",
+     "reasonCode": "previous-failed",
+     "fault": null,
+     "lastFault": "Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels).",
+     "lastCode": "stage-stall-exhausted",
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true,
+    "lastCauses": {
+     "native": {
+      "endedMs": 999000,
+      "cause": {
+       "kind": "stalled",
+       "firstError": null,
+       "exitCode": 130,
+       "signal": null,
+       "stoppedBy": "supervisor",
+       "summary": "Stopped by the supervisor while waiting: Waiting for the repo install",
+       "en": "stopped by supervisor after 1618 s while waiting: Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels).",
+       "de": "vom Aufseher nach 1618 s gestoppt beim Warten: Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels)."
+      }
+     }
+    }
+   },
+   "kind": "stage",
+   "expected": {
+    "kind": "stage",
+    "en": "g1-m16: working in stage native 1/5; the previous attempt failed: Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels); last cause in stage native: stopped by supervisor after 1618 s while waiting: Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels).",
+    "de": "g1-m16: arbeitet in Stufe native 1/5; der vorige Versuch scheiterte: Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels); letzte Ursache in Stufe native: vom Aufseher nach 1618 s gestoppt beim Warten: Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels)."
+   }
+  },
+  {
+   "name": "a degraded worker names the last cause of its failing stage, a run that ended without output",
+   "evidence": {
+    "origin": "g1-m05",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 999950,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 5,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false,
+     "degraded": {
+      "stage": "repo-mcp",
+      "withheld": [
+       "mcp"
+      ],
+      "fault": null
+     }
+    },
+    "memory": null,
+    "credential": true,
+    "lastCauses": {
+     "repo-mcp": {
+      "endedMs": 998000,
+      "cause": {
+       "kind": "no-output",
+       "firstError": null,
+       "exitCode": 1,
+       "signal": null,
+       "stoppedBy": null,
+       "summary": "No output; exit 1",
+       "en": "no output; exit 1",
+       "de": "keine Ausgabe; Exit 1"
+      }
+     },
+     "native": {
+      "endedMs": 990000,
+      "cause": {
+       "kind": "stalled",
+       "firstError": null,
+       "exitCode": 130,
+       "signal": null,
+       "stoppedBy": "supervisor",
+       "summary": "Stopped by the supervisor while waiting: Waiting for the repo install",
+       "en": "stopped by supervisor after 1618 s while waiting: Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels).",
+       "de": "vom Aufseher nach 1618 s gestoppt beim Warten: Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels)."
+      }
+     }
+    }
+   },
+   "kind": "degraded",
+   "expected": {
+    "kind": "degraded",
+    "en": "g1-m05: ready but degraded: stage repo-mcp keeps failing; withholds mcp, retrying in the background; last cause in stage repo-mcp: no output; exit 1",
+    "de": "g1-m05: bereit, aber eingeschränkt: Stufe repo-mcp scheitert immer wieder; hält mcp zurück, Wiederholung im Hintergrund; letzte Ursache in Stufe repo-mcp: keine Ausgabe; Exit 1"
+   }
+  },
+  {
+   "name": "a stage the host warden cancelled is a memory blocker that names the warden as the last cause",
+   "evidence": {
+    "origin": "g1-m12",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 999950,
+     "ready": false,
+     "stage": "tools",
+     "stageIndex": 3,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": "memory-cancelled",
+     "consentBlocked": false
+    },
+    "memory": {
+     "hold": false,
+     "level": "ok",
+     "availableMegabytes": 900
+    },
+    "credential": true,
+    "lastCauses": {
+     "tools": {
+      "endedMs": 999500,
+      "cause": {
+       "kind": "warden",
+       "firstError": null,
+       "exitCode": null,
+       "signal": "SIGTERM",
+       "stoppedBy": "warden",
+       "summary": "Stopped by the host warden (danger) last line: [script] build:neutral-child · Running the neutral build child",
+       "en": "stopped by the host warden (danger, 71 MB) after 509 s last line: [script] build:neutral-child · Running the neutral build child",
+       "de": "vom Host-Wächter gestoppt (danger, 71 MB) nach 509 s letzte Zeile: [script] build:neutral-child · Running the neutral build child"
+      }
+     }
+    }
+   },
+   "kind": "memory",
+   "expected": {
+    "kind": "memory",
+    "en": "g1-m12: held by the memory guard (ok, 900 MB free); last cause in stage tools: stopped by the host warden (danger, 71 MB) after 509 s last line: [script] build:neutral-child · Running the neutral build child",
+    "de": "g1-m12: vom Speicherwächter angehalten (ok, 900 MB free); letzte Ursache in Stufe tools: vom Host-Wächter gestoppt (danger, 71 MB) nach 509 s letzte Zeile: [script] build:neutral-child · Running the neutral build child"
+   }
+  },
+  {
+   "name": "the cause of another stage is not the cause of the working stage",
+   "evidence": {
+    "origin": "g1-m13",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 999950,
+     "ready": false,
+     "stage": "repo-mcp",
+     "stageIndex": 4,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": "boom",
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true,
+    "lastCauses": {
+     "native": {
+      "endedMs": 999000,
+      "cause": {
+       "kind": "no-output",
+       "firstError": null,
+       "exitCode": 1,
+       "signal": null,
+       "stoppedBy": null,
+       "summary": "No output; exit 1",
+       "en": "no output; exit 1",
+       "de": "keine Ausgabe; Exit 1"
+      }
+     }
+    }
+   },
+   "kind": "stage",
+   "expected": {
+    "kind": "stage",
+    "en": "g1-m13: working in stage repo-mcp 4/5: boom",
+    "de": "g1-m13: arbeitet in Stufe repo-mcp 4/5: boom"
+   }
+  },
+  {
+   "name": "a ready worker says no cause, whatever its timed runs hold",
+   "evidence": {
+    "origin": "g1-m14",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 999950,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 5,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true,
+    "lastCauses": {
+     "native": {
+      "endedMs": 999000,
+      "cause": {
+       "kind": "no-output",
+       "firstError": null,
+       "exitCode": 1,
+       "signal": null,
+       "stoppedBy": null,
+       "summary": "No output; exit 1",
+       "en": "no output; exit 1",
+       "de": "keine Ausgabe; Exit 1"
+      }
+     }
+    }
+   },
+   "kind": "ready",
+   "expected": {
+    "kind": "ready",
+    "en": "g1-m14: reports setup ready.",
+    "de": "g1-m14: meldet Einrichtungsbereitschaft."
+   }
+  },
+  {
+   "name": "a readiness role switched off in the service environment is named with its switch ahead of the stale record",
+   "evidence": {
+    "origin": "g1-m01",
+    "nowMs": 10000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 1000000,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 5,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true,
+    "heartbeatUpdatedMs": 9900000,
+    "readyRole": {
+     "state": "off",
+     "switch": "SEMIO_READY",
+     "atMs": 2000000
+    }
+   },
+   "kind": "roles-off",
+   "expected": {
+    "kind": "roles-off",
+    "en": "g1-m01: roles switched off by SEMIO_READY=off in the service environment (operator); its build agent starts no readiness role until the switch is removed and the agent is restarted.",
+    "de": "g1-m01: Rollen durch SEMIO_READY=off in der Dienstumgebung abgeschaltet (Betreiber); sein Build-Agent startet keine Bereitschaftsrolle, bis der Schalter entfernt und der Agent neu gestartet ist."
+   }
+  },
+  {
+   "name": "a readiness role switched off before any readiness record names its switch instead of a missing record",
+   "evidence": {
+    "origin": "g1-m02",
+    "nowMs": 10000000,
+    "retired": null,
+    "ready": null,
+    "memory": null,
+    "credential": true,
+    "readyRole": {
+     "state": "off",
+     "switch": "SEMIO_READY",
+     "atMs": 2000000
+    }
+   },
+   "kind": "roles-off",
+   "expected": {
+    "kind": "roles-off",
+    "en": "g1-m02: roles switched off by SEMIO_READY=off in the service environment (operator); its build agent starts no readiness role until the switch is removed and the agent is restarted.",
+    "de": "g1-m02: Rollen durch SEMIO_READY=off in der Dienstumgebung abgeschaltet (Betreiber); sein Build-Agent startet keine Bereitschaftsrolle, bis der Schalter entfernt und der Agent neu gestartet ist."
+   }
+  },
+  {
+   "name": "a readiness record written after the role was switched off wins over the old decision",
+   "evidence": {
+    "origin": "g1-m03",
+    "nowMs": 10000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 9990000,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 5,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true,
+    "readyRole": {
+     "state": "off",
+     "switch": "SEMIO_READY",
+     "atMs": 2000000
+    }
+   },
+   "kind": "ready",
+   "expected": {
+    "kind": "ready",
+    "en": "g1-m03: reports setup ready.",
+    "de": "g1-m03: meldet Einrichtungsbereitschaft."
+   }
+  },
+  {
+   "name": "a started readiness role leaves the stale record to its own cause",
+   "evidence": {
+    "origin": "g1-m04",
+    "nowMs": 10000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 1000000,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 5,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true,
+    "heartbeatUpdatedMs": 9900000,
+    "readyRole": {
+     "state": "started",
+     "switch": null,
+     "atMs": 2000000
+    }
+   },
+   "kind": "unverified-record",
+   "expected": {
+    "kind": "unverified-record",
+    "en": "g1-m04: current setup readiness is unverified (the readiness loop is not running: its record is 150 minutes old although the machine reported 1 minutes ago).",
+    "de": "g1-m04: die aktuelle Einrichtungsbereitschaft ist nicht bestätigt (die Bereitschaftsschleife läuft nicht: ihr Eintrag ist 150 Minuten alt, obwohl sich die Maschine vor 1 Minuten gemeldet hat)."
+   }
+  },
+  {
+   "name": "a retirement still comes before a switched-off readiness role",
+   "evidence": {
+    "origin": "g1-m05",
+    "nowMs": 10000000,
+    "retired": {
+     "retired": true,
+     "probationUntilMs": null
+    },
+    "ready": {
+     "updatedMs": 1000000,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 5,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true,
+    "readyRole": {
+     "state": "off",
+     "switch": "SEMIO_READY",
+     "atMs": 2000000
+    }
+   },
+   "kind": "retired",
+   "expected": {
+    "kind": "retired",
+    "en": "g1-m05: retired from the fleet; only the operator lifts that.",
+    "de": "g1-m05: aus der Flotte ausgemustert; nur der Betreiber hebt das auf."
    }
   }
  ],
@@ -1187,6 +1774,224 @@
    "loadPerCore": null,
    "attempt": 0,
    "expected": 5000
+  }
+ ],
+ "lastCauses": [
+  {
+   "name": "the newest run of each stage decides: a failed or stalled one gives its cause, a passing one clears the stage",
+   "timings": {
+    "version": 1,
+    "origin": "g1-m16",
+    "updatedMs": 5000,
+    "runs": [
+     {
+      "stage": "native",
+      "startedMs": 0,
+      "endedMs": 1000,
+      "seconds": 1,
+      "exit": null,
+      "outcome": "stalled",
+      "peakMegabytes": null,
+      "attempts": 1,
+      "digest": null,
+      "cause": {
+       "kind": "stalled",
+       "firstError": null,
+       "exitCode": 130,
+       "signal": null,
+       "stoppedBy": "supervisor",
+       "summary": "Stopped by the supervisor while waiting: Waiting for the repo install",
+       "en": "stopped by supervisor after 1618 s while waiting: Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels).",
+       "de": "vom Aufseher nach 1618 s gestoppt beim Warten: Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels)."
+      }
+     },
+     {
+      "stage": "repo-mcp",
+      "startedMs": 1000,
+      "endedMs": 2000,
+      "seconds": 1,
+      "exit": null,
+      "outcome": "stage-failed",
+      "peakMegabytes": null,
+      "attempts": 1,
+      "digest": null,
+      "cause": {
+       "kind": "no-output",
+       "firstError": null,
+       "exitCode": 1,
+       "signal": null,
+       "stoppedBy": null,
+       "summary": "No output; exit 1",
+       "en": "no output; exit 1",
+       "de": "keine Ausgabe; Exit 1"
+      }
+     },
+     {
+      "stage": "native",
+      "startedMs": 2000,
+      "endedMs": 3000,
+      "seconds": 1,
+      "exit": null,
+      "outcome": "ok",
+      "peakMegabytes": null,
+      "attempts": 1,
+      "digest": null
+     },
+     {
+      "stage": "tools",
+      "startedMs": 3000,
+      "endedMs": 4000,
+      "seconds": 1,
+      "exit": null,
+      "outcome": "interrupted",
+      "peakMegabytes": null,
+      "attempts": 1,
+      "digest": null,
+      "cause": {
+       "kind": "warden",
+       "firstError": null,
+       "exitCode": null,
+       "signal": "SIGTERM",
+       "stoppedBy": "warden",
+       "summary": "Stopped by the host warden (danger) last line: [script] build:neutral-child · Running the neutral build child",
+       "en": "stopped by the host warden (danger, 71 MB) after 509 s last line: [script] build:neutral-child · Running the neutral build child",
+       "de": "vom Host-Wächter gestoppt (danger, 71 MB) nach 509 s letzte Zeile: [script] build:neutral-child · Running the neutral build child"
+      }
+     },
+     {
+      "stage": "repo-mcp",
+      "startedMs": 3500,
+      "endedMs": 4500,
+      "seconds": 1,
+      "exit": null,
+      "outcome": "stalled",
+      "peakMegabytes": null,
+      "attempts": 1,
+      "digest": null,
+      "cause": {
+       "kind": "stalled",
+       "firstError": null,
+       "exitCode": 130,
+       "signal": null,
+       "stoppedBy": "supervisor",
+       "summary": "Stopped by the supervisor while waiting: Waiting for the repo install",
+       "en": "stopped by supervisor after 1618 s while waiting: Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels).",
+       "de": "vom Aufseher nach 1618 s gestoppt beim Warten: Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels)."
+      }
+     }
+    ]
+   },
+   "expected": {
+    "repo-mcp": {
+     "endedMs": 4500,
+     "cause": {
+      "kind": "stalled",
+      "firstError": null,
+      "exitCode": 130,
+      "signal": null,
+      "stoppedBy": "supervisor",
+      "summary": "Stopped by the supervisor while waiting: Waiting for the repo install",
+      "en": "stopped by supervisor after 1618 s while waiting: Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels).",
+      "de": "vom Aufseher nach 1618 s gestoppt beim Warten: Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels)."
+     }
+    },
+    "tools": {
+     "endedMs": 4000,
+     "cause": {
+      "kind": "warden",
+      "firstError": null,
+      "exitCode": null,
+      "signal": "SIGTERM",
+      "stoppedBy": "warden",
+      "summary": "Stopped by the host warden (danger) last line: [script] build:neutral-child · Running the neutral build child",
+      "en": "stopped by the host warden (danger, 71 MB) after 509 s last line: [script] build:neutral-child · Running the neutral build child",
+      "de": "vom Host-Wächter gestoppt (danger, 71 MB) nach 509 s letzte Zeile: [script] build:neutral-child · Running the neutral build child"
+     }
+    }
+   }
+  },
+  {
+   "name": "no document, no runs or runs that are no list give no cause",
+   "timings": null,
+   "expected": {}
+  },
+  {
+   "name": "runs that are no list give no cause",
+   "timings": {
+    "runs": {
+     "native": {}
+    }
+   },
+   "expected": {}
+  },
+  {
+   "name": "a run without a stage name is skipped, a cause without its texts gives none, and fields of the wrong type read as null",
+   "timings": {
+    "runs": [
+     {
+      "cause": {
+       "kind": "no-output",
+       "firstError": null,
+       "exitCode": 1,
+       "signal": null,
+       "stoppedBy": null,
+       "summary": "No output; exit 1",
+       "en": "no output; exit 1",
+       "de": "keine Ausgabe; Exit 1"
+      }
+     },
+     {
+      "stage": "native",
+      "endedMs": 5,
+      "cause": {
+       "kind": "no-output",
+       "firstError": null,
+       "exitCode": 1,
+       "signal": null,
+       "stoppedBy": null,
+       "summary": "No output; exit 1",
+       "en": null,
+       "de": "keine Ausgabe; Exit 1"
+      }
+     },
+     {
+      "stage": "tools",
+      "endedMs": 0,
+      "cause": {
+       "kind": "no-output",
+       "firstError": [
+        "x"
+       ],
+       "exitCode": 1.5,
+       "signal": 5,
+       "stoppedBy": true,
+       "summary": "No output; exit 1",
+       "en": "no output; exit 1",
+       "de": "keine Ausgabe; Exit 1"
+      }
+     },
+     {
+      "stage": "repo-mcp",
+      "endedMs": 7.0,
+      "cause": "no output"
+     }
+    ]
+   },
+   "expected": {
+    "tools": {
+     "endedMs": null,
+     "cause": {
+      "kind": "no-output",
+      "firstError": null,
+      "exitCode": null,
+      "signal": null,
+      "stoppedBy": null,
+      "summary": "No output; exit 1",
+      "en": "no output; exit 1",
+      "de": "keine Ausgabe; Exit 1"
+     }
+    }
+   }
   }
  ]
 }

@@ -23,6 +23,8 @@ export function createBrowserHostActivationTests(dependencies: import("../../../
     const make = (index: number, signal?: AbortSignal) => createBrowserHostActivation({ actorId: fixture.actors[index].id, activationGeneration: BigInt(fixture.actors[index].generation) }, port, signal);
     const requestId = (index = frames.length - 1) => { const frame=frames[index];assert(frame,"actual dispatched frame required");return (frame.frame.envelope.payload.payload as { requestId: string }).requestId; };
     const a = make(0), b = make(1);
+    assert.equal(a.pure.postApplyEdgeContext(0), -1);
+    assert.equal(a.pure.postApplyEdgeContext(0xffffffff), -1);
     const first = a.hostAsync.artifactRead({ artifact: 1n });
     const aId = requestId();
     const second = b.hostAsync.artifactRead({ artifact: 2n });

@@ -10,6 +10,8 @@ import{fileURLToPath}from"node:url";
 import{isBuiltin}from"node:module";
 import{buildSourceClosureStreamLoaderV1}from"../../🟦️.ts";
 import fixture from"./🔣️.json";
+import{contentsVariableV1}from"../🗃️contents/🟦️.ts";
+import{ContentStoreV1,manifestTextV1}from"../../../../🏛️sealed/🌳️state/🟦️.ts";
 
 const framework=fileURLToPath(new URL("../../../../../../../../../",import.meta.url)),reader=fileURLToPath(new URL("../../../../📥️inputs/🔏️revision/🟨️.mjs",import.meta.url));
 const sha=(value:string|Uint8Array)=>createHash("sha256").update(value).digest("hex");
@@ -42,9 +44,9 @@ await withImplementationPinV1(async()=>{for(const row of physical.sources){try{a
 console.log(JSON.stringify({answers,errors}));}`;
   rows.set("entry.ts",{bytes:Buffer.from(entry),imports:{["./"+own]:own}});writeFileSync(join(root,"entry.ts"),entry);
   const sorted=[...rows].sort(([a],[b])=>Buffer.compare(Buffer.from(a),Buffer.from(b))),admitted=Object.fromEntries(sorted.map(([name,row])=>[name,sha(row.bytes)]));
-  const text=JSON.stringify({version:1,root,entry:"entry.ts",files:sorted.map(([name,row])=>({path:name,sha256:sha(row.bytes),base64:row.bytes.toString("base64"),imports:row.imports}))}),file=join(area,"snapshot.json");
+  const store=new ContentStoreV1(area),text=manifestTextV1({version:1,root,entry:"entry.ts",files:sorted.map(([name,row])=>{store.put(sha(row.bytes),row.bytes);return{path:name,sha256:sha(row.bytes),size:row.bytes.length,imports:row.imports};})}),file=join(area,"snapshot.json");
   writeFileSync(file,text);const descriptor=openSync(file,"r");
-  try{const run=spawnSync(process.execPath,[...capturedLoaderPrefixV1(loader),sha(text)],{encoding:"utf8",env:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"},stdio:["ignore","pipe","pipe",descriptor]});return{status:run.status,out:run.stdout,err:run.stderr,admitted,root};}finally{closeSync(descriptor);}
+  try{const run=spawnSync(process.execPath,[...capturedLoaderPrefixV1(loader),sha(text)],{encoding:"utf8",env:{...process.env,[contentsVariableV1]:area,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"},stdio:["ignore","pipe","pipe",descriptor]});return{status:run.status,out:run.stdout,err:run.stderr,admitted,root};}finally{closeSync(descriptor);}
  }finally{rmSync(area,{recursive:true,force:true});}
 }
 

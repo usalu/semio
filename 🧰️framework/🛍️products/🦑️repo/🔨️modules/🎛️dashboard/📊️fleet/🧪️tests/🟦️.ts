@@ -1,8 +1,9 @@
 import {expect,test} from "bun:test";
-import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import Ajv from "ajv";
+import {expectFixtureV1} from "../../../../../../🔨️modules/🧪️test/🧫️fixture-update/🟦️.ts";
 import {closeMetricsRingsV1,metricSupportedOnV1,openMetricsRingsV1,readSeriesV1,recordSampleV1,type MetricsTierV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🟦️.ts";
 
 /** 📊️ Contract: the synthetic fleet store of the fixtures is exactly what the TypeScript ring writer produces from the samples below. The Rust reader, the dashboard and the language-agnostic goldens read these bytes. */
@@ -47,12 +48,7 @@ test("fixtures: the checked-in rings are byte for byte what the TypeScript write
   for(const [origin,variant,ticks] of [["g1-m01","busy",300],["g1-m02","short",60]] as const){
    const directory=join(scratch,origin);write(directory,variant,ticks);
    const target=join(store,origin,"metrics");
-   if(process.env["FLEET_FIXTURE_WRITE"]==="1"){mkdirSync(target,{recursive:true});for(const file of readdirSync(directory))copyFileSync(join(directory,file),join(target,file));}
-   for(const tier of TIERS){
-    const file=`${tier.id}.ring`;
-    expect(existsSync(join(target,file)),`${origin}/${file} missing; rerun with FLEET_FIXTURE_WRITE=1`).toBe(true);
-    expect(readFileSync(join(directory,file)).equals(readFileSync(join(target,file))),`${origin}/${file} drifted`).toBe(true);
-   }
+   for(const file of readdirSync(directory))expectFixtureV1(join(target,file),readFileSync(join(directory,file)));
   }
  for(const [source,ids] of Object.entries(FLEET_SOURCES)){
   const directory=join(scratch,"fleet-"+source);mkdirSync(directory,{recursive:true});
@@ -60,8 +56,7 @@ test("fixtures: the checked-in rings are byte for byte what the TypeScript write
   for(let tick=0;tick<300;tick++){const all=fleetSamplesOf(tick),values:Record<string,number>={};for(const id of ids)values[id]=all[id]!;recordSampleV1(handle,T0+tick*1000,values);}
   closeMetricsRingsV1(handle);
   const target=join(fleetStore,source);
-  if(process.env["FLEET_FIXTURE_WRITE"]==="1"){mkdirSync(target,{recursive:true});for(const file of readdirSync(directory))copyFileSync(join(directory,file),join(target,file));}
-  for(const tier of TIERS)expect(readFileSync(join(directory,`${tier.id}.ring`)).equals(readFileSync(join(target,`${tier.id}.ring`))),`fleet ${source}/${tier.id}.ring drifted`).toBe(true);
+  for(const file of readdirSync(directory))expectFixtureV1(join(target,file),readFileSync(join(directory,file)));
  }
  }finally{rmSync(scratch,{recursive:true,force:true});}
 });

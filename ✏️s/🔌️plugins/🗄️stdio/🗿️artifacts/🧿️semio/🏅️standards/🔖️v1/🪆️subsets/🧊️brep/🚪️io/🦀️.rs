@@ -90,7 +90,7 @@ pub mod derived_composition {
             .schemas([crate::schema::semio_brep_artifact_schema_descriptor()])
             .document_codec_bare::<SemioBrepSnapshot, crate::schema::mutations::SemioBrepMutation>(crate::schema::snapshot::STDIO_SEMIOBREP_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.semio", standard: StandardId("v1"), subset: SubsetId("brep") })
             .subset_validators(std::slice::from_ref(validator_entry()))
-            .inferences([crate::schema::inferences::semio_brep_artifact_inference_descriptor()]);
+            .snapshot_inference::<crate::schema::inferences::SemioBrepInference, _>(crate::schema::inferences::semio_brep_artifact_inference_descriptor());
         builder
     }
 

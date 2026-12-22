@@ -1,9 +1,11 @@
-import{renderMessageV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+import{clippedTextV1,renderBoundedMessageV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {open,rename} from "node:fs/promises";
 import {dirname,join} from "node:path";
 import {compileJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import texts from "./📖️texts/🔣️.json" with {type:"json"};
+import resilienceSchema from "../../🛡️resilience/🧬️schema/🔣️.json" with {type:"json"};
+const FINDING_TEXT_MAXIMUM:number=resilienceSchema.definitions.Finding.properties.en.maxLength;
 
 /** 📐️ The numbers of crash durability, read from the schema that the Rust engine and the Python oracle read too. */
 export type DurablePolicyV1=Readonly<{findingMilliseconds:number;sampleLimit:number;sentinel:string}>;
@@ -108,13 +110,13 @@ let findingValidator:ReturnType<typeof compileJsonSchemaSubset>|undefined;
 
 /** 💬️ Renders one catalogue message in one language. */
 export function durableTextV1(language:"en"|"de",key:string,variables:Readonly<Record<string,string|number>>):string{
- return renderMessageV1((texts.messages as Readonly<Record<string,Readonly<Record<"en"|"de",string>>>>),key,language,variables);
+ return renderBoundedMessageV1((texts.messages as Readonly<Record<string,Readonly<Record<"en"|"de",string>>>>),key,language,variables,FINDING_TEXT_MAXIMUM);
 }
 
 /** 🩺️ The bilingual finding of restored torn files, ready for the health record. */
 export function tornFindingV1(origin:string,torn:TornV1):TornFindingV1{
  const variables={count:torn.count,paths:torn.sample.join(", ")};
- const finding:TornFindingV1={version:1,kind:"torn-restored",origin,reason:"all-nul",count:torn.count,sinceMs:torn.sinceMs,sample:torn.sample,en:durableTextV1("en","finding.torn-restored",variables),de:durableTextV1("de","finding.torn-restored",variables)};
+ const finding:TornFindingV1={version:1,kind:"torn-restored",origin,reason:"all-nul",count:torn.count,sinceMs:torn.sinceMs,sample:torn.sample.map(path=>clippedTextV1(path,FINDING_TEXT_MAXIMUM)),en:durableTextV1("en","finding.torn-restored",variables),de:durableTextV1("de","finding.torn-restored",variables)};
  findingValidator??=compileJsonSchemaSubset({$ref:"#/definitions/Finding"},schema);
  const errors=findingValidator.validate(finding);
  if(errors.length>0)throw Error(`Closed torn finding required: ${errors[0]}`);

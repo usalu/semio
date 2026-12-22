@@ -424,7 +424,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn interaction_topology(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         Ok((|| protocol::InteractionTopology::default())())
     }
-    /// 🗺️ Opts into topology derived solely from the current committed snapshot.
+    /// 🗺️ Supplies topology directly from the current snapshot when the app has one.
     fn snapshot_interaction_topology() -> Option<fn(&Self::Snapshot) -> Result<protocol::InteractionTopology, ValueError>> {
         None
     }

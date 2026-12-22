@@ -216,50 +216,7 @@ impl OriginalDecodedPluginCommand{
  pub fn structured_media_binding(&self)->Option<(&str,&str,&semio_framework::MediaType)>{let descriptor=self.media_descriptor.as_ref()?;if descriptor.blob_hash.is_some(){return None}let semio_framework::MediaWireFormat::Document{schema}=&descriptor.wire else{return None};let port=match self.wire.original_command()?{protocol::AppCommand::MediaIn{port,..}=>port.as_str(),_=>return None};Some((port,schema.as_str(),descriptor.media_type.as_ref()?))}
  pub fn media_import_parts(&mut self)->Result<(&str,&mut Option<semio_framework::Media>,&ActionMeta,&mut OriginalMediaImport),OriginalTurnFailure>{let port=match self.wire.original_command(){Some(protocol::AppCommand::MediaIn{port,..})=>port.as_str(),_=>return Err(refusal("original media import requires its retained command"))};let meta=self.media_meta.as_ref().and_then(|owner|owner.meta.as_ref()).ok_or_else(||refusal("original media metadata is not ready"))?;Ok((port,&mut self.media_source,meta,&mut self.media_import))}
  /// 🧷️ Admits the exact app/operation recovery lease under the original source.
- pub fn admit_archive_abandon<F, P>(
-  &mut self,
-  capacity: usize,
-  prepare: P,
-  cx: &mut StepContext<'_>,
- ) -> Result<bool, OriginalTurnFailure>
- where
-  F: FnOnce() -> Box<dyn semio_plugin_reactor_app::OriginalArchiveAbandon>,
-  P: FnOnce() -> Result<F, OriginalTurnFailure>,
- {
-  if self.media_import.archive_abandon.is_some() {
-   return Ok(true);
-  }
-  let bytes = size_of::<Option<Box<dyn semio_plugin_reactor_app::OriginalArchiveAbandon>>>() + capacity;
-  let demand = semio_framework_job::OriginalConstructionDemand {
-   items: 1,
-   copy_bytes: bytes,
-   capacity_bytes: capacity,
-   release_bytes: 0,
-   depth: 1,
-  };
-  let (quote, fuel) = semio_framework_job::original_construction_settled_quote::<
-   Box<dyn semio_plugin_reactor_app::OriginalArchiveAbandon>,
-  >(demand, 1)?;
-  let (ceiling, ceiling_fuel) = cx.original_turn_ceiling();
-  if !quote.fits(ceiling) || fuel > ceiling_fuel {
-   return Err(ValueError::literal(
-    ValueRefusalKind::OwnershipLimit,
-    "original construction quote exceeds the largest grant any turn can have",
-   ).into());
-  }
-  if cx.retirement_should_yield() || cx.fuel_remaining() < fuel || !quote.fits(cx.retained_grant()) {
-   return Ok(false);
-  }
-  let make = prepare()?;
-  crate::built(cx, &mut self.construction, &mut self.media_import.archive_abandon, demand, || {
-   Ok((make(), RetainedCloneProgress {
-    copied_items: 1,
-    copied_bytes: bytes,
-    retained_capacity_bytes: capacity,
-    ..Default::default()
-   }))
-  })
- }
+ pub fn admit_archive_abandon<F,G>(&mut self,capacity:usize,prepare:F,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure> where F:FnOnce()->Result<G,OriginalTurnFailure>,G:FnOnce()->Box<dyn semio_plugin_reactor_app::OriginalArchiveAbandon>{if self.media_import.archive_abandon.is_some(){return Ok(true)}let bytes=size_of::<Option<Box<dyn semio_plugin_reactor_app::OriginalArchiveAbandon>>>()+capacity;let mut failure=None;let admitted=crate::built(cx,&mut self.construction,&mut self.media_import.archive_abandon,semio_framework_job::OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:capacity,release_bytes:0,depth:1},||match prepare(){Ok(make)=>Ok((make(),RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:capacity,..Default::default()})),Err(error)=>{failure=Some(error);Err(semio_framework_value::ValueError::invariant("archive recovery preparation refused"))}});match failure{Some(error)=>Err(error),None=>admitted}}
  /// 🔒️ Arms the exact recovery lease before calling the loader.
  pub fn arm_archive_abandon(&mut self,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{let lease=self.media_import.archive_abandon.as_mut().ok_or_else(||refusal("archive admission requires its recovery lease"))?;if lease.is_admitted(){return Err(refusal("archive admission already owns a recovery lease"))}let progress=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<bool>(),..Default::default()};cx.retained_progress().checked_add(progress)?;lease.set_admitted(true);cx.consume_retained(progress)?;Ok(())}
  /// 🧹️ Settles an abandoned archive operation before releasing its exact app lease.

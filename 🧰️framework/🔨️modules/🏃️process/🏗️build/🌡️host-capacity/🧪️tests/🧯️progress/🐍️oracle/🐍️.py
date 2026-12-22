@@ -1,9 +1,15 @@
 """🧯️ Independent Python oracle of the progress guarantees of the host capacity gate on hosts of 8, 16 and 32 GB, read from the authored policy `hostCapacity` of the build library: the most one learned peak may count (host share and class ceiling), which finished runs may teach, the size a learned 200 % request is scaled to, and what admission does with it for every room the host has: admit it whole, shrink it to the room when the room covers the declared minimum, wait, and refuse past the starved bound. `python3 🐍️.py` rewrites the vectors, `python3 🐍️.py --check` fails when they are stale."""
+import importlib.util
+from pathlib import Path
 import json,os,re,sys
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 POLICY=os.path.join(HERE,*([".."]*7),"🛍️products","🦑️repo","🔨️modules","📚️library","🏗️build","🔣️policy.json")
 TARGET=os.path.join(HERE,"..","🧫️fixtures","🔣️.json")
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 TOTALS=[8192,16384,32768]
 
 def floor_mb(policy,total):
@@ -71,7 +77,4 @@ def dump(value):return json.dumps(value,separators=(",",":"),ensure_ascii=False)
 
 if __name__=="__main__":
     text=dump(generate())
-    if sys.argv[1:]==["--check"]:
-        stored=open(TARGET,encoding="utf8").read()
-        print("vectors equal the oracle" if stored==text else "STALE vectors");sys.exit(0 if stored==text else 1)
-    open(TARGET,"w",encoding="utf8").write(text);print("wrote",len(text),"bytes")
+    print(fixture_update.expect_fixture(TARGET,text),len(text),"bytes")

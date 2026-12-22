@@ -61,7 +61,8 @@
     {
       "id": "bun",
       "value": {
-        "BUN_RUNTIME_TRANSPILER_CACHE_PATH": "0"
+        "BUN_RUNTIME_TRANSPILER_CACHE_PATH": "0",
+        "SEMIO_CONTENTS_DIRECTORY": "/store"
       },
       "accepted": true
     },
@@ -69,6 +70,7 @@
       "id": "node-addon",
       "value": {
         "BUN_RUNTIME_TRANSPILER_CACHE_PATH": "0",
+        "SEMIO_CONTENTS_DIRECTORY": "/store",
         "SEMIO_RUNTIME_NATIVE_ADDON": "/owned/core.node"
       },
       "accepted": true
@@ -77,6 +79,7 @@
       "id": "node-provider",
       "value": {
         "BUN_RUNTIME_TRANSPILER_CACHE_PATH": "0",
+        "SEMIO_CONTENTS_DIRECTORY": "/store",
         "SEMIO_RUNTIME_NATIVE_PROVIDER": "/owned/provider.cjs"
       },
       "accepted": true
@@ -85,6 +88,7 @@
       "id": "opposite-keys",
       "value": {
         "BUN_RUNTIME_TRANSPILER_CACHE_PATH": "0",
+        "SEMIO_CONTENTS_DIRECTORY": "/store",
         "SEMIO_RUNTIME_NATIVE_ADDON": "/owned/core.node",
         "SEMIO_RUNTIME_NATIVE_PROVIDER": "/owned/provider.cjs"
       },
@@ -94,6 +98,7 @@
       "id": "ambient-path",
       "value": {
         "BUN_RUNTIME_TRANSPILER_CACHE_PATH": "0",
+        "SEMIO_CONTENTS_DIRECTORY": "/store",
         "PATH": "/unrelated"
       },
       "accepted": false

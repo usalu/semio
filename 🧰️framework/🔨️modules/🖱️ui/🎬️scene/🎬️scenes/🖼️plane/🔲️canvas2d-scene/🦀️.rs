@@ -69,8 +69,8 @@ impl SceneDoc for Canvas2dScene {
         from_bytes::<Canvas2dScenePack>(bytes).map(Into::into)
     }
 
-    fn split_lanes(&self) -> (Self, Vec<SceneLanePayload>) {
-        let mut spine = self.clone();
+    fn into_lanes(self) -> (Self, Vec<SceneLanePayload>) {
+        let mut spine = self;
         let mut lanes = Vec::new();
         let mut refs = Vec::new();
         for lane in Canvas2dSceneLane::ALL {

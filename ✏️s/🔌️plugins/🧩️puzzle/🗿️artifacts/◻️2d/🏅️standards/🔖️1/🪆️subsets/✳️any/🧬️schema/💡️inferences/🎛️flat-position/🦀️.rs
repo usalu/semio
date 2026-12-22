@@ -10,7 +10,7 @@
 //! (mirroring jack's `🧭topology`/`🎛flat-position` and puzzle3d's own sibling), no
 //! `InferredField`/incremental caching is needed here either.
 
-use super::super::fastened_layout_snapshot;
+use super::super::fastened_layout_snapshot_checkpointed;
 use crate::Puzzle2dSnapshot;
 use std::collections::BTreeMap;
 
@@ -34,10 +34,15 @@ pub struct Puzzle2dFlatPosition {
 /// BFS on a snapshot clone and reading back every node's resolved `(x, y)` — deterministic because
 /// `fastened_layout_snapshot` itself walks `nodes`/`edges` in snapshot order with no randomness.
 pub fn compute_flat_position(snapshot: &Puzzle2dSnapshot) -> Puzzle2dFlatPosition {
+    compute_flat_position_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`compute_flat_position`] with a cancellation checkpoint before each placed node.
+pub fn compute_flat_position_checkpointed(snapshot: &Puzzle2dSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Puzzle2dFlatPosition, semio_framework_value::ValueError> {
     let mut resolved = snapshot.clone();
-    fastened_layout_snapshot(&mut resolved);
+    fastened_layout_snapshot_checkpointed(&mut resolved, checkpoint)?;
     let positions = resolved.nodes.iter().map(|node| (node.id.to_string_owner(), Puzzle2dFlatPositionXy { x: node.x, y: node.y })).collect();
-    Puzzle2dFlatPosition { positions }
+    Ok(Puzzle2dFlatPosition { positions })
 }
 //#endregion 🔖️FlatPosition
 

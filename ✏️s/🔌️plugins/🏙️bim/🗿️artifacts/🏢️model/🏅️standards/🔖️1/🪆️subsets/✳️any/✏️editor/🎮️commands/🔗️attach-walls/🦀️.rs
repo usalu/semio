@@ -7,7 +7,8 @@ use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use value_derive::{FromValue, ToValue};
 
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord)]
@@ -27,9 +28,10 @@ pub fn target_of<'a>(snapshot: &ModelSnapshot, target: &'a str, ids: &'a [String
     Some(target).filter(|target| !target.is_empty()).or_else(|| ids.iter().chain(selected).map(String::as_str).find(|id| is_surface(snapshot, id))).filter(|target| is_surface(snapshot, target))
 }
 
-pub fn handle(payload: &AttachWalls, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &AttachWalls, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let snapshot = doc.snapshot;
-    let wanted = if payload.ids.is_empty() { &ctx.selected } else { &payload.ids };
+    let listed = ctx.named(&payload.ids);
+    let wanted = if listed.is_empty() { &ctx.selected } else { &listed };
     let walls: Vec<&String> = wanted.iter().filter(|id| snapshot.walls.contains_key(id.as_str())).collect();
     if walls.is_empty() {
         return Err(fault("bim.attach.wall-missing", "no wall to attach among the targets"));

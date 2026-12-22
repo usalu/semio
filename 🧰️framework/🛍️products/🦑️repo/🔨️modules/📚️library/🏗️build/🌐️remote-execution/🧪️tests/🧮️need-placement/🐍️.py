@@ -1,5 +1,11 @@
 """🪅️ Independent Python oracle of the batch placement of gate files: one land batch sends several test files at once; each file declares its own need (its row of the file budget table, the class megabytes for a file nobody measured), the scheduler charges a placed file a share of that need until its first heartbeat and spreads the files over every ready machine with room above its floor, one file per machine and round. Compares the old flat charge (every file the class megabytes, charged whole) with the per-file need over the machines of the 11/29 16:38 batch (the real rows of the 16 GB Macs: 1.0 to 4.3 GB above the floor). Reads the numbers from the schema. `python3 🐍️.py` rewrites the vectors, `--check` fails when they are stale."""
 import json,os,sys
+import importlib.util,pathlib
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixtures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixtures)
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 SCHEMA=os.path.join(HERE,"..","..","🌡️load","🧮️need","🧬️schema","🔣️.json")
@@ -59,6 +65,7 @@ def build():
 
 if __name__=="__main__":
     text=json.dumps(build(),indent=1,ensure_ascii=False)+"\n"
-    if "--check" in sys.argv:
-        sys.exit(0 if os.path.exists(TARGET) and open(TARGET).read()==text else 1)
-    open(TARGET,"w").write(text)
+    try:
+        fixtures.expect_fixture(TARGET, text)
+    except fixtures.FixtureMismatch as mismatch:
+        sys.exit(str(mismatch))

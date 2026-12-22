@@ -1,3 +1,5 @@
+import type { NaturalSourceActionV1, NaturalSourceControlV1, NaturalSourceFileV1 } from "../📚️natural-source/🟦️.ts";
+import type { ShardNaturalSourceDeclaration } from "@semio-tech/framework/actor/shard-client/wire";
 import type { PluginOperationDiagnostic } from "../📬️typed-result/🟦️.ts";
 import type { SemioFaultError } from "@semio-tech/framework";
 import type {OwnedUiSurfaceLease} from '../🧺️handle-ui-intake/lease.ts';
@@ -120,7 +122,7 @@ export type PluginWasmHandle = {
   readonly hostDocumentCancellationSignal?: (instanceId: number, operation: bigint, generation: bigint, sequence: number, attempt: number) => AbortSignal;
   readonly pluginId: string;
   readonly manifest: PluginManifest;
-  readonly createApp: (appId: string) => Promise<number>;
+  readonly createApp: (appId: string, actor?: string) => Promise<number>;
   readonly destroyApp: (instanceId: number) => Promise<void>;
   /** 🧵 Drains one operation-owned export chunk; `undefined` is the sealed end marker. */
   readonly takeSegmentedDownloadChunk: (instanceId: number, operationId: bigint) => Promise<Uint8Array | undefined>;
@@ -164,6 +166,10 @@ export type PluginWasmHandle = {
   readonly exportAppMedia?: (instanceId: number, port: string) => Promise<{ readonly port: string; readonly descriptor: Uint8Array; readonly data: Uint8Array } | null>;
   /** 📂️ Delivers declared media and waits for its mutation commit. An aborted fresh owner must be retired by the caller. */
   readonly importAppMedia?: (instanceId: number, port: string, descriptor: unknown, data: Uint8Array, signal?: AbortSignal) => Promise<void>;
+  /** 📚️ Opens a fresh instance from a file sent as natural source pages; `null` when the guest does not admit paged sources. */
+  readonly openNaturalSource?: (appId: string, declaration: ShardNaturalSourceDeclaration, file: NaturalSourceFileV1, control: NaturalSourceControlV1) => Promise<number | null>;
+  /** 📚️ Sends the file an action asked for to a live instance, on the same paged route. */
+  readonly sendNaturalSourceAction?: (instanceId: number, declaration: ShardNaturalSourceDeclaration, action: NaturalSourceActionV1, file: NaturalSourceFileV1, control: NaturalSourceControlV1) => Promise<void>;
   /** 🎬️ Starts one document-revision-owned media export without collecting its output. */
   readonly submitMediaExport: (instanceId: number, port: string, parentDocumentId: string, revision: bigint) => Promise<MediaExportHandle>;
   /** ⏱️ Advances one bounded media export turn and returns exact progress. */
@@ -185,6 +191,14 @@ export type PluginWasmHandle = {
   readonly mergeAppDocumentArchive?: (instanceId: number, archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void) => Promise<DocumentArchiveMergeV1>;
   /** 🪟️ Reads every concrete window's persisted-local config envelope. */
   readonly readWindowConfigPacks: (instanceId: number) => Promise<readonly WindowConfigPackEntry[]>;
+  /** 🔎️ Reads decoded app state (`AppCommand::ReadState`). */
+  readonly readDecodedState: (instanceId: number, query: unknown) => Promise<unknown>;
+  /** ⚔️ Reads the open conflicts, after first applying `write` when given. */
+  readonly conflicts: (instanceId: number, write?: Readonly<{ conflictId: string; resolution: number }> | Readonly<{ policy: number }>) => Promise<unknown>;
+  /** 🔭️ Previews one invocation on the live instance and tells whether running it replaces the whole document. */
+  readonly previewReplacement?: (instanceId: number, invocation: Readonly<{ action: unknown }> | Readonly<{ command: unknown }>, viewState?: unknown) => Promise<boolean>;
+  /** 🎛️ Reads this instance's config or draft store (`AppCommand::ReadConfig` / `ReadDraft`). */
+  readonly readStoreState: (instanceId: number, store: "config" | "draft") => Promise<Readonly<{ pack: Uint8Array; spr: Uint8Array; ops: string }>>;
   /** 🪟️ Restores one concrete window config envelope before its first render. */
   readonly loadWindowConfigPack: (instanceId: number, entry: WindowConfigPackEntry) => Promise<void>;
   readonly bindDocumentPort?: (instanceId: number, binding: PluginDocumentBindingV1) => Promise<ActorDocumentMessagePortV1>;

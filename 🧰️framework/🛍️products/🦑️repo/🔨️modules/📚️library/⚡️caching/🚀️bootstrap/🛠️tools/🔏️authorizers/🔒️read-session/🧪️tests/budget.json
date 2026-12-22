@@ -1,0 +1,7 @@
+[
+  {"limit":0,"charges":[],"accepted":true},
+  {"limit":8,"charges":[2,0,3],"accepted":true},
+  {"limit":8,"charges":[5,3],"accepted":true},
+  {"limit":8,"charges":[5,4],"accepted":false},
+  {"limit":8,"charges":[8,1,0],"accepted":false}
+]

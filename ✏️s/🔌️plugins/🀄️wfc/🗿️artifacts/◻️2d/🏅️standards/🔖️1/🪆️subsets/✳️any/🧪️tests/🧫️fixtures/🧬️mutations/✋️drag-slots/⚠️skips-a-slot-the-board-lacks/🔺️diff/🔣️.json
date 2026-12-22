@@ -14,7 +14,8 @@
           "y": 1.0,
           "width": null,
           "height": null,
-          "pinnedTileId": null
+          "pinnedTileId": null,
+          "allowedTileIds": null
         }
       }
     ]

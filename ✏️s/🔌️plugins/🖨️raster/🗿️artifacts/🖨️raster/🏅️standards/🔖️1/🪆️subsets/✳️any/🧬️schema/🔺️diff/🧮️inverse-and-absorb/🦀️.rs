@@ -54,7 +54,7 @@ fn inverse_layer_patch(node: &RasterLayerNode, patch: &RasterLayerPatch) -> Rast
             inverse.visible = patch.visible.map(|_| *visible);
             inverse.locked = patch.locked.map(|_| *locked);
             inverse.opacity = patch.opacity.map(|_| *opacity);
-            inverse.blend_mode = patch.blend_mode.as_ref().map(|_| blend_mode.clone());
+            inverse.blend_mode = patch.blend_mode.map(|_| *blend_mode);
             inverse.transform_x = patch.transform_x.map(|_| transform.x);
             inverse.transform_y = patch.transform_y.map(|_| transform.y);
         }
@@ -69,7 +69,7 @@ fn inverse_layer_patch(node: &RasterLayerNode, patch: &RasterLayerPatch) -> Rast
             inverse.visible = patch.visible.map(|_| *visible);
             inverse.locked = patch.locked.map(|_| *locked);
             inverse.opacity = patch.opacity.map(|_| *opacity);
-            inverse.blend_mode = patch.blend_mode.as_ref().map(|_| blend_mode.clone());
+            inverse.blend_mode = patch.blend_mode.map(|_| *blend_mode);
             inverse.transform_x = patch.transform_x.map(|_| transform.x);
             inverse.transform_y = patch.transform_y.map(|_| transform.y);
         }
@@ -81,7 +81,7 @@ fn inverse_layer_patch(node: &RasterLayerNode, patch: &RasterLayerPatch) -> Rast
             inverse.visible = patch.visible.map(|_| *visible);
             inverse.locked = patch.locked.map(|_| *locked);
             inverse.opacity = patch.opacity.map(|_| *opacity);
-            inverse.blend_mode = patch.blend_mode.as_ref().map(|_| blend_mode.clone());
+            inverse.blend_mode = patch.blend_mode.map(|_| *blend_mode);
             inverse.adjustment_kind = patch.adjustment_kind.as_ref().map(|_| adjustment_kind.clone());
         }
     }

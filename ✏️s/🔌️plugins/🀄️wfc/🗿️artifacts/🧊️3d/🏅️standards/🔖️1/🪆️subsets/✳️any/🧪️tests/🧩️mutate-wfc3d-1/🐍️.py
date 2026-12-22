@@ -9,7 +9,7 @@ This file imports nothing from this repository. It re-implements, from
   * all typed mutations, each with its own guard order
     (target-missing → invariant → no-op → apply),
   * both cascades — `delete-slot` drops every edge incident to the slot, and `delete-tile` drops
-    every rule naming the tile AND releases every pin on it,
+    every rule naming the tile, releases every pin on it AND strikes it from every slot restriction,
   * the sparse delta shape (`<name>Removed` bare ids, `<name>Upserted` `[index, value]` pairs),
   * and the inverse of every kind, as a list of single steps of this same vocabulary.
 
@@ -41,7 +41,7 @@ import sys
 COLLECTIONS = ("slots", "edges", "tiles", "rules")
 
 PATCH_FIELDS = {
-    "slots": (("x", False), ("y", False), ("z", False), ("width", False), ("height", False), ("depth", False), ("pinnedTileId", True)),
+    "slots": (("x", False), ("y", False), ("z", False), ("width", False), ("height", False), ("depth", False), ("restrictedTileIds", False), ("pinnedTileId", True)),
     "edges": (("fromSlotId", False), ("toSlotId", False), ("relation", False)),
     "tiles": (("weight", False), ("media", False), ("label", True)),
     "rules": (("tileAId", False), ("tileBId", False), ("allowed", False), ("relation", True)),
@@ -127,6 +127,11 @@ def diff_create_slot(document, payload):
         return empty_diff(), [("fatal", "mutation.invariant")]
     pinned = slot.get("pinnedTileId")
     if pinned is not None and find(document["tiles"], pinned)[1] is None:
+        return empty_diff(), [("error", "mutation.target-missing")]
+    restricted = slot.get("restrictedTileIds", [])
+    if restricted != sorted(set(restricted)):
+        return empty_diff(), [("fatal", "mutation.invariant")]
+    if any(find(document["tiles"], identifier)[1] is None for identifier in restricted):
         return empty_diff(), [("error", "mutation.target-missing")]
     if not canonical_matches(document["slots"], payload, slot["id"]):
         return empty_diff(), [("fatal", "mutation.invariant")]
@@ -221,6 +226,21 @@ def diff_unpin_slot(document, payload):
     return delta, []
 
 
+def diff_restrict_slot(document, payload):
+    """🚧️ Set one slot's whole restriction list, canonicalised; an empty list lifts it."""
+    _, slot = find(document["slots"], payload["id"])
+    if slot is None:
+        return empty_diff(), [("error", "mutation.target-missing")]
+    tile_ids = sorted(set(payload["tileIds"]))
+    if any(find(document["tiles"], identifier)[1] is None for identifier in tile_ids):
+        return empty_diff(), [("error", "mutation.target-missing")]
+    if slot.get("restrictedTileIds", []) == tile_ids:
+        return empty_diff(), [("warning", "mutation.no-op")]
+    delta = empty_diff()
+    delta["slots"]["patched"] = [patch("slots", slot["id"], restrictedTileIds=tile_ids)]
+    return delta, []
+
+
 def diff_create_tile(document, payload):
     tile = payload["tile"]
     if find(document["tiles"], tile["id"])[1] is not None:
@@ -239,7 +259,15 @@ def diff_delete_tile(document, payload):
     if index is None:
         return empty_diff(), [("error", "mutation.target-missing")]
     rules = [rule["id"] for rule in document["rules"] if payload["id"] in (rule["tileAId"], rule["tileBId"])]
-    released = [patch("slots", slot["id"], pinnedTileId=None) for slot in document["slots"] if slot.get("pinnedTileId") == payload["id"]]
+    released = []
+    for slot in document["slots"]:
+        changes = {}
+        if payload["id"] in slot.get("restrictedTileIds", []):
+            changes["restrictedTileIds"] = [identifier for identifier in slot["restrictedTileIds"] if identifier != payload["id"]]
+        if slot.get("pinnedTileId") == payload["id"]:
+            changes["pinnedTileId"] = None
+        if changes:
+            released.append(patch("slots", slot["id"], **changes))
     delta = empty_diff()
     delta["tiles"]["removed"] = [payload["id"]]
     delta["rules"]["removed"] = rules
@@ -396,6 +424,7 @@ DIFF_BUILDERS = {
     "DisconnectSlots": diff_disconnect_slots,
     "PinSlot": diff_pin_slot,
     "UnpinSlot": diff_unpin_slot,
+    "RestrictSlot": diff_restrict_slot,
     "CreateTile": diff_create_tile,
     "DeleteTile": diff_delete_tile,
     "ChangeTileWeight": diff_change_tile_weight,
@@ -461,6 +490,8 @@ def apply_collection(base, delta, collection):
                     row.pop(name, None)
                 else:
                     row[name] = value["value"]
+            elif name == "restrictedTileIds" and not value:
+                row.pop(name, None)
             else:
                 row[name] = value
         items[existing] = row
@@ -522,6 +553,9 @@ def inverse(document, variant, payload):
         if previous is not None:
             return [{"PinSlot": {"id": slot["id"], "tileId": previous}}]
         return [{"UnpinSlot": {"id": slot["id"]}}] if variant == "PinSlot" else []
+    if variant == "RestrictSlot":
+        _, slot = find(document["slots"], payload["id"])
+        return [] if slot is None else [{"RestrictSlot": {"id": slot["id"], "tileIds": slot.get("restrictedTileIds", [])}}]
     if variant == "CreateTile":
         return [{"DeleteTile": {"id": payload["tile"]["id"]}}]
     if variant == "DeleteTile":
@@ -535,6 +569,8 @@ def inverse(document, variant, payload):
         for slot in document["slots"]:
             if slot.get("pinnedTileId") == payload["id"]:
                 steps.append({"PinSlot": {"id": slot["id"], "tileId": payload["id"]}})
+            if payload["id"] in slot.get("restrictedTileIds", []):
+                steps.append({"RestrictSlot": {"id": slot["id"], "tileIds": slot["restrictedTileIds"]}})
         return steps
     if variant == "ChangeTileWeight":
         _, tile = find(document["tiles"], payload["id"])

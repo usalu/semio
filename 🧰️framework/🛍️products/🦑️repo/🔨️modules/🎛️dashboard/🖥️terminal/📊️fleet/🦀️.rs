@@ -86,11 +86,21 @@ pub struct FleetProjection {
 
 pub const NAMED_TEST_TOOL: &str = "fleet-test-worker";
 
-#[derive(Debug, PartialEq, Eq)]
-pub enum PendingWorkerDecision { Discard, Wait, Open, Unavailable }
+/// 🎯️ What the view that asked for a test on a worker shows now: something else, no row yet, or still that worker.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PendingWorkerSelection { Changed, Waiting, Current }
 
-pub fn pending_worker_decision(focused: bool, same: bool, found: bool, discovering: bool) -> PendingWorkerDecision {
-    if !focused || !same { PendingWorkerDecision::Discard } else if found { PendingWorkerDecision::Open } else if discovering { PendingWorkerDecision::Wait } else { PendingWorkerDecision::Unavailable }
+#[derive(Debug, PartialEq, Eq)]
+pub enum PendingWorkerDecision { Discard, WaitForWorker, Wait, Open, Unavailable }
+
+pub fn pending_worker_decision(selection: PendingWorkerSelection, found: bool, discovering: bool) -> PendingWorkerDecision {
+    match selection {
+        PendingWorkerSelection::Changed => PendingWorkerDecision::Discard,
+        PendingWorkerSelection::Waiting => PendingWorkerDecision::WaitForWorker,
+        PendingWorkerSelection::Current if found => PendingWorkerDecision::Open,
+        PendingWorkerSelection::Current if discovering => PendingWorkerDecision::Wait,
+        PendingWorkerSelection::Current => PendingWorkerDecision::Unavailable,
+    }
 }
 
 #[cfg(test)]
@@ -100,8 +110,9 @@ mod pending_worker_tests {
     fn discovery_respects_the_original_selection() {
         for row in include_str!("🧬️pending-worker.tsv").lines().skip(1) {
             let fields: Vec<_> = row.split(char::from(9)).collect();
-            let actual = pending_worker_decision(fields[0] == "1", fields[1] == "1", fields[2] == "1", fields[3] == "1");
-            assert_eq!(format!("{actual:?}"), fields[4], "{row}");
+            let selection = match fields[0] { "changed" => PendingWorkerSelection::Changed, "waiting" => PendingWorkerSelection::Waiting, "current" => PendingWorkerSelection::Current, other => panic!("unknown selection {other}") };
+            let actual = pending_worker_decision(selection, fields[1] == "1", fields[2] == "1");
+            assert_eq!(format!("{actual:?}"), fields[3], "{row}");
         }
     }
 }
@@ -148,10 +159,14 @@ impl Dashboard {
         let Some((window, origin)) = self.pending_worker_test.clone() else { return false };
         let index = self.focused_index(tui);
         let focused = self.windows.get(index).is_some_and(|candidate| candidate.id == window);
-        let same = focused && self.selected_worker(index) == Some(origin.as_str());
+        let selection = match self.selected_worker(index) {
+            Some(selected) if focused && selected == origin => PendingWorkerSelection::Current,
+            None if focused && self.windows[index].pane.current().is_none() => PendingWorkerSelection::Waiting,
+            _ => PendingWorkerSelection::Changed,
+        };
         let found = self.registry.as_ref().is_some_and(|registry| registry.entries().iter().any(|entry| entry.kind == dashboard_registry::Kind::Tool && entry.source == "📋️project.json" && entry.subject == NAMED_TEST_TOOL));
-        match pending_worker_decision(focused, same, found, self.inventory.is_some()) {
-            PendingWorkerDecision::Wait => false,
+        match pending_worker_decision(selection, found, self.inventory.is_some()) {
+            PendingWorkerDecision::WaitForWorker | PendingWorkerDecision::Wait => false,
             PendingWorkerDecision::Discard => { self.clear_pending_worker_test(); true },
             PendingWorkerDecision::Open | PendingWorkerDecision::Unavailable => { self.clear_pending_worker_test(); self.test_on_worker(tui, index); true },
         }

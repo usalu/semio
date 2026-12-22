@@ -40,7 +40,7 @@ test("the healthy loaded 16 GB Mac is not starved by its free pages: 186 MB free
 });
 
 for(const row of fixture.linux)test("Linux reads MemAvailable of "+row.name,()=>{
- expect(createHostAvailableBytesV1({platform:"linux",read:path=>{expect(path).toBe("/proc/meminfo");return row.meminfo;},total:()=>fixture.totalMegabytes*MiB,environment:{}})()).toBe(row.availableBytes);
+ expect(createHostAvailableBytesV1({platform:"linux",read:path=>{if(path==="/proc/self/cgroup")return "";expect(path).toBe("/proc/meminfo");return row.meminfo;},total:()=>fixture.totalMegabytes*MiB,environment:{}})()).toBe(row.availableBytes);
 });
 
 test("Windows and every other platform read the operating system's available physical memory",()=>{

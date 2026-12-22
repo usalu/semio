@@ -86,7 +86,11 @@ use writer::*;
 
 #[path = "📝️retained-write/🦀️.rs"]
 mod retained_write;
-pub use retained_write::{StepWrite, StepWriteSource};
+pub use retained_write::{StepLengthUnit, StepWrite, StepWriteSource};
+
+#[path = "📤️delivery/🦀️.rs"]
+mod delivery;
+pub use delivery::{StepDelivery, StepDeliveryStep};
 
 #[path = "📥️retained-read/🦀️.rs"]
 mod retained_read;

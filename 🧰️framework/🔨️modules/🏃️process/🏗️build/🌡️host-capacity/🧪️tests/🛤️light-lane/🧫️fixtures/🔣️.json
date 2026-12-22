@@ -38,7 +38,7 @@
    ]
   },
   {
-   "name": "control: without a declared lane the same small request waits behind the saturated host",
+   "name": "control: without a declared lane the same small request is no lane admission and starts only as a bypass of the far head past its batch deadline",
    "lane": false,
    "availableMegabytes": 2500,
    "pressure": "normal",
@@ -61,7 +61,9 @@
    ],
    "laneAdmits": [],
    "heavyView": 2500,
-   "admitted": []
+   "admitted": [
+    "light-a"
+   ]
   },
   {
    "name": "a full lane sends the small request to the ordinary queue",

@@ -1,16 +1,19 @@
-"""🐍️ Independent oracle of the loop rule of the healer: plays the language-agnostic fixture with the standard library only and prints every mismatch; exit status 1 when there is one.
+"""🐍️ Independent oracle of the loop rule of the healer and of the outcome of a `restart-ready` answer: plays the language-agnostic fixture with the standard library only and prints every mismatch; exit status 1 when there is one.
 @see ./🧫️fixtures/🔣️.json
 """
 import json,os,re,sys
 HERE=os.path.dirname(os.path.abspath(__file__))
 FIXTURE=json.load(open(os.path.join(HERE,"🧫️fixtures","🔣️.json"),encoding="utf-8"))
-P=json.load(open(os.path.join(HERE,"..","🧬️schema","🔣️.json"),encoding="utf-8"))["definitions"]["Policy"]["const"]
+D=json.load(open(os.path.join(HERE,"..","🧬️schema","🔣️.json"),encoding="utf-8"))["definitions"]
+P=D["Policy"]["const"]
+SWITCHES=set(D["Switch"]["enum"])
 READY={"loop-stopped","roles-off","restart-ineffective"}
 REPLICA={"replica-exhausted","replica-stuck-starting","recovery-failed"}
 
 SYNC={"sync-paused","sync-ineffective"}
+START={"start-hung","start-hang-limit"}
 
-def family(state): return "ready" if state in READY else "replica" if state in REPLICA else "sync" if state in SYNC else None
+def family(state): return "ready" if state in READY else "replica" if state in REPLICA else "sync" if state in SYNC else "start" if state in START else None
 
 def silent(unmeshed,failure):
     if unmeshed: return "silent-unmeshed"
@@ -26,6 +29,7 @@ def sort(i):
         return silent(i["unmeshed"],i["failure"])
     boot=i["status"]["boot"]["state"]
     phase=boot["phase"]
+    if phase in ("consent-pending","start-hung"): return phase
     if phase=="exhausted": return "replica-exhausted"
     if phase=="starting" and boot["ageMs"]>=P["stuckStartingMilliseconds"]: return "replica-stuck-starting"
     paused=((i["status"].get("boot") or {}).get("facts") or {}).get("sync")
@@ -44,18 +48,29 @@ def verdict(i):
     if state=="ok": return ("ok","none",False,0)
     if state.startswith("silent-"): return (state,"operator",due(state),0)
     if state=="sync-held": return (state,"none",False,0)
+    def once(s): return memory is None or memory["state"]!=s
+    if state=="consent-pending": return (state,"operator",once(state),0)
     fam=family(state)
-    inside=memory is not None and family(memory["state"])==fam and memory["firstAttemptMs"] is not None and now-memory["firstAttemptMs"]<P["attemptWindowMilliseconds"]
+    inside=memory is not None and family(memory["state"])==fam and memory["firstAttemptMs"] is not None and (fam=="start" or now-memory["firstAttemptMs"]<P["attemptWindowMilliseconds"])
     attempts=memory["attempts"] if inside else 0
     if state=="loop-stopped" and memory is not None and memory["state"]=="roles-off" and now-memory["atMs"]<P["rolesOffHoldMilliseconds"]:
         return ("roles-off","operator",memory["reportedMs"] is None or now-memory["reportedMs"]>=P["rolesOffHoldMilliseconds"],attempts)
-    if attempts>=P["maximumAttempts"]:
+    if fam=="start" and attempts>=P["maximumStartHangs"]: return ("start-hang-limit","operator",once("start-hang-limit"),attempts)
+    if fam!="start" and attempts>=P["maximumAttempts"]:
         s="restart-ineffective" if fam=="ready" else "sync-ineffective" if fam=="sync" else "recovery-failed"
         return (s,"operator",due(s),attempts)
     if inside and memory["lastAttemptMs"] is not None and now-memory["lastAttemptMs"]<P["cooldownMilliseconds"]: return (state,"wait",False,attempts)
     return (state,"restart-ready" if fam=="ready" else "sync-on" if fam=="sync" else "restart-replica",False,attempts+1)
 
+def restart(detail):
+    if isinstance(detail,dict) and detail.get("restarted") is True and detail.get("readyState")=="off" and detail.get("switch") in SWITCHES: return {"event":"roles-off","switch":detail["switch"]}
+    return {"event":"attempt","switch":None}
+
 bad=0
+for case in FIXTURE["restart"]:
+    got=restart(case["detail"])
+    if got!=case["expected"]:
+        bad+=1;print(f"{case['name']}: got {got}, expected {case['expected']}")
 for case in FIXTURE["verdict"]:
     got=verdict(case["input"]);e=case["expected"]
     if got!=(e["state"],e["action"],e["report"],e["attempts"]):

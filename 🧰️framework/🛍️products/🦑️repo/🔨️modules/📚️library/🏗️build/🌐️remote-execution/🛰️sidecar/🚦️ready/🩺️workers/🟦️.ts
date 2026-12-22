@@ -10,14 +10,15 @@ import {readNativeFleetV1,type FleetHeadReadingV1} from "../../../../🚢️flee
 import type {FleetWorkerHostNameV1, FleetWorkerMappingV1} from "../../../../🚢️fleet-status/🟦️.ts";
 import type {FleetWorkerDiskV1} from "../../../../🚢️fleet-status/💽️worker-disk/🟦️.ts";
 import type {FleetCollectLastV1} from "../../../../🧺️fleet-collect/🟦️.ts";
+import {READY_SERVING_POLICY_V1,readyServingOfV1,type ReadyServingVerdictV1} from "../🍽️serving/🟦️.ts";
 
 const P=schema.definitions.Policy.const;
 
 /** 🩺️ How long a machine may show no sign of life before the fleet reports it offline, in seconds. */
 export const READY_OFFLINE_SECONDS_V1=P.offlineMilliseconds/1000;
 
-/** 🩺️ One worker as a reader on another machine sees it: who it is, what its record claims and what its liveness really is. */
-export type ReadyWorkerRowV1=Readonly<{origin:string;platform:string|null;liveness:ReadyLivenessV1["liveness"];recorded:string|null;stage:string|null;stageIndex:number;stageCount:number;attempts:number;recordAgeSeconds:number|null;recordUpdatedMs?:number;heartbeatAgeSeconds:number|null;refusal:Readonly<{code:string;en:string;de:string}>|null;fault:string|null;lastFault:string|null;degraded?:Readonly<{stage:string;capabilitiesWithheld:readonly string[]}>|null;recent:ReadyRecentRunsV1|null}>;
+/** 🩺️ One worker as a reader on another machine sees it: who it is, what its record claims, what its liveness really is and, while fresh, the serve verdict it publishes (`serving`, see `🍽️serving`). */
+export type ReadyWorkerRowV1=Readonly<{origin:string;platform:string|null;liveness:ReadyLivenessV1["liveness"];recorded:string|null;stage:string|null;stageIndex:number;stageCount:number;attempts:number;recordAgeSeconds:number|null;recordUpdatedMs?:number;heartbeatAgeSeconds:number|null;refusal:Readonly<{code:string;en:string;de:string}>|null;fault:string|null;lastFault:string|null;degraded?:Readonly<{stage:string;capabilitiesWithheld:readonly string[]}>|null;serving?:ReadyServingVerdictV1;recent:ReadyRecentRunsV1|null}>;
 
 /** 📜️ How the runs of the stage a worker is in ended during the last `hours` hours, from the `ready-timings.json` the worker publishes: `ok`, `failed` (the stage failed or could not start), `stalled` (stopped because nothing new showed for the stall window), `timedOut`, and the `seconds` they ran in all. A worker that sits at attempt 17 shows here whether those were failures or stalls. */
 export type ReadyRecentRunsV1=Readonly<{hours:number;ok:number;failed:number;stalled:number;timedOut:number;seconds:number}>;
@@ -92,25 +93,26 @@ export function readReadyWorkersV1(input:Readonly<{store:string;nowMs:number;pol
    names=storedWorkerNames(base).sort();
   }
  }catch{return [];}
+ const servingOf=(directory:string,origin:string):ReadyServingVerdictV1|null=>{try{const file=join(directory,READY_SERVING_POLICY_V1.name);return statSync(file).size>READY_SERVING_POLICY_V1.maximumBytes?null:readyServingOfV1(JSON.parse(readFileSync(file,"utf8")),origin,input.nowMs);}catch{return null;}};
  const recentOf=(directory:string,stage:string|null,nowMs:number):ReadyRecentRunsV1|null=>{try{const file=join(directory,"ready-timings.json");return statSync(file).size>timingsBytesV1?null:readyRecentRunsV1(JSON.parse(readFileSync(file,"utf8")),stage,nowMs);}catch{return null;}};
  return names.map(origin=>{
   const directory=join(base,origin);
   let status:unknown=null,heartbeat:number|null=null;
   try{const file=join(directory,policy.statusName);if(statSync(file).size<=statusBytesV1)status=JSON.parse(readFileSync(file,"utf8"));}catch{}
   for(const name of policy.heartbeatNames)try{heartbeat=Math.max(heartbeat??0,Math.floor(statSync(join(directory,name)).mtimeMs));}catch{}
-  return workerRowV1(input,origin,status,heartbeat,stage=>recentOf(directory,stage,input.nowMs));
+  return workerRowV1(input,origin,status,heartbeat,stage=>recentOf(directory,stage,input.nowMs),servingOf(directory,origin));
  });
 }
 
 type WorkerInput=Readonly<{store:string;nowMs:number;policy?:typeof P;origin?:string;onlyOrigin?:string;requireSidecarBeat?:true}>;
-function workerRowV1(input:WorkerInput,origin:string,status:unknown,heartbeat:number|null,recentOf:(stage:string|null)=>ReadyRecentRunsV1|null):ReadyWorkerRowV1{
+function workerRowV1(input:WorkerInput,origin:string,status:unknown,heartbeat:number|null,recentOf:(stage:string|null)=>ReadyRecentRunsV1|null,serving:ReadyServingVerdictV1|null):ReadyWorkerRowV1{
  const policy=input.policy??P;
   const verdict=readyWorkerLivenessV1({status,heartbeatMs:heartbeat,nowMs:input.nowMs,policy,...input.requireSidecarBeat===true?{requireSidecarBeat:true}: {}}),row=(status!==null&&typeof status==="object"?status:{}) as Record<string,unknown>;
   const recordUpdatedMs=row.version===1&&row.origin===origin&&typeof row.updatedMs==="number"&&Number.isSafeInteger(row.updatedMs)&&row.updatedMs>0?row.updatedMs:undefined;
   const degradedOf=(value:Record<string,unknown>)=>{const withheld=readyWithheldOfV1(value),stage=(value.degraded as {stage?:unknown}|null|undefined)?.stage;return typeof stage==="string"?{degraded:{stage,capabilitiesWithheld:withheld}}:{};};
  const lastFault=(value:unknown):string|null=>{const fault=value!==null&&typeof value==="object"?(value as {fault?:unknown}).fault:null;return typeof fault==="string"&&fault!==""?fault:null;};
   const text=(key:string):string|null=>typeof row[key]==="string"?row[key] as string:null,count=(key:string):number=>Number.isSafeInteger(row[key])&&(row[key] as number)>=0?row[key] as number:0,refusal=row.refusal as {code?:unknown;en?:unknown;de?:unknown}|null|undefined;
-  return Object.freeze({origin,platform:text("platform"),liveness:verdict.liveness,recorded:verdict.liveness==="absent"?null:text("state"),stage:text("stage"),stageIndex:count("stageIndex"),stageCount:count("stageCount"),attempts:count("attempts"),recordAgeSeconds:verdict.ageMs===null?null:Math.floor(verdict.ageMs/1000),...recordUpdatedMs===undefined?{}:{recordUpdatedMs},heartbeatAgeSeconds:verdict.heartbeatAgeMs===null?null:Math.floor(verdict.heartbeatAgeMs/1000),refusal:refusal!==null&&refusal!==undefined&&typeof refusal.code==="string"&&typeof refusal.en==="string"&&typeof refusal.de==="string"?Object.freeze({code:refusal.code,en:refusal.en,de:refusal.de}):null,fault:text("fault")||null,lastFault:lastFault(row.lastFailure),...degradedOf(row),recent:recentOf(text("stage"))});
+  return Object.freeze({origin,platform:text("platform"),liveness:verdict.liveness,recorded:verdict.liveness==="absent"?null:text("state"),stage:text("stage"),stageIndex:count("stageIndex"),stageCount:count("stageCount"),attempts:count("attempts"),recordAgeSeconds:verdict.ageMs===null?null:Math.floor(verdict.ageMs/1000),...recordUpdatedMs===undefined?{}:{recordUpdatedMs},heartbeatAgeSeconds:verdict.heartbeatAgeMs===null?null:Math.floor(verdict.heartbeatAgeMs/1000),refusal:refusal!==null&&refusal!==undefined&&typeof refusal.code==="string"&&typeof refusal.en==="string"&&typeof refusal.de==="string"?Object.freeze({code:refusal.code,en:refusal.en,de:refusal.de}):null,fault:text("fault")||null,lastFault:lastFault(row.lastFailure),...degradedOf(row),...serving===null?{}:{serving},recent:recentOf(text("stage"))});
 }
 
 type AsyncWorkerIO=Readonly<{names:(path:string)=>Promise<string[]>;directory:(path:string)=>Promise<boolean>;json:(path:string,maximum:number)=>Promise<unknown>;mtime:(path:string)=>Promise<number|null>}>;
@@ -134,7 +136,8 @@ export async function readReadyWorkersAsyncV1(input:WorkerInput&Readonly<{signal
   const [status,times]=await Promise.all([safe(()=>io.json(join(directory,policy.statusName),statusBytesV1),null),Promise.all(policy.heartbeatNames.map(name=>safe(()=>io.mtime(join(directory,name)),null)))]);
   const heartbeat=times.reduce<number|null>((a,b)=>b===null?a:Math.max(a??0,b),null),stage=status!==null&&typeof status==="object"&&typeof (status as {stage?:unknown}).stage==="string"?(status as {stage:string}).stage:null;
   const recent=input.origin===undefined||origin===input.origin?readyRecentRunsV1(await safe(()=>io.json(join(directory,"ready-timings.json"),timingsBytesV1),null),stage,input.nowMs):null;
-  rows[index]=workerRowV1(input,origin,status,heartbeat,()=>recent);
+  const serving=readyServingOfV1(await safe(()=>io.json(join(directory,READY_SERVING_POLICY_V1.name),READY_SERVING_POLICY_V1.maximumBytes),null),origin,input.nowMs);
+  rows[index]=workerRowV1(input,origin,status,heartbeat,()=>recent,serving);
  }}));signal.throwIfAborted();return rows;
 }
 

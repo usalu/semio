@@ -20,7 +20,7 @@ pub fn borrow<'a>(
     selection: Option<&'a RasterPixelSelection>,
 ) -> Result<ClipboardSource<'a>, ValueError> {
     let RasterLayerNode::Pixel { id, width, height, image_key, .. } = layer else {
-        return Err(invalid("clipboard requires a pixel layer"));
+        return Err(invalid("raster.clipboard.pixel-layer-required"));
     };
     let (pixels, width, height) = if let Some(key) = image_key {
         let image = snapshot.assets.get(key)
@@ -39,7 +39,7 @@ pub fn borrow<'a>(
     };
     let spans = if let Some(selection) = selection {
         if selection.layer_id != *id || selection.target != "pixels" || (selection.width, selection.height) != (width, height) {
-            return Err(invalid("clipboard selection does not match the pixel layer"));
+            return Err(invalid("raster.clipboard.selection-mismatch"));
         }
         selection.validate_fields().map_err(invalid)?;
         Some(&selection.spans)

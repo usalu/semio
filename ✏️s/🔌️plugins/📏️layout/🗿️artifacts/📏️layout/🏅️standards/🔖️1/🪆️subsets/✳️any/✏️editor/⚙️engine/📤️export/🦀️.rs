@@ -43,9 +43,11 @@ use output::{OutputWork,OUTPUT_BODY_BYTES,OUTPUT_COPY_BYTES};
 mod export_contract_and_state;
 pub use export_contract_and_state::{LAYOUT_EXPORT_PAYLOAD_SCHEMA, LAYOUT_EXPORT_TOOL_IDS, LAYOUT_MEDIA_EXPORT_PAYLOAD_SCHEMA, LAYOUT_MEDIA_EXPORT_SCHEMA, LAYOUT_MEDIA_EXPORT_TOOL_ID, LayoutExportCheckpoint, LayoutExportKind, LayoutExportPublication, LayoutExportPublicationKind, LayoutExportRequest, LayoutExportTurn, LayoutPublicationSlot, MAX_LAYOUT_EXPORT_CHECKPOINT_BYTES, MAX_LAYOUT_EXPORT_COMMAND_RAW_BYTES, MAX_LAYOUT_EXPORT_DIMENSION, MAX_LAYOUT_EXPORT_FILES, MAX_LAYOUT_EXPORT_GUIDES_PER_PAGE, MAX_LAYOUT_EXPORT_LAYERS_PER_PAGE, MAX_LAYOUT_EXPORT_LINKS, MAX_LAYOUT_EXPORT_OUTPUT_BYTES, MAX_LAYOUT_EXPORT_PAGES, MAX_LAYOUT_EXPORT_PARENT_PAGES, MAX_LAYOUT_EXPORT_PIXELS, MAX_LAYOUT_EXPORT_RAW_BYTES, MAX_LAYOUT_EXPORT_SPREADS, MAX_LAYOUT_EXPORT_SPREAD_PAGE_IDS, MAX_LAYOUT_EXPORT_STORIES, MAX_LAYOUT_EXPORT_STYLES};
 pub use export_contract_and_state::LayoutPackageAssets;
+/// 📏️ Bounds the retained link and entry copied by one package lookup.
+pub const fn package_asset_lookup_copy_bytes() -> usize { std::mem::size_of::<Option<usize>>() + std::mem::size_of::<Option<semio_s_artifact_layout_layout_engine_export_primitives::zip::AssetEntry>>() }
 #[cfg(any(test, feature = "testkit"))]
 pub use export_contract_and_state::LayoutExportCommit;
-use export_contract_and_state::{BASE64_INPUT_BYTES_PER_UNIT, ChunkRope, ExportStage, FramePlanTurn, NestedValidationCursor, LAYOUT_EXPORT_CHECKPOINT_MAGIC, LayoutCloseTurn, LayoutExportCloseStage, MAX_LAYOUT_EXPORT_AUTHORITY_BYTES, OUTPUT_CHUNK_BYTES, PackageSection, PdfItem, PdfPagePlan, PdfRaster, PdfSection, PngRowSection, ZipEntry, ZipState, PackageMember, layout_close_step};
+use export_contract_and_state::{BASE64_INPUT_BYTES_PER_UNIT, ChunkRope, ExportStage, FramePlanTurn, NestedValidationCursor, LAYOUT_EXPORT_CHECKPOINT_MAGIC, LayoutCloseTurn, LayoutExportCloseStage, MAX_LAYOUT_EXPORT_AUTHORITY_BYTES, OUTPUT_CHUNK_BYTES, PackageSection, PdfItem, PdfPagePlan, PdfRaster, RasterStorage, PdfSection, PngRowSection, ZipEntry, ZipState, PackageMember, layout_close_step};
 #[cfg(any(test, feature = "testkit"))]
 use export_contract_and_state::MAX_LAYOUT_EXPORT_OUTPUT_CHUNKS;
 
@@ -94,6 +96,9 @@ mod large_sheet_tests;
 
 #[path = "🎨️faithful-primitives/🦀️.rs"]
 mod faithful_primitives;
+#[path = "🖼️original-image/🦀️.rs"]
+mod original_image;
+pub use semio_framework_pixels::image_decoding::PagedRasterFormat;
 use faithful_primitives::{FidelityState, PaintShape};
 
 #[cfg(all(feature = "fidelity-tests", not(test)))]

@@ -85,6 +85,8 @@
   ],
   "vectors": [
     {"id":"stage lock uses structured output","tool":"stage_lock","arguments":{"stage":"./staged work","language":"de"},"valid":true,"argv":["stage","lock","./staged work","--json"],"environment":{"SEMIO_LANGUAGE":"de"}},
+    {"id":"stage lock repairs stale locks","tool":"stage_lock","arguments":{"stage":"./stage","stale":true},"valid":true,"argv":["stage","lock","./stage","--json","--stale"]},
+    {"id":"only stage lock repairs stale locks","tool":"stage_typecheck","arguments":{"stage":"./stage","stale":true},"valid":false},
     {"id":"stage lock requires a changeset","tool":"stage_lock","arguments":{},"valid":false},
     {"id":"stage lock refuses Cargo controls","tool":"stage_lock","arguments":{"stage":"./stage","store":"shared"},"valid":false},
     {"id":"stage cargo puts structured controls before the Cargo boundary","tool":"stage_cargo","arguments":{"stage":"./staged work","store":"shared","configuration":"prototype","args":["run","-p","crate","--","two words","","--store=isolated"],"language":"en"},"valid":true,"argv":["stage","cargo","./staged work","--json","--configuration=prototype","--store=shared","--","run","-p","crate","--","two words","","--store=isolated"],"environment":{"SEMIO_LANGUAGE":"en"}},

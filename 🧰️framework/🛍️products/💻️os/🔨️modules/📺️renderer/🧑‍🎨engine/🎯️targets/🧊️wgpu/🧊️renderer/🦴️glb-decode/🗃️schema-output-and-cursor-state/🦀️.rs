@@ -67,6 +67,40 @@ mod asset_tests {
     }
 
     #[test]
+    fn source_layers_match_the_shared_fixture() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🏷️source-layer/🧪️tests/🔣️.json")).unwrap();
+        for case in fixture["cases"].as_array().unwrap() {
+            let raw = case["gltf"].to_string();
+            let ascii = raw.chars().map(|value| if value.is_ascii() { value.to_string() } else { value.encode_utf16(&mut [0; 2]).iter().map(|unit| format!("\\u{unit:04x}")).collect() }).collect();
+            for document in [raw, ascii] {
+                let source = parse_asset_json(&document).expect("source layer schema");
+                let mut plan = GlbInstancePlanCursor::new(&source);
+                while !plan.step(&source).expect("source layer plan") {}
+                let expected = |line: bool| case["draws"].as_array().unwrap().iter().filter(|draw| draw["line"].as_bool() == Some(line)).map(|draw| draw["layer"].as_str().unwrap()).collect::<Vec<_>>();
+                let triangles: Vec<_> = plan.instances.iter().flatten().map(|instance| plan.layers[usize::from(instance.layer)].as_str()).collect();
+                let lines: Vec<_> = plan.lines.iter().flatten().map(|instance| plan.layers[usize::from(instance.layer)].as_str()).collect();
+                assert_eq!(triangles, expected(false), "{}", case["name"]);
+                assert_eq!(lines, expected(true), "{}", case["name"]);
+                let mut outline = GlbOutlineAccumulator::new(3 * usize::from(plan.instance_len), usize::from(plan.line_len)).unwrap();
+                for (index, line) in plan.lines.iter().flatten().enumerate() {
+                    outline.layer = line.layer;
+                    outline.push_segment(line.matrix, [[index as f32, 0.0, 0.0], [index as f32, 1.0, 0.0]]).unwrap();
+                }
+                for (index, instance) in plan.instances.iter().flatten().enumerate() {
+                    outline.layer = instance.layer;
+                    outline.push_triangle(index as u16, instance.matrix, [[0.0; 3], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]).unwrap();
+                }
+                while !outline.flush_step().unwrap() {}
+                let edges: Vec<_> = outline.ranges.iter().flat_map(|range| (0..range.edge_count).map(|_| (plan.layers[usize::from(range.layer)].as_str(), range.authored))).collect();
+                let derived = triangles.iter().flat_map(|layer| [(*layer, false); 3]);
+                assert_eq!(edges, lines.iter().map(|layer| (*layer, true)).chain(derived).collect::<Vec<_>>(), "{}", case["name"]);
+                assert_eq!(edges.len(), outline.segments.len());
+                assert_eq!(plan.layers, case["layers"].as_array().unwrap().iter().map(|layer| layer.as_str().unwrap()).collect::<Vec<_>>(), "{}", case["name"]);
+            }
+        }
+    }
+
+    #[test]
     fn embedded_brep_extension_resolves_one_exact_view() {
         let asset = |extensions| format!(r#"{{"asset":{{"version":"2.0"}},"extensions":{{{extensions}}},"bufferViews":[{{"buffer":0,"byteLength":24}},{{"buffer":0,"byteOffset":24,"byteLength":99}}],"accessors":[{{"bufferView":0,"componentType":5126,"type":"VEC3","count":2}}],"meshes":[{{"primitives":[{{"attributes":{{"POSITION":0}},"mode":3}}]}}]}}"#);
         let source = parse_asset_json(&asset(r#""other":{"SEMIO_brep":{"bufferView":0}},"SEMIO_brep":{"bufferView":1}"#)).expect("embedded BRep view");
@@ -135,7 +169,16 @@ pub(super) enum GlbSchemaSection {
 
 pub(super) const GLB_BREP_SOURCE_CAPACITY: u32 = 256 * 1024;
 
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum GlbNameKind {
+    Node,
+    NodeLayer,
+    Mesh,
+    Material,
+}
+
 pub(super) struct GlbSchemaOutput {
+    names: BTreeMap<(GlbNameKind, u16), Box<str>>,
     pub(super) accessors: Box<[Option<GlbAccessorSchema>; GLB_SCHEMA_ACCESSOR_VIEW_CAPACITY]>,
     pub(super) views: Box<[Option<GlbViewSchema>; GLB_SCHEMA_ACCESSOR_VIEW_CAPACITY]>,
     pub(super) primitives: Box<[Option<GlbPrimitiveSchema>; GLB_SCHEMA_ITEM_CAPACITY]>,
@@ -169,6 +212,7 @@ pub(super) struct GlbSchemaOutput {
 impl GlbSchemaOutput {
     pub(super) fn new() -> Self {
         Self {
+            names: BTreeMap::new(),
             accessors: semio_framework_async_slots::boxed_fixed_slots(|| None),
             views: semio_framework_async_slots::boxed_fixed_slots(|| None),
             primitives: semio_framework_async_slots::boxed_fixed_slots(|| None),
@@ -198,6 +242,24 @@ impl GlbSchemaOutput {
             json_bytes: 0,
             output_bytes: 0,
         }
+    }
+
+    /// 🏷️ The authored name or `extras.layer` of one schema record, empty when it has none.
+    pub(super) fn name(&self, kind: GlbNameKind, index: u16) -> &str {
+        self.names.get(&(kind, index)).map_or("", |name| name)
+    }
+
+    pub(super) fn set_name(&mut self, kind: GlbNameKind, index: u16, name: Box<str>) {
+        if name.is_empty() || usize::from(index) >= GLB_SCHEMA_ITEM_CAPACITY {
+            self.names.remove(&(kind, index));
+        } else {
+            self.names.insert((kind, index), name);
+        }
+    }
+
+    /// 🧹️ Retires one retained name per call.
+    pub(super) fn release_name(&mut self) -> bool {
+        self.names.pop_first().is_some()
     }
 
     fn validate(&mut self) -> Result<(), &'static str> {
@@ -385,7 +447,7 @@ pub struct GlbSchemaCursor {
     pub(super) header: [u8; 20],
     header_len: u8,
     json_remaining: u32,
-    lexer: GlbJsonTokenCursor,
+    pub(super) lexer: GlbJsonTokenCursor,
     pub(super) depth: u16,
     pub(super) section: GlbSchemaSection,
     pub(super) brep_open: bool,
@@ -406,6 +468,7 @@ pub struct GlbSchemaCursor {
     pub(super) primitives_depth: Option<u16>,
     pub(super) attributes_depth: Option<u16>,
     pub(super) pbr_depth: Option<u16>,
+    pub(super) extras_depth: Option<u16>,
     pub(super) base_color_texture_depth: Option<u16>,
     pub(super) material_texture_role: usize,
     pub(super) output: GlbSchemaOutput,
@@ -440,6 +503,7 @@ impl GlbSchemaCursor {
             primitives_depth: None,
             attributes_depth: None,
             pbr_depth: None,
+            extras_depth: None,
             base_color_texture_depth: None,
             material_texture_role: 0,
             output: GlbSchemaOutput::new(),

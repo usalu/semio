@@ -1,0 +1,82 @@
+[
+  {
+    "name": "no writer runs a fresh sample",
+    "writer": false,
+    "heartbeat": false,
+    "last": null,
+    "now": 0,
+    "period": 800,
+    "probe": false,
+    "sample": true
+  },
+  {
+    "name": "first hint runs the authoritative recovery probe",
+    "writer": true,
+    "heartbeat": false,
+    "last": null,
+    "now": 0,
+    "period": 800,
+    "probe": true,
+    "sample": false
+  },
+  {
+    "name": "contending waiter skips duplicate samples",
+    "writer": true,
+    "heartbeat": false,
+    "last": 0,
+    "now": 100,
+    "period": 800,
+    "probe": false,
+    "sample": false
+  },
+  {
+    "name": "persistent hint schedules another real recovery",
+    "writer": true,
+    "heartbeat": false,
+    "last": 0,
+    "now": 800,
+    "period": 800,
+    "probe": true,
+    "sample": false
+  },
+  {
+    "name": "cleared hint responds on the next poll",
+    "writer": false,
+    "heartbeat": false,
+    "last": 0,
+    "now": 100,
+    "period": 800,
+    "probe": false,
+    "sample": true
+  },
+  {
+    "name": "heartbeat receives the normal verified turn",
+    "writer": true,
+    "heartbeat": true,
+    "last": 0,
+    "now": 100,
+    "period": 800,
+    "probe": false,
+    "sample": true
+  },
+  {
+    "name": "turn before exact retry stays cheap",
+    "writer": true,
+    "heartbeat": false,
+    "last": 200,
+    "now": 999,
+    "period": 800,
+    "probe": false,
+    "sample": false
+  },
+  {
+    "name": "expiration uses elapsed time instead of loop count",
+    "writer": true,
+    "heartbeat": false,
+    "last": 200,
+    "now": 7000,
+    "period": 800,
+    "probe": true,
+    "sample": false
+  }
+]

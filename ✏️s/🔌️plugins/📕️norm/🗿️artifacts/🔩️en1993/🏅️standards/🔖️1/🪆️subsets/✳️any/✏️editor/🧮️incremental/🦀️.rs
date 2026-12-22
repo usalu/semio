@@ -21,6 +21,10 @@ impl UnitSource for En1993Family {
 
 impl semio_s_plugin_norm_compliance::IncrementalNormFamily for En1993Family {}
 
+impl semio_s_plugin_norm_compliance::NormReportFamily for En1993Family {
+    const REPORT_INFERENCE_ID: &'static str = "s.norm-eurocode-structural.en1993.report";
+}
+
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;

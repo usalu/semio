@@ -99,6 +99,35 @@ fn reachable(store: &Path) -> bool {
     receive.recv_timeout(Duration::from_millis(2000)).unwrap_or(false)
 }
 
+/// 🔏️ Whether an unsealed daemon asks the store again for the seal of its binary in this turn: started with `sealed_only`, still unsealed, the store answers and the recheck is due.
+/// @see ./🧬️schema/🔣️.json `SealRecheck` (vectors `🧪️tests/🔏️seal-recheck.json`)
+fn seal_recheck_due(sealed_only: bool, unsealed: bool, reachable: bool, now: u64, due: u64) -> bool { sealed_only && unsealed && reachable && now >= due }
+
+/// 🔏️ The seal recheck of a daemon that started receive-only because the store held no seal of its binary (for instance a store unreadable during a disk shortage): every `period` ms it asks `check` on a thread of its own (at most one look in flight, so a hanging store never holds the loop) and leaves receive-only with one `sealed` notice as soon as the store holds the seal.
+pub(crate) struct SealRecheck { due: u64, period: u64, pending: Option<std::sync::mpsc::Receiver<bool>>, check: Arc<dyn Fn() -> bool + Send + Sync> }
+
+impl SealRecheck {
+    /// 🔏️ A recheck whose first look is due `period` ms after `now`.
+    pub(crate) fn new(now: u64, period: u64, check: Arc<dyn Fn() -> bool + Send + Sync>) -> Self { Self { due: now.saturating_add(period), period, pending: None, check } }
+
+    /// 🔁️ One turn: takes the answer of a finished look (a found seal clears `unsealed` and says `daemon.sealed`), else starts the next look when it is due.
+    pub(crate) fn turn(&mut self, sealed_only: bool, unsealed: &mut bool, reachable: bool, now: u64, emit: &mut dyn FnMut(Value)) {
+        if let Some(answer) = &self.pending {
+            match answer.try_recv() {
+                Ok(found) => { self.pending = None; if found && *unsealed { *unsealed = false; emit(notice("sealed", "daemon.sealed", &[])); } }
+                Err(std::sync::mpsc::TryRecvError::Empty) => return,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => self.pending = None,
+            }
+        }
+        if !seal_recheck_due(sealed_only, *unsealed, reachable, now, self.due) { return; }
+        self.due = now.saturating_add(self.period);
+        let (send, answer) = std::sync::mpsc::channel();
+        let check = self.check.clone();
+        std::thread::spawn(move || { let _ = send.send(check()); });
+        self.pending = Some(answer);
+    }
+}
+
 #[cfg(unix)]
 fn stop_holder(pid: u64) -> io::Result<()> { std::process::Command::new("kill").args(["-TERM", &pid.to_string()]).status().map(|_| ()) }
 #[cfg(not(unix))]
@@ -363,6 +392,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
     let mut live_cut = report::LiveCut::default();
     let mut git = git_glue::Glue::new(wall_ms());
     let (mut watched, opened) = tiers::Tiers::open(replica);
+    let mut seal = SealRecheck::new(wall_ms(), pace("sealRecheckMilliseconds"), { let store = replica.settings.store.clone(); Arc::new(move || semio_framework_replica_native::sealed(&store, &report::code_digest())) });
     for line in opened { emit(line); }
     while !cancelled() && !supervision.restarting() {
         let now = wall_ms();
@@ -371,6 +401,8 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
         if let Some(pulse) = pulse { pulse.turn(now); }
         phase.mark("store-probe");
         if now >= clock.probe { clock.probe = now + pace("storeProbeMilliseconds"); let up = reachable(&replica.settings.store); if up != store_ok { store_ok = up; store_since = now; let store = replica.settings.store.to_string_lossy().into_owned(); emit(if up { notice("store-reachable", "daemon.store.up", &[("store", store)]) } else { notice("store-unreachable", "daemon.store.down", &[("store", store)]) }); } }
+        phase.mark("seal-recheck");
+        seal.turn(options.sealed_only, &mut replica.unsealed, store_ok, now, &mut *emit);
         phase.mark("sync-read");
         if now >= clock.sync { clock.sync = now + pace("pollMilliseconds"); let on = sync_on(&worktree); if on != synced { synced = on; emit(if on { notice("paused", "daemon.resumed", &[]) } else { notice("paused", "daemon.paused", &[]) }); } }
         phase.mark("retired-read");

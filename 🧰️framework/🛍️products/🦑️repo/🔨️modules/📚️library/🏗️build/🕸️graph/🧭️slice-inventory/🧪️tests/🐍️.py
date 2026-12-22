@@ -4,15 +4,20 @@ Reads the fixture of the scenarios, applies the edits of every step to a real di
 `os.walk` (the standard library, no code of the implementation) under the declared walk rule and restricts the members to
 the areas of the closure: below the root of a project, the direct files of the workspace root project, and the declared
 paths. A root the full walk never reaches contributes nothing.
-  🐍️.py --check   fail when a stored member list differs from the model
-  🐍️.py --fill    store the model's member lists in the fixture
+  🐍️.py   fail with the diff when a stored member list differs from the model (`SEMIO_FIXTURES_UPDATE=1` stores the model's member lists in the fixture)
 Standard library only.
 """
+import importlib.util
 import json
 import os
 import pathlib
 import sys
 import tempfile
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixtures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixtures)
 
 FIXTURE = pathlib.Path(__file__).resolve().parent / "🧫️fixtures" / "🔣️.json"
 
@@ -74,15 +79,16 @@ def model(document):
 def main():
     document = json.loads(FIXTURE.read_text(encoding="utf8"))
     computed = model(document)
-    if "--fill" in sys.argv:
-        for scenario in document["scenarios"]:
-            for step, members in zip(scenario["steps"], computed[scenario["id"]]):
-                step["expect"]["members"] = members
-        FIXTURE.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
-        return 0
     bad = [(scenario["id"], at) for scenario in document["scenarios"] for at, (step, members) in enumerate(zip(scenario["steps"], computed[scenario["id"]])) if step["expect"].get("members") != members]
-    print(json.dumps({"scenarios": {key: len(rows) for key, rows in computed.items()}, "mismatches": bad}, ensure_ascii=False))
-    return 1 if bad else 0
+    for scenario in document["scenarios"]:
+        for step, members in zip(scenario["steps"], computed[scenario["id"]]):
+            step["expect"]["members"] = members
+    try:
+        fixtures.expect_fixture(FIXTURE, json.dumps(document, ensure_ascii=False, indent=2) + "\n")
+    except fixtures.FixtureMismatch as mismatch:
+        sys.exit(str(mismatch))
+    print(json.dumps({"scenarios": {key: len(rows) for key, rows in computed.items()}, "mismatches": [] if fixtures.mode() == "update" else bad}, ensure_ascii=False))
+    return 0
 
 
 if __name__ == "__main__":

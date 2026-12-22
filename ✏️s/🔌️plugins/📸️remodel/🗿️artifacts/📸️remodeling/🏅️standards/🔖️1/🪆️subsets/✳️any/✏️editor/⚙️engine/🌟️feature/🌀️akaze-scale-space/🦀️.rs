@@ -55,7 +55,7 @@ pub(super) fn fed_tau_schedule(t: f32, tau_max: f32) -> Vec<f32> {
     }
     let n = ((3.0 * t / tau_max + 0.25).sqrt() - 0.5).ceil().max(1.0) as usize;
     let n_f = n as f32;
-    (0..n).map(|i| tau_max / (2.0 * (std::f32::consts::PI * (2.0 * i as f32 + 1.0) / (4.0 * n_f + 2.0)).cos())).collect()
+    (0..n).map(|i| tau_max / (2.0 * f64::from(std::f32::consts::PI * (2.0 * i as f32 + 1.0) / (4.0 * n_f + 2.0)).cos() as f32)).collect()
 }
 
 /// 🧮️ One explicit nonlinear-diffusion step: for every pixel, sums flux across its 4-neighbourhood weighted by the average conductivity between center and neighbour, `L' = L + tau * div(g grad L)`, with clamped (zero-flux) borders.

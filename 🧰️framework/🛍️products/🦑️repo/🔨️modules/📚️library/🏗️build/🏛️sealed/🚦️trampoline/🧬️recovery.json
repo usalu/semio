@@ -1,0 +1,7 @@
+{
+ "description": {
+  "en": "The recovery commands of a worker: they repair a machine whose live tree cannot be promoted, so they run from the last complete stored state and never promote the live tree first. Words after the options, from the first word on.",
+  "de": "Die Wiederherstellungsbefehle eines Arbeiters: Sie reparieren eine Maschine, deren lebender Baum sich nicht befördern lässt, und laufen deshalb vom letzten vollständigen gespeicherten Zustand, ohne zuvor den lebenden Baum zu befördern. Wörter nach den Optionen, ab dem ersten Wort."
+ },
+ "commands": [["tools", "setup"], ["tools", "verify"], ["doctor"]]
+}

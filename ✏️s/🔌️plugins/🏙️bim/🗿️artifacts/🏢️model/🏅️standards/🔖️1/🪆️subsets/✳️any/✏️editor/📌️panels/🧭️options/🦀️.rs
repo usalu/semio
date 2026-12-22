@@ -68,7 +68,7 @@ mod scene_budget_tests {
         }
         let scene = semio_plugin::World3dScene::base("{}".into(), "x".repeat(1_600_000), "[]".into(), "{}".into());
         let requests = semio_plugin::WindowResourceRequests { window_id: "world", body_key: "body", requests: &[] };
-        let body = semio_plugin::scene_surface_with_resources("world", semio_plugin::SurfaceKind::World3d, &scene, "World", None, &requests).unwrap();
+        let body = semio_plugin::scene_surface_with_resources("world", semio_plugin::SurfaceKind::World3d, scene, "World", None, &requests).unwrap();
         let mut view = semio_plugin::ViewModel::default();
         view.tree_windows = vec![semio_plugin::TreeWindowRequest { body_key: "body".into(), node_key: "bim.options.switcher.group".into(), open: Some(true), offset: 0, rows: 96 }];
         let windows = TreeWindows::for_body(&view, "body");

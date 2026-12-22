@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "modules": {
+    "tool/a.ts": "export const A=1;export default 2;",
+    "tool/b.ts": "export const A=1;export default 2;",
+    "tool/policy.ts": "export const LIMIT=1;",
+    "tool/control.ts": "export const LIMIT=1,other=2;",
+    "tool/a.mjs": "export const A=1;"
+  },
+  "cases": [
+    {
+      "id": "duplicate-named-import",
+      "path": "tool/dup.ts",
+      "source": "import{A}from\"./a.ts\";\nimport{A}from\"./a.ts\";\nexport const x:number=A;",
+      "refused": true,
+      "message": "has already been declared",
+      "bunAdmits": true
+    },
+    {
+      "id": "duplicate-named-import-of-two-modules",
+      "path": "tool/two.ts",
+      "source": "import{LIMIT}from\"./policy.ts\";\nimport{LIMIT,other}from\"./control.ts\";\nexport const y=LIMIT+other;",
+      "refused": true,
+      "message": "has already been declared",
+      "bunAdmits": true
+    },
+    {
+      "id": "duplicate-default-import",
+      "path": "tool/default.ts",
+      "source": "import d from\"./a.ts\";\nimport d from\"./b.ts\";\nexport{d};",
+      "refused": true,
+      "message": "has already been declared",
+      "bunAdmits": true
+    },
+    {
+      "id": "duplicate-named-import-in-javascript",
+      "path": "tool/dup.mjs",
+      "source": "import{A}from\"./a.mjs\";\nimport{A}from\"./a.mjs\";\nexport const x=A;",
+      "refused": true,
+      "message": "has already been declared",
+      "bunAdmits": false
+    },
+    {
+      "id": "decorator",
+      "path": "tool/decorated.ts",
+      "source": "function dec(value:unknown){return value;}\n@dec class Z{}\nexport const z=Z;",
+      "refused": true,
+      "message": "Invalid or unexpected token",
+      "bunAdmits": true,
+      "bunSyntaxAdmits": true
+    },
+    {
+      "id": "duplicate-exported-function",
+      "path": "tool/report.ts",
+      "source": "export async function report(value:number):Promise<void>{void value;}\nexport async function report(value:number):Promise<boolean>{return value>0;}",
+      "refused": true,
+      "message": "has already been declared",
+      "bunAdmits": true,
+      "bunSyntaxAdmits": true
+    },
+    {
+      "id": "parameter-property-needs-transform-mode",
+      "path": "tool/class.ts",
+      "source": "export class C{constructor(private readonly x:number){}}\nexport const y:number=1;",
+      "refused": false
+    },
+    {
+      "id": "enum-needs-transform-mode",
+      "path": "tool/enum.ts",
+      "source": "export enum E{A,B}\nexport const first:E=E.A;",
+      "refused": false
+    },
+    {
+      "id": "clean-module",
+      "path": "tool/clean.ts",
+      "source": "import{A}from\"./a.ts\";\nimport type{T}from\"./t.ts\";\nexport const y:T|number=A;",
+      "refused": false
+    },
+    {
+      "id": "type-only-duplicate",
+      "path": "tool/types.ts",
+      "source": "import type{T}from\"./a.ts\";\nimport type{T}from\"./a.ts\";\nexport const x:T|1=1;",
+      "refused": false
+    },
+    {
+      "id": "inline-type-duplicate",
+      "path": "tool/inline.ts",
+      "source": "import{type T}from\"./a.ts\";\nimport{type T}from\"./a.ts\";\nexport const x:T|1=1;",
+      "refused": false
+    },
+    {
+      "id": "hashbang-module",
+      "path": "tool/main.mjs",
+      "source": "#!/usr/bin/env node\nexport const q=1;",
+      "refused": false
+    },
+    {
+      "id": "type-syntax-error",
+      "path": "tool/broken.ts",
+      "source": "export const ok=1;\nconst x: = 1;",
+      "refused": true,
+      "message": "Unexpected token",
+      "line": 2
+    }
+  ]
+}

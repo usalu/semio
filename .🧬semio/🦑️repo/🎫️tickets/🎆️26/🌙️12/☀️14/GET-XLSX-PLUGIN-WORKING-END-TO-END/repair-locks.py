@@ -1,7 +1,7 @@
-"""🔧️ Reconciles the rows of every stale Cargo.lock with its manifests without touching third-party versions; `--write` applies, otherwise it only reports."""
+"""🔧️ Reconciles the rows of every stale Cargo.lock with its manifests without touching third-party versions; `--write` applies, otherwise it only reports; lock paths as arguments limit it to those."""
 import collections, functools, os, subprocess, sys, tomllib
 
-SKIP = {'🌎️hub/Cargo.lock', '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/Cargo.lock'}
+ONLY = {a for a in sys.argv[1:] if not a.startswith('--')}
 
 def git(*args):
     return subprocess.run(['git', '--no-optional-locks', *args], capture_output=True, text=True).stdout
@@ -217,7 +217,7 @@ def reconcile(lock):
 write = '--write' in sys.argv
 changed = failed = 0
 for lock in sorted(LOCKS):
-    if lock in SKIP:
+    if ONLY and lock not in ONLY:
         continue
     for attempt in range(3):
         try:

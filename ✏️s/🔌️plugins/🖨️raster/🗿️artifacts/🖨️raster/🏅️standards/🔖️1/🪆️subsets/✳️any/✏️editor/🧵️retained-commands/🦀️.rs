@@ -46,16 +46,27 @@ pub const RASTER_RETAINED_TOOL_IDS: &[&str] = &[
     "setFilterAmount",
     "setImageGrid",
     "setSelectionMerge",
+    "setSelectionRadius",
     "recenterComposite",
     "importPng",
+    "deleteSelection",
+    "duplicateSelection",
+    "selectAllPixels",
+    "deselectPixels",
+    "invertPixelSelection",
+    "increaseBrushSize",
+    "decreaseBrushSize",
+    "swapColors",
+    "setSecondaryColor",
 ];
 
 pub const RASTER_PIXEL_EDIT_TOOL_IDS:&[&str]=&["paintStroke","fillRegion","applyFilter","transformImage","fillSelection"];
 const PIXEL_POINTS:usize=semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RASTER_STROKE_MAXIMUM_POINTS;
+const PIXEL_LEAF_POINTS:usize=semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RASTER_STROKE_MAXIMUM_LEAF_POINTS;
 const PIXEL_FIELD:usize=semio_s_artifact_raster_raster_model::RASTER_OWNED_FIELD_BYTES;
 pub const RASTER_PIXEL_EDIT_RAW_BYTES:usize=2*PIXEL_POINTS*25+2*PIXEL_FIELD*6+(16+16+64)*6+512;
 pub const RASTER_PIXEL_EDIT_DECODED_ITEMS:usize=2*PIXEL_POINTS+64;
-pub const RASTER_PIXEL_EDIT_OUTPUT_BYTES:usize=16_777_216*52+2+PIXEL_POINTS*60+2+4*PIXEL_FIELD*6+2*64*6+8192;
+pub const RASTER_PIXEL_EDIT_OUTPUT_BYTES:usize=16_777_216*52+2+PIXEL_LEAF_POINTS*60+2+4*PIXEL_FIELD*6+2*64*6+8192;
 pub fn raster_pixel_edit_contract()->ToolExecutionContract{ToolExecutionContract::resumable(RASTER_PIXEL_EDIT_RAW_BYTES,RASTER_PIXEL_EDIT_DECODED_ITEMS,1024,RASTER_PIXEL_EDIT_OUTPUT_BYTES,7500,64,1)}
 
 pub(super) const RASTER_RETAINED_PAYLOAD_SCHEMA: &str = "raster.tool-command.v1";
@@ -111,6 +122,7 @@ pub(super) const RASTER_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract
     ArtifactToolPublicationContract { tool_id: "setFilterKind", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "setFilterAmount", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "setImageGrid", lanes: &[ArtifactToolPublicationLane::Config] },
+    ArtifactToolPublicationContract { tool_id: "setSelectionRadius", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "setSelectionMerge", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "recenterComposite", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "setCompositeViewport", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
@@ -118,6 +130,15 @@ pub(super) const RASTER_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract
     ArtifactToolPublicationContract { tool_id: "setCameraZoom", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "importPng", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "deleteSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "duplicateSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "selectAllPixels", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "deselectPixels", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "invertPixelSelection", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "increaseBrushSize", lanes: &[ArtifactToolPublicationLane::Config] },
+    ArtifactToolPublicationContract { tool_id: "decreaseBrushSize", lanes: &[ArtifactToolPublicationLane::Config] },
+    ArtifactToolPublicationContract { tool_id: "swapColors", lanes: &[ArtifactToolPublicationLane::Config] },
+    ArtifactToolPublicationContract { tool_id: "setSecondaryColor", lanes: &[ArtifactToolPublicationLane::Config] },
 ];
 
 pub fn raster_retained_contract() -> ToolExecutionContract {
@@ -148,7 +169,7 @@ pub(super) fn raster_retained_reduce(
     snapshot: &RasterSnapshot,
     config: &RasterConfig,
     history: &semio_plugin::HistoryView,
-    _interaction: &protocol::InteractionState,
+    interaction: &protocol::InteractionState,
     _hover: &semio_plugin::app::InteractionHoverState,
     context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<RasterPlayApp>>>,
     operation: &AppOperationContext,
@@ -167,6 +188,23 @@ pub(super) fn raster_retained_reduce(
         let mut emit = Emit::default();
         emit.window_config_mutations.push(window_config::addressed(&target_view, patch)?);
         return Ok(emit);
+    }
+
+    if let RasterCommand::DeleteSelection(_) | RasterCommand::DuplicateSelection(_) | RasterCommand::SelectAllPixels(_) | RasterCommand::DeselectPixels(_) | RasterCommand::InvertPixelSelection(_) = command {
+        use semio_s_artifact_raster_raster_editor_commands::commands::{delete_selection, deselect_pixels, duplicate_selection, invert_pixel_selection, select_all_pixels};
+        let layer = match interaction.selection.get(crate::RASTER_INTERACTION_DOMAIN).map(|selection| selection.ids.as_slice()) {
+            Some([layer]) => layer.as_str(),
+            _ => return Err(Fault::from("raster.selection.one-layer-required")),
+        };
+        let document = ArtifactView::with_operation(snapshot, history, operation.clone());
+        let session = ConfigView { snapshot: config, window: None };
+        return match command {
+            RasterCommand::DeleteSelection(_) => delete_selection::on_layer(layer, &document, &session),
+            RasterCommand::DuplicateSelection(_) => duplicate_selection::on_layer(layer, &document, &session),
+            RasterCommand::SelectAllPixels(_) => select_all_pixels::on_layer(layer, &session),
+            RasterCommand::DeselectPixels(_) => deselect_pixels::on_layer(layer, &session),
+            _ => invert_pixel_selection::on_layer(layer, &session),
+        };
     }
 
     let patch = match command {

@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../.."
+name = "semio-framework-test-fixture-update"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Fixture update mode for tests: a normal run compares a test output with its committed fixture and fails with a diff, only SEMIO_FIXTURES_UPDATE=1 writes it."
+publish = false
+
+[package.metadata.semio]
+role = "test"
+id = "test-fixture-update"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+doctest = false
+
+[dependencies]
+semio-framework-hash = { path = "../../../../🔏️hash/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

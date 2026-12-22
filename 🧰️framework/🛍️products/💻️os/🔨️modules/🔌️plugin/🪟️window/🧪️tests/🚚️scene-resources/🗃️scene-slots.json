@@ -1,0 +1,16 @@
+{
+  "unit": "page 🌍 ",
+  "repetitions": 40000,
+  "renders": [
+    { "window": "a", "key": 1, "built": 1, "reused": 0 },
+    { "window": "a", "key": 1, "built": 1, "reused": 1 },
+    { "window": "b", "key": 1, "built": 2, "reused": 1 },
+    { "window": "a", "key": 1, "built": 2, "reused": 2 },
+    { "window": "a", "key": 2, "built": 3, "reused": 2 },
+    { "window": "a", "key": 1, "built": 4, "reused": 2 },
+    { "window": "a", "key": null, "built": 4, "reused": 2 },
+    { "window": "a", "key": null, "built": 4, "reused": 2 },
+    { "window": "a", "key": 1, "built": 5, "reused": 2 },
+    { "window": "b", "key": 1, "built": 5, "reused": 3 }
+  ]
+}

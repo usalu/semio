@@ -4,6 +4,7 @@ pub mod mutation {
     use semio_s_artifact_raster_raster_diff::RasterDiff;
 
     use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+    use semio_s_artifact_raster_raster_model::RasterBlendMode;
 
     //#region 🔖️ChangeLayerBlendMode
     #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
@@ -12,7 +13,7 @@ pub mod mutation {
     #[value(rename_all = "camelCase")]
     pub struct ChangeLayerBlendMode {
         pub layer_id: String,
-        pub new_blend_mode: String,
+        pub new_blend_mode: RasterBlendMode,
     }
 
     impl<Op> protocol::MutationKind<RasterSnapshot, Op> for ChangeLayerBlendMode
@@ -20,7 +21,7 @@ where
     Op: protocol::Mutation<RasterSnapshot, Diff = semio_s_artifact_raster_raster_diff::RasterDiff> + From<crate::change_layer_blend_mode::mutation::ChangeLayerBlendMode> {
 const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "change", entity: "layer", kind: "change-layer-blend-mode", record: "ChangedLayerBlendMode" };
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-            semio_ui_locale::LocalizedLabel::native(&format!("Set layer {} blend mode to {}", self.layer_id, self.new_blend_mode), &format!("Füllmethode von Ebene {} auf {} setzen", self.layer_id, self.new_blend_mode))
+            semio_ui_locale::LocalizedLabel::native(&format!("Set layer {} blend mode to {}", self.layer_id, self.new_blend_mode.name()), &format!("Füllmethode von Ebene {} auf {} setzen", self.layer_id, self.new_blend_mode.name()))
         }
     fn target(&self) -> Vec<String> {
             vec![self.layer_id.clone()]

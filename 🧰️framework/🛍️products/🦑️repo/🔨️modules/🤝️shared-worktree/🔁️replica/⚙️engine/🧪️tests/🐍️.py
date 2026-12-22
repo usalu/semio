@@ -32,11 +32,11 @@ def apply_tier(path):
 def play(scenario):
     if "unmodelled" in scenario:
         return
-    disk, state, lost, dirty, stale = {}, {}, {}, {}, {}
+    disk, state, lost, dirty, stale, blind = {}, {}, {}, {}, {}, {}
     manifest, version, ignore_rules, history, queued = {}, [0], [], {}, {}
     for step in scenario["steps"]:
         who = step.get("who", "a")
-        for table in (disk, state, lost, dirty, queued, stale):
+        for table in (disk, state, lost, dirty, queued, stale, blind):
             table.setdefault(who, {} if table is not dirty else [])
         kind = step["do"]
         if kind == "write":
@@ -60,8 +60,8 @@ def play(scenario):
         elif kind == "die":
             continue
         elif kind in ("publish", "race"):
-          for who in ([who, step["peer"]] if kind == "race" else [who]):
-            for table in (disk, state, lost, dirty, queued):
+          for who in (sorted([who, step["peer"]], key=lambda name: -max([disk[name][path][1] for path in dirty.get(name, []) if path in disk.get(name, {})] or [0])) if kind == "race" and all(path in disk.get(name, {}) for name in (who, step["peer"]) for path in dirty.get(name, [])) else [who, step["peer"]] if kind == "race" else [who]):
+            for table in (disk, state, lost, dirty, queued, blind):
                 table.setdefault(who, {} if table is not dirty else [])
             counts = {"published": 0, "deleted": 0, "touched": 0}
             paths, dirty[who] = sorted(set(dirty[who])), []
@@ -94,6 +94,11 @@ def play(scenario):
                     executable = True
                     disk[who][path] = (text, mtime, True)
                 head = manifest.get(path)
+                if head is not None and head[0] is not None and head[0] != text and (known is None or blind[who].pop(path, None)) and not (known is not None and known[0] is None):
+                    lost[who][path] = True
+                    disk[who][path] = (head[0], 0, head[1])
+                    state[who][path] = (head[0], 0, head[1], head[2])
+                    continue
                 if (known is None or known[0] is None) and head is not None and head[0] is not None and head[0] != text and text in history.get(path, []):
                     continue
                 if head is not None and head[0] is not None and head[0] != text:
@@ -122,6 +127,8 @@ def play(scenario):
                 if local is not None and not (known is None and local[0] in history.get(path, [])) and (known is None or known[0] != local[0] or known[1] != local[1]) and (text is None or local[0] != text):
                     if text is not None and not (known is not None and known[0] == text):
                         lost[who][path] = True
+                    if known is None and text is not None:
+                        blind[who][path] = True
                     state[who][path] = (text, 0, executable, stamp)
                     continue
                 if text is None:

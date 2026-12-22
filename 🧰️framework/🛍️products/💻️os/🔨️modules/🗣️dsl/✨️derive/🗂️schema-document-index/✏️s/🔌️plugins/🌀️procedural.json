@@ -42,6 +42,7 @@
     "https://json.schemas.assets.semio-tech.com/app/procedural/generation2d/presence/schema.json": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/👥️presence/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/procedural/generation2d/artifact.json": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/procedural/generation2d/diff.json": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/procedural/generation2d/evaluation.json": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/👁️evaluation/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/procedural/generation2d/inference.json": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/procedural/generation2d/mutation/change-generation-value/schema.json": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔢️change/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/procedural/generation2d/mutation/change-schema/schema.json": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔤️change-schema/🧬️schema/🔣️.json",

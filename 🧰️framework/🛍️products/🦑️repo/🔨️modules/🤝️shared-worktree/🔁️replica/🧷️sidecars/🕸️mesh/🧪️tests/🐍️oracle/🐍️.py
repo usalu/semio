@@ -1,5 +1,6 @@
-"""🐍️ Independent oracle of the pure mesh rules: plays the language-agnostic fixture (gate verdict, rotation, authorized_keys, known_hosts, fingerprints, binary candidate order, the directory of the pinned OpenSSH, the places of the repo command, ACL arguments) with the standard library only and prints every mismatch and a final count line `N checks, M mismatches`; exit 1 on any mismatch or when nothing was checked.
+"""🐍️ Independent oracle of the pure mesh rules: plays the language-agnostic fixture (gate verdict, rotation, authorized_keys, known_hosts, fingerprints, binary candidate order, the directory of the pinned OpenSSH, the places of the repo command, ACL arguments, the parsers of the verb `service`: launchd jobs, systemd units, code signatures, TCC lines and the TCC predicate) with the standard library only and prints every mismatch and a final count line `N checks, M mismatches`; exit 1 on any mismatch or when nothing was checked.
 @see ../🧫️fixtures/🔣️.json
+@see ../🧫️fixtures/🩺️service.json
 """
 import base64,hashlib,json,os,re,sys
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -8,18 +9,20 @@ POLICY=json.load(open(os.path.join(HERE,"..","..","🧬️schema","🔣️.json"
 IDENTITY=json.load(open(os.path.join(HERE,"..","🧫️fixtures","🪪️identity.json"),encoding="utf-8"))
 BINARIES=json.load(open(os.path.join(HERE,"..","🧫️fixtures","🧰️binaries.json"),encoding="utf-8"))
 PAUSED=json.load(open(os.path.join(HERE,"..","🧫️fixtures","🛟️paused.json"),encoding="utf-8"))
+SERVICE=json.load(open(os.path.join(HERE,"..","🧫️fixtures","🩺️service.json"),encoding="utf-8"))
+REPORT=POLICY["serviceReport"]
 MANAGED=POLICY["managed"]
 DAY=86400000
 
-def verdict(command):
+def verdict(command,policy=POLICY):
     words=command.split()
     if not words: return {"ok":False,"verb":None,"reason":"empty"}
     verb,args=words[0],words[1:]
-    rule=POLICY["verbs"].get(verb) if verb in POLICY["verbs"] else None
+    rule=policy["verbs"].get(verb) if verb in policy["verbs"] else None
     if rule is None: return {"ok":False,"verb":None,"reason":"verb-unknown"}
     if not rule["enabled"]: return {"ok":False,"verb":verb,"reason":"verb-refused"}
     kind=rule["arguments"]
-    fits={"none":len(args)==0,"pids":1<=len(args)<=64 and all(re.fullmatch(r"[1-9][0-9]{0,9}",a) for a in args),"cancel-word":len(args)==0 or args==[POLICY["rebaseline"]["cancelWord"]],"digest":len(args)==1 and re.fullmatch(r"[0-9a-f]{64}",args[0]) is not None,"any":True}[kind]
+    fits={"none":len(args)==0,"pids":1<=len(args)<=64 and all(re.fullmatch(r"[1-9][0-9]{0,9}",a) for a in args),"cancel-word":len(args)==0 or args==[policy["rebaseline"]["cancelWord"]],"digest":len(args)==1 and re.fullmatch(r"[0-9a-f]{64}",args[0]) is not None}.get(kind,False)
     return {"ok":True,"verb":verb,"args":args} if fits else {"ok":False,"verb":verb,"reason":"argument-invalid"}
 
 def fingerprint(key): return "SHA256:"+base64.b64encode(hashlib.sha256(base64.b64decode(key.split(" ")[1])).digest()).decode().rstrip("=")
@@ -119,13 +122,70 @@ def paused(case):
         else: out["resume"].append(row["pid"])
     return out
 
+def small(text):
+    return int(text) if isinstance(text,str) and re.fullmatch(r"-?[0-9]{1,10}",text) else None
+
+def launchd(text,limit):
+    depth=0;fields={}
+    for raw in text.split("\n"):
+        row=raw.strip()
+        if row.endswith("{"): depth+=1; continue
+        if row=="}": depth=max(0,depth-1); continue
+        if depth!=1 or " = " not in row: continue
+        key,value=row.split(" = ",1)
+        if re.fullmatch(r"[a-z][a-z ]*",key) and key not in fields: fields[key]=value
+    pid,runs=small(fields.get("pid")),small(fields.get("runs"))
+    code=re.match(r"(-?[0-9]{1,10})(:|$)",fields.get("last exit code",""))
+    clip=lambda key:fields[key][:limit] if key in fields else None
+    return {"loaded":bool(fields),"state":clip("state"),"pid":pid if pid and pid>0 else None,"lastExitCode":int(code.group(1)) if code else None,"runs":runs if runs is not None and runs>=0 else None,"program":clip("program")}
+
+def systemd(text,limit):
+    fields={}
+    for line in text.split("\n"):
+        key,sep,value=line.partition("=")
+        if sep and key and key not in fields: fields[key]=value.strip()
+    active,sub,pid=fields.get("ActiveState"),fields.get("SubState"),small(fields.get("MainPID"))
+    path=re.search(r"(?:^|[{ ;])path=([^ ;]+)",fields.get("ExecStart",""))
+    load=fields.get("LoadState")
+    return {"loaded":None if load is None else load=="loaded","state":None if not active else (active if not sub else "%s (%s)"%(active,sub))[:limit],"pid":pid if pid and pid>0 else None,"lastExitCode":small(fields.get("ExecMainStatus")),"runs":None,"program":path.group(1)[:limit] if path else None}
+
+def signature(text,limit):
+    if re.search(r"code object is not signed|not signed at all",text,re.I): return {"identifier":None,"team":None,"adhoc":False,"cdhash":None,"class":"unsigned"}
+    lines=[l.rstrip("\r") for l in text.split("\n")]
+    def field(key):
+        for l in lines:
+            if l.startswith(key+"="): return l[len(key)+1:].strip()
+        return None
+    req=next((r for r in (re.sub(r"^#\s*","",l).strip() for l in lines) if r.startswith("designated => ")),None)
+    ids="|".join(re.escape(i) for i in REPORT["identifiers"])
+    if req is None: kind="unknown"
+    elif re.fullmatch(r'designated => identifier "(?:%s)" and certificate leaf = H"[0-9a-f]{40}"'%ids,req): kind="stable"
+    elif re.search(r"\b(anchor|certificate)\b",req,re.A): kind="certificate"
+    elif re.fullmatch(r'designated => (cdhash H"[0-9a-f]+"(?: or )?)+',req): kind="cdhash"
+    else: kind="unknown"
+    identifier,team,cdhash=field("Identifier"),field("TeamIdentifier"),field("CDHash")
+    return {"identifier":identifier[:limit] if identifier else None,"team":team[:limit] if team and team!="not set" else None,"adhoc":"Signature=adhoc" in lines,"cdhash":cdhash if cdhash and re.fullmatch(r"[0-9a-f]{40,64}",cdhash) else None,"class":kind}
+
+def tcc(text,maximum,limit):
+    rows=[]
+    for line in text.split("\n"):
+        m=re.fullmatch(r"([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3})\s+(\S{1,4})\s+([^\[]{1,200})\[([0-9]{1,10}):[0-9a-fx]{1,20}\](?: (.*))?",line.rstrip("\r"))
+        if m: rows.append({"at":m.group(1),"type":m.group(2),"process":m.group(3).strip()[:80],"pid":int(m.group(4)),"text":(m.group(5) or "")[:limit]})
+    return {"lines":rows[-maximum:] if rows else [],"truncated":len(rows)>maximum}
+
+def predicate(): return 'subsystem == "%s" AND (%s)'%(REPORT["tcc"]["subsystem"]," OR ".join('eventMessage CONTAINS "%s"'%i for i in REPORT["identifiers"]))
+
 failures=[];checks=[0]
 def same(got,want,label):
     checks[0]+=1
     if got!=want: failures.append("%s: %r != %r"%(label,got,want))
 now=FIXTURE["nowMs"]
 for case in FIXTURE["rebaseline"]: same(json.dumps({"version":1,"sequence":0,"atMs":case["atMs"],"by":POLICY["rebaseline"]["by"],"reason":POLICY["rebaseline"]["reason"]},separators=(",",":")),case["marker"],"rebaseline marker %d"%case["atMs"])
-for case in FIXTURE["gate"]: same(verdict(case["command"]),case["expected"],"gate %r"%case["command"])
+def disabled(verb):
+    played=json.loads(json.dumps(POLICY))
+    if verb is not None: played["verbs"][verb]["enabled"]=False
+    return played
+for case in FIXTURE["gate"]: same(verdict(case["command"],disabled(case.get("disabled"))),case["expected"],"gate %r"%case["command"])
 for case in FIXTURE["rotation"]: same("rotate" if now-case["createdMs"]>=POLICY["rotateDays"]*DAY else "keep",case["expected"],"rotation %d"%case["createdMs"])
 for entry in FIXTURE["roster"]:
     for key in entry["userKeys"]+entry["hostKeys"]: same(fingerprint(key["key"]),key["fingerprint"],"fingerprint of "+entry["originId"])
@@ -143,6 +203,14 @@ for case in BINARIES["acl"]: same([case["file"],"/inheritance:r","/grant:r",case
 for case in IDENTITY["identityPaths"]: same(identity_path(case["worktree"],case["environment"]),case["expected"],"identity "+case["name"])
 for case in IDENTITY["reasonSummaries"]: same(reason_summary(case["reasons"]),case["expected"],"reason summary %r"%(case["reasons"],))
 for case in PAUSED["cases"]: same(paused(case),case["expected"],"paused "+case["name"])
+limit=REPORT["textCharacters"]
+for case in SERVICE["launchd"]: same(launchd(case["text"],limit),case["expected"],"launchd "+case["name"])
+for case in SERVICE["systemd"]: same(systemd(case["text"],limit),case["expected"],"systemd "+case["name"])
+for case in SERVICE["codesign"]: same(signature(case["text"],limit),case["expected"],"codesign "+case["name"])
+for case in SERVICE["tcc"]: same(tcc(case["text"],case.get("maximumLines",REPORT["tcc"]["maximumLines"]),case.get("textCharacters",limit)),case["expected"],"tcc "+case["name"])
+same(predicate(),SERVICE["predicate"],"tcc predicate")
+same(verdict("service"),{"ok":True,"verb":"service","args":[]},"gate service")
+same(verdict("service tech.semio.fleet.replica"),{"ok":False,"verb":"service","reason":"argument-invalid"},"gate service with a label")
 for line in failures: print(line)
 print("%d checks, %d mismatches"%(checks[0],len(failures)))
 sys.exit(1 if failures or checks[0]==0 else 0)

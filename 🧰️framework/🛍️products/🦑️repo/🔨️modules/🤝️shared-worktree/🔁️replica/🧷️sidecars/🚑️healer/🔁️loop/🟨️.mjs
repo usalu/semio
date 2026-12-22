@@ -16,7 +16,9 @@ export const healLoopPolicyV1=Object.freeze(healLoopSchemaV1.definitions.Policy.
 const readyFamily=new Set(["loop-stopped","roles-off","restart-ineffective"]);
 const replicaFamily=new Set(["replica-exhausted","replica-stuck-starting","recovery-failed"]);
 const syncFamily=new Set(["sync-paused","sync-ineffective"]);
-const familyOf=state=>readyFamily.has(state)?"ready":replicaFamily.has(state)?"replica":syncFamily.has(state)?"sync":null;
+const startFamily=new Set(["start-hung","start-hang-limit"]);
+const familyOf=state=>readyFamily.has(state)?"ready":replicaFamily.has(state)?"replica":syncFamily.has(state)?"sync":startFamily.has(state)?"start":null;
+const counting=(family,firstAttemptMs,nowMs,policy)=>firstAttemptMs!==null&&(family==="start"||nowMs-firstAttemptMs<policy.attemptWindowMilliseconds);
 const minutes=milliseconds=>Math.floor(Math.max(0,milliseconds)/60000);
 const readJson=file=>{try{return JSON.parse(readFileSync(file,"utf8"));}catch{return undefined;}};
 
@@ -36,7 +38,7 @@ export function healLoopSilentStateV1(unmeshed,failure){
  return "silent-unknown";
 }
 
-/** 🧮️ The first sort of the state of a peer before the attempts are counted: `silent-*` when the mesh does not answer, `replica-exhausted` or `replica-stuck-starting` by the boot state of its status, `sync-paused` when the replica runs with a synchronisation pause declared `temporary` for the bound (its tree is frozen and `execute-only` children stay down), `sync-held` for any other pause (declared `deliberate` or unmarked: never switched on, no other state is judged), `loop-stopped` when the replica runs for the bound, the attestation is fresh and `ready.json` is as old as the bound (or missing), else `ok`; a retired peer is `ok`. A pure function. */
+/** 🧮️ The first sort of the state of a peer before the attempts are counted: `silent-*` when the mesh does not answer, `consent-pending` or `start-hung` when its service shim reports a start hang, `replica-exhausted` or `replica-stuck-starting` by the boot state of its status, `sync-paused` when the replica runs with a synchronisation pause declared `temporary` for the bound (its tree is frozen and `execute-only` children stay down), `sync-held` for any other pause (declared `deliberate` or unmarked: never switched on, no other state is judged), `loop-stopped` when the replica runs for the bound, the attestation is fresh and `ready.json` is as old as the bound (or missing), else `ok`; a retired peer is `ok`. A pure function. */
 function classify(input,policy){
  if(input.retired===true)return {state:"ok",params:{}};
  if(input.reachable!==true){
@@ -45,6 +47,8 @@ function classify(input,policy){
   return {state,params:{heard,reason:String(input.failure??"").replace(/\s+/gu," ").slice(0,policy.reasonCharacters)}};
  }
  const boot=input.status?.boot?.state,phase=boot?.phase,reason=String(boot?.reason??"").replace(/\s+/gu," ").slice(0,policy.reasonCharacters);
+ if(phase==="consent-pending")return {state:"consent-pending",params:{minutes:minutes(boot.startedAgeMs??0)}};
+ if(phase==="start-hung")return {state:"start-hung",params:{minutes:minutes(boot.startedAgeMs??0),reason}};
  if(phase==="exhausted")return {state:"replica-exhausted",params:{minutes:minutes(boot.ageMs??0),reason}};
  if(phase==="starting"&&Number.isFinite(boot.ageMs)&&boot.ageMs>=policy.stuckStartingMilliseconds)return {state:"replica-stuck-starting",params:{minutes:minutes(boot.ageMs),reason}};
  const paused=input.status?.boot?.facts?.sync;
@@ -57,7 +61,7 @@ function classify(input,policy){
  return {state:"ok",params:{}};
 }
 
-/** 🩺️ The verdict on one peer: `{state, action, report, attempts, params}`. `input` is `{nowMs, retired, reachable, unmeshed, failure, status, readyAgeMs, beatAgeMs, lastHeardMs, memory}` (`status` the answer of the mesh `status`; `readyAgeMs` the age of `ready.json` by the clock of the machine, `null` without one; `beatAgeMs` the age of its attestation; `lastHeardMs` the age of the last sign of life in the store; `memory` the record of `Memory`, `null` for none). A restartable state becomes an operator state once `maximumAttempts` attempts of its family were made within `attemptWindowMilliseconds` (`restart-ineffective`, `recovery-failed`), and `loop-stopped` stays `roles-off` for `rolesOffHoldMilliseconds` after a restart started no role; between two attempts the action is `wait` for `cooldownMilliseconds`. `report` says an operator state is due to be written: it is new or last reported `operatorHoldMilliseconds` ago. A pure function shared with the Python oracle through the fixture.
+/** 🩺️ The verdict on one peer: `{state, action, report, attempts, params}`. `input` is `{nowMs, retired, reachable, unmeshed, failure, status, readyAgeMs, beatAgeMs, lastHeardMs, memory}` (`status` the answer of the mesh `status`; `readyAgeMs` the age of `ready.json` by the clock of the machine, `null` without one; `beatAgeMs` the age of its attestation; `lastHeardMs` the age of the last sign of life in the store; `memory` the record of `Memory`, `null` for none). A restartable state becomes an operator state once `maximumAttempts` attempts of its family were made within `attemptWindowMilliseconds` (`restart-ineffective`, `recovery-failed`), and `loop-stopped` stays `roles-off` for `rolesOffHoldMilliseconds` after the new agent of a restart recorded its readiness role switched off ({@link healLoopRestartOutcomeV1}); `consent-pending` is never restarted and reported once while it lasts, `start-hung` is restarted at most `maximumStartHangs` times (no window forgets them) and then becomes `start-hang-limit`, reported once while it lasts; between two attempts the action is `wait` for `cooldownMilliseconds`. `report` says an operator state is due to be written: it is new or last reported `operatorHoldMilliseconds` ago. A pure function shared with the Python oracle through the fixture.
  * @see ./🧬️schema/🔣️.json */
 export function healLoopVerdictV1(input,policy=healLoopPolicyV1){
  const now=input.nowMs,memory=input.memory??null,sort=classify(input,policy);
@@ -66,20 +70,29 @@ export function healLoopVerdictV1(input,policy=healLoopPolicyV1){
  if(sort.state==="ok")return {state:"ok",action:"none",report:false,attempts:0,params:{}};
  if(sort.state.startsWith("silent-"))return operator(sort.state,0,sort.params);
  if(sort.state==="sync-held")return {state:"sync-held",action:"none",report:false,attempts:0,params:sort.params};
- const family=familyOf(sort.state),sameFamily=memory!==null&&familyOf(memory.state)===family&&memory.firstAttemptMs!==null&&now-memory.firstAttemptMs<policy.attemptWindowMilliseconds;
+ const once=state=>memory===null||memory.state!==state;
+ if(sort.state==="consent-pending")return {state:"consent-pending",action:"operator",report:once("consent-pending"),attempts:0,params:sort.params};
+ const family=familyOf(sort.state),sameFamily=memory!==null&&familyOf(memory.state)===family&&counting(family,memory.firstAttemptMs,now,policy);
  const attempts=sameFamily?memory.attempts:0;
- if(sort.state==="loop-stopped"&&memory!==null&&memory.state==="roles-off"&&now-memory.atMs<policy.rolesOffHoldMilliseconds)return {...operator("roles-off",attempts,{minutes:sort.params.minutes,hold:minutes(policy.rolesOffHoldMilliseconds)}),report:memory.reportedMs===null||now-memory.reportedMs>=policy.rolesOffHoldMilliseconds};
+ if(sort.state==="loop-stopped"&&memory!==null&&memory.state==="roles-off"&&now-memory.atMs<policy.rolesOffHoldMilliseconds)return {...operator("roles-off",attempts,{switch:memory.switch??"",minutes:sort.params.minutes,hold:minutes(policy.rolesOffHoldMilliseconds)}),report:memory.reportedMs===null||now-memory.reportedMs>=policy.rolesOffHoldMilliseconds};
  const hold=minutes(policy.operatorHoldMilliseconds);
- if(attempts>=policy.maximumAttempts)return operator(family==="ready"?"restart-ineffective":family==="sync"?"sync-ineffective":"recovery-failed",attempts,{...sort.params,attempts,hold});
+ if(family==="start"&&attempts>=policy.maximumStartHangs)return {state:"start-hang-limit",action:"operator",report:once("start-hang-limit"),attempts,params:{...sort.params,attempts}};
+ if(family!=="start"&&attempts>=policy.maximumAttempts)return operator(family==="ready"?"restart-ineffective":family==="sync"?"sync-ineffective":"recovery-failed",attempts,{...sort.params,attempts,hold});
  if(sameFamily&&memory.lastAttemptMs!==null&&now-memory.lastAttemptMs<policy.cooldownMilliseconds)return {state:sort.state,action:"wait",report:false,attempts,params:{...sort.params,attempts}};
  return {state:sort.state,action:family==="ready"?"restart-ready":family==="sync"?"sync-on":"restart-replica",report:false,attempts:attempts+1,params:{...sort.params,attempts:attempts+1}};
 }
 
-/** 🧾️ The memory record after one event of a step: `attempt` (a restart was ordered: counts it and starts the window when the last one is out of it), `roles-off` (a restart started no readiness role: the state holds for the long hold) or `report` (an operator state was written). A pure function; `previous` is the record read before, `null` for none. */
+/** 🚦️ What the answer `detail` of the gate verb `restart-ready` is for the memory: `{event: "roles-off", switch}` when the gate restarted the agent and the role-state record of the new agent says its readiness role is off by a `Switch` of the schema, else `{event: "attempt", switch: null}` (a started, failed or undecided role: the attempt counted before the call stands, and a role that stays down ends as `restart-ineffective`). A pure function shared with the Rust twin and the Python oracle through the fixture.
+ * @see ./🧬️schema/🔣️.json `RestartCase` @see ../../🕸️mesh/🟨️.mjs `meshRestartReadyV1` */
+export function healLoopRestartOutcomeV1(detail){
+ return detail!==null&&typeof detail==="object"&&detail.restarted===true&&detail.readyState==="off"&&healLoopSchemaV1.definitions.Switch.enum.includes(detail.switch)?{event:"roles-off",switch:detail.switch}:{event:"attempt",switch:null};
+}
+
+/** 🧾️ The memory record after one event of a step: `attempt` (a restart was ordered: counts it and starts the window when the last one is out of it), `roles-off` (the new agent of a restart recorded its readiness role switched off by `input.switch`, which the record keeps: the state holds for the long hold) or `report` (an operator state was written). A pure function; `previous` is the record read before, `null` for none. */
 export function healLoopMemoryV1(previous,input){
- const {peer,healer,state,nowMs,event}=input,keep=previous!==null&&previous!==undefined&&previous.state===state,sameFamily=previous!=null&&familyOf(previous.state)===familyOf(state)&&previous.firstAttemptMs!==null&&nowMs-previous.firstAttemptMs<healLoopPolicyV1.attemptWindowMilliseconds;
+ const {peer,healer,state,nowMs,event}=input,keep=previous!==null&&previous!==undefined&&previous.state===state,sameFamily=previous!=null&&familyOf(previous.state)===familyOf(state)&&counting(familyOf(state),previous.firstAttemptMs,nowMs,healLoopPolicyV1);
  const attempts=sameFamily?previous.attempts:0;
- return {version:1,peer,state,atMs:nowMs,sinceMs:keep?previous.sinceMs:nowMs,attempts:event==="attempt"?attempts+1:attempts,firstAttemptMs:event==="attempt"?(sameFamily?previous.firstAttemptMs:nowMs):sameFamily?previous.firstAttemptMs:null,lastAttemptMs:event==="attempt"?nowMs:sameFamily?previous.lastAttemptMs:null,reportedMs:event==="report"||event==="roles-off"?nowMs:keep?previous.reportedMs:null,healer};
+ return {version:1,peer,state,atMs:nowMs,sinceMs:keep?previous.sinceMs:nowMs,attempts:event==="attempt"?attempts+1:attempts,firstAttemptMs:event==="attempt"?(sameFamily?previous.firstAttemptMs:nowMs):sameFamily?previous.firstAttemptMs:null,lastAttemptMs:event==="attempt"?nowMs:sameFamily?previous.lastAttemptMs:null,reportedMs:event==="report"||event==="roles-off"?nowMs:keep?previous.reportedMs:null,healer,...event==="roles-off"?{switch:input.switch}:keep&&previous.switch!==undefined?{switch:previous.switch}:{}};
 }
 
 /** 🗂️ The memory file of a peer below the store. */

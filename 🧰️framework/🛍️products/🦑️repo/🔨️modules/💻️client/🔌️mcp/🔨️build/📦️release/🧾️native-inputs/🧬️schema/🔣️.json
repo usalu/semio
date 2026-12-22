@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Native inputs of a release",
+  "description": "EN: Which files of the tree a native release build read, collected by the release producer and the native fallback build and recorded beside the release output, keyed by the digest of the binary it describes (`<output>/../native-inputs/<sha256>.json`, like the contract record of a green build: the output folder belongs to the artifact publication and holds nothing but its files; the fleet publication stores it as `native-inputs.json` with the record; shape `NativeInputs` of the native publication schema, record and digest by the readiness sidecar): the prerequisites of every dep-info file Cargo and rustc wrote for the build (each resolved against its base directory) and the `rerun-if-changed` paths every build script printed (resolved against the root of its package). A worker adopts a promoted build only when these files of its own tree have the digest of the build. DE: Welche Dateien des Baums ein nativer Release-Build gelesen hat, gesammelt vom Release-Erzeuger und vom nativen Fallback-Build und neben der Release-Ausgabe abgelegt, nach dem Digest der beschriebenen Binärdatei benannt (die Fleet-Veröffentlichung speichert sie als `native-inputs.json` beim Eintrag): die Voraussetzungen jeder dep-info-Datei, die Cargo und rustc für den Build geschrieben haben (jeweils gegen ihr Basisverzeichnis aufgelöst), und die `rerun-if-changed`-Pfade, die jedes Build-Skript ausgegeben hat (gegen die Wurzel seines Pakets aufgelöst). Ein Arbeiter übernimmt einen beförderten Build nur, wenn diese Dateien seines eigenen Baums den Digest des Builds haben.",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "file": "native-inputs.json",
+        "directory": "native-inputs",
+        "rerunPrefixes": ["cargo:rerun-if-changed=", "cargo::rerun-if-changed="],
+        "buildScriptOutput": "output",
+        "artifactDepInfo": ".d",
+        "fallbackDirectories": [["t", "release"], ["b", "release"]],
+        "maximumDepInfoBytes": 16777216,
+        "maximumOutputBytes": 4194304,
+        "refused": {"en": "The native inputs of the release cannot be determined", "de": "Die nativen Eingaben des Releases lassen sich nicht bestimmen"},
+        "foreign": {"en": "The native inputs name another source cut than the release", "de": "Die nativen Eingaben nennen einen anderen Quellstand als das Release"},
+        "unrecorded": {"en": "[repo] The native inputs of this release are not recorded ({reason}); its record offers no adoption to the workers", "de": "[repo] Die nativen Eingaben dieses Releases sind nicht abgelegt ({reason}); sein Eintrag bietet den Arbeitern keine Übernahme an"}
+      }
+    },
+    "SourcesCase": {
+      "type": "object",
+      "required": ["name", "depInfo", "scripts", "expect"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string"},
+        "depInfo": {"type": "array", "items": {"type": "object", "required": ["base", "text"], "additionalProperties": false, "properties": {"base": {"type": "string"}, "text": {"type": "string"}}}},
+        "scripts": {"type": "array", "items": {"type": "object", "required": ["packageRoot", "output"], "additionalProperties": false, "properties": {"packageRoot": {"type": "string"}, "output": {"type": "string"}}}},
+        "expect": {"type": "array", "items": {"type": "string"}, "description": "EN: The absolute paths, sorted and unique. DE: Die absoluten Pfade, sortiert und eindeutig."}
+      }
+    },
+    "PackageCase": {
+      "type": "object",
+      "required": ["name", "packageId", "root"],
+      "additionalProperties": false,
+      "properties": {"name": {"type": "string"}, "packageId": {"type": "string"}, "root": {"type": ["string", "null"]}}
+    },
+    "Fixture": {
+      "type": "object",
+      "required": ["sources", "packages"],
+      "properties": {"sources": {"type": "array", "items": {"$ref": "#/definitions/SourcesCase"}}, "packages": {"type": "array", "items": {"$ref": "#/definitions/PackageCase"}}}
+    }
+  }
+}

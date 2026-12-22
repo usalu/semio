@@ -1,7 +1,8 @@
 //! 🧮️ BIM schedule window: a user-defined schedule as a `Table` surface in the `elements` interaction domain, so a row pick selects its element everywhere. The window is bound to one schedule by its
 //! config. Without one it lists the schedules of the model with the presets that create new ones; with one it shows the inferred table (items, group subtotals, grand total) or, in editing mode, the
 //! definition as a second table: the column picker, sort keys, filters, grouping and scope as rows whose buttons and inputs emit the `editSchedule` command. The table stores and computes nothing:
-//! every cell is read from the `schedules` inference.
+//! every cell is read from the `schedules` inference. A cell that stands for a settable field or property of placed elements
+//! is an input that emits `setField` or `setProperty`; every other cell is plain text.
 
 #[path = "🎚️config/🦀️.rs"]
 pub mod config;
@@ -9,10 +10,14 @@ pub mod config;
 use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
 use crate::editor::bim::kit::bim_window_action;
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
-use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::schedules::{RowKind, ScheduleCell};
+use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::schedules::{RowKind, ScheduleCell, ScheduleTable};
+use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::schedules::live::live;
+use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::schedules::rows::computed;
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, Schedule};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Phase, ScheduleField, ScheduleKey, ScheduleOp};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::OpeningKind;
+use semio_s_artifact_bim_model_entities::editor::bim::entities::{fields_of, kind_holding};
 use semio_s_artifact_bim_model_interaction::editor::bim::modes::edit::windows::schedule::vocabulary;
 use semio_plugin::DslValue;
 use semio_plugin::SurfaceKind;
@@ -22,6 +27,7 @@ use semio_plugin::UiTreeItemAction;
 use semio_plugin::WindowKindDefinition;
 use semio_plugin::WindowOptions;
 use semio_ui_locale::Label;
+use std::borrow::Cow;
 
 //#region 🔖️Constants
 pub const WINDOW_KIND_ID: &str = "bim-edit-schedule";
@@ -98,20 +104,35 @@ fn table(columns: Vec<DslValue>, rows: Vec<DslValue>, granularity: Option<&str>,
 }
 //#endregion 🔖️Cells
 
+/// ⏳️ A value the background run has not brought up to the model yet, said in words so a screen reader hears it too.
+fn outdated(labels: &BimLabels, value: impl std::fmt::Display) -> TableCell {
+    text(format!("{value} · {}", labels.status_updating.as_str()))
+}
+
+/// 📋️ The table of schedule `id`: the one of the last run, or, while that is still being brought up to the model, one whose rows and authored cells are read from the snapshot (see [`live`]).
+fn current<'a>(snapshot: &ModelSnapshot, schedule: &Schedule, inference: &'a ModelInference, id: &str, updating: bool) -> Option<Cow<'a, ScheduleTable>> {
+    let last = inference.schedules.get(id);
+    if !updating {
+        return last.map(Cow::Borrowed);
+    }
+    Some(Cow::Owned(live(snapshot, schedule, &inference.quantities.elements, last)))
+}
+
 //#region 🔖️List
 /// 📋️ The list of the schedules of the model and the presets that create one: a row per schedule (name, category, number of rows) with show and delete buttons, then a row per preset with a create button.
-pub fn list_rows(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels) -> Vec<DslValue> {
+pub fn list_rows(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, updating: bool) -> Vec<DslValue> {
     let mut rows: Vec<DslValue> = snapshot
         .schedules
         .iter()
         .map(|(id, schedule)| {
-            let items = inference.schedules.get(id).map_or(0, |found| found.items);
+            let items = current(snapshot, schedule, inference, id, updating).map_or(0, |found| found.items);
+            let counted = updating && (schedule.category.is_material() || schedule.category.is_finish() || schedule.filter.iter().any(|filter| computed(schedule.category, &filter.key)));
             row(
                 id,
                 vec![
                     ("name".into(), text(&schedule.name)),
                     ("detail".into(), text(vocabulary::category_label(labels, schedule.category))),
-                    ("rows".into(), number(f64::from(items))),
+                    ("rows".into(), if counted { outdated(labels, items) } else { number(f64::from(items)) }),
                     ("actions".into(), TableCell::Buttons { buttons: vec![view_button("table", labels.sch_show.as_str(), "schedule", id), button("download", labels.sch_export_csv.as_str(), "exportScheduleCsv", object([("id", id.as_str())])), button("trash", &BimLabels::named(labels.act_delete_named, &schedule.name), "deleteSelection", DslValue::object([("ids".to_string(), DslValue::Array(vec![DslValue::String(id.clone())]))]))] }),
                 ],
             )
@@ -140,17 +161,53 @@ pub fn preset_label(labels: &BimLabels, key: &str) -> String {
     .to_string()
 }
 
-fn list_surface(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+fn list_surface(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, locale: semio_plugin::Locale, updating: bool) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let columns = vec![column_value("name", labels.column_name.as_str()), column_value("detail", labels.field_category.as_str()), column_value("rows", labels.sch_rows.as_str()), column_value("actions", labels.sch_actions.as_str())];
-    table(columns, list_rows(snapshot, inference, labels), None, locale)
+    table(columns, list_rows(snapshot, inference, labels, updating), None, locale)
 }
 //#endregion 🔖️List
 
 //#region 🔖️Table
+/// ✏️ The action an edited cell of column `key` over the elements `ids` emits: the set field or property command, none when an element has nothing settable there.
+fn cell_action(snapshot: &ModelSnapshot, key: &ScheduleKey, ids: &[String]) -> Option<semio_plugin::ActionDescriptor> {
+    let rows: Vec<_> = ids.iter().map(|id| kind_holding(snapshot, id).filter(|row| !row.library).map(|row| (id, row))).collect::<Option<_>>()?;
+    let (_, first) = rows.first()?;
+    let listed = DslValue::Array(ids.iter().cloned().map(DslValue::String).collect());
+    let text = |value: &str| DslValue::String(value.to_string());
+    let (action, args) = match key {
+        ScheduleKey::Property { set, name } => ("setProperty", vec![("ids", listed), ("pset", text(set)), ("property", text(name)), ("value", text(""))]),
+        ScheduleKey::Field { field } => {
+            let wanted = match field {
+                ScheduleField::Name => "name".to_string(),
+                ScheduleField::Number => "number".to_string(),
+                ScheduleField::Usage => "usage".to_string(),
+                ScheduleField::Width => "width".to_string(),
+                ScheduleField::Height => "height".to_string(),
+                ScheduleField::Type if first.kind == "opening" => "kind".to_string(),
+                ScheduleField::Type => format!("{}_type", first.kind.replace('-', "_")),
+                _ => return None,
+            };
+            let settable = rows.iter().all(|(id, row)| {
+                let void = *field == ScheduleField::Type && snapshot.openings.get(id.as_str()).is_some_and(|opening| matches!(opening.kind, OpeningKind::Void { .. }));
+                !void && fields_of(row).any(|found| found.key == wanted && found.write.is_some())
+            });
+            if !settable {
+                return None;
+            }
+            ("setField", vec![("ids", listed), ("field", text(&wanted)), ("value", text(""))])
+        }
+    };
+    Some(bim_window_action(action, Some(DslValue::object(args.into_iter().map(|(key, value)| (key.to_string(), value))))))
+}
+
 /// 🧾️ The columns and rows of the inferred table of `schedule`, texts localized: an item row is keyed by its element id (a pick selects it), a group row `group:<n>`, the grand total `total`.
-pub fn table_parts(schedule: &Schedule, inference: &ModelInference, id: &str, labels: &BimLabels) -> (Vec<DslValue>, Vec<DslValue>) {
+pub fn table_parts(snapshot: &ModelSnapshot, schedule: &Schedule, inference: &ModelInference, id: &str, labels: &BimLabels, updating: bool) -> (Vec<DslValue>, Vec<DslValue>) {
+    table_rows(snapshot, schedule, current(snapshot, schedule, inference, id, updating).as_deref(), labels, updating)
+}
+
+fn table_rows(snapshot: &ModelSnapshot, schedule: &Schedule, found: Option<&ScheduleTable>, labels: &BimLabels, updating: bool) -> (Vec<DslValue>, Vec<DslValue>) {
     let columns: Vec<DslValue> = schedule.columns.iter().enumerate().map(|(index, column)| column_value(&format!("c{index}"), &vocabulary::heading(labels, column))).collect();
-    let Some(found) = inference.schedules.get(id) else { return (columns, Vec::new()) };
+    let Some(found) = found else { return (columns, Vec::new()) };
     let rows = found
         .rows
         .iter()
@@ -168,13 +225,18 @@ pub fn table_parts(schedule: &Schedule, inference: &ModelInference, id: &str, la
                 .zip(&schedule.columns)
                 .enumerate()
                 .map(|(index, (cell, column))| {
-                    let cell = match cell {
-                        ScheduleCell::Number { value } => number(*value),
-                        ScheduleCell::Empty if !shown_total => {
+                    let action = if found_row.kind == RowKind::Item { cell_action(snapshot, &column.key, &found_row.elements) } else { None };
+                    let stale = updating && computed(schedule.category, &column.key);
+                    let cell = match (action, cell) {
+                        (Some(action), cell) => TableCell::EditableText { value: vocabulary::cell_text(labels, &column.key, cell), action },
+                        (None, ScheduleCell::Empty) if !shown_total => {
                             shown_total = true;
                             text(labels.row_total.as_str())
                         }
-                        other => text(vocabulary::cell_text(labels, &column.key, other)),
+                        (None, ScheduleCell::Empty) if stale && found_row.kind == RowKind::Item => text(labels.status_updating.as_str()),
+                        (None, ScheduleCell::Number { .. } | ScheduleCell::Text { .. }) if stale => outdated(labels, vocabulary::cell_text(labels, &column.key, cell)),
+                        (None, ScheduleCell::Number { value }) => number(*value),
+                        (None, other) => text(vocabulary::cell_text(labels, &column.key, other)),
                     };
                     (format!("c{index}"), cell)
                 })
@@ -187,15 +249,19 @@ pub fn table_parts(schedule: &Schedule, inference: &ModelInference, id: &str, la
 
 /// 🎯️ The granularity a row of the table is picked under: the kind of the elements its item rows stand for, none when they are not placed elements (a material take-off picks nothing).
 pub fn row_kind(snapshot: &ModelSnapshot, inference: &ModelInference, id: &str) -> Option<String> {
-    let found = inference.schedules.get(id)?;
+    picked_kind(snapshot, inference.schedules.get(id)?)
+}
+
+fn picked_kind(snapshot: &ModelSnapshot, found: &ScheduleTable) -> Option<String> {
     let element = found.rows.iter().filter(|row| row.kind == RowKind::Item).find_map(|row| row.elements.first())?;
     semio_s_artifact_bim_model_entities::editor::bim::entities::kind_holding(snapshot, element).filter(|row| !row.library).map(|row| row.kind.to_string())
 }
 
-fn table_surface(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimScheduleWindowConfig, labels: &BimLabels, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    let Some(schedule) = snapshot.schedules.get(&config.schedule) else { return list_surface(snapshot, inference, labels, locale) };
-    let (columns, rows) = table_parts(schedule, inference, &config.schedule, labels);
-    table(columns, rows, row_kind(snapshot, inference, &config.schedule).as_deref(), locale)
+fn table_surface(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimScheduleWindowConfig, labels: &BimLabels, locale: semio_plugin::Locale, updating: bool) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let Some(schedule) = snapshot.schedules.get(&config.schedule) else { return list_surface(snapshot, inference, labels, locale, updating) };
+    let found = current(snapshot, schedule, inference, &config.schedule, updating);
+    let (columns, rows) = table_rows(snapshot, schedule, found.as_deref(), labels, updating);
+    table(columns, rows, found.and_then(|found| picked_kind(snapshot, &found)).as_deref(), locale)
 }
 //#endregion 🔖️Table
 
@@ -308,14 +374,14 @@ fn editor_surface(snapshot: &ModelSnapshot, config: &config::BimScheduleWindowCo
 
 //#region 🔖️Render
 /// 🧮️ Renders the schedule window: the list without a chosen schedule, else its table or its definition editor.
-pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimScheduleWindowConfig, labels: &BimLabels, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimScheduleWindowConfig, labels: &BimLabels, locale: semio_plugin::Locale, updating: bool) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     if !snapshot.schedules.contains_key(&config.schedule) {
-        return list_surface(snapshot, inference, labels, locale);
+        return list_surface(snapshot, inference, labels, locale, updating);
     }
     if config.editing {
         editor_surface(snapshot, config, labels, locale)
     } else {
-        table_surface(snapshot, inference, config, labels, locale)
+        table_surface(snapshot, inference, config, labels, locale, updating)
     }
 }
 

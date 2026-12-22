@@ -759,8 +759,9 @@ export function historyFaultNoticeV1(fault: { readonly code: string; readonly se
 /** 📣️ The notice of a refused dispatch an app declared (design §20.12): the kernel's `faultNotice` over the framework table and the
  * refusing app's published `faultNotices`, in the shell's language and `terminology`, `{name}` filled from `fault.params` only, told
  * with the fault's own severity. `null` for a code no table declares — the shell then shows its generic refusal, never a raw code. */
-export function appFaultNoticeV1(fault: { readonly code: string; readonly severity?: Severity; readonly causes?: readonly { readonly code?: string }[]; readonly params?: Readonly<Record<string, string>> }, app: Pick<AppDefinition, "faultNotices"> | undefined, terminology: string): ShellNoticeV1 | null {
+export function appFaultNoticeV1(fault: { readonly code: string; readonly severity?: Severity; readonly message?: string; readonly causes?: readonly { readonly code?: string }[]; readonly params?: Readonly<Record<string, string>> }, app: Pick<AppDefinition, "faultNotices"> | undefined, terminology: string): ShellNoticeV1 | null {
   const notice = faultNotice(fault, app?.faultNotices ?? [], isShellTerminology(terminology) ? terminology : SHELL_TERMINOLOGIES[0], currentShellLocaleV1());
+  if (notice?.code.endsWith(".internal.invariant")) console.error(`internal refusal ${fault.code}: ${fault.message ?? "no message"}`, fault.causes ?? []);
   return notice === null ? null : { text: notice.text, kind: fault.severity ?? "error", code: notice.code };
 }
 

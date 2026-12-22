@@ -9,7 +9,7 @@ fn pixel_route(name: &str) -> RasterMutation {
         "apply-filter" => apply_filter::apply_filter("paint", "invert", 0.0),
         "transform-image" => transform_image::rotate_image("paint", true),
         "fill-selection" => fill_selection::fill_selection("paint", "pixels", [1.0,0.0,0.0,1.0]),
-        "write-pixel-region" => RasterMutation::WritePixelRegion(write_pixel_region::WritePixelRegion { layer_id: "paint".into(), target: "pixels".into(), x: 0, y: 0, width: 1, height: 1, samples: vec![255,0,0,255] }),
+        "write-pixel-region" => RasterMutation::WritePixelRegion(write_pixel_region::WritePixelRegion { layer_id: "paint".into(), target: "pixels".into(), x: 0, y: 0, width: 1, height: 1, samples: vec![255,0,0,255], runs: Vec::new() }),
         _ => panic!("unknown neutral pixel route"),
     }
 }
@@ -20,7 +20,7 @@ fn pixel_source(fixture: &serde_json::Value) -> RasterSnapshot {
     let height = fixture["source"]["height"].as_u64().unwrap() as u32;
     let image = semio_s_artifact_raster_raster_model::semio_image_from_rgba8(width,height,vec![0;width as usize*height as usize*4]);
     source.assets.insert("source".into(),semio_s_artifact_raster_raster_model::mint_raster_image_child("source",&image)).unwrap();
-    source.layers.push(RasterLayerNode::Pixel { id: "paint".into(), name: "Paint".into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), mask: None, width: Some(width), height: Some(height), image_key: Some("source".into()) });
+    source.layers.push(RasterLayerNode::Pixel { id: "paint".into(), name: "Paint".into(), visible: true, locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(width), height: Some(height), image_key: Some("source".into()) });
     source
 }
 

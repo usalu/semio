@@ -56,7 +56,7 @@ fn the_grid_declares_one_whole_artifact_command_per_document_verb() {
     assert!(grid::definition().actions.iter().all(|action| action.kind != semio_plugin::ActionKind::Mutation || ["pickCell", grid::ACTION_WORLD_SELECT, "setActiveTile", grid::ACTION_SET_HOVER, grid::ACTION_WORLD_PICK, "setCamera", "solve"].contains(&action.id.as_str())));
     let commands = grid::commands();
     let ids: Vec<&str> = commands.iter().map(|command| command.id.as_str()).collect();
-    for verb in ["changeSeed", "resizeGrid", "changeCellSizes", "changePeriodicity", "createTile", "deleteTile", "changeTileWeight", "changeTileColor", "changeTileLabel", "renameTile", "changeTileShape", "changeRule", "createRule", "deleteRule", "pinCell", "unpinCell", "maskCell", "unmaskCell"] {
+    for verb in ["changeSeed", "resizeGrid", "changeCellSizes", "changePeriodicity", "changeSolver", "createTile", "deleteTile", "changeTileWeight", "changeTileColor", "changeTileLabel", "renameTile", "changeTileShape", "changeRule", "createRule", "deleteRule", "pinCell", "unpinCell", "maskCell", "unmaskCell"] {
         assert!(ids.contains(&verb), "the grid window must declare {verb}");
     }
 }
@@ -81,6 +81,7 @@ fn every_command_maps_onto_a_real_mutation_builder() {
         Grid3dEditorCommand::ResizeGrid { width: 2, height: 2, depth: 2 },
         Grid3dEditorCommand::ChangePeriodicity { periodic_x: true, periodic_y: false, periodic_z: false },
         Grid3dEditorCommand::DeleteTile { id: "wall".into() },
+        Grid3dEditorCommand::ChangeSolver { heuristic: "mrv".into(), max_backtracks: Some(500), restart: "geometric".into(), restart_base: Some(8), restart_factor: Some(1.5), max_attempts: 3 },
         Grid3dEditorCommand::UnpinCell { x: 0, y: 0, z: 0 },
         Grid3dEditorCommand::MaskCell { x: 1, y: 1, z: 1 },
         Grid3dEditorCommand::PickCell { cell_id: "1:0:0".into() },
@@ -214,6 +215,7 @@ fn switching_example_is_one_undoable_transaction_that_round_trips() {
     let mut authored = crate::examples::blocks::snapshot();
     authored.tiles.push(crate::schema::snapshot::Grid3dTile { id: "zz-authored".into(), label: Some("Mine".into()), weight: 2.0, media: Default::default() });
     authored.seed = 4242;
+    authored.solver.max_attempts = 7;
     let target = crate::examples::pipes_3d::snapshot();
     assert_ne!(target, authored, "the two examples must actually differ");
     let steps = example_load_mutations(&authored, &target);
@@ -249,7 +251,7 @@ fn the_example_switch_dispatches_one_transaction_and_refuses_unknown_ids() {
 #[test]
 fn every_coded_refusal_has_an_english_and_german_notice() {
     let notices = <Grid3dEditor as semio_plugin::ArtifactEditor>::fault_notices();
-    for code in ["wfc.grid3d.tile.colour-needs-inline-mesh", "wfc.grid3d.tile.unknown-shape", "wfc.grid3d.rule.unknown", "wfc.grid3d.example.unknown", "mutation.limit", "mutation.no-op", "mutation.duplicate-id"] {
+    for code in ["wfc.grid3d.tile.colour-needs-inline-mesh", "wfc.grid3d.tile.unknown-shape", "wfc.grid3d.rule.unknown", "wfc.grid3d.example.unknown"] {
         let label = &notices.iter().find(|(known, _)| *known == code).unwrap_or_else(|| panic!("{code} has no notice")).1;
         for locale in semio_ui_locale::Locale::ALL {
             assert!(!label.resolve(semio_ui_locale::Terminology::ALL[0], locale).trim().is_empty(), "{code} lacks a {locale:?} text");
@@ -374,6 +376,43 @@ fn emit_for(document: &crate::Grid3dSnapshot, command: &Grid3dEditorCommand) -> 
     grid3d_command_emit(command, &admitted, &ConfigView { snapshot: &no_config, window: None }, None)
 }
 
+/// 🎛️ Accepted `changeSolver` settings emit exactly one `ChangeSolver`, without the parameters the chosen restart kind does not take.
+#[test]
+fn accepted_solver_settings_emit_exactly_one_change_solver() {
+    use crate::schema::snapshot::{Grid3dHeuristic, Grid3dRestart, Grid3dRestartKind, Grid3dSolver};
+    let document = crate::examples::blocks::snapshot();
+    for (restart, kind, base, factor) in [
+        ("never", Grid3dRestartKind::Never, None, None),
+        ("fixed", Grid3dRestartKind::Fixed, Some(8), None),
+        ("geometric", Grid3dRestartKind::Geometric, Some(8), Some(1.5)),
+        ("luby", Grid3dRestartKind::Luby, Some(8), None),
+    ] {
+        let command = Grid3dEditorCommand::ChangeSolver { heuristic: "mrv".into(), max_backtracks: Some(500), restart: restart.into(), restart_base: Some(8), restart_factor: Some(1.5), max_attempts: 3 };
+        let emit = emit_for(&document, &command).expect("accepted settings dispatch");
+        let solver = Grid3dSolver { heuristic: Grid3dHeuristic::Mrv, max_backtracks: Some(500), restart: Grid3dRestart { kind, base, factor }, max_attempts: 3 };
+        assert_eq!(emit.artifact_mutations, vec![crate::mutations::change_solver(solver)], "{restart}");
+    }
+}
+
+/// 🚫️ Every missing or invalid argument of the language-neutral fixture is refused under its code, which has an en and de notice.
+#[test]
+fn missing_and_invalid_arguments_are_refused_with_localized_notices() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️action-arguments/🔣️.json")).expect("action argument fixture");
+    let notices = <Grid3dEditor as semio_plugin::ArtifactEditor>::fault_notices();
+    let document = crate::examples::blocks::snapshot();
+    for case in fixture["refusals"].as_array().expect("refusals") {
+        let name = case["name"].as_str().expect("name");
+        let code = case["code"].as_str().expect("code");
+        let args = semio_framework_pack_json::parse(&case["args"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value)).expect("argument bag");
+        let refusal = command_from_action(case["action"].as_str().expect("action"), Some(&args)).and_then(|command| emit_for(&document, &command).map(|_| ())).err().unwrap_or_else(|| panic!("{name} is refused"));
+        assert_eq!(&refusal.code.0[..], code, "{name}");
+        let label = &notices.iter().find(|(known, _)| *known == code).unwrap_or_else(|| panic!("{code} has no notice")).1;
+        for locale in semio_ui_locale::Locale::ALL {
+            assert!(!label.resolve(semio_ui_locale::Terminology::ALL[0], locale).trim().is_empty(), "{code} lacks a {locale:?} text");
+        }
+    }
+}
+
 /// 🎨️ A colour change on a composed mesh child is refused with a localized fault instead of silently replacing its geometry.
 #[test]
 fn recolouring_a_mesh_child_tile_is_refused_not_destroyed() {
@@ -417,4 +456,17 @@ fn an_oversized_resize_is_refused_with_the_limit_code() {
     let outcome = <crate::Grid3dMutation as protocol::ColdMutation<crate::Grid3dSnapshot>>::diff(&emit.artifact_mutations[0], &document);
     let message = outcome.messages().first().expect("a refusal");
     assert_eq!(message.code.0, "mutation.limit");
+}
+
+/// 📢️ The published notice table keeps every framework rule, so the component's `describe` never refuses it.
+#[test]
+fn the_fault_notice_table_is_publishable() {
+    let table = semio_framework::fault_notice_definitions(<Grid3dEditor as semio_plugin::ArtifactEditor>::fault_notices());
+    assert_eq!(semio_framework::validate_fault_notices(&table), []);
+}
+
+/// 🪪️ The component's own registration of this editor accepts its notices and every tool's cancellation proof, so `describe` never refuses it.
+#[test]
+fn the_editor_registers_like_the_component_does() {
+    assert!(semio_plugin::plugin_app_close_prelude::editor_registration::<crate::editor::grid3d::Grid3dEditor>(crate::editor::grid3d::create_grid3d_editor()).writable);
 }

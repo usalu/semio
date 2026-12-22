@@ -72,6 +72,30 @@
     "source": "same"
   },
   {
+    "name": "host suffix changed",
+    "issuer": "same",
+    "generation": 7,
+    "index": 2,
+    "start": 0,
+    "end": 4,
+    "host": "hosx",
+    "layer": "image",
+    "same": false,
+    "source": "same"
+  },
+  {
+    "name": "layer suffix changed",
+    "issuer": "same",
+    "generation": 7,
+    "index": 2,
+    "start": 0,
+    "end": 4,
+    "host": "host",
+    "layer": "imago",
+    "same": false,
+    "source": "same"
+  },
+  {
     "name": "layer length changed",
     "issuer": "same",
     "generation": 7,

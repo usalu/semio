@@ -136,7 +136,7 @@ pub fn embedded_digest() -> Option<String> { Some(include_str!(concat!(env!("OUT
 
 #[path = "📤️publication/🦀️.rs"]
 mod publication;
-pub use publication::{bootstrap_entry, installed, publish, publish_bootstrap, records, source_digests, upgrade, upgrade_from_store, upgrade_hold, promote, promote_running, promotion_due, promotion_holds, promotion_proof, rebaseline_age, Hold, Installed, Record, Upgrade};
+pub use publication::{bootstrap_entry, installed, kept, publish, publish_bootstrap, records, source_digests, upgrade, upgrade_from_store, upgrade_hold, promote, promote_running, promotion_due, promotion_holds, promotion_proof, rebaseline_age, withdraw, withdrawal_holds, Hold, Installed, Record, Release, Upgrade};
 
 /// 🔏️ The sha256 of a file, for the digest of a binary beside its seal.
 pub fn file_digest(path: &Path) -> io::Result<String> { Ok(sha256_hex(&fs::read(path)?)) }

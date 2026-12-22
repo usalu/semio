@@ -239,7 +239,7 @@ pub struct ScenePass3d {
 pub enum SceneRenderProfile3d {
     #[default]
     RasterPbr,
-    SvgFlatLit,
+    NeutralFlatLit,
 }
 
 /// 🎭️ Shape that admits a completed 3D scene inside its physical viewport.

@@ -32,19 +32,27 @@ pub struct Block2dBounds {
 /// (radians) / `radius` placement is converted to cartesian `(radius·cos(angle), radius·sin(angle))`
 /// and folded into the running min/max; an empty handle catalog yields `Block2dBounds::default()`.
 pub fn compute_block2d_bounds(snapshot: &Block2dSnapshot) -> Block2dBounds {
+    compute_block2d_bounds_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`compute_block2d_bounds`] with a cancellation checkpoint every 4096 records.
+pub fn compute_block2d_bounds_checkpointed(snapshot: &Block2dSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Block2dBounds, semio_framework_value::ValueError> {
     if snapshot.handles.is_empty() {
-        return Block2dBounds::default();
+        return Ok(Block2dBounds::default());
     }
     let points: Vec<[f64; 2]> = snapshot.handles.iter().map(|handle| [handle.radius * handle.angle.cos(), handle.radius * handle.angle.sin()]).collect();
     let mut min = points[0];
     let mut max = points[0];
-    for point in &points[1..] {
+    for (at, point) in points[1..].iter().enumerate() {
+        if at % 4096 == 0 {
+            checkpoint()?;
+        }
         for axis in 0..2 {
             min[axis] = min[axis].min(point[axis]);
             max[axis] = max[axis].max(point[axis]);
         }
     }
-    Block2dBounds { bounding_box: Some(BoundingBox2d { min, max }), vertex_count: snapshot.handles.len() as u32 }
+    Ok(Block2dBounds { bounding_box: Some(BoundingBox2d { min, max }), vertex_count: snapshot.handles.len() as u32 })
 }
 //#endregion 🔖️Bounds
 

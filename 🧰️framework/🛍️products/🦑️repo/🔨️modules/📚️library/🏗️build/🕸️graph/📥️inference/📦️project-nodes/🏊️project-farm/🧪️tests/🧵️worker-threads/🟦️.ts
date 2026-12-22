@@ -21,13 +21,13 @@ test("a loader plugin of the process does not apply to its worker threads",()=>{
  }finally{rmSync(directory,{recursive:true,force:true});}
 },30000);
 
-/** 🐕️ The farm watchdog is a source text without imports started as a blob thread, so it runs identically from a sealed snapshot and ends a process whose parent is gone. */
-test("the watchdog source runs as a blob thread and ends an orphaned process",()=>{
+/** 🐕️ The farm watchdog is a source text without imports, so it runs identically from a sealed snapshot, and its starter runs it as a blob thread that ends the process once its parent is gone. */
+test("the started watchdog ends an orphaned process",()=>{
  const directory=mkdtempSync(join(tmpdir(),"semio-watchdog-"));
  try{
   expect(WATCHDOG_SOURCE_V1).not.toMatch(/\bimport\s*\(|\brequire\s*\(|from\s*["']\./u);
-  const dead=Bun.spawnSync([process.execPath,"-e","0"]).pid??2147483646;
-  const result=run(directory,`const worker=new Worker(URL.createObjectURL(new Blob([${JSON.stringify(WATCHDOG_SOURCE_V1)}],{type:"text/javascript"})),{workerData:{parentPid:${dead},watchMilliseconds:50}});setInterval(()=>{},1000);`,15000);
+  const dead=Bun.spawnSync([process.execPath,"-e","0"]).pid??2147483646,watchdog=join(import.meta.dir,"../../🐕️watchdog/🟨️.mjs");
+  const result=run(directory,`const{startParentWatchdogV1}=await import(${JSON.stringify(watchdog)});Object.defineProperty(process,"ppid",{value:${dead}});startParentWatchdogV1();setInterval(()=>{},1000);`,15000);
   expect(result.exitCode===1||result.signalCode==="SIGKILL"||result.exitCode===137,"exit "+result.exitCode+" "+result.signalCode).toBe(true);
  }finally{rmSync(directory,{recursive:true,force:true});}
 },30000);

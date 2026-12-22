@@ -62,7 +62,8 @@
       "widthBits": "3ff0000000000000",
       "heightBits": "0000000000000001",
       "depthBits": "fff0000000000000",
-      "pinnedTileId": ""
+      "pinnedTileId": "",
+      "restrictedTileIds": ["child", "mesh 🧬", ""]
     },
     {
       "id": "other",

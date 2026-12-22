@@ -4,7 +4,7 @@ use super::*;
 
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "🧵️worker.rs"]
-mod worker;
+pub(super) mod worker;
 
 //#region 💡️InferenceJobTools
 pub(super) fn inference_submit_handler(context: &InferenceToolContext<'_>, arguments: serde_json::Value) -> CallToolResult {
@@ -28,7 +28,7 @@ pub(super) fn inference_submit_handler(context: &InferenceToolContext<'_>, argum
 /// session-owned handle, and the plugin's guest runs on a job thread of its own so the call answers
 /// at once. Every later fact — progress, result, proposal, cancel — lands in the job's journal.
 fn submit_guest_job(context: &InferenceToolContext<'_>, workspace: &Arc<HeadlessWorkspace>, service: InferenceService, document_id: &str, arguments: &serde_json::Value) -> Result<(String, serde_json::Value), GatewayError> {
-    inference_call_request(arguments)?;
+    inference_call_request(arguments, &InferenceRequestDefaults::derived(None, "unstarted"))?;
     validate_inference_request(&service.declared, arguments.get("payload").filter(|value| !value.is_null()), Some(document_id))?;
     let jobs = job_registry();
     let job_id = jobs.begin("inference.submit");
@@ -36,8 +36,7 @@ fn submit_guest_job(context: &InferenceToolContext<'_>, workspace: &Arc<Headless
     let hook = cancel.activation().cancel().clone();
     jobs.bind_cancel(&job_id, move || hook.cancel_now());
     retain_guest_job(&job_id, GuestInferenceJob { service: service.clone(), document_id: document_id.to_string(), proposal: None, committed: None, commit_refused: false });
-    let payload = InferenceJobHandlePayloadV1 { site: InferenceExecutionSiteV1::Guest, service_id: service.service_id().to_string(), artifact_kind: service.declared.artifact_kind.clone(), plugin_id: service.plugin_id().to_string(), document_id: document_id.to_string(), job_id: job_id.clone(), hub: None };
-    let handle = context.handles().mint(HandleKind::Job, context.session.clone(), Attachment::Artifact { artifact_id: document_id.to_string() }, serde_json::to_value(&payload).unwrap_or(serde_json::Value::Null), inference_wall_now_ms());
+    let handle = mint_guest_job_handle(context.handles(), &context.session, &service, document_id, &job_id);
     spawn_guest_job(Arc::clone(workspace), Arc::clone(context.actions), Arc::clone(context.catalog), service, document_id.to_string(), arguments.clone(), job_id.clone(), cancel)?;
     let page = guest_job_page(&job_id, 0)?;
     Ok((page_text(&page), serde_json::json!({ "jobHandle": handle, "sessionId": context.session.0, "job": page_value(&page) })))
@@ -84,7 +83,10 @@ fn run_guest_job(workspace: &Arc<HeadlessWorkspace>, actions: &ActionAdapter, ca
     };
     let result = run.payload.as_deref().and_then(inference_run_result_value).unwrap_or(serde_json::Value::Null);
     let Some(action) = service.commit_action.as_deref() else {
-        let retained = serde_json::json!({ "jobId": job_id, "status": "SUCCEEDED", "complete": true, "artifactId": document_id, "artifactKind": service.declared.artifact_kind, "inferenceSchema": service.service_id(), "pluginId": service.plugin_id(), "payload": result });
+        let mut retained = serde_json::json!({ "jobId": job_id, "status": "SUCCEEDED", "complete": true, "artifactId": document_id, "artifactKind": service.declared.artifact_kind, "inferenceSchema": service.service_id(), "pluginId": service.plugin_id(), "payload": result });
+        if let Some(stamp) = &run.content_stamp {
+            retained["contentStamp"] = serde_json::json!(stamp);
+        }
         workspace.retained_guest_inferences.settle(run.source, retained, || jobs.succeed(job_id, result));
         return;
     };

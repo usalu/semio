@@ -12,7 +12,15 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {defaultPlaygroundSourceCutArgumentsV1,sourceCutOptionV1} from "./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/📸️cut-flag/🟦️.ts";
 
+import {rootDevPlaygroundRequestV1} from "./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/📨️playground-request/🟦️.ts";
+
 const WORKSPACE_ROOT = dirname(fileURLToPath(import.meta.url));
+
+/** 🎟️ Holds the root reservation before a fresh React source-cut birth and through its dispatch. */
+export function withRootPlaygroundBirthCapacityV1<T>(argv:readonly string[],environment:NodeJS.ProcessEnv,guard:(body:(admitted:Readonly<Record<string,string>>)=>Promise<T>)=>Promise<T>,body:(admitted:Readonly<Record<string,string>>,guarded:boolean)=>Promise<T>):Promise<T>{
+ const request=rootDevPlaygroundRequestV1(argv);
+ return environment[SCRIPT_PROCESS_INVOCATION_ENV]===undefined&&request?.renderer==="react"&&request.sourceCut===true&&!request.serveExisting&&!(request.variant==="layout"&&request.profile==="prototype"&&request.sourceCutDigest!==undefined)?guard(admitted=>body(admitted,true)):body({},false);
+}
 
 //#region 🔖️Dispatch
 const registry = rootCommandRegistryV1();
@@ -140,7 +148,7 @@ if (import.meta.main) {
     try {
     const { dispatchPolicyArgv, runRootCommandWithRestartV1, runWorkspaceScriptMain } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🚨️policy/🧭️entrypoints/🟦️.ts");
     if (!(await dispatchPolicyArgv(args, import.meta.url))) {
-      const {prepareRootPlaygroundBirthV1,rootCommandFreshCapabilitiesV1,rootCommandRetriesFreshBuildV1,rootPlaygroundDefersCapacityV1,rootDevMcpBuildRequestV1,rootDevMcpModelBuildRequestV1}=await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🌱️birth/🟦️.ts");
+      const {prepareRootPlaygroundBirthV1,rootCommandFreshCapabilitiesV1,rootCommandRetriesFreshBuildV1,rootDevMcpBuildRequestV1,rootDevMcpModelBuildRequestV1}=await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🌱️birth/🟦️.ts");
       const { withLazyRootCommandCapacityV1, withRootCommandCapacityV1, BUILD_HOST_CAPACITY_POLICY_V1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts");
       const { residentServerV1, residentBuildReservationV1, residentServiceReservationV1, residentRootReservationV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛰️resident-servers/🟦️.ts");
       const { hostCapacityDirectoryV1, readHostEstimateStoreV1 } = await import("./🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts");
@@ -151,8 +159,12 @@ if (import.meta.main) {
         : undefined;
       const rootMegabytes = matrixMegabytes ?? residentRootReservationV1(args, BUILD_HOST_CAPACITY_POLICY_V1, estimates, now);
       const outcome = await runRootCommandWithRestartV1(async () => {
+        const label = "root:" + args.slice(0, 3).join(" ");
+        const reservation = { ...early ? {signal:early.signal} : {}, retainReservation: residentBuildReservationV1(args), ...serviceMegabytes !== undefined ? { service: true, megabytes: serviceMegabytes } : rootMegabytes !== undefined ? { megabytes: rootMegabytes } : {} };
+        return withRootPlaygroundBirthCapacityV1(args,process.env,body=>withRootCommandCapacityV1(label,admitted=>body(admitted),reservation),async (birthCapacity,birthGuarded)=>{
         early?.signal.throwIfAborted();
-        const prepared = await prepareRootPlaygroundBirthV1(args, process.env, () => rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args,process.env));
+        const birthEnvironment = {...process.env,...birthCapacity};
+        const prepared = await prepareRootPlaygroundBirthV1(args, birthEnvironment, () => rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args,birthEnvironment));
         early?.signal.throwIfAborted();
         type Options = NonNullable<Parameters<typeof runWorkspaceScriptMain>[1]>;
         const dispatch = async (capacityEnvironment: Readonly<Record<string, string>>, capacityPending: Options["capacityPending"], serviceCapacity?: Options["serviceCapacity"]) => {
@@ -173,10 +185,10 @@ if (import.meta.main) {
           }
           return run(args);
         };
-        const label = "root:" + args.slice(0, 3).join(" ");
-        const reservation = { ...early ? {signal:early.signal} : {}, retainReservation: residentBuildReservationV1(args), ...serviceMegabytes !== undefined ? { service: true, megabytes: serviceMegabytes } : rootMegabytes !== undefined ? { megabytes: rootMegabytes } : {} };
-        if (rootPlaygroundDefersCapacityV1(args) || rootDevMcpBuildRequestV1(args) || rootDevMcpModelBuildRequestV1(args)!==null) return withLazyRootCommandCapacityV1(label, dispatch, reservation);
+        if (birthGuarded) return dispatch(birthCapacity, undefined);
+        if (rootDevMcpBuildRequestV1(args) || rootDevMcpModelBuildRequestV1(args)!==null || args[0] === "dev" && args[1] === "playground" && args[3] === "react") return withLazyRootCommandCapacityV1(label, dispatch, reservation);
         return withRootCommandCapacityV1(label, dispatch, { ...reservation, background: residentServerV1(args) });
+        });
       });
       if (outcome.status !== "completed") process.exitCode = outcome.code;
     }

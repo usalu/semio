@@ -28,9 +28,17 @@ pub struct Fem2dBounds {
 /// 📦️ Computes `bounds` from a fem2d snapshot's `nodes`/`elements` — the min/max plan-view extent
 /// of every node's `(x, y)`, plus their counts. Empty `nodes` yields the origin-degenerate box.
 pub fn compute_fem2d_bounds(snapshot: &Fem2dSnapshot) -> Fem2dBounds {
+    compute_fem2d_bounds_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`compute_fem2d_bounds`] with a cancellation checkpoint every 4096 records.
+pub fn compute_fem2d_bounds_checkpointed(snapshot: &Fem2dSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Fem2dBounds, semio_framework_value::ValueError> {
     let mut min = [f64::INFINITY; 2];
     let mut max = [f64::NEG_INFINITY; 2];
-    for node in snapshot.nodes.iter() {
+    for (at, node) in snapshot.nodes.iter().enumerate() {
+        if at % 4096 == 0 {
+            checkpoint()?;
+        }
         min[0] = min[0].min(node.x);
         min[1] = min[1].min(node.y);
         max[0] = max[0].max(node.x);
@@ -40,6 +48,6 @@ pub fn compute_fem2d_bounds(snapshot: &Fem2dSnapshot) -> Fem2dBounds {
         min = [0.0; 2];
         max = [0.0; 2];
     }
-    Fem2dBounds { bounding_box: Fem2dBoundingBox { min, max }, node_count: snapshot.nodes.len() as u32, element_count: snapshot.elements.len() as u32 }
+    Ok(Fem2dBounds { bounding_box: Fem2dBoundingBox { min, max }, node_count: snapshot.nodes.len() as u32, element_count: snapshot.elements.len() as u32 })
 }
 //#endregion 🔖️Bounds

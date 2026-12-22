@@ -29,12 +29,12 @@ mod protocol_and_determinism;
 use protocol_and_determinism::{
     empty_job_fault, JobRng, CHECKPOINT_DECISION_ENTRY_BYTES, CHECKPOINT_FIXED_HEADER_BYTES,
     CHECKPOINT_HEADER_U64_FIELDS, CHECKPOINT_INTERVAL, CHECKPOINT_MAGIC,
-    CHECKPOINT_OBSERVED_ENTRY_BYTES, CHECKPOINT_TRAIL_ENTRY_BYTES, COMMIT_FIXED_MAX_BYTES,
+    CHECKPOINT_OBSERVED_ENTRY_BYTES, CHECKPOINT_SCOPE_ENTRY_BYTES, CHECKPOINT_TRAIL_ENTRY_BYTES, COMMIT_FIXED_MAX_BYTES,
     COMMIT_ITEM_MAX_BYTES, MAX_COMMIT_BYTES, MAX_COMMIT_ITEMS, PREVIEW_ITEM_LIMIT,
     PREVIEW_TIME_INTERVAL_MS, PREVIEW_UNIT_INTERVAL,
 };
 pub use protocol_and_determinism::{
-    SearchPulse, VisibleCell, WfcCommit, WfcFailure, WfcFailureKind, WfcFault, WfcJobConfig, WfcPreview, WfcStage,
+    SearchPulse, VisibleCell, WfcActivity, WfcCommit, WfcPartialCommit, WfcFailure, WfcFailureKind, WfcFault, WfcJobConfig, WfcPreview, WfcStage,
     MAX_CHECKPOINT_BYTES,
 };
 

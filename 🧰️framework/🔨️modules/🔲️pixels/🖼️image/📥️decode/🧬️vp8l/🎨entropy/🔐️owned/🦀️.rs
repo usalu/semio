@@ -13,6 +13,39 @@ impl LiteralState {
     pub(super) fn position(&self)->usize{self.position}
 
 }
+impl LiteralState {
+    pub(super) fn initial(position: usize, end: usize, width: u32, total: usize, cache_bits: u8) -> Self { Self { position, end, width, total, emitted: 0, channel: 0, code: 0, depth: 0, pixel: [0; 4], complete: false, failure: None, backref_symbol: None, cache_bits, cache_slot: None } }
+    pub(super) fn failure(&self) -> Option<LiteralError> { self.failure }
+    pub(super) fn backreference(&self) -> Option<(u16, usize, usize)> { self.backref_symbol.map(|symbol| (symbol, self.position, self.emitted)) }
+    pub(super) fn backreference_extent(&self) -> Option<(u16, usize, usize, u32, usize, usize)> { self.backref_symbol.map(|symbol| (symbol, self.position, self.end, self.width, self.emitted, self.total)) }
+    pub(super) fn take_backreference(&mut self) { self.backref_symbol = None; }
+    pub(super) fn fresh_uncached(&self) -> bool { self.emitted == 0 && self.channel == 0 && self.depth == 0 && self.code == 0 && self.failure.is_none() && !self.complete && self.cache_bits == 0 }
+    pub(super) fn total(&self) -> usize { self.total }
+    pub(super) fn emitted(&self) -> usize { self.emitted }
+    pub(super) fn resume_backreference(&mut self, end: usize, written: usize) -> Result<(), ValueError> {
+        if self.failure != Some(LiteralError::BackReference) || self.backref_symbol.is_some() || end < self.position || end > self.end || written <= self.emitted || written > self.total { return Err(ValueError::invariant("paged VP8L backreference continuation changed")); }
+        self.position = end; self.emitted = written; self.channel = 0; self.code = 0; self.depth = 0; self.failure = None; self.complete = written == self.total; Ok(())
+    }
+    pub(super) fn needs_bit(&self, trees: [&Vp8lHuffman<'_>; 5]) -> bool { self.channel < 4 && trees[usize::from(self.channel)].single_symbol().is_none() && self.position < self.end }
+    fn accept_symbol(&mut self, symbol: u16) {
+        self.code = 0; self.depth = 0;
+        if self.channel == 0 && symbol >= 280 { self.cache_slot = Some(usize::from(symbol - 280)); self.failure = Some(LiteralError::ColorCache); return; }
+        if self.channel == 0 && symbol >= 256 { self.backref_symbol = Some(symbol); self.failure = Some(LiteralError::BackReference); return; }
+        let index = [1usize, 0, 2, 3][usize::from(self.channel)]; self.pixel[index] = symbol as u8; self.channel += 1;
+    }
+    pub(super) fn step(&mut self, bit: Option<bool>, trees: [&Vp8lHuffman<'_>; 5]) -> Option<[u8; 4]> {
+        if self.channel == 4 { let pixel = self.pixel; self.emitted += 1; self.channel = 0; self.pixel = [0; 4]; if self.emitted == self.total { self.complete = true; } return Some(pixel); }
+        let tree = trees[usize::from(self.channel)];
+        if let Some(symbol) = tree.single_symbol() { self.accept_symbol(symbol); }
+        else if let Some(bit) = bit { self.position += 1; self.code = (self.code << 1) | u32::from(bit); self.depth += 1; if let Some(symbol) = tree.prefix_symbol(self.code, self.depth) { self.accept_symbol(symbol); } else if self.depth == 15 { self.failure = Some(LiteralError::InvalidCode); } }
+        else { self.failure = Some(LiteralError::Truncated); }
+        None
+    }
+    pub(super) fn apply(self, cursor: &mut Vp8lLiteralCursor<'_, '_, '_>) {
+        cursor.position = self.position; cursor.end = self.end; cursor.width = self.width; cursor.total = self.total; cursor.emitted = self.emitted; cursor.channel = self.channel; cursor.code = self.code; cursor.depth = self.depth; cursor.pixel = self.pixel; cursor.complete = self.complete; cursor.failure = self.failure; cursor.backref_symbol = self.backref_symbol; cursor.cache_bits = self.cache_bits; cursor.cache_slot = self.cache_slot;
+    }
+}
+
 /// 🧵️ Holds completed trees by value and retains no references to its own fields.
 pub struct OwnedVp8lLiteralCursor<'s> { source:&'s [u8], trees:[Vp8lHuffman<'static>;5], state:LiteralState }
 impl<'s> OwnedVp8lLiteralCursor<'s> {

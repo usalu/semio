@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+import os
 import subprocess
 import sys
 
@@ -14,7 +15,11 @@ ROOT = next(parent for parent in TICKET.parents if (parent / 'AGENTS.md').is_fil
 OUT = TICKET / '🗑️generated'
 CACHE = ROOT / '.cache/b/r/m/u/l/qda194f/prototype/build'
 RUSTC = Path.home() / '.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustc'
-FILES = subprocess.check_output(['rg', '--files', '🧰️framework'], cwd=ROOT, text=True).splitlines()
+def walk():
+    for folder, folders, files in os.walk(ROOT / '🧰️framework'):
+        folders[:] = sorted(name for name in folders if name not in ('node_modules', 'target'))
+        yield from (os.path.relpath(os.path.join(folder, file), ROOT) for file in files)
+FILES = list(walk())
 
 def source(path):
     return json.dumps(str(ROOT / next(file for file in FILES if path in file)), ensure_ascii=False)
@@ -39,6 +44,8 @@ pub fn world3d_scene(_: String, _: String, _: String, _: String, _: &WorldSunCon
 mod request;
 #[path = SVG_SOURCE]
 mod svg;
+#[path = LAYERS_SOURCE]
+mod source_layers;
 mod scene {
     use crate::request::{IconRenderFormat, IconRenderRequestFields};
 
@@ -74,16 +81,21 @@ pub mod world {
         pub material: SceneAuthoredMaterial3d,
     }
 
+    pub use crate::source_layers::{World3dEdgeLayer, World3dSourceLayers};
+
     #[derive(Debug)]
     pub struct World3dMeshAppearance {
         primitives: Vec<World3dPrimitiveMaterial>,
         source: Vec<u8>,
+        layers: World3dSourceLayers,
     }
     impl World3dMeshAppearance {
         pub fn untextured(primitives: Vec<World3dPrimitiveMaterial>) -> Result<Self, Vec<World3dPrimitiveMaterial>> {
-            Ok(Self { primitives, source: Vec::new() })
+            Ok(Self { primitives, source: Vec::new(), layers: Default::default() })
         }
         pub fn primitives(&self) -> &[World3dPrimitiveMaterial] { &self.primitives }
+        pub fn retain_source_layers(&mut self, layers: World3dSourceLayers) { self.layers = layers; }
+        pub fn source_layers(&self) -> &World3dSourceLayers { &self.layers }
         pub fn retain_projected_curve_source(&mut self, bytes: Vec<u8>) { self.source = bytes; }
         pub fn projected_curve_source(&self) -> Option<&[u8]> { (!self.source.is_empty()).then_some(self.source.as_slice()) }
     }
@@ -96,6 +108,7 @@ pub mod world {
         pub fn close_step(&mut self) -> bool {
             if self.appearance.primitives.pop().is_some() { return false; }
             self.appearance.source.clear();
+            if !self.appearance.layers.close_step() { return false; }
             let _ = mesh3d_begin_close(self.mesh);
             let grant = RetainedCloneGrant {
                 maximum_items: 1 << 20, maximum_copy_bytes: 1 << 30,
@@ -107,12 +120,13 @@ pub mod world {
     }
 }
 '''.replace('REQUEST_SOURCE', source('🎞️Scenes/🎯️targets/🧊️wgpu/🖼️icon-render/📐️request/🦀️.rs'))
-   .replace('SVG_SOURCE', source('IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/🦀️.rs')))
+   .replace('SVG_SOURCE', source('IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/🦀️.rs'))
+   .replace('LAYERS_SOURCE', source('♾️infinite/🌍️world/🗃️model/🏷️source-layers/🦀️.rs')))
 links = [f'-Ldependency={path}' for path in CACHE.glob('*/*/out')]
 vendors = extern('serde','serde',True) + extern('serde_json','serde_json',True)
 linework = OUT / 'libsemio_renderer_projected_linework.rlib'
 linework_source = json.loads(source('IconRenderHost/📐️projection/🦀️.rs'))
-args = [RUSTC, '--edition=2021', *links, *vendors]
+args = [RUSTC, '--edition=2021', '-O', '-g', *links, *vendors]
 run([*args, '--crate-name=semio_renderer_projected_linework', '--crate-type=rlib', linework_source, '-o', linework])
 deps = sum([extern(alias, package, True) for alias, package in [
     ('ui_scene','semio-ui-scene'), ('semio_ui_scene_mesh','semio-ui-scene-mesh'),
@@ -121,4 +135,4 @@ deps = sum([extern(alias, package, True) for alias, package in [
 ]], [])
 binary = OUT / 'native-svg-export-isolation-tests'
 run([*args, '--test', harness, *deps, f'--extern=semio_renderer_projected_linework={linework}', '-o', binary], cwd=ROOT)
-run([binary, '--test-threads=1'], cwd=ROOT)
+run([binary, '--test-threads=1', *sys.argv[1:]], cwd=ROOT)

@@ -450,13 +450,63 @@ export function staleBaseVerdictV1(baseHlcMs:number|null,mtimeMs:number,slackSec
 
 /** 🧱️ The one row that decides a clash of a kept local edit that is older than the head.
  * @see ./🧬️schema/🔣️.json `KeptClashPolicy` */
-export const KEPT_CLASH_POLICY_V1=tiersSchema.definitions.KeptClashPolicy.const as Readonly<{olderLocalEdit:"on-top"|"head-stays"}>;
+export const KEPT_CLASH_POLICY_V1=tiersSchema.definitions.KeptClashPolicy.const as Readonly<{olderLocalEdit:"on-top"|"head-stays";burstFiles:number;burstWindowSeconds:number;reapplyMode:"own-only"|"own-or-previous"}>;
 
-/** 🧱️ The verdict on a kept local edit whose applied base is older than the head of another origin (schema `KeptClashCase`): `merge` when the line merge is clean, else the clash goes `on-top` of the head, or, for an edit older than the head and the policy `head-stays`, the head stays. An unavailable base blob is a clash. Pure; the Rust twin and the Python oracle play the same vectors.
+/** 🧱️ The verdict on a kept local edit whose applied base is older than the head of another origin (schema `KeptClashCase`). Evidence is content: `applied` is `none` without an applied digest (the stamp decides: an older edit leaves the head under the policy `head-stays`), `same` when the file equals the applied digest (`unchanged`, no edit) and `differs` when it was written after the apply whatever its stamp says; `known` says where known content stands against the applied digest (`unknown`, `behind`: a person's undo or revert wins and goes `on-top`, `ahead`: a version never applied here, a `replay` that loses); other new content merges when the line merge is clean, else goes `on-top` of the head. An unavailable base blob is a clash. Pure; the Rust twin, the Python oracle and a SQLite oracle play the same vectors.
  * @see ./🧬️schema/🔣️.json `KeptClashCase` */
-export function keptClashVerdictV1(merge:"clean"|"conflict"|"unavailable",older:boolean,olderPolicy:"on-top"|"head-stays"):"head-stays"|"merge"|"on-top"{
+export function keptClashVerdictV1(merge:"clean"|"conflict"|"unavailable",applied:"none"|"same"|"differs",known:"unknown"|"behind"|"ahead",burst:boolean,older:boolean,olderPolicy:"on-top"|"head-stays"):"burst"|"head-stays"|"merge"|"on-top"|"replay"|"unchanged"{
+ if(applied==="same")return "unchanged";
+ if(applied==="differs"&&known==="ahead")return "replay";
+ if(applied==="differs"&&known==="behind")return burst?"burst":"on-top";
  if(merge==="clean")return "merge";
- return older&&olderPolicy==="head-stays"?"head-stays":"on-top";
+ return applied==="none"&&older&&olderPolicy==="head-stays"?"head-stays":"on-top";
+}
+
+/** 🛡️ The invariant of every publish path (schema `PutBaseCase`): no put over a path that already has a fleet head is published without that head as its base. `keep` when nothing is to add, `head` when the base is the head (a kept row or an own head: this replica applied or published that head), `deleted` when the base is the content the delete removed (this replica saw the delete), `hold` when the put goes over a head this replica never saw: the head stays and the bytes are kept and recorded. Pure; the Rust twin, the Python oracle and a SQLite oracle play the same vectors.
+ * @see ./🧬️schema/🔣️.json `PutBaseCase` */
+export function putBaseVerdictV1(head:"none"|"put"|"delete",baseGiven:boolean,sameContent:boolean,headOwn:boolean,keptRow:boolean,sawDelete:boolean):"keep"|"head"|"deleted"|"hold"{
+ if(head==="none"||baseGiven||sameContent)return "keep";
+ if(head==="put")return keptRow||headOwn?"head":"hold";
+ return sawDelete?"deleted":"hold";
+}
+
+/** 🏃️ Whether the replica has run continuously since the apply of a file (schema `RunContinuityCase`): the register row was last seen during this run and after the last snapshot jump. Only then does a file that differs from the applied digest win by its content whatever its stamp says.
+ * @see ./🧬️schema/🔣️.json `RunContinuityCase` */
+export function appliedRunContinuousV1(seenMs:number|null,watchingSinceMs:number,jumpMs:number|null):boolean{
+ return seenMs!==null&&seenMs>=watchingSinceMs&&(jumpMs===null||seenMs>=jumpMs);
+}
+
+/** 🔁️ Whether a file put back to known older content is a re-apply (schema `KeptReapplyCase`): `journal` are the rows of its path, oldest first; the content is `origin`'s own last published content or the content the current head replaced (the newest content that differs from the head's). Pure; the Rust twin, the Python oracle and a SQLite oracle play the same vectors.
+ * @see ./🧬️schema/🔣️.json `KeptReapplyCase` */
+export function keptReapplyV1(journal:readonly Readonly<{hlc:string;sha256:string|null}>[],origin:string,sha256:string,mode:"own-only"|"own-or-previous"=KEPT_CLASH_POLICY_V1.reapplyMode):boolean{
+ const puts=[...journal].filter(row=>row.sha256!==null).sort((one,two)=>one.hlc<two.hlc?-1:one.hlc>two.hlc?1:0);
+ if(puts.length===0)return false;
+ const own=puts.filter(row=>row.hlc.split("-").slice(2).join("-")===origin);
+ if(own.length>0&&own[own.length-1]!.sha256===sha256)return true;
+ if(mode==="own-only")return false;
+ const head=puts[puts.length-1]!.sha256;
+ for(let at=puts.length-1;at>=0;at--)if(puts[at]!.sha256!==head)return puts[at]!.sha256===sha256;
+ return false;
+}
+
+/** 🧱️ Which stamps of one publish pass are held as part of a burst (schema `KeptBurstCase`): a stamp is eligible when some window of `windowSeconds` seconds holds at least `files` stamps and contains it; a burst is a chain of eligible stamps whose neighbours are at most the window apart; it is held unless every file in it is a `reapplied` file. A file whose head this writer authored itself (`own`) counts for the burst but is never held: the rule protects the work of other origins, an own head that is replaced is recorded in the ledger anyway, and a foreign edit on top makes the head foreign again. The stamps are the modification times of the files that were put back to known older content after the apply; their order does not matter.
+ * @see ./🧬️schema/🔣️.json `KeptBurstCase` */
+export function keptBurstV1(stampsMs:readonly number[],reapplied:readonly boolean[],files:number=KEPT_CLASH_POLICY_V1.burstFiles,windowSeconds:number=KEPT_CLASH_POLICY_V1.burstWindowSeconds,own:readonly boolean[]=[]):boolean[]{
+ const order=stampsMs.map((stamp,index)=>({stamp,index})).sort((one,two)=>one.stamp-two.stamp),eligible=new Array<boolean>(stampsMs.length).fill(false),held=new Array<boolean>(stampsMs.length).fill(false);
+ for(let start=0;start<order.length;start++){
+  let end=start;
+  while(end+1<order.length&&order[end+1]!.stamp-order[start]!.stamp<=windowSeconds*1000)end++;
+  if(end-start+1>=files)for(let at=start;at<=end;at++)eligible[order[at]!.index]=true;
+ }
+ let chain:number[]=[];
+ const close=():void=>{if(chain.length>0&&!chain.every(index=>reapplied[index]===true))for(const index of chain)held[index]=true;chain=[];};
+ for(const {stamp,index} of order){
+  if(!eligible[index]){close();continue;}
+  if(chain.length>0&&stamp-stampsMs[chain[chain.length-1]!]!>windowSeconds*1000)close();
+  chain.push(index);
+ }
+ close();
+ return held.map((flag,index)=>flag&&own[index]!==true);
 }
 
 /** 🧱️ The verdict on a put without a base against the committed history of its path (schema `ReplayCase`): `replay` when there is no base, a different head of another origin exists and committed history holds exactly the bytes; `retry` when git failed or ran out of time or the journal that names the head cannot be read (nothing is published, the check is repeated visibly); `publish` otherwise, also without a `.git` folder where the check cannot decide. Only the commits of the checked-out line count. Pure; the Rust twin and the Python oracle play the same vectors.

@@ -40,6 +40,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         CapabilitySpec { identity: "s.norm-eurocode-materials.en1996.standard.v1.profile.any", kind: "profile", descriptor: "any", claims: &[], localizations: &[] },
         CapabilitySpec { identity: "s.norm-eurocode-materials.en1996.schema.artifact", kind: "schema", descriptor: "s.norm-eurocode-materials.en1996", claims: SCHEMA, localizations: &[] },
         CapabilitySpec { identity: "s.norm-eurocode-materials.en1996.inference.outline", kind: "inference", descriptor: "s.norm-eurocode-materials.en1996.inference", claims: INFERENCE, localizations: &[] },
+        CapabilitySpec { identity: "s.norm-eurocode-materials.en1996.report", kind: "inference", descriptor: "s.norm-eurocode-materials.en1996.report", claims: &[ClaimSpec { namespace: "schema", value: "s.norm-eurocode-materials.en1996.report" }], localizations: &[] },
         CapabilitySpec { identity: "s.norm-eurocode-materials.en1996.composer.any", kind: "composer", descriptor: "s.norm-eurocode-materials.en1996@1/*", claims: COMPOSER, localizations: &[] },
         CapabilitySpec { identity: "s.norm-eurocode-materials.en1996.grammar.document", kind: "grammar", descriptor: "en1996.document", claims: &[ClaimSpec { namespace: "grammar", value: "en1996.document" }], localizations: &[] },
         CapabilitySpec { identity: "s.norm-eurocode-materials.en1996.grammar.op", kind: "grammar", descriptor: "en1996.op", claims: &[ClaimSpec { namespace: "grammar", value: "en1996.op" }], localizations: &[] },
@@ -56,7 +57,8 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
 pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(semio_s_artifact_norm_en1996_schema::en1996_artifact_schema_descriptor())
-        .inferences([semio_s_artifact_norm_en1996_inferences::en1996_artifact_inference_descriptor()])
+        .snapshot_inference::<semio_s_artifact_norm_en1996_inferences::En1996Inference, _>(semio_s_artifact_norm_en1996_inferences::en1996_artifact_inference_descriptor())
+        .snapshot_inference::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_en1996_editor::En1996Family>, _>(semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_en1996_editor::En1996Family>())
         .composers(semio_s_artifact_norm_en1996_io::io_registry::entries())
         .languages(pilot_languages())
         .document_codec::<semio_plugin::EditorApp<semio_s_artifact_norm_en1996_editor::En1996PlayApp>>()

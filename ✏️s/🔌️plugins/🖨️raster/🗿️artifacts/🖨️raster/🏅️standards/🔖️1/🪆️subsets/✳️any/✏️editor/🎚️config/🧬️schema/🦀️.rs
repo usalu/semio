@@ -14,6 +14,8 @@ pub struct RasterConfig {
     #[state(config)]
     pub brush_color: String,
     #[state(config)]
+    pub secondary_color: String,
+    #[state(config)]
     pub brush_hardness: f64,
     #[state(config)]
     pub paint_target:String,
@@ -21,6 +23,8 @@ pub struct RasterConfig {
     pub mask_value:u32,
     #[state(config)]
     pub fill_tolerance:u32,
+    #[state(config)]
+    pub selection_radius:u32,
     #[state(config)]
     pub filter_kind:String,
     #[state(config)]

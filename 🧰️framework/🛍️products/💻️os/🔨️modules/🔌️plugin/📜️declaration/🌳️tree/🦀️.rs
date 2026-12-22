@@ -99,6 +99,28 @@ pub struct SchemaDeclaration {
     pub inference_services: Vec<ArtifactInferenceService>,
 }
 
+impl SchemaDeclaration {
+    /// 📸️ The schema of a subset whose declared inference `I` is executable over the artifact's canonical pack.
+    pub fn snapshot_inference<I, S>(artifact_kind: &'static str, descriptor: ::semio_framework_schema_registry::ArtifactSchemaDescriptor, inferences: &'static [::semio_framework_schema_registry::ArtifactInferenceDescriptor]) -> Self
+    where
+        S: pack::snapshot::ArtifactPack + ::semio_framework_schema_composition::ArtifactCompositionFields + ::semio_framework_value::FromValue,
+        I: protocol::InferenceSpec<S>,
+    {
+        Self { descriptor, inferences, inference_services: Vec::new() }.and_snapshot_inference::<I, S>(artifact_kind)
+    }
+
+    /// 📸️ Makes the declared inference of `I` executable over the canonical pack; a schema declaring several inferences calls this once per type.
+    pub fn and_snapshot_inference<I, S>(mut self, artifact_kind: &'static str) -> Self
+    where
+        S: pack::snapshot::ArtifactPack + ::semio_framework_schema_composition::ArtifactCompositionFields + ::semio_framework_value::FromValue,
+        I: protocol::InferenceSpec<S>,
+    {
+        let declared = self.inferences.iter().filter(|inference| inference.id == I::inference_schema_id());
+        self.inference_services.extend(declared.map(|inference| crate::artifact_inference::snapshot_inference_service::<I, S>(artifact_kind, inference)));
+        self
+    }
+}
+
 /// 🎭️ One viewer or editor surface as plain data — everything `PluginBuilder::viewer::<V>`/
 /// `.editor::<E>` compute from `V`/`E` today, minus the ability to capture: `factory` takes the
 /// `AppDefinition` explicitly (`fn(&AppDefinition) -> Box<dyn PluginApp>`) rather than the

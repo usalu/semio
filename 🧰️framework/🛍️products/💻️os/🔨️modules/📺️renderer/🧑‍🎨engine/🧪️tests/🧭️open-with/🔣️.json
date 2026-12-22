@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "type": "array",
+    "items": { "type": "object", "required": ["name", "extensions", "installed", "routed", "host", "offered"], "additionalProperties": false, "properties": { "name": { "type": "string" }, "extensions": { "type": "array", "items": { "type": "string" } }, "installed": { "type": "array", "items": { "type": "string" } }, "routed": { "type": ["string", "null"] }, "host": { "type": ["string", "null"] }, "offered": { "type": "array", "items": { "type": "string" } } } }
+  },
+  "apps": {
+    "bim": { "artifactKind": "s.bim.model", "role": "editor", "formatKind": "s.stdio.ifc@4", "extension": ".ifc" },
+    "bimViewer": { "artifactKind": "s.bim.model", "role": "viewer", "formatKind": "s.stdio.ifc@4", "extension": ".ifc" },
+    "ifc4": { "artifactKind": "s.stdio.ifc", "role": "editor", "formatKind": "s.stdio.ifc@4", "extension": ".ifc" },
+    "ifc2x3": { "artifactKind": "s.stdio.ifc", "role": "editor", "formatKind": "s.stdio.ifc@2x3", "extension": ".ifc" },
+    "txt": { "artifactKind": "s.stdio.txt", "role": "editor", "formatKind": "s.stdio.txt@utf-8", "extension": ".txt" }
+  },
+  "cases": [
+    { "name": "the converting editor comes before the format owner", "extensions": [".ifc"], "installed": ["ifc4", "ifc2x3", "bim", "bimViewer", "txt"], "routed": "ifc4", "host": null, "offered": ["bim", "ifc4"] },
+    { "name": "the hosted editor is the default", "extensions": [".ifc"], "installed": ["bim", "ifc4"], "routed": "ifc4", "host": "ifc4", "offered": ["ifc4", "bim"] },
+    { "name": "without the format owner the converting editor stands alone", "extensions": [".ifc"], "installed": ["bim", "bimViewer"], "routed": null, "host": "bim", "offered": ["bim"] },
+    { "name": "other extensions keep the format owner", "extensions": [".txt"], "installed": ["bim", "txt"], "routed": "txt", "host": "bim", "offered": ["txt"] }
+  ]
+}

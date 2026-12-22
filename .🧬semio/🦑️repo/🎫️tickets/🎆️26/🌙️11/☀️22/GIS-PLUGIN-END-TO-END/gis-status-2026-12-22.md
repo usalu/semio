@@ -44,3 +44,29 @@
      `SEMIO_LANGUAGE=en repo ./📜️script.ts repo tools setup all worker`
      ([details](compiler-child-rebirth.md)). Then retry `repo ./📜️script.ts dev playground gis2d react prototype` and the browser acceptance for GIS2D, GIS3D and the Hub.
 - The ticket stays open.
+
+## Update 03:25
+
+**Works, checked on the newly built host (published 02:52:57)**
+- Map and Terrain: create, open, snapshot, validate.
+- Terrain edit `setExaggeration {value: 2}`: succeeds on the live MCP and in the isolated smoke. It takes 80 s in the smoke, which is far too slow for an interactive edit.
+
+**Does not work**
+- Map edit `addFeature` and Map inference: both fail while loading the 31 KB document (`BUDGET_EXCEEDED`, 882 to 988 polls in 210 s). Opt-level 3 made the load about twice as fast, not enough. Profile: 48% decoding each poll's output on the host, 43% interpreting the guest. Being worked on in `map-load-pacing.md`.
+
+**Fixed on the way**
+- Cargo workspace views were deleted by the cache collector while a build used them: `cargo-view-custody.md`.
+- The compiler image rebirth only runs when asked for (`SEMIO_COMPILER_CHILD_REBIRTH`): `compiler-child-rebirth-review.md`. It is not needed for now, the image has 7 GiB free.
+- The smoke sent `artifactKind` to `inference_run`, which the tool refuses.
+
+**Compiled for the first time today, not tested**: instance discard bound, maintenance ladder, native receiving. The Rust mirror of the capacity queue change is still uncompiled.
+
+**Open**: GIS2D playground is compiling (`playground-detached.sh gis2d <log>`), then GIS3D, then the Hub shell. No browser check has been done yet.
+
+## Update 05:06
+
+- The first of two GIS2D components is built and staged (235 new units, 0 failures). It contains the new cleanup pump and item grant, so those changes compile for wasm. Their tests have not run, and the speed-up is not measured.
+- The second component is compiling. The playground does not serve yet.
+- The receiver plan cache was dropped (`map-load-pacing.md`): at most 9 to 13% of host time, and safe only by argument. Sizes and per-poll counts are to be measured first.
+- To free image space for the staging step, two unused published `repo` binaries were deleted: `published/0ee28f97e1f3fbc2a164` (Dec 19, prototype) and `published/fc1a1a5f8d67b17b88c7` (Dec 21, release). Both can be rebuilt; the newer release copy `c84591d17e1570e18a69` is kept.
+- The staging log lists differences between the committed and the shipped descriptor (`s.stdio.xlsx.mutation.*`). It did not stop the build; whether the committed descriptor must be regenerated is open.

@@ -113,7 +113,22 @@ message ShootingDrawing {
   double hidden_width = 10;
   double outline_width = 15;
   double line_easing = 11;
-  bool merge_lines = 12;
+  double crease_angle = 16;
+  bool intersection_lines = 17;
+  string fill_style = 18;
+  uint32 fill_tones = 19;
+  repeated ShootingLayerMapping layer_mappings = 20;
+}
+message ShootingLayerMapping {
+  string source = 1;
+  optional string target = 2;
+  optional string color = 3;
+  optional double width = 4;
+  optional string fill_color = 5;
+  optional bool visible = 6;
+}
+message ShootingLayerMappingList {
+  repeated ShootingLayerMapping entries = 1;
 }
 
 message SetShotDrawing {
@@ -140,8 +155,12 @@ message ShootingDrawingPatch {
   optional double hidden_width = 10;
   optional double outline_width = 16;
   optional double line_easing = 11;
-  optional bool merge_lines = 12;
   optional bool restore_absent = 13;
+  optional double crease_angle = 17;
+  optional bool intersection_lines = 18;
+  optional string fill_style = 19;
+  optional uint32 fill_tones = 20;
+  optional ShootingLayerMappingList layer_mappings = 21;
 }
 
 message PatchShotCamera {

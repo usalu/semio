@@ -101,6 +101,8 @@ fn compiler_arguments(unit: &Value) -> Result<Vec<String>, String> {
     Ok(args)
 }
 
+/// 📏️ The shared Cargo invocation limits the TypeScript capture enforces too.
+static CARGO_PROTOCOL: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../../../../../../../../../🔨️modules/🏃️process/🏗️build/🎚️mode/⚙️cargo/🧬️schema/🔣️.json")).expect("cargo invocation schema")["definitions"]["Protocol"]["const"].clone());
 static PROFILE: LazyLock<semio_framework_schema_validator::OwnedJsonSchemaValidator> = LazyLock::new(|| semio_framework_schema_validator::OwnedJsonSchemaValidator::compile(&definition("Profile").to_string()).expect("profile schema"));
 
 fn edges(unit: &Value, ids: &[String]) -> Result<Vec<Value>, String> {
@@ -235,7 +237,8 @@ pub fn read_graph(value: &Value, metadata_value: &Value, workspace_root: &str) -
 /// 🧭 Projects Cargo run to its exact binary build without forwarding runtime arguments into planning.
 pub fn project_planning_arguments(args: &[String], metadata: &Value) -> Result<Vec<String>, String> {
     let policy = constant("Projection");
-    if args.is_empty() || args.len() > 512 || args.iter().any(|arg| arg.encode_utf16().count() > 4096 || arg.contains('\0')) { return Err("Closed compiler planning projection required".into()); }
+    let limit = |name: &str| CARGO_PROTOCOL[name].as_u64().expect("cargo invocation limit") as usize;
+    if args.is_empty() || args.len() > limit("maximumInvocationArguments") || args.iter().any(|arg| arg.len() > limit("maximumArgumentBytes") || arg.contains('\0')) { return Err("Closed compiler planning projection required".into()); }
     if args[0] != policy["execution"].as_str().unwrap_or("") { return Ok(args.to_vec()); }
     let mut selected = args[..args.iter().position(|arg| arg == "--").unwrap_or(args.len())].to_vec();
     selected[0] = policy["planning"].as_str().unwrap_or("").to_owned();

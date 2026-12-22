@@ -117,7 +117,7 @@ pub mod derived_composition {
             .schemas([crate::schema::semio_animation_artifact_schema_descriptor()])
             .document_codec_bare::<SemioAnimationSnapshot, crate::schema::mutations::SemioAnimationMutation>(crate::schema::snapshot::STDIO_SEMIOANIMATION_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.semio", standard: StandardId("v1"), subset: SubsetId("animation") })
             .subset_validators(std::slice::from_ref(validator_entry()))
-            .inferences([crate::schema::inferences::semio_animation_artifact_inference_descriptor()]);
+            .snapshot_inference::<crate::schema::inferences::SemioAnimationInference, _>(crate::schema::inferences::semio_animation_artifact_inference_descriptor());
         builder
     }
 

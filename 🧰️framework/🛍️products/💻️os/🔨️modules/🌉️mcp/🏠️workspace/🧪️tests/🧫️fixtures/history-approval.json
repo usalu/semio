@@ -1,0 +1,157 @@
+{
+ "calls": [
+  {
+   "tool": "history_apply",
+   "arguments": {
+    "verb": "undo"
+   },
+   "needsApproval": false
+  },
+  {
+   "tool": "history_apply",
+   "arguments": {
+    "verb": "redo"
+   },
+   "needsApproval": false
+  },
+  {
+   "tool": "history_apply",
+   "arguments": {
+    "verb": "commitCheckpoint"
+   },
+   "needsApproval": false
+  },
+  {
+   "tool": "history_apply",
+   "arguments": {
+    "verb": "createAlternative"
+   },
+   "needsApproval": false
+  },
+  {
+   "tool": "history_apply",
+   "arguments": {
+    "verb": "switchAlternative"
+   },
+   "needsApproval": false
+  },
+  {
+   "tool": "history_apply",
+   "arguments": {
+    "verb": "checkoutCheckpoint"
+   },
+   "needsApproval": false
+  },
+  {
+   "tool": "history_apply",
+   "arguments": {
+    "verb": "revertToCommand"
+   },
+   "needsApproval": false
+  },
+  {
+   "tool": "history_apply",
+   "arguments": {
+    "verb": "setHistoryCommandFilter"
+   },
+   "needsApproval": false
+  },
+  {
+   "tool": "history_apply",
+   "arguments": {
+    "verb": "restore"
+   },
+   "needsApproval": false
+  },
+  {
+   "tool": "conflict_resolve",
+   "arguments": {
+    "conflictId": "c1",
+    "resolution": "accept"
+   },
+   "needsApproval": false
+  },
+  {
+   "tool": "conflict_resolve",
+   "arguments": {
+    "conflictId": "c1",
+    "resolution": "discard"
+   },
+   "needsApproval": true
+  },
+  {
+   "tool": "conflict_resolve",
+   "arguments": {
+    "conflictId": "c1",
+    "resolution": "discard",
+    "mergePolicy": "normal"
+   },
+   "needsApproval": true
+  },
+  {
+   "tool": "conflict_resolve",
+   "arguments": {
+    "mergePolicy": "vigilant"
+   },
+   "needsApproval": false
+  },
+  {
+   "tool": "history_get",
+   "arguments": {},
+   "needsApproval": false
+  },
+  {
+   "tool": "artifact_state",
+   "arguments": {},
+   "needsApproval": false
+  }
+ ],
+ "approval": {
+  "arguments": {
+   "artifactRef": "history-b",
+   "conflictId": "c1",
+   "resolution": "discard"
+  },
+  "otherArguments": [
+   {
+    "artifactRef": "history-b",
+    "conflictId": "c2",
+    "resolution": "discard"
+   },
+   {
+    "artifactRef": "history-c",
+    "conflictId": "c1",
+    "resolution": "discard"
+   }
+  ]
+ },
+ "reversible": [
+  {
+   "verb": "undo",
+   "arguments": {},
+   "back": "redo",
+   "backArguments": {}
+  },
+  {
+   "verb": "checkoutCheckpoint",
+   "arguments": {
+    "checkpointId": "$firstCheckpoint"
+   },
+   "back": "switchAlternative",
+   "backArguments": {
+    "alternativeId": "$trunk"
+   }
+  },
+  {
+   "verb": "createAlternative",
+   "arguments": {
+    "name": "Zweig"
+   },
+   "back": "switchAlternative",
+   "backArguments": {
+    "alternativeId": "$trunk"
+   }
+  }
+ ],
+ "undoAuthorPrefix": "agent:"
+}

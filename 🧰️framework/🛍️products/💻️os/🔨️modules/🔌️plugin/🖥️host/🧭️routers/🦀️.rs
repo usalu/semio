@@ -11,7 +11,7 @@ use semio_framework::PluginManifest;
 
 #[path = "📮️plugin-call/🦀️.rs"]
 mod plugin_call;
-pub use plugin_call::{call_plugin, decode_guest_job_fault, guest_job_failure, PluginCallDrivers, PluginRegistration, JOB_KIND_COMPOSE, JOB_KIND_INFER, JOB_KIND_IO_RUN, JOB_KIND_IO_SNIFF, JOB_KIND_MUTATION_PLAN};
+pub use plugin_call::{call_plugin, decode_guest_job_fault, guest_job_failure, GuestRelayOwnedQueryCall, GuestRelayQueryRecoveryPermit, PluginCallDrivers, PluginRegistration, JOB_KIND_COMPOSE, JOB_KIND_INFER, JOB_KIND_IO_RUN, JOB_KIND_IO_SNIFF, JOB_KIND_MUTATION_PLAN};
 
 #[path = "🚪️io-router/🦀️.rs"]
 mod io_router;
@@ -21,7 +21,7 @@ pub use io_router::{IoEntryKey, IoEntryRoute, IoRouter, io_entries_conflict, res
 mod inference_router;
 pub use inference_router::{ArtifactInferenceRouter, GuestArtifactInferenceMetadata};
 #[cfg(test)]
-use inference_router::{InferenceRouteBudget, InferenceRouteCacheMode, InferenceRouteRequest, InferenceRouteResult, build_dependency_inference_request, routed_inference_dependencies, validate_inference_echo};
+use inference_router::{InferenceRouteBudget, InferenceRouteCacheMode, InferenceRouteRequest, InferenceRouteResult, build_dependency_inference_request, decode_inference_request, encode_inference_request, routed_inference_dependencies, validate_inference_echo};
 
 #[path = "🕸️plugin-graph-and-instance-directory/🦀️.rs"]
 mod plugin_graph_and_instance_directory;

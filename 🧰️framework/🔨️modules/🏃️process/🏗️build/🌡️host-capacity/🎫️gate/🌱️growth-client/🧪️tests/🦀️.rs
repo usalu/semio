@@ -111,6 +111,31 @@ mod worker {
     }
 
     #[test]
+    fn a_parent_grant_that_left_the_ledger_is_refused_without_a_retry() {
+        let cases: Vec<Value> = serde_json::from_str(include_str!("lost-parent.json")).unwrap();
+        for row in cases {
+            let directory = scratch("lost");
+            let parent = row["parent"].as_str().map(str::to_owned);
+            if let (Some(id), Some("present")) = (&parent, row["row"].as_str()) { std::fs::write(directory.join("grants").join(format!("{id}.json")), "{}").unwrap(); }
+            let launches = directory.join("launches");
+            let launch = shell(r#"echo . >> "$LAUNCHES"; exit 2"#, vec![("LAUNCHES", launches.display().to_string())]);
+            let client = Client::new(launch, accept(), parent, Duration::from_millis(20)).with_parent_ledger(directory.clone());
+            let (request, _) = ask(800, None, Duration::from_millis(600), never());
+            let outcome = client.acquire(&request).err();
+            let started = std::fs::read_to_string(&launches).unwrap().lines().count();
+            let name = row["name"].as_str().unwrap();
+            if row["retried"] == true {
+                assert_eq!(outcome, Some(Refusal::Timeout), "{name}");
+                assert!(started > 1, "{name}: {started}");
+            } else {
+                assert_eq!(outcome, Some(Refusal::Authentication), "{name}");
+                assert_eq!(started, 1, "{name}");
+            }
+            let _ = std::fs::remove_dir_all(directory);
+        }
+    }
+
+    #[test]
     fn cancelling_or_timing_out_while_queued_withdraws_the_worker() {
         let directory = scratch("withdraw");
         let marker = directory.join("marker");

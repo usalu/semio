@@ -1,0 +1,11 @@
+# Post-apply Drawing edge
+
+Restored the authenticated indexed page membership reader from candidate SHA-256 `a1c6f9f1a255d587793d70cb624e184cc907379798865a9caba7bf00d0603d50`, using canonical `semio_framework_schema_composition` edge types. The reader checks the actual snapshot page index and identity, borrows its original Drawing handle, and preserves the candidate’s grant and work checks. The original-body package exports `EDGE_QUERY_KIND` and `EDGE_QUERY_FACTORY` alongside its existing query exports; the new direct schema-composition dependency already exists in Hub and Layout lock rows.
+
+Added a fixture-based test for actual member values, wrong identity/index and denied work. The five changed Rust sources parse with the pinned rustfmt and the original-body manifest passes `repo limits --strict`. Native compilation and the new test remain unrun.
+
+The later live factory audit found the pair admission lacked its edge entry points. Pair admission now stages the host document and exact edge wire’s Pack/SPR through its existing paid owner, admits a snapshot body without a media link, and lends the bounded expected metadata through a retained incremental cursor that is paid and closed with the pair. A focused cursor/close fixture was added. The source parses and its manifest passes the strict source limit; native compilation and test execution remain outstanding. Authenticated m02/m10/m21 pair sources matched the old implementation and had no edge entry points.
+
+A read-only follow-up compared the current query and edge factories against the live `OriginalQueryFactory` trait, protected edge context, replay admission, metadata cursor and child handoff. Their exposed argument and result types match in the inspected source; the metadata cursor is tied to the original request allocation, and the child receives the same request owner. This is a source review, not a compiler or runtime verification.
+
+Actual native diagnostics exposed the genuine guest `edge-query-wire.rs` as unmounted and an ambiguous nested outcome error type in pair close. The module is now mounted in the shared guest contract and the outcome specifies `ValueError`. Python independently reproduced the existing neutral wire fixture using `struct.pack`; native checks remain with the active build.

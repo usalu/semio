@@ -96,8 +96,8 @@ export function agentLanePreviewVerdictOracle(): number {
   return fixture.cases.length;
 }
 
-type Publication = Readonly<{ carriedOps: number; effects: unknown[]; windowConfigOps: number; extensionCalls: number; events: number; selectionWrites: number; tasks: number; presence: number; transient: number; windowTransient: number }>;
-type Carriage = Readonly<{ why: string; lanes: string[]; presentation: string[]; interactionVerbs: string[]; cases: Readonly<{ name: string; publication: Publication; uncarried: string[]; verdict: "carried" | "noEffect" | "uncarried" }>[] }>;
+type Publication = Readonly<{ carriedOps: number; documentOps: number; effects: unknown[]; windowConfigOps: number; extensionCalls: number; events: number; selectionWrites: number; tasks: number; presence: number; transient: number; windowTransient: number }>;
+type Carriage = Readonly<{ why: string; lanes: string[]; presentation: string[]; held: string[]; viewLanes: string[]; interactionVerbs: string[]; cases: Readonly<{ name: string; publication: Publication; uncarried: string[]; verdict: "carried" | "noEffect" | "viewOnly" | "uncarried" }>[] }>;
 
 /** 🏷️ One host-effect lane as a JSON Schema over the kernel `Effect`'s camelCase wire form: an object whose one key is a listed variant. */
 const tagged = (...tags: string[]) => schemaKind({ type: "object", minProperties: 1, maxProperties: 1, propertyNames: { enum: tags } });
@@ -141,13 +141,14 @@ const interactionVerb = (verbs: readonly string[]) =>
     ],
   });
 
-/** 🚧️ The lanes of one publication an agent transaction cannot carry, each once, in the fixture's lane order; presentation lanes beside carried operations are omitted. */
-function uncarried(lanes: readonly string[], presentation: readonly string[], selects: (value: unknown) => boolean, publication: Publication): string[] {
+/** 🚧️ The lanes of one publication an agent transaction cannot carry, each once, in the fixture's lane order; held lanes beside carried operations follow the commit and are not named. */
+function uncarried(lanes: readonly string[], held: readonly string[], selects: (value: unknown) => boolean, publication: Publication): string[] {
   const found = new Set<string>();
-  for (const effect of publication.effects) found.add(selects(effect) ? "selection changes" : (Object.keys(effectLanes).find((lane) => effectLanes[lane]!(effect)) ?? "a host request"));
+  const replaces = publication.documentOps === 0 && publication.effects.filter(effectLanes["a whole-document replacement"]!).length === 1;
+  for (const effect of publication.effects.filter((effect) => !(replaces && effectLanes["a whole-document replacement"]!(effect)))) found.add(selects(effect) ? "selection changes" : (Object.keys(effectLanes).find((lane) => effectLanes[lane]!(effect)) ?? "a host request"));
   for (const [lane, key] of Object.entries(countedLanes)) if (nonEmpty(publication[key])) found.add(lane);
-  const carries = nonEmpty(publication.carriedOps);
-  return lanes.filter((lane) => found.has(lane) && !(carries && presentation.includes(lane)));
+  const carries = replaces || nonEmpty(publication.carriedOps);
+  return lanes.filter((lane) => found.has(lane) && !(carries && held.includes(lane)));
 }
 
 /** ⚖️ The AJV twin of the Rust law `app::agent_lane_preview_tests::agent_lane_carriage_matches_the_language_agnostic_fixture`: every case of the language-agnostic carriage fixture answered exactly as written. */
@@ -158,9 +159,10 @@ export function agentLaneCarriageOracle(): number {
   assert.equal(new Set(fixture.lanes).size, fixture.lanes.length, "every lane is named once");
   assert(fixture.presentation.every((lane) => fixture.lanes.includes(lane)), "every presentation lane is a named lane");
   for (const { name, publication, uncarried: expected, verdict } of fixture.cases) {
-    const lanes = uncarried(fixture.lanes, fixture.presentation, selects, publication);
+    const lanes = uncarried(fixture.lanes, fixture.held, selects, publication);
     assert.deepEqual(lanes, expected, name);
-    const derived = lanes.length === 0 ? "carried" : !nonEmpty(publication.carriedOps) && lanes.every((lane) => fixture.presentation.includes(lane)) ? "noEffect" : "uncarried";
+    const replaces = !nonEmpty(publication.documentOps) && publication.effects.filter(effectLanes["a whole-document replacement"]!).length === 1;
+    const derived = lanes.length === 0 ? "carried" : !(nonEmpty(publication.carriedOps) || replaces) && lanes.every((lane) => fixture.presentation.includes(lane)) ? "noEffect" : !nonEmpty(publication.documentOps) && !replaces && lanes.every((lane) => fixture.viewLanes.includes(lane)) ? "viewOnly" : "uncarried";
     assert.equal(derived, verdict, name);
   }
   return fixture.cases.length;

@@ -2,7 +2,7 @@
 import { readPublishedPageOrigins } from "@semio-tech/framework/assets/published-page";
 import { AGENT_BRIDGE_OFFER_ENDPOINT, BRIDGE_DISCOVERY_MIN_INTERVAL_MS, agentBridgeOfferDeclaredV1, probeAgentBridgeOffer, nextBridgeDiscoveryIntervalMs, sameAgentBridgeOffer, type AgentBridgeConfig, type AgentBridgeOfferScopeV1, type BridgeOfferFetch } from "../🛰️offer/🟦️.ts";
 import { useEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
-import { reduce, type ReduceResult, type ShellCommand, type ShellState } from "@semio-tech/framework/shell";
+import { defaultShellState, reduce, type ShellCommand, type ShellState } from "@semio-tech/framework/shell";
 import { type ApprovalDecision, type ApprovalWithdrawal, type BridgeFlags, type BridgeInstanceRef, type ShellKind, type ShellToGateway } from "@semio-tech/framework/mcp/bridge";
 import { encodeShellAppFrame, shellAppFault, type ShellAppCommandV1, type ShellAppFrameV1 } from "@semio-tech/framework/mcp/channel";
 
@@ -83,39 +83,60 @@ export function buildShellStateFrame(state: ShellState): ShellToGateway {
   return { variant: "shellState", revision: BigInt(state.revision), state: encodeJsonPayload(state) };
 }
 
-/** 🚪️ The host's veto over one inbound `ShellCommand`, asked BEFORE the mirror reducer runs: a fault string refuses it (`ok: false`, that fault) and leaves the mirror untouched, `null` admits it. A command the real chrome cannot honour (a dialog the focused app never declared) is therefore never acknowledged and never mirrored as open. */
-export type AdmitShellCommandV1 = (command: ShellCommand) => string | null;
+/** 🎛️ The host's real chrome as the bridge sees it: `observe` reads its `ShellState` (`null` until mounted) and `execute` moves it for one `ShellCommand`, answering `null` or the fault that refused it — a command the chrome cannot honour is never acknowledged. */
+export type AgentShellPortV1 = Readonly<{ observe: () => ShellState | null; execute: (command: ShellCommand) => string | null }>;
 
-/** 🎛️ How a host moves its real chrome for the gateway's shell commands: `admit` is the veto above, `apply` runs once the mirror reduced the admitted command. */
-export type AgentShellCommandPortV1 = Readonly<{ admit: AdmitShellCommandV1; apply: (command: ShellCommand) => void }>;
+/** 🧮️ The port of a host with no chrome of its own (an embedder, a harness): the shell schema's reducer over one held state. */
+export function createReducerShellPortV1(initial: ShellState = defaultShellState()): AgentShellPortV1 {
+  let state = initial;
+  return {
+    observe: () => state,
+    execute: (command) => {
+      const result = reduce(state, command, Date.now());
+      if (!result.ok) return result.error.kind;
+      state = result.state;
+      return null;
+    },
+  };
+}
+
+/** 🔢️ Stamps observed states with the published revision: it moves exactly when the content does. */
+export function createShellStateStampV1(): (state: ShellState) => { readonly state: ShellState; readonly changed: boolean } {
+  let content = "";
+  let revision = 0;
+  return (observed) => {
+    const next = JSON.stringify({ ...observed, revision: 0 });
+    const changed = next !== content;
+    if (changed) {
+      content = next;
+      revision += 1;
+    }
+    return { state: { ...observed, revision }, changed };
+  };
+}
 
 export type ApplyInboundShellCommandOutcome = {
-  /** 🎮️ `null` only when `commandBytes` failed to decode — no `ShellCommand` ever existed to reduce. */
+  /** 🎮️ `null` only when `commandBytes` failed to decode. */
   readonly command: ShellCommand | null;
-  /** ❌️ `null` when `commandBytes` failed to decode or the host's {@link AdmitShellCommandV1} refused the command; otherwise the real `reduce()` outcome
-   * (which itself may be `{ok:false}` for a command the reducer rejects — that is NOT a decode
-   * failure and is reported via `result.error`, not `null`). */
-  readonly result: ReduceResult | null;
-  readonly resultFrame: ShellToGateway;
+  readonly resultFrame: Extract<ShellToGateway, { variant: "shellCommandResult" }>;
 };
 
-/** 🧮️ Applies one inbound `shellCommand` frame's JSON-encoded payload to `state` via the
- * `@semio-tech/framework-os-shell` reducer twin, returning the decoded command, the reducer's own
- * {@link ReduceResult}, and the `shellCommandResult` frame to send back — the exact seam
- * `useAgentBridge`'s socket handler and this file's own tests both call. */
-export function applyInboundShellCommand(state: ShellState, seq: bigint, commandBytes: Uint8Array, nowMs: number, admit?: AdmitShellCommandV1): ApplyInboundShellCommandOutcome {
+/** 🧮️ Runs one inbound `shellCommand` frame's JSON payload on `port` and builds its `shellCommandResult` answer. */
+export function applyInboundShellCommand(port: AgentShellPortV1, seq: bigint, commandBytes: Uint8Array): ApplyInboundShellCommandOutcome {
   let command: ShellCommand;
   try {
     command = decodeJsonPayload<ShellCommand>(commandBytes);
   } catch (error) {
     const fault = error instanceof Error ? error.message : "malformed ShellCommand payload";
-    return { command: null, result: null, resultFrame: { variant: "shellCommandResult", inReplyTo: seq, ok: false, fault } };
+    return { command: null, resultFrame: { variant: "shellCommandResult", inReplyTo: seq, ok: false, fault } };
   }
-  const fault = admit?.(command) ?? null;
-  if (fault !== null) return { command, result: null, resultFrame: { variant: "shellCommandResult", inReplyTo: seq, ok: false, fault } };
-  const result = reduce(state, command, nowMs);
-  const resultFrame: ShellToGateway = { variant: "shellCommandResult", inReplyTo: seq, ok: result.ok, fault: result.ok ? null : result.error.kind };
-  return { command, result, resultFrame };
+  let fault: string | null;
+  try {
+    fault = port.execute(command);
+  } catch (error) {
+    fault = error instanceof Error ? error.message : "shell command failed";
+  }
+  return { command, resultFrame: { variant: "shellCommandResult", inReplyTo: seq, ok: fault === null, fault } };
 }
 
 /** 🗿️ One inbound `appCommand` frame, decoded, with the correlation id its answer must carry.
@@ -238,10 +259,8 @@ export type UseAgentBridgeOptions = {
   readonly shellSessionId?: string;
   readonly principalActor?: string;
   readonly flags?: BridgeFlags;
-  readonly initialState?: ShellState;
-  readonly onCommandApplied?: (command: ShellCommand | null, result: ReduceResult | null) => void;
-  /** 🚪️ See {@link AdmitShellCommandV1}. */
-  readonly admitShellCommand?: AdmitShellCommandV1;
+  /** 🎛️ See {@link AgentShellPortV1}; omit it for a reducer-backed port. */
+  readonly shellPort?: AgentShellPortV1;
   /** 🔸️ Makes this shell the agent's document owner. Omit it and every inbound `appCommand` is
    * answered with {@link NO_ARTIFACT_ROUTE_MESSAGE} — the shell still renders the agent surface,
    * it just does not claim to execute mutations. */

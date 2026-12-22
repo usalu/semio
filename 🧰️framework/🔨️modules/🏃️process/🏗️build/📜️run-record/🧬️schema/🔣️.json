@@ -72,6 +72,12 @@
           "de"
         ],
         "messages": {
+          "run.show": {"en": "Run {id}: state {state}, verdict {verdict}: {command}", "de": "Lauf {id}: Status {state}, Ergebnis {verdict}: {command}"},
+          "run.show.exit": {"en": "Exit code {code} after {milliseconds} ms", "de": "Exit-Code {code} nach {milliseconds} ms"},
+          "run.show.attempt": {"en": "Attempt {ordinal} of run {runId}", "de": "Versuch {ordinal} zum Lauf {runId}"},
+          "run.show.failure": {"en": "First failure ({kind}): {line}", "de": "Erster Fehler ({kind}): {line}"},
+          "run.show.missing": {"en": "No receipt of run {id} on this machine.", "de": "Kein Eintrag zum Lauf {id} auf dieser Maschine."},
+          "run.show.usage": {"en": "Usage: repo run-record show <run-id> [--json]", "de": "Aufruf: repo run-record show <Laufkennung> [--json]"},
           "run.started": {
             "en": "Run {id}: output and log are kept on this machine in {path}",
             "de": "Lauf {id}: Ausgabe und Protokoll liegen auf dieser Maschine in {path}"

@@ -50,6 +50,8 @@ Feature: Apply every typed grid3d mutation twice — once in Rust, once in Pytho
       | change-tile-label  | 📛️change-tile-label/📛️relabels |
       | rename-tile        | 🏷️rename-tile/🏷️renames-and-cascades |
       | change-solver      | 🎛️change-solver/🎛️retunes-the-solve |
+      | restrict-cell      | 🎚️restrict-cell/🎚️narrows-the-far-cell-to-two-tiles |
+      | unrestrict-cell    | 🕊️unrestrict-cell/🕊️lifts-the-far-cell-restriction |
 
   @id-inverse
   @level-exhaustive
@@ -89,3 +91,5 @@ Feature: Apply every typed grid3d mutation twice — once in Rust, once in Pytho
       | change-tile-label  | 📛️change-tile-label/📛️relabels |
       | rename-tile        | 🏷️rename-tile/🏷️renames-and-cascades |
       | change-solver      | 🎛️change-solver/🎛️retunes-the-solve |
+      | restrict-cell      | 🎚️restrict-cell/🎚️narrows-the-far-cell-to-two-tiles |
+      | unrestrict-cell    | 🕊️unrestrict-cell/🕊️lifts-the-far-cell-restriction |

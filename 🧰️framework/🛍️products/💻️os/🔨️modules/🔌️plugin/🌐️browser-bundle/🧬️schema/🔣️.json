@@ -18,7 +18,7 @@
     },
     "GuestMaintenanceDiagnostic": {
       "type": "string",
-      "pattern": "^cooperative-maintenance instance=[0-9]+ turn=[0-9]+ generation=[0-9]+$"
+      "pattern": "^(?:cooperative-maintenance instance=[0-9]+ turn=[0-9]+ generation=[0-9]+|SEMIO_ARCHIVE_DIAG(?: [0-9]{1,3}){9})$"
     },
     "BrowserActorLifecycleState": {
       "type": "object",

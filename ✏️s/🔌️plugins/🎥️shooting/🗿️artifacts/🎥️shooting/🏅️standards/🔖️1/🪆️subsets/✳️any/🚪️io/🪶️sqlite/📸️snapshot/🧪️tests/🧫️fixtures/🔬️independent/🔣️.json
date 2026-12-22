@@ -389,7 +389,10 @@
         "drawing_hidden_width",
         "drawing_outline_width",
         "drawing_line_easing",
-        "drawing_merge_lines",
+        "drawing_crease_angle",
+        "drawing_intersection_lines",
+        "drawing_fill_style",
+        "drawing_fill_tones",
         "auto_fit",
         "drawing_fill_opacity_bits",
         "drawing_fill_opacity_class",
@@ -400,7 +403,9 @@
         "drawing_outline_width_bits",
         "drawing_outline_width_class",
         "drawing_line_easing_bits",
-        "drawing_line_easing_class"
+        "drawing_line_easing_class",
+        "drawing_crease_angle_bits",
+        "drawing_crease_angle_class"
       ],
       "rows": [
         [
@@ -429,7 +434,10 @@
           0.75,
           4.5,
           3.5,
-          1,
+          62.5,
+          0,
+          "tones",
+          16,
           0,
           "4602678819172646912",
           "finite",
@@ -440,6 +448,8 @@
           "4616752568008179712",
           "finite",
           "4615063718147915776",
+          "finite",
+          "4633992910331707392",
           "finite"
         ],
         [
@@ -469,7 +479,12 @@
           null,
           null,
           null,
+          null,
+          null,
+          null,
           1,
+          null,
+          null,
           null,
           null,
           null,
@@ -507,6 +522,54 @@
         ]
       ],
       "count": 1
+    },
+    {
+      "name": "shooting_layer_mapping",
+      "columns": [
+        "id",
+        "document_id",
+        "shot",
+        "ordinal",
+        "source",
+        "target",
+        "color",
+        "width",
+        "fill_color",
+        "visible",
+        "width_bits",
+        "width_class"
+      ],
+      "rows": [
+        [
+          "mapping0",
+          "document",
+          "shot0",
+          0,
+          "layer 世界\u0000",
+          "!@/ 世界",
+          "#A5F",
+          64,
+          "#789abc",
+          0,
+          "4634204016564240384",
+          "finite"
+        ],
+        [
+          "mapping1",
+          "document",
+          "shot0",
+          1,
+          "s",
+          null,
+          null,
+          null,
+          null,
+          1,
+          null,
+          null
+        ]
+      ],
+      "count": 2
     }
   ],
   "edit": {
@@ -663,6 +726,6 @@
       ]
     }
   },
-  "totalRows": 9,
-  "totalCells": 274
+  "totalRows": 11,
+  "totalCells": 308
 }

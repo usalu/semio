@@ -9,8 +9,9 @@ fn corpus() -> Value {
     serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🧫️fault-notices/🔣️.json")).expect("the fault-notices corpus parses")
 }
 
-fn app_notices(corpus: &Value) -> Vec<semio_framework::FaultNoticeDefinition> {
-    let table = corpus["tables"].as_array().expect("tables").iter().find(|table| table["id"] == corpus["appNotices"]).expect("the app table");
+fn app_notices(corpus: &Value, row: &Value) -> Vec<semio_framework::FaultNoticeDefinition> {
+    let id = row.get("appNotices").unwrap_or(&corpus["appNotices"]);
+    let table = corpus["tables"].as_array().expect("tables").iter().find(|table| &table["id"] == id).expect("the app table");
     serde_json::from_value(table["notices"].clone()).expect("published notices decode")
 }
 
@@ -30,10 +31,9 @@ fn refused(row: &Value, notices: &[semio_framework::FaultNoticeDefinition], seve
 #[test]
 fn every_corpus_refusal_is_told_in_the_shells_language() {
     let corpus = corpus();
-    let notices = app_notices(&corpus);
     for severity in [semio_framework::Severity::Warning, semio_framework::Severity::Error] {
         for row in corpus["resolutions"].as_array().expect("resolutions") {
-            let refused = refused(row, &notices, severity);
+            let refused = refused(row, &app_notices(&corpus, row), severity);
             let terminology = Terminology::parse(row["terminology"].as_str().expect("terminology")).expect("a terminology");
             let locale = Locale::parse(row["locale"].as_str().expect("locale")).expect("a locale");
             let error = format!("handle_action failed: {}: {}", refused.fault.code.0, refused.fault.message);
@@ -55,8 +55,8 @@ fn every_corpus_refusal_is_told_in_the_shells_language() {
 #[test]
 fn the_funnel_tells_the_recorded_refusal_and_mirrors_it_as_a_status() {
     let corpus = corpus();
-    let notices = app_notices(&corpus);
     let row = corpus["resolutions"].as_array().expect("resolutions").iter().find(|row| row["id"] == "placeholder from params").expect("the params row");
+    let notices = app_notices(&corpus, row);
     let mut shell = ShellState::new(Vec::new(), String::new(), semio_ui_locale::Locale::De, semio_ui_locale::Terminology::Native);
     shell.prefs.locale_id = "de".into();
     shell.chrome.chrome_build.refused_guest_fault = Some(refused(row, &notices, semio_framework::Severity::Warning));

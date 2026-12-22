@@ -290,6 +290,8 @@ pub struct PendingLatestWinsCommand<A: ArtifactApp> {
     pub closing: bool,
     pub receipt:Option<(semio_framework_value::RetainedCloneGrant,RetainedCloneProgress)>,
     pub fault:ManuallyDrop<Option<PluginLifecycleFailure>>,
+    /// 🧯️ The bounded copy of the refusal that closed this command, which outlives the retirement of `fault` and becomes the terminal fault of its result page.
+    pub refusal:Option<semio_plugin_decl_tool_records::ArtifactBoundedToolFault>,
     pub fault_retirement:Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,
     pub children:ManuallyDrop<Option<semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<semio_plugin_decl_views::child_view::ChildContentView>>>,
     pub children_generation:u64,
@@ -403,6 +405,15 @@ impl<A: ArtifactApp> PendingLatestWinsCommand<A> {
         if let Some(copy)=self.key_copy.as_mut(){return Ok(PluginLifecycleStep::Progress(self.command_retirement.begin_granted(&mut copy.key,effect).result?.unwrap_or(RetainedCloneStep::Progress(idle)).progress()))}
         if self.key.is_some(){return Ok(PluginLifecycleStep::Progress(self.command_retirement.begin_granted(&mut self.key,effect).result?.unwrap_or(RetainedCloneStep::Progress(idle)).progress()))}
         Ok(PluginLifecycleStep::Complete(idle))
+    }
+    /// 🧯️ Quotes `fault` into `refusal` unless a cancellation came first: a cancelled command stays cancelled, a refused one keeps its own code and message.
+    pub fn quote_refusal(&mut self){
+        if self.refusal.is_some()||self.closing||self.cancel_requested||self.lease.as_ref().is_some_and(|lease|lease.token.is_cancelled_now()){return}
+        self.refusal=self.fault.as_ref().map(|failure|match &failure.primary{
+            semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::Fault(fault)=>semio_plugin_decl_tool_records::ArtifactBoundedToolFault::from_fault(fault),
+            semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::Value(error)=>semio_plugin_decl_tool_records::ArtifactBoundedToolFault::from_fault(&plugin_sdk_fault(format!("typed command admission was refused: {:?}: {}",error.kind,error.message))),
+            cause=>semio_plugin_decl_tool_records::ArtifactBoundedToolFault::from_fault(&plugin_sdk_fault(format!("typed command admission was refused: {cause:?}"))),
+        });
     }
     pub fn command_owners_are_empty(&self)->bool{self.command.is_none()&&self.command_retirement.is_empty()&&self.admission.is_none()&&self.key_copy.is_none()&&self.key.is_none()&&self.fault.is_none()&&self.fault_retirement.is_none()&&self.children.is_none()&&self.children_retirement.is_none()}
 }

@@ -7,7 +7,8 @@ use semio_s_artifact_bim_model_kit::editor::bim::kit::{fault, select_effect, IdM
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use value_derive::{FromValue, ToValue};
 
 /// 🔢️ The fraction a wall splits at when none is typed.
@@ -31,10 +32,11 @@ pub fn fraction(text: &str) -> Option<f64> {
     (value.is_finite() && value > 0.0 && value < 1.0).then_some(value)
 }
 
-pub fn handle(payload: &SplitWallAt, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &SplitWallAt, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let snapshot = doc.snapshot;
     let t = fraction(&payload.at).ok_or_else(|| fault("bim.split.fraction-invalid", format!("'{}' is not a fraction strictly between 0 and 1", payload.at)))?;
-    let walls = semio_s_artifact_bim_model_coordination::editor::bim::commands::flip_walls::walls_of(snapshot, &payload.ids, &ctx.selected);
+    let listed = ctx.named(&payload.ids);
+    let walls = semio_s_artifact_bim_model_coordination::editor::bim::commands::flip_walls::walls_of(snapshot, &listed, &ctx.selected);
     if walls.is_empty() {
         return Err(fault("bim.split.target-missing", "no wall to split among the targets"));
     }

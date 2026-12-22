@@ -3,6 +3,10 @@
 use super::*;
 
 // #region 🔖️WasmSession
+/// ⏱️ The share of one animation frame spent decoding queued images.
+#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+const FRAME_DECODE_MILLIS: f64 = 8.0;
+
 #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
 struct RasterSessionInner {
     pub(super) host: RasterHost,
@@ -24,6 +28,10 @@ impl RasterSessionInner {
     fn render_frame_gpu(&mut self) -> Result<bool, JsValue> {
         let Self { host, gpu, isolated_view, view_mode, gate, scenes } = self;
         let pending = host.composite_pending();
+        let started = js_sys::Date::now();
+        while host.uploads_pending() && js_sys::Date::now() - started < FRAME_DECODE_MILLIS {
+            let _ = host.advance_uploads(image_upload::FRAME_UPLOAD_UNITS);
+        }
         gate.frame(pending, |revision| {
             let scene = scenes.get_or_build(revision, || match view_mode.as_str() {
                 "layer" => {
@@ -112,10 +120,13 @@ impl RasterSession {
     }
 
     #[wasm_bindgen(js_name = renderProgressJson)]
-    pub fn render_progress_json(&self)->String{self.state.borrow().host.composite_progress_json()}
+    pub fn render_progress_json(&self)->String{
+        let state=self.state.borrow();let host=&state.host;
+        if host.uploads_pending()||(host.upload_error.is_some()&&!host.composite_pending()){host.upload_progress_json()}else{host.composite_progress_json()}
+    }
 
     #[wasm_bindgen(js_name = cancelRender)]
-    pub fn cancel_render(&mut self){self.mutate().host.cancel_composite();}
+    pub fn cancel_render(&mut self){let mut state=self.mutate();state.host.cancel_uploads();state.host.cancel_composite();}
 
     #[wasm_bindgen(js_name = setCamera)]
     pub fn set_camera(&mut self, x: f64, y: f64, zoom: f64) {
@@ -159,12 +170,27 @@ impl RasterSession {
 
     #[wasm_bindgen(js_name = uploadLayerImage)]
     pub fn upload_layer_image(&mut self, layer_id: &str, bytes: &[u8]) -> Result<(), JsValue> {
-        self.mutate().host.upload_layer_image(layer_id, bytes).map_err(|e| JsValue::from_str(&e.to_string()))
+        self.mutate().host.begin_upload_layer_image(layer_id, bytes).map_err(|e| JsValue::from_str(&e.to_string()))
     }
 
     #[wasm_bindgen(js_name = uploadRasterImageKey)]
     pub fn upload_raster_image_key(&mut self, key: &str, bytes: &[u8]) -> Result<(), JsValue> {
-        self.mutate().host.upload_raster_image_key(key, bytes).map_err(|e| JsValue::from_str(&e.to_string()))
+        self.mutate().host.begin_upload_image_key(key, bytes).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+
+    #[wasm_bindgen(js_name = shareRasterImageKey)]
+    pub fn share_raster_image_key(&mut self, source: &str, key: &str) -> bool {
+        self.mutate().host.share_image_key(source, key)
+    }
+
+    #[wasm_bindgen(js_name = releaseRasterImageKey)]
+    pub fn release_raster_image_key(&mut self, key: &str) {
+        self.mutate().host.release_image_key(key);
+    }
+
+    #[wasm_bindgen(js_name = holdsRasterImageKey)]
+    pub fn holds_raster_image_key(&self, key: &str) -> bool {
+        self.state.borrow().host.holds_image_key(key)
     }
 
     #[wasm_bindgen(js_name = setActiveUtility)]

@@ -98,7 +98,7 @@ pub static ENTITIES: &[EntityKind] = &[
     mep::MEP_ELEMENT,
     structure::SUPPORT,
     structure::LOAD,
-    kind!("space", "square-dashed", false, kind_space, group_spaces, spaces . name, parent: |s, id| s.spaces.get(id).map(|row| row.storey.clone()),
+    kind!("space", "room", false, kind_space, group_spaces, spaces . name, parent: |s, id| s.spaces.get(id).map(|row| row.storey.clone()),
         delete: delete!(delete_space::DeleteSpace), rename: Some(rename_element), create: Some(create_space), fields: SPACE_FIELDS, inferred: QUANTITY_INFERRED),
     kind!("zone", "group", false, kind_zone, group_zones, zones . name, parent: |_, _| None,
         delete: delete!(delete_zone::DeleteZone), rename: Some(rename_element), create: Some(zoning::create_zone), fields: zoning::ZONE_FIELDS, inferred: zoning::ZONE_INFERRED),

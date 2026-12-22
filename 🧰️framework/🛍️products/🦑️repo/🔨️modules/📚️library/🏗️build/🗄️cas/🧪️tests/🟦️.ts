@@ -758,6 +758,14 @@ test("a machine's role is declared by the environment or by a live record the fl
  expect(measureCasPartitionV1(root)?.role).toBeDefined();
 });
 
+test("only a dedicated cache server declares the cache-host role: an endpoint over a host store leaves the role of the machine as it is",async()=>{
+ const {startRemoteCacheServerV1}=await import("../../🌐️remote-cache/🖥️server/🟦️.ts");
+ for(const [cacheHost,role] of [[undefined,"builder"],[true,"cache-host"]] as const){
+  const root=scratch("server-role"),server=await startRemoteCacheServerV1({hostStore:createCasStoreV1({root}),cacheHost,directory:scratch("server-role-rc"),host:"127.0.0.1",port:0,maximumBytes:200*MIB,maximumEntryBytes:50*MIB,maximumAgeDays:1,defaultInstance:"main",tokens:{}});
+  try{expect(readCasRoleV1(root,CAS_POLICY_V1,{})).toBe(role);}finally{await server.stop();}
+ }
+},60000);
+
 test("a collection above the high watermark frees only one increment below it when it runs continuously, and down to the low watermark when run by hand; the independent Python oracle agrees",()=>{
  const grid=enforcement.increments,run=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./🐍️enforcement.py",import.meta.url))],{input:JSON.stringify({increments:grid}),encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);const python=JSON.parse(run.stdout) as number[];

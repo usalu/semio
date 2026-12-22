@@ -1,5 +1,7 @@
 //! 🦴️ GLB decode: JSON lexer, schema structs and cursor, instance plan, math, outline and materialize cursors for renderer mesh assets.
 use super::*;
+use infinite_world::world::{World3dEdgeLayer, World3dSourceLayers};
+use std::collections::BTreeMap;
 
 #[path = "🔤️json-lexer-and-schema-types/🦀️.rs"]
 mod json_lexer_and_schema_types;
@@ -13,7 +15,7 @@ use json_lexer_and_schema_types::{
 
 #[path = "🗃️schema-output-and-cursor-state/🦀️.rs"]
 mod schema_output_and_cursor_state;
-use schema_output_and_cursor_state::{GlbSchemaOutput, GlbSchemaSection};
+use schema_output_and_cursor_state::{GlbNameKind, GlbSchemaOutput, GlbSchemaSection};
 pub use schema_output_and_cursor_state::GlbSchemaCursor;
 
 #[path = "🧮️schema-token-application/🦀️.rs"]

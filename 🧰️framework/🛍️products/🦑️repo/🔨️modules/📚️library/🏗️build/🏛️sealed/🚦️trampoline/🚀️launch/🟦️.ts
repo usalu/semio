@@ -2,6 +2,8 @@ import{spawn}from"node:child_process";
 import terminationSchema from "../../../../../../../../🔨️modules/🏃️process/🪓️termination/🧬️schema/🔣️.json" with {type:"json"};
 import{closeSync,constants as fsConstants,createReadStream,openSync}from"node:fs";
 import{constants as osConstants}from"node:os";
+import{dirname}from"node:path";
+import contentStoreSchemaV1 from"../../🌳️state/🧬️schema/🔣️.json"with{type:"json"};
 import{graphChildEnvironmentV1}from"../../../🧠️memory/🐏️child-environment/🟨️.mjs";
 import{partitionDigestVariableV1,partitionRootVariableV1}from"../../🔀️partition/📌️retention/🟦️.ts";
 import{SEALED_WORKSPACE_ROOT_VARIABLE_V1}from"../../🏠️workspace/🟦️.ts";
@@ -24,7 +26,7 @@ export function runSealedDoorV1(input:SealedDoorLaunchV1):Promise<number|undefin
   let child:ReturnType<typeof spawn>;
   try{
    if(descriptor===undefined&&process.platform!=="win32")descriptor=openSync(input.snapshotPath,fsConstants.O_RDONLY|(fsConstants.O_NOFOLLOW??0));
-   child=spawn(process.execPath,[...input.launch],{windowsHide:true,stdio:["inherit","inherit",input.onNotStarted?"pipe":"inherit",descriptor??"pipe",input.reported===false?"ignore":"pipe"],env:{...input.environment,...(input.readsGraph?graphChildEnvironmentV1():{}),...(input.pin&&input.pinned?{SEMIO_SEALED_PARTITION_PIN:input.pin,[partitionDigestVariableV1]:input.pinned,[partitionRootVariableV1]:input.pinRoot??input.root,[pinScopePolicyV1.owner]:pinOwnerTokenV1()}:{}),[SEALED_WORKSPACE_ROOT_VARIABLE_V1]:input.root,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",...input.overrides}});
+   child=spawn(process.execPath,[...input.launch],{windowsHide:true,stdio:["inherit","inherit",input.onNotStarted?"pipe":"inherit",descriptor??"pipe",input.reported===false?"ignore":"pipe"],env:{...input.environment,...(input.readsGraph?graphChildEnvironmentV1():{}),...(input.pin&&input.pinned?{SEMIO_SEALED_PARTITION_PIN:input.pin,[partitionDigestVariableV1]:input.pinned,[partitionRootVariableV1]:input.pinRoot??input.root,[pinScopePolicyV1.owner]:pinOwnerTokenV1()}:{}),[SEALED_WORKSPACE_ROOT_VARIABLE_V1]:input.root,[contentStoreSchemaV1.definitions.Policy.const.contentsEnvironment]:dirname(dirname(input.snapshotPath)),BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",...input.overrides}});
   }catch(error){
    try{input.onNotStarted?.({stage:"spawn",exit:null,signal:null,error:String(error),line:""});}catch{}
    accept(undefined);return;

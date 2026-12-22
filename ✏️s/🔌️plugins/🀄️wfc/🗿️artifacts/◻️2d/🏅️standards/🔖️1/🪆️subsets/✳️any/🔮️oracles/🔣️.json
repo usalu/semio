@@ -87,7 +87,8 @@
         "change-tile-label",
         "change-rule",
         "change-edge-relation",
-        "change-solver"
+        "change-solver",
+        "restrict-slot"
       ],
       "vectors": [
         {
@@ -208,6 +209,10 @@
             {
               "id": "removes-the-wall-tile-and-cascades-rules-and-pins",
               "directoryName": "🚫️removes"
+            },
+            {
+              "id": "narrows-the-restrictions-that-allowed-the-wall-tile",
+              "directoryName": "🚧️narrows-restrictions"
             }
           ]
         },
@@ -330,6 +335,17 @@
             {
               "id": "keeps-the-default-solver",
               "directoryName": "💤️keeps-the-default-solver"
+            }
+          ]
+        },
+        {
+          "mutationId": "restrict-slot",
+          "sourceMutationDirectoryName": "🚧️restrict-slot",
+          "mutationDirectoryName": "🚧️restrict-slot",
+          "scenarios": [
+            {
+              "id": "restricts-slot-a-to-the-roof-tile",
+              "directoryName": "🚧️restricts-slot-a-to-the-roof-tile"
             }
           ]
         }
@@ -769,6 +785,27 @@
             "operation": "change-solver",
             "bridgeVersion": 1,
             "variant": "ChangeSolver"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc2d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "restrict-slot",
+          "capability": "wfc2d-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "restrict-slot",
+            "bridgeVersion": 1,
+            "variant": "RestrictSlot"
           },
           "oracleRequirements": [
             {

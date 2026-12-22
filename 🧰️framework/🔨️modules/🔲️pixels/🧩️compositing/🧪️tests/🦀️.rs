@@ -3,7 +3,7 @@ use super::*;
 use serde_json::Value;
 use crate::editing::PixelProgress;
 use crate::retirement::tests::{Wallet,physical_wallet,funded_turn,funded_close_owned};
-fn turn(job:&mut CompositeJob,bank:&mut Wallet,items:usize)->Result<PixelProgress,PixelEditError>{funded_turn(bank,items,|work|job.advance(items,work))}
+fn turn(job:&mut CompositeJob,bank:&mut Wallet,items:usize)->Result<PixelProgress,PixelEditError>{funded_turn(bank,items,|work,alloc|job.advance(items,work,alloc))}
 fn completed(job:&mut CompositeJob,bank:&mut Wallet,target:usize){for _ in 0..2000000{if job.completed>=target||job.progress().done{return;}turn(job,bank,1).unwrap();}panic!("finite compositor observation bound exhausted");}
 
 fn fixture() -> Value { serde_json::from_str(crate::text("🧩️compositing/🧪️tests/🧫️fixtures/🔣️.json")).unwrap() }
@@ -49,6 +49,20 @@ fn compositor_translucent_blends_match_librsvg() {
     }
 }
 #[test]
+fn compositor_blend_matrix_matches_the_neutral_pixel_pairs() {
+    let fixture=fixture();
+    for name in ["opaque","partial"] {
+        let row=&fixture["blendMatrix"][name];
+        let (back,front)=(bytes(&row["back"]),bytes(&row["front"]));
+        let width=back.len() as u64/4;
+        for (index,mode) in fixture["blendModes"].as_array().unwrap().iter().enumerate() {
+            let layer=|image:&str,blend:&Value|serde_json::json!({"kind":"pixels","image":image,"blend":blend,"opacity":1,"visible":true,"transform":[1,0,0,1,0,0],"mask":null});
+            let source=serde_json::json!({"width":width,"height":1,"origin":[0,0],"images":{"back":{"width":width,"height":1,"pixels":back},"front":{"width":width,"height":1,"pixels":front}},"layers":[layer("back",&Value::from("normal")),layer("front",mode)]});
+            assert_eq!(complete(input(&source),64).pixels,bytes(&row["expected"][index]),"{name} {mode}");
+        }
+    }
+}
+#[test]
 fn compositor_transformed_masks_and_adjustments_cross_tile_boundaries() {
     for case in fixture()["spatialCases"].as_array().unwrap() {
         let expected:Vec<u8>=case["runs"].as_array().unwrap().iter().flat_map(|run|bytes(&run["pixel"]).repeat(run["count"].as_u64().unwrap() as usize)).collect();
@@ -78,4 +92,4 @@ fn compositor_actual_owner_retirement_neutral_interruptions(){
     }}
 }
 
-#[test]fn compositor_real_backing_and_fixed_traversal_obey_same_stock(){let law:Value=serde_json::from_str(include_str!("../🎟️work/📐️.json")).unwrap();assert_eq!(law["tile"],256);let cases=fixture();let row=&cases["cases"][0];let mut job=CompositeJob::new(input(&row["input"]));let mut bank=crate::retirement::tests::physical_wallet();let mut denied=[false;4];loop{let mut d=job.next_work_demand();if !denied[2]&&d.capacity_bytes==0{let before=job.completed;let mut grant=bank.remaining();grant.maximum_capacity_bytes=0;let((p,receipt),heap)=crate::retirement::tests::observed(||{let mut work=semio_framework_value::work::RetainedWorkLedger::new(grant);let p=job.advance(1,&mut work).unwrap();(p,work.receipt())});if receipt==Default::default(){assert!(!p.done);assert_eq!(heap,(0,0));assert_eq!(job.completed,before);assert_eq!(job.last_turn_work(),0);}}d=job.next_work_demand();for axis in 0..4{let n=match axis{0=>1,1=>d.copy_bytes,2=>d.capacity_bytes,_=>d.depth};if n==0||denied[axis]{continue;}let mut grant=bank.remaining();*match axis{0=>&mut grant.maximum_items,1=>&mut grant.maximum_copy_bytes,2=>&mut grant.maximum_capacity_bytes,_=>&mut grant.maximum_depth}=n-1;let before=job.completed;let((p,receipt),heap)=crate::retirement::tests::observed(||{let mut work=semio_framework_value::work::RetainedWorkLedger::new(grant);let p=job.advance(1,&mut work).unwrap();(p,work.receipt())});assert!(!p.done);assert_eq!(heap,(0,0));assert_eq!(receipt,Default::default());assert_eq!(job.completed,before);assert_eq!(job.last_turn_work(),0);denied[axis]=true;}if crate::retirement::tests::funded_turn(&mut bank,1,|work|job.advance(1,work)).unwrap().done{break;}}assert!(denied.into_iter().all(|v|v));assert_eq!(job.result().unwrap().pixels,bytes(&row["expected"]));crate::retirement::tests::funded_close_owned(job.into_retirement(),&mut bank);}
+#[test]fn compositor_real_backing_and_fixed_traversal_obey_same_stock(){let law:Value=serde_json::from_str(include_str!("../🎟️work/📐️.json")).unwrap();assert_eq!(law["tile"],256);let cases=fixture();let row=&cases["cases"][0];let mut job=CompositeJob::new(input(&row["input"]));let mut bank=crate::retirement::tests::physical_wallet();let mut denied=[false;4];loop{let mut d=job.next_work_demand();if !denied[2]&&d.capacity_bytes==0{let before=job.completed;let mut grant=bank.remaining();grant.maximum_capacity_bytes=0;let((p,receipt),heap)=crate::retirement::tests::observed(||{let mut work=semio_framework_value::work::RetainedWorkLedger::new(grant);let p=job.advance(1,&mut work,&mut None).unwrap();(p,work.receipt())});if receipt==Default::default(){assert!(!p.done);assert_eq!(heap,(0,0));assert_eq!(job.completed,before);assert_eq!(job.last_turn_work(),0);}}d=job.next_work_demand();for axis in 0..4{let n=match axis{0=>1,1=>d.copy_bytes,2=>d.capacity_bytes,_=>d.depth};if n==0||denied[axis]{continue;}let mut grant=bank.remaining();*match axis{0=>&mut grant.maximum_items,1=>&mut grant.maximum_copy_bytes,2=>&mut grant.maximum_capacity_bytes,_=>&mut grant.maximum_depth}=n-1;let before=job.completed;let((p,receipt),heap)=crate::retirement::tests::observed(||{let mut work=semio_framework_value::work::RetainedWorkLedger::new(grant);let p=job.advance(1,&mut work,&mut None).unwrap();(p,work.receipt())});assert!(!p.done);assert_eq!(heap,(0,0));assert_eq!(receipt,Default::default());assert_eq!(job.completed,before);assert_eq!(job.last_turn_work(),0);denied[axis]=true;}if crate::retirement::tests::funded_turn(&mut bank,1,|work,alloc|job.advance(1,work,alloc)).unwrap().done{break;}}assert!(denied.into_iter().all(|v|v));assert_eq!(job.result().unwrap().pixels,bytes(&row["expected"]));crate::retirement::tests::funded_close_owned(job.into_retirement(),&mut bank);}

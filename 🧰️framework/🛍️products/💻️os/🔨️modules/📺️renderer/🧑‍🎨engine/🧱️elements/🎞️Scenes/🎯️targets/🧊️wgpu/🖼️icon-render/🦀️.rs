@@ -86,23 +86,23 @@ pub fn render_icon_render(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut 
     #[cfg(not(target_os = "wasi"))]
     if matches!(request.format, IconRenderFormat::Svg) {
         use svg_panes::Paint;
-        match cached.map(|(_, paint)| paint).unwrap_or_else(|| svg_panes::observe(&scene.host_id, &icon_render.request_json)) {
-            Paint::Ready(key) => {
-                let preview = icon_render_frame(content_frame, request.width, request.height, 0.0);
-                ctx.draw.push_raster_quad(&key, [preview.x, preview.y, preview.w, preview.h], [0.0, 0.0, 1.0, 1.0], 1.0);
-            }
-            pending => {
-                let (status, color) = match pending {
-                    Paint::Failed => (IconRenderStatus::Failed, ctx.theme.error),
-                    _ => (IconRenderStatus::Rendering, ctx.theme.text_muted),
-                };
-                if let Some(message) = icon_render_status_message(status, hosts.chrome_labels.icon_render) {
-                    let progress = match pending {
-                        Paint::Drawing(percent) => Some(format!("{message} {percent}%")),
-                        _ => None,
-                    };
-                    with_icon_render_mask(ctx, content_frame, &shape, |ctx| render_icon_render_status(ctx, content_frame, progress.as_deref().unwrap_or(message), color));
-                }
+        let fitted = icon_render_frame(content_frame, request.width, request.height, 0.0);
+        let scale = ctx.atlas.raster_scale();
+        let pixels = ((fitted.w * scale).round() as u32, (fitted.h * scale).round() as u32);
+        let (drawing, percent, status) = match svg_panes::observe(&scene.host_id, &icon_render.request_json, pixels) {
+            Paint::Ready(shown) => (Some(shown), None, None),
+            Paint::Rendering(stale) => (stale, None, Some((IconRenderStatus::Rendering, ctx.theme.text_muted))),
+            Paint::Drawing(percent, stale) => (stale, Some(percent), Some((IconRenderStatus::Rendering, ctx.theme.text_muted))),
+            Paint::Failed => (None, None, Some((IconRenderStatus::Failed, ctx.theme.error))),
+        };
+        if let Some(shown) = drawing {
+            let preview = icon_render_frame(content_frame, f64::from(shown.width), f64::from(shown.height), 0.0);
+            ctx.draw.push_raster_quad(&shown.key, [preview.x, preview.y, preview.w, preview.h], [0.0, 0.0, 1.0, 1.0], 1.0);
+        }
+        if let Some((status, color)) = status {
+            if let Some(message) = icon_render_status_message(status, hosts.chrome_labels.icon_render) {
+                let progress = percent.map(|percent| format!("{message} {percent}%"));
+                with_icon_render_mask(ctx, content_frame, &shape, |ctx| render_icon_render_status(ctx, content_frame, progress.as_deref().unwrap_or(message), color));
             }
         }
         paint_icon_render_chrome(ctx, bounds, frame, &request, &shape, icon_render.footer.as_deref());

@@ -1,4 +1,8 @@
 //! 📖️ Receives the exact selected folder SPR under its admitted original Source.
+
+#![cfg(not(target_arch = "wasm32"))]
+
+extern crate semio_os_kernel as store;
 use semio_framework_job::{close_original_source_effect_step,OriginalNativeRetirement,OriginalSourceBinding,OriginalTurnFailure,StepContext};
 use semio_framework_value::{RetainedCloneProgress as Progress,RetirementDemand as Demand,ValueError,ValueRefusalKind,paged::PagedBytes,retained_clone::retained_clone_grant_admits,retirement::controlled::ControlledRetirement};
 use std::mem::size_of;

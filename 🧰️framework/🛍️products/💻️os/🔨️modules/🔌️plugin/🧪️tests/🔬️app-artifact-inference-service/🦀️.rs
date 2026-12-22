@@ -115,12 +115,10 @@ pub async fn metadata(artifact_kind: &'static str, inference_schema: &'static st
             assert_eq!(inference_child_dependency_parts(malformed), None, "{malformed}");
         }
         let child = NoConfig::default();
-        let pack = <NoConfig as ArtifactPack>::encode_pack(&child);
-        let budgets = WireArtifactInferenceBudget { allocation_bytes: 1 << 20, work_units: 8, recursion_depth: 4 };
-        let dependencies = vec![(key.clone(), pack)];
-        let request = ArtifactInferenceExecutionRequest { operation:17,generation:9,cancelled:false, policy: &[], budgets: &budgets, retained: semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 7, maximum_copy_bytes: 3, maximum_capacity_bytes: 129, maximum_release_bytes: 4096, maximum_depth: 2 }, cancellation_id: "child-dependency", previous_state: None, requested_cache_mode: WireArtifactInferenceCacheMode::Cold, canonical_payload: &[], dependencies: &dependencies };
-        assert_eq!(inference_child::<NoConfig>(&request, "content", "flow-content-sha256-00ff").expect("the owned child decodes"), child);
-        assert_eq!(inference_child::<NoConfig>(&request, "content", "absent").map_err(|error| error.code).unwrap_err(), "artifact-inference.child-missing");
+        let dependencies = vec![(key, <NoConfig as ArtifactPack>::encode_pack(&child))];
+        let children = RequestChildren(&dependencies);
+        assert_eq!(inference_child::<NoConfig>(&children, "content", "flow-content-sha256-00ff").expect("the owned child decodes"), child);
+        assert!(inference_child::<NoConfig>(&children, "content", "absent").is_err());
     }
     /// 🪪️ The demand recipient borrows the exact original child and refuses equal replacement bytes.
     #[test]

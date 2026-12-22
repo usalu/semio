@@ -3,7 +3,7 @@ import{constants}from"node:fs";
 import{lstat,open}from"node:fs/promises";
 import{checkoutSnapshotOfV1,checkoutSnapshotProtocolV1,checkoutSnapshotRootOfV1,withExistingCheckoutSnapshotV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import checkoutSchema from"../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json"with{type:"json"};
-import{captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBase64V1,nxAuthorizerCapturedByteLengthV1,nxAuthorizerCapturedHeldV1,nxAuthorizerCapturedStructureV1,nxAuthorizerCapturedHolesV1,nxAuthorizerCapturedImportsV1,requireNxAuthorizerCapturedEntrypointsV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
+import{captureNxAuthorizerSourcesV1,nxAuthorizerCapturedImageV1,nxAuthorizerCapturedByteLengthV1,nxAuthorizerCapturedHeldV1,nxAuthorizerCapturedStructureV1,nxAuthorizerCapturedHolesV1,nxAuthorizerCapturedImportsV1,requireNxAuthorizerCapturedEntrypointsV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
 import{withNxAuthorizerReadSessionV1,type NxAuthorizerReadSessionV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
 import{nxAuthorizerMemoBaseV1,nxAuthorizerMemoFileV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧊️memo/🟦️.ts";
 import{buildSourceClosureStreamLoaderV1}from"../../📥️source/🔏️closure/🟦️.ts";
@@ -67,8 +67,8 @@ export async function promoteLiveTreeV1(root:string,entry:string,environment:Rea
    total+=bytes;projected+=buildSourceSnapshotRowBytesV1({...row,imports:imports.get(row.path)!},bytes)+(index===0?0:1);
    if(!buildSourceCapacityV1(manifest.length,total,projected))throw Error(sealedTextV1(sealedLanguagesV1(),"compilerClosureBounded"));
   }
-  const files=manifest.map(row=>{stop.throwIfAborted();return Object.freeze({...row,base64:nxAuthorizerCapturedBase64V1(captured,row.path),imports:imports.get(row.path)!});});
-  const stored=nxAuthorizerCapturedStructureV1(captured),kept=[...nxAuthorizerCapturedHeldV1(captured)].map(([path,live])=>({path,base64:Buffer.from(live).toString("base64")}));
+  const files=manifest.map(row=>{stop.throwIfAborted();return Object.freeze({...row,size:nxAuthorizerCapturedByteLengthV1(captured,row.path)!,imports:imports.get(row.path)!,bytes:()=>nxAuthorizerCapturedImageV1(captured,row.path)});});
+  const stored=nxAuthorizerCapturedStructureV1(captured),kept=[...nxAuthorizerCapturedHeldV1(captured)].map(([path,live])=>({path,bytes:()=>Buffer.from(live)}));
   if(!stored)throw Error("Complete captured authorizer directory structure required");
   const holes=nxAuthorizerCapturedHolesV1(captured);
   return{snapshot:Object.freeze({version:1 as const,root:workspace,entry,files:Object.freeze(files)}),...(kept.length?{held:kept}:{}),...(holes.length?{holes}:{}),...(stored?{structure:{directories:stored.directories,observations:stored.observations}}:{})};

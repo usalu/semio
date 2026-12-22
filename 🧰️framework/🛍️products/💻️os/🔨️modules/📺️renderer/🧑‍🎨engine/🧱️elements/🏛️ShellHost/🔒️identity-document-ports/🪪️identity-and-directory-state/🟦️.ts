@@ -19,10 +19,9 @@ import { type ActorDocumentMessagePortV1 } from "@semio-tech/framework/backbone/
 import { reduceArtifactCreationProgressUiV1, type ArtifactCreationProgressUiStateV1 } from "../../🌱️artifact-creation/🟦️.tsx";
 import { closeDirectoryHomeOwnerV1, type DirectoryBootstrapUiState, type DirectoryHomeOwnerV1 } from "../../📇️directory-bootstrap/🟦️.tsx";
 import { useAgentBridge, type AgentBridgeOfferScopeV1 } from "../../../🔗️AgentBridge/🟦️.tsx";
-import { type AgentAppCommandHandler, type AgentShellCommandPortV1 } from "../../../🔗️AgentBridge/🟢️shared/🟦️.tsx";
+import { type AgentAppCommandHandler, type AgentShellPortV1 } from "../../../🔗️AgentBridge/🟢️shared/🟦️.tsx";
 import { shellAppFault } from "@semio-tech/framework/mcp/channel";
 import type { BridgeInstanceRef } from "@semio-tech/framework/mcp/bridge";
-import type { ReduceResult, ShellCommand } from "@semio-tech/framework/shell";
 import { LOCAL_SESSION_RECLAIM_INTERVAL_MS } from "../../🎚️shell-model/🟦️.tsx";
 import { hubBootstrapOriginV1, hubSessionStorageV1, readViteSEnv } from "../../🔐️identity-binding/🟦️.ts";
 import { type DirectoryCommandResultSlotV1, type SpaceArtifactCreationOwnerV1 } from "../../🧾️space-artifact-creation/🟦️.ts";
@@ -57,11 +56,9 @@ export function useIdentityAgentBridgeAndDirectoryState({ core }: { readonly cor
   const shellSessionIdRef = useRef<string>(Math.random().toString(36).slice(2));
   /** 🖋️ Stable per-tab actor id for hub `Hello`/presence frames and operation-origin filtering. */
   const shellActorIdRef = useRef<string>(`client-${shellSessionIdRef.current}`);
-  /** 🎛️ Applies one inbound agent `ShellCommand` to THIS host's real chrome. `useAgentBridge` runs
-   * before `dispatch`/`dock` exist, so the seam is a ref the effect below fills — without it the
-   * bridge reduces `ui_reveal`/`ui_focus` against its private mirror, answers the gateway `ok: true`
-   * and nothing on screen moves, which is exactly what slice M7's live transcript measured. */
-  const applyAgentShellCommandRef = useRef<AgentShellCommandPortV1>({ admit: () => null, apply: () => {} });
+  /** 🎛️ This host's real chrome as the bridge sees it. `useAgentBridge` runs before `dispatch`/`dock`
+   * exist, so the seam is a ref `useAgentShellPortV1` fills; until then every command is refused. */
+  const applyAgentShellCommandRef = useRef<AgentShellPortV1>({ observe: () => null, execute: () => "shell.not-mounted" });
   /** 🗿️ Executes one agent artifact command against THIS host's live plugin instance. Same ref
    * rationale as {@link applyAgentShellCommandRef} — `useAgentBridge` runs thousands of lines before
    * `onAction`/`historyProjection` exist. Until the effect below fills it, the honest answer is a
@@ -106,10 +103,7 @@ export function useIdentityAgentBridgeAndDirectoryState({ core }: { readonly cor
     shellSessionId: shellSessionIdRef.current,
     offerScope: useCallback((signal: AbortSignal) => agentBridgeOfferScopeRef.current(signal), []),
     instances: agentBridgeInstances,
-    onCommandApplied: useCallback((command: ShellCommand | null, result: ReduceResult | null) => {
-      if (command && result?.ok) applyAgentShellCommandRef.current.apply(command);
-    }, []),
-    admitShellCommand: useCallback((command: ShellCommand) => applyAgentShellCommandRef.current.admit(command), []),
+    shellPort: useMemo<AgentShellPortV1>(() => ({ observe: () => applyAgentShellCommandRef.current.observe(), execute: (command) => applyAgentShellCommandRef.current.execute(command) }), []),
     onAppCommand: useCallback<AgentAppCommandHandler>((request) => agentArtifactRouteRef.current(request), []),
   });
   /** 🪪️ §C3 identity bootstrap — `null` until `DirectoryClient.me()`/`mintSession` resolves (or forever,

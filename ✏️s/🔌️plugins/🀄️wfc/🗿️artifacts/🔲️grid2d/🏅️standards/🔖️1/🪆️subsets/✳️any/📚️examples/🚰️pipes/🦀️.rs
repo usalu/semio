@@ -93,6 +93,7 @@ pub fn document() -> Grid2dSnapshot {
         rules: rules(),
         pinned: vec![WfcPinnedCell2d { x: 0, y: 0, tile_id: "elbow-ne".into() }],
         masked: vec![WfcCell2d { x: 5, y: 5 }],
+        restricted: Vec::new(),
     }
 }
 

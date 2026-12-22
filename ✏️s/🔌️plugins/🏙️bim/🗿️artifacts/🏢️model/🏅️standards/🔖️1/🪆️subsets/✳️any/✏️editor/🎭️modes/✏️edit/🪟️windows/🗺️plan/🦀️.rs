@@ -1,13 +1,15 @@
 //! 🗺️ BIM plan window: the architectural floor plan of one authored plan view on a `Canvas2d` surface. It paints the `view-linework` inference of the configured view (the plan of its storey cut at the height the view resolves) (cut walls as
-//! poché, projections, hidden lines, openings, stairs, grid, space tags) with the selection and hover highlighted by element id, and answers a pointer press by picking the
+//! poché, projections, hidden lines, openings, stairs, grid, space tags) as a static layer, draws the selection, the hover and the gesture marks in the canvas overlay lane above it, and answers a pointer press by picking the
 //! topmost element under it. Nothing here computes geometry: a view without linework paints nothing.
 
 #[path = "🎚️config/🦀️.rs"]
 pub mod config;
+#[path = "🔖️markers/🦀️.rs"]
+pub mod markers;
 
-use crate::editor::bim::kit::visible_in_options;
+use crate::editor::bim::kit::{visible_in_options, Shown};
 use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
-use crate::editor::bim::kit::{canvas_surface_json, meta_record, path, path_record, text_record, Paint, Rgba};
+use crate::editor::bim::kit::{meta_record, text_record, Colour, Ink, Medium};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_plan_linework::render::plan::{canvas_point, plan_point};
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::{PlanLinework, PlanVertex};
@@ -26,7 +28,6 @@ use semio_plugin::WindowOptions;
 pub const WINDOW_KIND_ID: &str = crate::editor::bim::utilities::window_kinds::PLAN;
 pub const BODY_KEY: &str = "bim.edit.plan";
 const SURFACE_ID: &str = "bim.edit.plan2d/plan";
-const HOVERED: Rgba = [0.36, 0.65, 0.98, 1.0];
 /// 📏️ The chord tolerance, in metres, arcs are flattened to for the hover overlay and the pick.
 const FLATTEN_TOLERANCE: f64 = semio_s_artifact_bim_model_plan_linework::render::plan::FLATTEN_TOLERANCE;
 //#endregion 🔖️Constants
@@ -98,31 +99,20 @@ fn flatten(vertices: &[PlanVertex], closed: bool) -> Vec<[f64; 2]> {
     points.iter().map(|p| canvas_point(p.x, p.y)).collect()
 }
 
-fn tinted(colour: Rgba, alpha: f64) -> Rgba {
-    [colour[0], colour[1], colour[2], alpha]
-}
-
-/// 🔦️ Whether a hover mark outlines `element`: a selected element is already drawn in the accent colour.
-fn hovered(element: &str, selection: &[String], hover: &[String]) -> bool {
-    hover.iter().any(|id| id == element) && !selection.iter().any(|id| id == element)
-}
 //#endregion 🔖️Geometry
 
 //#region 🔖️Render
-/// 🎨️ The records of one plan in paint order: the shared layers (selection in the accent colour), the hover outlines, the utility meta record.
-pub fn records(plan: &PlanLinework, selection: &[String], hover: &[String], utility: &str) -> Vec<DslValue> {
+/// 🎨️ The static records of one plan in paint order: the utility meta record, then the shared layers, nothing marked.
+pub fn records(plan: &PlanLinework, utility: &str) -> Vec<DslValue> {
     let mut records = vec![meta_record(utility)];
-    records.extend(semio_s_artifact_bim_model_plan_linework::render::plan::layers(plan, selection));
-    for region in plan.regions.iter().filter(|region| hovered(&region.element, selection, hover)) {
-        let mut segments = path(&flatten(&region.outer, true), true);
-        for hole in &region.holes {
-            segments.extend(path(&flatten(hole, true), true));
-        }
-        records.push(path_record(&format!("hover:{}", region.id), "overlay", segments, Paint { fill: Some(tinted(HOVERED, 0.35)), stroke: Some((HOVERED, 0.05)), dash: None }));
-    }
-    for line in plan.polylines.iter().filter(|line| hovered(&line.element, selection, hover)) {
-        records.push(path_record(&format!("hover:{}", line.id), "overlay", path(&flatten(&line.vertices, line.closed), line.closed), Paint { fill: None, stroke: Some((HOVERED, 0.05)), dash: None }));
-    }
+    records.extend(semio_s_artifact_bim_model_plan_linework::render::plan::layers(plan, &[], Medium::Screen));
+    records
+}
+
+/// 🔦️ The records drawn over the static layer: the selected elements in the accent colour, then the outlines of a hovered element that is not selected.
+pub fn highlights(plan: &PlanLinework, selection: &[String], hover: &[String]) -> Vec<DslValue> {
+    let mut records = semio_s_artifact_bim_model_plan_linework::render::plan::highlight(plan, selection, Medium::Screen);
+    records.extend(semio_s_artifact_bim_model_plan_linework::render::plan::hover_marks(plan, selection, hover, Medium::Screen));
     records
 }
 
@@ -134,34 +124,35 @@ pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, config: &con
 /// 🗺️ [`render`] with the records of the authoring overlay (handles, snap markers, the gesture preview) painted last, over everything.
 #[allow(clippy::too_many_arguments)]
 pub fn render_over(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimPlanWindowConfig, selection: &[String], hover: &[String], utility: &str, revision: u32, labels: &BimLabels, locale: semio_plugin::Locale, overlay: &[DslValue]) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    let layer = static_layer(snapshot, inference, config, selection, hover, utility, labels);
-    compose(&layer, config, revision, locale, overlay)
+    let layer = static_layer(snapshot, inference, config, utility, labels);
+    compose(&layer, config, revision, locale, selection, hover, overlay)
 }
 
-/// 🔑️ Everything the static layer of a plan window depends on: the committed revision of the model, the view and options the window shows, the selection and hover it paints and the utility it arms. The camera is no part of it: panning and zooming reuse the layer.
+/// 🔑️ Everything the static layer of a plan window depends on: the committed revision of the model, the view and options the window shows, the utility it arms and the language of its empty text. Selection, hover, preview and camera are no part of it: they reuse the layer.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LayerKey {
     revision: [u8; 32],
     view: Option<String>,
     options: Vec<crate::editor::bim::kit::OptionSelection>,
     worksets: Vec<crate::editor::bim::kit::WorksetVisibility>,
-    selection: Vec<String>,
-    hover: Vec<String>,
+    hidden: Vec<String>,
+    isolated: Vec<String>,
     utility: String,
     locale: semio_plugin::Locale,
 }
 
 impl LayerKey {
-    pub fn of(revision: [u8; 32], snapshot: &ModelSnapshot, config: &config::BimPlanWindowConfig, selection: &[String], hover: &[String], utility: &str, locale: semio_plugin::Locale) -> Self {
-        Self { revision, view: active_view(snapshot, config), options: config.selected_options.clone(), worksets: config.workset_visibility.clone(), selection: selection.to_vec(), hover: hover.to_vec(), utility: utility.to_string(), locale }
+    pub fn of(revision: [u8; 32], snapshot: &ModelSnapshot, config: &config::BimPlanWindowConfig, utility: &str, locale: semio_plugin::Locale) -> Self {
+        Self { revision, view: active_view(snapshot, config), options: config.selected_options.clone(), worksets: config.workset_visibility.clone(), hidden: config.hidden_elements.clone(), isolated: config.isolated_elements.clone(), utility: utility.to_string(), locale }
     }
 }
 
-/// 🧊️ The records of a plan window that move only with its [`LayerKey`]: the linework of the shown view (selection and hover highlighted) as the JSON items of the canvas layers and the bounds the window frames on, built once and painted under every overlay.
+/// 🧊️ What of a plan window moves only with its [`LayerKey`]: the linework of the shown view as the JSON items of the canvas layers, the bounds the window frames on, and the filtered linework the highlights are drawn from.
 #[derive(Clone, Debug, PartialEq)]
 pub struct StaticLayer {
     items: String,
     bounds: Option<[f64; 4]>,
+    linework: Option<PlanLinework>,
 }
 
 impl StaticLayer {
@@ -175,39 +166,43 @@ impl StaticLayer {
     }
 }
 
-/// 🧊️ Builds the [`StaticLayer`] of a plan window: the shown view's linework filtered by the window's options, the selection, the hover outlines and the utility meta record.
-pub fn static_layer(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimPlanWindowConfig, selection: &[String], hover: &[String], utility: &str, labels: &BimLabels) -> StaticLayer {
+/// 🧊️ Builds the [`StaticLayer`] of a plan window: the shown view's linework filtered by the window's options and the utility meta record.
+pub fn static_layer(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimPlanWindowConfig, utility: &str, labels: &BimLabels) -> StaticLayer {
     let view = active_view(snapshot, config);
-    let filtered = view.as_ref().and_then(|view| inference.view_linework.get(view)).map(|drawing| {
+    let linework = view.as_ref().and_then(|view| inference.view_linework.get(view)).map(|drawing| {
         let mut lines = drawing.lines.clone();
-        let visible = |id: &String| visible_in_options(inference, id, &config.selected_options, &config.workset_visibility);
+        let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
+        let visible = |id: &String| shown.element(id) && visible_in_options(inference, id, &config.selected_options, &config.workset_visibility);
         lines.regions.retain(|region| visible(&region.element));
         lines.polylines.retain(|line| visible(&line.element));
         lines.texts.retain(|text| visible(&text.element));
         lines
     });
-    let plan = filtered.as_ref();
-    let mut records = plan.map_or_else(|| vec![meta_record(utility)], |plan| records(plan, selection, hover, utility));
-    if view.is_none() {
-        records.push(text_record("empty", (0.0, 0.0), labels.empty_plan.as_str(), semio_s_artifact_bim_model_plan_linework::render::plan::TEXT_SIZE * 2.0, [0.22, 0.24, 0.28, 1.0]));
+    let mut records = linework.as_ref().map_or_else(|| vec![meta_record(utility)], |plan| records(plan, utility));
+    if let Some(building) = view.as_ref().and_then(|view| snapshot.views.get(view)).map(|view| &view.building) {
+        records.extend(markers::records(&markers::markers(snapshot, building, &config.hidden_elements)));
     }
-    let bounds = plan.and_then(semio_s_artifact_bim_model_plan_linework::render::plan::canvas_bounds);
-    StaticLayer { items: items_of(&records), bounds }
+    if view.is_none() {
+        records.push(text_record("empty", (0.0, 0.0), labels.empty_plan.as_str(), semio_s_artifact_bim_model_plan_linework::render::plan::TEXT_SIZE * 2.0, Colour::Ink(Ink::Muted, 1.0)));
+    }
+    let bounds = linework.as_ref().and_then(semio_s_artifact_bim_model_plan_linework::render::plan::canvas_bounds);
+    StaticLayer { items: items_of(&records), bounds, linework }
 }
 
-/// 🪟️ Publishes the plan window: the cached `layer` under the `overlay` records, framed on the layer's bounds until the author has navigated. Only the overlay is encoded here.
-pub fn compose(layer: &StaticLayer, config: &config::BimPlanWindowConfig, revision: u32, locale: semio_plugin::Locale, overlay: &[DslValue]) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+/// 🪟️ Publishes the plan window: the cached `layer` as the layers lane, and the highlights of `selection` and `hover` with the `overlay` records as the overlay lane above it, framed on the layer's bounds until the author has navigated. The layers lane stays byte for byte the same while the layer does.
+pub fn compose(layer: &StaticLayer, config: &config::BimPlanWindowConfig, revision: u32, locale: semio_plugin::Locale, selection: &[String], hover: &[String], overlay: &[DslValue]) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let framing = layer.bounds.filter(|_| !config.framed).map(|bounds| semio_plugin::Canvas2dFraming { revision, bounds, padding: 48.0 });
-    let overlay = items_of(overlay);
-    let separator = if layer.items.is_empty() || overlay.is_empty() { "" } else { "," };
-    let layers = format!("[{}{separator}{overlay}]", layer.items);
-    canvas_surface_json(SURFACE_ID, config.viewport, framing, layers, semio_plugin::surface_name(locale, "Floor plan", "Grundriss"))
+    let mut marks = layer.linework.as_ref().map(|plan| highlights(plan, selection, hover)).unwrap_or_default();
+    marks.extend(overlay.iter().cloned());
+    let mut scene = semio_plugin::Canvas2dScene::base(config.viewport.x, config.viewport.y, config.viewport.zoom, format!("[{}]", layer.items));
+    scene.framing = framing;
+    scene.overlay_layers_json = (!marks.is_empty()).then(|| format!("[{}]", items_of(&marks)));
+    semio_plugin::scene_surface(SURFACE_ID, semio_plugin::app::SurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(locale, "Floor plan", "Grundriss"), None)
 }
 
 /// 🧾️ The JSON items of `records` without their enclosing brackets.
 fn items_of(records: &[DslValue]) -> String {
-    let text = semio_framework_pack_json::to_json_string(&records.to_vec());
-    text.get(1..text.len().saturating_sub(1)).unwrap_or_default().to_string()
+    records.iter().map(semio_framework_pack_json::to_json_string).collect::<Vec<_>>().join(",")
 }
 //#endregion 🔖️Render
 

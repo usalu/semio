@@ -6,7 +6,7 @@ vi.mock("../🎓️override-anchors-and-introduction/🟦️.ts", () => ({ useOv
 vi.mock("../🪟️panel-reveal-and-tool-tabs/🟦️.ts", () => ({ usePanelPathsAndOverrideReveals: hooks.panel, useToolTabSelectionEffects: hooks.tool }));
 import { useDockAssembly } from "../🟦️.ts";
 
-test("dock assembly passes the live window ownership refs to focus and artifact routes", () => {
+test("dock assembly passes the live window ownership refs to the artifact route, and the panel paths need none", () => {
   const spawnedAppsRef = { current: [] };
   const spawnedIdsRef = { current: [] };
   const spawnedWorkspacesRef = { current: {} };
@@ -15,6 +15,6 @@ test("dock assembly passes the live window ownership refs to focus and artifact 
   hooks.model.mockReturnValue({ spawnedAppsRef, spawnedIdsRef, spawnedWorkspacesRef, mountedWindowIdsRef });
   hooks.panel.mockReturnValue({ panelActivePaths: {} });
   useDockAssembly({ extraWindowInstancesRef } as never);
-  expect(hooks.panel).toHaveBeenCalledWith(expect.objectContaining({ spawnedAppsRef, spawnedIdsRef, spawnedWorkspacesRef, mountedWindowIdsRef }));
+  expect(Object.keys(hooks.panel.mock.calls[0]![0] as object).filter((key) => key.endsWith("Ref"))).toEqual([]);
   expect(hooks.tool).toHaveBeenCalledWith(expect.objectContaining({ spawnedAppsRef, spawnedIdsRef, spawnedWorkspacesRef, mountedWindowIdsRef, extraWindowInstancesRef }));
 });

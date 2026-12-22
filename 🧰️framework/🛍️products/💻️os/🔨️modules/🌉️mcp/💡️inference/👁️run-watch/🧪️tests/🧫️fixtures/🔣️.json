@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "name": "a newer partial replaces the older one",
+      "envelopes": [
+        { "complete": false, "canonicalPayload": [49], "diagnostics": [] },
+        { "complete": false, "canonicalPayload": [50], "diagnostics": [] }
+      ],
+      "partial": { "partial": true, "complete": false, "sequence": 2, "payload": 2, "payloadBytes": 1 },
+      "notes": []
+    },
+    {
+      "name": "a skipped partial keeps the previous one and says why",
+      "envelopes": [
+        { "complete": false, "canonicalPayload": [55], "diagnostics": [] },
+        { "complete": false, "canonicalPayload": null, "diagnostics": [{ "code": "partial-too-large", "message": "skipped", "severity": "warning", "parameters": {} }] }
+      ],
+      "partial": { "partial": true, "complete": false, "sequence": 1, "payload": 7, "payloadBytes": 1 },
+      "notes": ["partial-too-large"]
+    },
+    {
+      "name": "a terminal envelope is never a partial",
+      "envelopes": [{ "complete": true, "canonicalPayload": [49], "diagnostics": [] }],
+      "partial": null,
+      "notes": []
+    }
+  ]
+}

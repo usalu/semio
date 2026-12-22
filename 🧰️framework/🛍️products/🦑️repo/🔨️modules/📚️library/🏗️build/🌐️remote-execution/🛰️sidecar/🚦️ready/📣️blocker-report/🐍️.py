@@ -1,4 +1,4 @@
-"""📣️ Independent model of the ready blocker summary, cause line and blocker fingerprint: applies the declared rules with Python `re` and hashes with `hashlib`, printing one {summary, fingerprint} per vector.
+"""📣️ Independent model of the ready blocker summary, the cause line of a log and the blocker fingerprint: applies the declared rules with Python `re` and hashes with `hashlib`, printing one {summary, fingerprint} per vector.
 @see ./🧬️schema/🔣️.json
 @see ./🧪️vectors.json
 """
@@ -30,17 +30,6 @@ def cause(lines):
         return found
     return next((row for row in rows[index+1:] if not match(POLICY["noisePatterns"],row) and not match(POLICY["opaquePatterns"],row)),found)
 
-def cause_line(lines,ending):
-    rows=[row for row in (plain(line) for line in reversed(lines)) if row.strip()]
-    match=lambda patterns,row:any(re.search(pattern,row) for pattern in patterns)
-    if any(match(POLICY["causePatterns"],row) for row in rows):
-        return None
-    found=next((row for row in rows if not match(POLICY["noisePatterns"],row)),None)
-    texts=POLICY["texts"]
-    if found is not None:
-        return texts["causeLog"].replace("{line}",found.strip()[:POLICY["maximumCauseCharacters"]])
-    return texts["causeNone"]["en"].replace("{ending}",ending["en"])+" / "+texts["causeNone"]["de"].replace("{ending}",ending["de"])
-
 def normalize(text):
     found=[token for token in re.split(r"[\W_]+",text.lower()) if len(token)>=3 and token not in STOP]
     return " ".join(sorted(set(found),key=lambda token:token.encode("utf-8")))
@@ -53,7 +42,6 @@ for row in VECTORS["summaries"]:
     value=summary(row["line"],row["code"])
     rows.append({"summary":value,"fingerprint":fingerprint(POLICY["category"],POLICY["area"],value)})
 causes=[summary(cause(row["lines"]),"stage-failed") for row in VECTORS["causes"]]
-cause_lines=[cause_line(row["lines"],row["ending"]) for row in VECTORS["causeLines"]]
 def fill(text,values):
     return re.sub(r"\{(\w+)\}",lambda m:str(values.get(m.group(1),"")),text)
 
@@ -78,4 +66,4 @@ def deferred(row):
 fluxes=[flux(row) for row in VECTORS["flux"]]
 deferrals=[deferred(row) for row in VECTORS["deferred"]]
 persists=[persisting(row) for row in VECTORS["persistence"]]
-print(json.dumps({"summaries":rows,"causes":causes,"causeLines":cause_lines,"flux":fluxes,"deferred":deferrals,"persistence":persists}))
+print(json.dumps({"summaries":rows,"causes":causes,"flux":fluxes,"deferred":deferrals,"persistence":persists}))

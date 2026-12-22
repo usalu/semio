@@ -1,10 +1,14 @@
 //! 🧱️ The point-chain tools: wall (straight and arc), curtain wall, beam (straight and arc), railing, grid line and the measure. A click sets a point; the rubber band follows the pointer to the
 //! next snapped point; a wall segment, a curtain wall segment, a beam or a grid line is written the moment its last point is clicked, so each is one history row, and a chain
 //! of walls goes on from the end of the last one until it closes on its first point, is finished or escapes. A railing and a ramp are written whole when the chain finishes. The measure
-//! writes nothing, ever.
+//! writes nothing, ever. Backspace takes the last point back: the segment it wrote is deleted and the chain goes on from its start. Walls take their type, location line, height and
+//! base offset from the options of the window; Space cycles the location line, and the ghost is the body the committed wall will have.
 
-use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{axis_of, bulge_through, dist, flatten, point2, same, P};
-use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{snap_mark, length_label, Pointer, Step, Tool, ToolContext, ToolEvent, REJECTED, STOREY_MISSING, TYPE_MISSING};
+use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{axis_of, bulge_through, dist, flatten, point2, pt, same, P};
+use semio_framework_geometry::bulge::BulgeSeg;
+use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{snap_mark, length_label, Field, GestureKey, Pointer, Step, Tool, ToolContext, ToolEvent, REJECTED, STOREY_MISSING, TYPE_MISSING};
+use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_holding;
+use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::offsets_of;
 use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Beam, CurtainWall, GridLine, Railing, Ramp, Wall};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{LocationLine, Phase, TopConstraint, Vertex};
@@ -43,30 +47,65 @@ pub struct Chain {
     vertices: Vec<P>,
     segments: usize,
     measured: Option<(P, P)>,
+    written: Vec<(String, P)>,
+    location: Option<LocationLine>,
+    height: Option<f64>,
+    offset: Option<f64>,
     hover: Option<semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::snap::SnapHit>,
 }
 
 impl Chain {
     pub fn new(kind: Kind) -> Self {
-        Self { kind, first: None, anchor: None, pending: None, vertices: Vec::new(), segments: 0, measured: None, hover: None }
+        Self { kind, first: None, anchor: None, pending: None, vertices: Vec::new(), segments: 0, measured: None, written: Vec::new(), location: None, height: None, offset: None, hover: None }
     }
 
     fn reset(&mut self) {
-        let hover = self.hover.take();
-        *self = Self { hover, ..Self::new(self.kind) };
+        let (hover, location, height, offset) = (self.hover.take(), self.location, self.height, self.offset);
+        *self = Self { hover, location, height, offset, ..Self::new(self.kind) };
     }
 
     fn extra(&self) -> Vec<P> {
         self.first.filter(|_| self.segments >= 1 || !self.vertices.is_empty()).into_iter().collect()
     }
 
+    /// 📍️ The location line walls are drawn on: the one Space chose, else the window's option, else the centre.
+    fn location(&self, ctx: &ToolContext<'_>) -> LocationLine {
+        self.location.unwrap_or_else(|| match ctx.option("wall.location") {
+            Some("interior") => LocationLine::Interior,
+            Some("exterior") => LocationLine::Exterior,
+            Some("core") => LocationLine::CoreCenter,
+            _ => LocationLine::Center,
+        })
+    }
+
+    /// 🧱️ The wall the tool writes between two points: its type, location line, base offset and top from the options.
+    fn drawn_wall(&self, ctx: &ToolContext<'_>, start: P, end: P, bulge: f64) -> Option<Wall> {
+        let storey = ctx.storey()?.to_string();
+        let wall_type = ctx.option("wall.type").filter(|id| ctx.snapshot.wall_types.contains_key(*id)).map(str::to_string).or_else(|| ctx.library_type(&ctx.snapshot.wall_types))?;
+        let metres = |key: &str| ctx.option(key).and_then(|value| value.parse::<f64>().ok()).filter(|value| value.is_finite());
+        let top = self.height.or_else(|| metres("wall.height")).filter(|height| *height > 0.0).map_or(TopConstraint::StoreyTop { offset: 0.0 }, |height| TopConstraint::Unconnected { height });
+        Some(Wall { storey, wall_type, axis: axis_of(start, end, bulge), location: self.location(ctx), base_offset: self.offset.or_else(|| metres("wall.offset")).unwrap_or(0.0), top, phase: Phase::New, start_join: None, end_join: None, base_slab: None, name: String::new() })
+    }
+
+    /// 👻️ The plan outline of the body the drawn wall will have; the bare axis while there is no wall to write.
+    fn wall_ghost(&self, ctx: &ToolContext<'_>, start: P, end: P, bulge: f64) -> Vec<Mark> {
+        let axis = flatten(start, end, bulge, FLATTEN_TOLERANCE);
+        let Some(wall) = self.drawn_wall(ctx, start, end, bulge).filter(|_| dist(start, end) >= MIN_LENGTH) else { return vec![Mark::path(&axis, false, Style::Ghost)] };
+        let offsets = offsets_of(ctx.snapshot, &wall);
+        let segment = BulgeSeg::new(pt(start), pt(end), bulge);
+        let face = |distance: f64| segment.offset(distance).map(|face| flatten([face.start.x, face.start.y], [face.end.x, face.end.y], face.bulge, FLATTEN_TOLERANCE));
+        let (Some(mut ring), Some(right)) = (face(offsets.left), face(-offsets.right)) else { return vec![Mark::path(&axis, false, Style::Ghost)] };
+        ring.extend(right.into_iter().rev());
+        vec![Mark::path(&ring, true, Style::Ghost), Mark::path(&axis, false, Style::Guide)]
+    }
+
     fn wall(&self, ctx: &mut ToolContext<'_>, start: P, end: P, bulge: f64) -> Step {
         let Some(storey) = ctx.storey().map(str::to_string) else { return Step::refuse(STOREY_MISSING) };
-        let Some(wall_type) = ctx.library_type(&ctx.snapshot.wall_types) else { return Step::refuse(TYPE_MISSING) };
+        let Some(mut wall) = self.drawn_wall(ctx, start, end, bulge) else { return Step::refuse(TYPE_MISSING) };
         let count = ctx.snapshot.walls.values().filter(|wall| wall.storey == storey).count();
         let name = ctx.name_of(|labels| labels.kind_wall, count);
         let id = ctx.mint("wall");
-        let wall = Wall { storey, wall_type, axis: axis_of(start, end, bulge), location: LocationLine::Center, base_offset: 0.0, top: TopConstraint::StoreyTop { offset: 0.0 }, phase: Phase::New, start_join: None, end_join: None, base_slab: None, name };
+        wall.name = name;
         Step::write(ctx, ModelMutation::CreateWall(semio_s_artifact_bim_model_mut_any_173::standards::v1::subsets::any::schema::mutations::create_wall::CreateWall { id, wall }))
     }
 
@@ -204,6 +243,12 @@ impl Chain {
         }
         self.segments += 1;
         self.pending = None;
+        let id = step.mutations.first().and_then(|mutation| match mutation {
+            ModelMutation::CreateWall(create) => Some(create.id.clone()),
+            ModelMutation::CreateCurtainWall(create) => Some(create.id.clone()),
+            _ => None,
+        });
+        self.written.extend(id.zip(self.anchor));
         let closed = self.first.is_some_and(|first| same(first, end)) && self.segments >= 2;
         if closed || !matches!(self.kind, Kind::Wall | Kind::WallArc | Kind::CurtainWall) {
             self.reset();
@@ -224,9 +269,22 @@ impl Chain {
         step
     }
 
-    fn arc_marks(&self, start: P, end: P, through: Option<P>) -> Vec<P> {
-        let bulge = through.and_then(|through| bulge_through(start, through, end)).unwrap_or(0.0);
-        flatten(start, end, bulge, FLATTEN_TOLERANCE)
+    /// ⌫️ Takes the last point back: the waiting arc end, else the last vertex, else the last written segment (deleted, the chain goes on from its start), else the start itself.
+    fn back(&mut self, ctx: &ToolContext<'_>) -> Step {
+        if self.pending.take().is_some() {
+            return Step::default();
+        }
+        if matches!(self.kind, Kind::Railing | Kind::Ramp) {
+            self.vertices.pop();
+            return Step::default();
+        }
+        let Some((id, start)) = self.written.pop() else {
+            self.reset();
+            return Step::default();
+        };
+        self.anchor = Some(start);
+        self.segments = self.segments.saturating_sub(1);
+        kind_holding(ctx.snapshot, &id).and_then(|row| row.delete).map_or_else(Step::default, |delete| Step::write(ctx, delete(&id)))
     }
 }
 
@@ -246,6 +304,57 @@ impl Tool for Chain {
         self.anchor.or(self.vertices.last().copied())
     }
 
+    fn busy(&self) -> bool {
+        self.anchor.is_some() || !self.vertices.is_empty() || self.measured.is_some()
+    }
+
+    fn fields(&self) -> &'static [Field] {
+        if matches!(self.kind, Kind::Wall | Kind::WallArc) {
+            &[Field::Length, Field::Angle, Field::Height, Field::Offset]
+        } else {
+            &[Field::Length, Field::Angle]
+        }
+    }
+
+    /// 📐️ The height and base offset the next wall gets: typed, else the window's option, else the height of the storey and no offset.
+    fn dimension(&self, ctx: &ToolContext<'_>, field: Field) -> Option<f64> {
+        let option = |key: &str| ctx.option(key).and_then(|value| value.parse::<f64>().ok()).filter(|value| value.is_finite());
+        match field {
+            Field::Height => self.height.or_else(|| option("wall.height")).filter(|height| *height > 0.0).or_else(|| ctx.inference.storey_levels.get(ctx.storey()?).map(|level| level.top_elevation - level.elevation)),
+            Field::Offset => Some(self.offset.or_else(|| option("wall.offset")).unwrap_or(0.0)),
+            Field::Length | Field::Angle => None,
+        }
+    }
+
+    fn set_dimension(&mut self, field: Field, value: f64) -> bool {
+        match field {
+            Field::Height if value > 0.0 => self.height = Some(value),
+            Field::Offset => self.offset = Some(value),
+            _ => return false,
+        }
+        true
+    }
+
+    fn stage(&self) -> u8 {
+        if self.pending.is_some() { 2 } else { u8::from(self.anchor.is_some() || !self.vertices.is_empty()) }
+    }
+
+    fn key(&mut self, ctx: &mut ToolContext<'_>, key: GestureKey) -> Option<Step> {
+        match key {
+            GestureKey::Back => Some(self.back(ctx)),
+            GestureKey::Mirror if matches!(self.kind, Kind::Wall | Kind::WallArc) => {
+                self.location = Some(match self.location(ctx) {
+                    LocationLine::Center => LocationLine::Exterior,
+                    LocationLine::Exterior => LocationLine::Interior,
+                    LocationLine::Interior => LocationLine::CoreCenter,
+                    LocationLine::CoreCenter => LocationLine::Center,
+                });
+                Some(Step::default())
+            }
+            _ => None,
+        }
+    }
+
     fn event(&mut self, ctx: &mut ToolContext<'_>, event: &ToolEvent) -> Step {
         match event {
             ToolEvent::Move(pointer) => {
@@ -255,7 +364,13 @@ impl Tool for Chain {
             }
             ToolEvent::Down(pointer) => self.down(ctx, pointer),
             ToolEvent::Double(_) | ToolEvent::Finish => self.finish(ctx),
-            ToolEvent::Escape | ToolEvent::Lost => {
+            ToolEvent::Escape => {
+                if self.pending.take().is_none() {
+                    self.reset();
+                }
+                Step::default()
+            }
+            ToolEvent::Lost => {
                 self.reset();
                 Step::default()
             }
@@ -263,7 +378,7 @@ impl Tool for Chain {
         }
     }
 
-    fn preview(&self, _ctx: &ToolContext<'_>) -> Preview {
+    fn preview(&self, ctx: &ToolContext<'_>) -> Preview {
         let mut marks = Vec::new();
         let hover = self.hover.as_ref().map(|hit| hit.point);
         if let Some((start, end)) = self.measured {
@@ -272,11 +387,18 @@ impl Tool for Chain {
         }
         match (self.kind, self.anchor, self.pending, hover) {
             (Kind::WallArc | Kind::BeamArc, Some(start), Some(end), _) => {
-                marks.push(Mark::path(&self.arc_marks(start, end, hover), false, Style::Ghost));
+                let bulge = hover.and_then(|through| bulge_through(start, through, end)).unwrap_or(0.0);
+                match self.kind {
+                    Kind::WallArc => marks.extend(self.wall_ghost(ctx, start, end, bulge)),
+                    _ => marks.push(Mark::path(&flatten(start, end, bulge, FLATTEN_TOLERANCE), false, Style::Ghost)),
+                }
                 marks.push(Mark::path(&[start, end], false, Style::Guide));
             }
             (_, Some(start), _, Some(end)) => {
-                marks.push(Mark::path(&[start, end], false, Style::Ghost));
+                match self.kind {
+                    Kind::Wall => marks.extend(self.wall_ghost(ctx, start, end, 0.0)),
+                    _ => marks.push(Mark::path(&[start, end], false, Style::Ghost)),
+                }
                 marks.push(length_label(start, end));
             }
             _ => {}

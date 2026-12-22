@@ -85,7 +85,7 @@ async function decodeLayer(layer:PixelLayer,assetsJson:string,signal:AbortSignal
 export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,selectionJson,pixelSelectionJson,activeUtility,readUtility,readTool,brushSize,brushOpacity,brushColor,paintTarget:target,maskValue,selectionMerge:merge="replace",camera,container,dispatch,onWheel,onCameraChange}:{
   documentJson:string;assetsJson:string;assetExtentsJson:string;selectionJson:string;pixelSelectionJson?:string;activeUtility:string;readUtility?:()=>Readonly<{value:string|null;generation:number;revision?:number;pending?:boolean}>;readTool?:()=>Readonly<{value:string|null;generation:number;revision?:number;pending?:boolean}>;brushSize:number;brushOpacity:number;brushColor:string;paintTarget:"pixels"|"mask";maskValue:number;
   selectionMerge?:SelectionMerge;camera:RefObject<{x:number;y:number;zoom:number}>;container:RefObject<HTMLDivElement|null>;
-  onCameraChange:(camera:CanvasCamera)=>void;
+  onCameraChange:(camera:CanvasCamera,ended:boolean)=>void;
   dispatch:(action:string,args?:Record<string,unknown>,lifecycle?:ActionDispatchLifecycleV1)=>void|Promise<unknown>;onWheel:(event:WheelEvent<HTMLDivElement>)=>void;
 }) {
   const {i18n}=useTranslation();
@@ -102,7 +102,6 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
   const [hint,setHint]=useState("");
   const [error,setError]=useState("");
   const [progress,setProgress]=useState<number|null>(null);
-  const [gesture,setGesture]=useState<readonly PixelPoint[]>([]);
   const abort=useRef<AbortController|null>(null);
   const working=useRef(false),submitted=useRef(false),mounted=useRef(true);
   const [pending,setPending]=useState(false);
@@ -112,6 +111,21 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
   const gestureGeneration=useRef<string|null>(null);
   const utilityVersion=()=>{const current=readUtility?.(),tool=current?.value==null?readTool?.():undefined;return current||tool?`${current?.generation??""}:${current?.revision??0}:${tool?.generation??""}:${tool?.revision??0}`:null;};
   const overlay=useRef<HTMLCanvasElement>(null);
+  const strokeLayer=useRef<HTMLCanvasElement>(null);
+  const drawn=useRef(0);
+  const box=useRef<DOMRect|null>(null);
+  const frame=useRef<number|null>(null);
+  const redrawAll=useRef(false);
+  const moved=useRef(false);
+  const draw=useRef<(all:boolean)=>void>(()=>{});
+  const schedulePaint=(all:boolean)=>{
+    redrawAll.current||=all;
+    if(frame.current===null)frame.current=requestAnimationFrame(()=>{frame.current=null;const full=redrawAll.current;redrawAll.current=false;draw.current(full);});
+  };
+  const moveCamera=(next:CanvasCamera,ended:boolean)=>{moved.current=!ended;onCameraChange(next,ended);schedulePaint(true);};
+  const settleCamera=()=>{if(moved.current&&camera.current)moveCamera(camera.current,true);};
+  const settle=useRef(settleCamera);settle.current=settleCamera;
+  useEffect(()=>()=>{settle.current();if(frame.current!==null){cancelAnimationFrame(frame.current);frame.current=null;}},[]);
   const epoch=useRef(0);
   const [navigation]=useState(()=>new GestureRecognizer());
   const pan=useRef<PixelPoint|null>(null);
@@ -122,7 +136,7 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
   const [announcement,setAnnouncement]=useState("");
   useEffect(()=>{
     const host=container.current;if(!host) return;
-    const observer=new ResizeObserver(()=>setViewportVersion(v=>v+1));observer.observe(host);
+    const observer=new ResizeObserver(()=>{box.current=null;setViewportVersion(v=>v+1);});observer.observe(host);
     return ()=>observer.disconnect();
   },[container]);
   const selected=useMemo(()=>{try{return JSON.parse(selectionJson) as string[];}catch{return [];}},[selectionJson]);
@@ -148,7 +162,7 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
   useEffect(()=>{
     epoch.current++;
     abort.current?.abort();working.current=false;abandonStream();
-    setProgress(null);setGesture([]);points.current=[];pointer.current=null;setCursor(null);setAnchor(null);setAnnouncement("");
+    setProgress(null);points.current=[];schedulePaint(true);pointer.current=null;setCursor(null);setAnchor(null);setAnnouncement("");
   },[gestureRevision,active?.id,active?.width,active?.height,target,activeUtility,pixelSelectionJson]);
   useEffect(()=>{
     setCoverage(undefined);setRestoreProgress(null);
@@ -183,40 +197,65 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
     })();
     return ()=>controller.abort();
   },[mask,active?.width,active?.height]);
-  useEffect(()=>{
-    const canvas=overlay.current,host=container.current,view=camera.current;
-    if(!canvas || !host || !view) return;
-    const box=host.getBoundingClientRect();
-    const dpr=window.devicePixelRatio||1;
-    canvas.width=Math.max(1,Math.round(box.width*dpr));canvas.height=Math.max(1,Math.round(box.height*dpr));canvas.style.width=box.width+"px";canvas.style.height=box.height+"px";
+  draw.current=(all:boolean)=>{
+    const canvas=overlay.current,strokes=strokeLayer.current,host=container.current,view=camera.current;
+    if(!canvas || !strokes || !host || !view) return;
+    const area=box.current??=host.getBoundingClientRect();
+    const dpr=window.devicePixelRatio||1,width=Math.max(1,Math.round(area.width*dpr)),height=Math.max(1,Math.round(area.height*dpr));
+    let cleared=all;
+    for(const layer of [canvas,strokes]) if(layer.width!==width||layer.height!==height) {layer.width=width;layer.height=height;layer.style.width=area.width+"px";layer.style.height=area.height+"px";cleared=true;}
+    const prepare=(context:CanvasRenderingContext2D,clear:boolean)=>{
+      context.setTransform(1,0,0,1,0,0);if(clear)context.clearRect(0,0,width,height);
+      context.setTransform(dpr,0,0,dpr,0,0);
+      context.translate(area.width/2-view.x*view.zoom,area.height/2-view.y*view.zoom);
+      context.scale(view.zoom,view.zoom);
+      context.transform(...active!.matrix as [number,number,number,number,number,number]);
+    };
+    const freehand=tool==="brush"||tool==="eraser",path=points.current;
+    if(cleared) drawn.current=0;
+    const ink=strokes.getContext("2d");
+    if(ink && (cleared||!path.length) && !active) {ink.setTransform(1,0,0,1,0,0);ink.clearRect(0,0,width,height);}
+    if(ink && active) {
+      if(cleared||!path.length) prepare(ink,true);
+      if(freehand && path.length>drawn.current) {
+        prepare(ink,false);
+        const value=tool==="eraser"?0:maskValue,from=Math.max(0,drawn.current-1);
+        strokes.style.opacity=String(brushOpacity);
+        ink.lineWidth=brushSize;ink.lineCap="round";ink.lineJoin="round";
+        ink.strokeStyle=target==="mask"?`rgb(${value} ${value} ${value})`:tool==="eraser"?"#ffffff":color;
+        ink.beginPath();ink.moveTo(path[from]![0],path[from]![1]);
+        for(let index=from;index<path.length;index++) ink.lineTo(path[index]![0],path[index]![1]);
+        ink.stroke();
+        drawn.current=path.length;
+      }
+    }
+    if(!path.length) drawn.current=0;
+    if(!cleared && freehand && path.length) return;
     const ctx=canvas.getContext("2d");
-    if(!ctx || !active) return;
-    ctx.scale(dpr,dpr);
-    ctx.translate(box.width/2-view.x*view.zoom,box.height/2-view.y*view.zoom);
-    ctx.scale(view.zoom,view.zoom);
-    const m=active.matrix as [number,number,number,number,number,number];
-    ctx.transform(...m);
+    if(!ctx) return;
+    if(!active) {ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);return;}
+    prepare(ctx,true);
     ctx.lineWidth=1/view.zoom;
     ctx.strokeStyle="#ffffff";ctx.setLineDash([4/view.zoom,4/view.zoom]);
     if(maskCanvas) {ctx.imageSmoothingEnabled=false;ctx.drawImage(maskCanvas,0,0);}
-    if(gesture.length) {
+    if(!freehand && path.length) {
       ctx.beginPath();
-      const start=gesture[0]!,end=gesture[gesture.length-1]!;
+      const start=path[0]!,end=path[path.length-1]!;
       if(tool==="rectangle") ctx.rect(start[0],start[1],end[0]-start[0],end[1]-start[1]);
       else if(tool==="ellipse") ctx.ellipse((start[0]+end[0])/2,(start[1]+end[1])/2,Math.abs(end[0]-start[0])/2,Math.abs(end[1]-start[1])/2,0,0,Math.PI*2);
       else {
         ctx.moveTo(start[0],start[1]);
-        for(const point of gesture) ctx.lineTo(point[0],point[1]);
-        if(tool==="brush" || tool==="eraser") {ctx.setLineDash([]);ctx.lineWidth=brushSize;ctx.strokeStyle=target==="mask"?`rgb(${tool==="eraser"?0:maskValue} ${tool==="eraser"?0:maskValue} ${tool==="eraser"?0:maskValue})`:tool==="eraser"?"#ffffff":color;ctx.globalAlpha=brushOpacity;ctx.lineCap="round";ctx.lineJoin="round";}
+        for(const point of path) ctx.lineTo(point[0],point[1]);
       }
       ctx.stroke();
     }
     ctx.setLineDash([]);
-    if(anchor&&cursor){const box=keyboardMarquee(anchor,cursor);ctx.setLineDash([4/view.zoom,4/view.zoom]);ctx.strokeStyle="#ffffff";ctx.strokeRect(box.x,box.y,box.width,box.height);ctx.setLineDash([]);}
+    if(anchor&&cursor){const marquee=keyboardMarquee(anchor,cursor);ctx.setLineDash([4/view.zoom,4/view.zoom]);ctx.strokeStyle="#ffffff";ctx.strokeRect(marquee.x,marquee.y,marquee.width,marquee.height);ctx.setLineDash([]);}
     if(cursor){ctx.lineWidth=2/view.zoom;ctx.strokeStyle="#ffcc00";ctx.strokeRect(cursor.x,cursor.y,1,1);}
-  },[active,cursor,anchor,maskCanvas,gesture,tool,color,target,maskValue,brushSize,brushOpacity,viewportVersion,camera.current?.x,camera.current?.y,camera.current?.zoom]);
+  };
+  useEffect(()=>{draw.current(true);},[active,cursor,anchor,maskCanvas,tool,color,target,maskValue,brushSize,brushOpacity,viewportVersion,camera.current?.x,camera.current?.y,camera.current?.zoom]);
 
-  const cancel=()=>{gestureGeneration.current=null;epoch.current++;abort.current?.abort();working.current=false;abandonStream();points.current=[];pointer.current=null;setGesture([]);setProgress(null);};
+  const cancel=()=>{gestureGeneration.current=null;epoch.current++;abort.current?.abort();working.current=false;abandonStream();points.current=[];pointer.current=null;schedulePaint(true);settleCamera();setProgress(null);};
   const run=async(work:(signal:AbortSignal)=>Promise<void>)=>{
     if(!active?.visible || !selectionReady || working.current || submitted.current) return;
     working.current=true;
@@ -257,8 +296,8 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
   const localPoint=(event:PointerEvent<HTMLDivElement>):PixelPoint=>{
     const host=container.current,view=camera.current;
     if(!host || !view || !active) throw new Error("No active image");
-    const box=host.getBoundingClientRect();
-    return layerPoint(active,view.x+(event.clientX-box.left-box.width/2)/view.zoom,view.y+(event.clientY-box.top-box.height/2)/view.zoom);
+    const area=box.current??=host.getBoundingClientRect();
+    return layerPoint(active,view.x+(event.clientX-area.left-area.width/2)/view.zoom,view.y+(event.clientY-area.top-area.height/2)/view.zoom);
   };
   const pick=async(point:PixelPoint,signal:AbortSignal)=>{
     if(!active) return;
@@ -274,8 +313,8 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
     if(event.ctrlKey||event.metaKey||event.altKey) return false;
     const view=camera.current;
     const painting=tool!=="layers"&&tool!=="hand";
-    if(["+","=","-","0"].includes(event.key)&&view){const next=keyboardCameraStep(view,event.key);if(next){event.preventDefault();onCameraChange(next);setViewportVersion(v=>v+1);return true;}}
-    if(!painting&&view){const next=keyboardCameraStep(view,event.key);if(next){event.preventDefault();onCameraChange(next);setViewportVersion(v=>v+1);return true;}return false;}
+    if(["+","=","-","0"].includes(event.key)&&view){const next=keyboardCameraStep(view,event.key);if(next){event.preventDefault();moveCamera(next,true);return true;}}
+    if(!painting&&view){const next=keyboardCameraStep(view,event.key);if(next){event.preventDefault();moveCamera(next,true);return true;}return false;}
     if(!active||!keyboardExtent) return false;
     const origin=cursor??{x:Math.floor(keyboardExtent.width/2),y:Math.floor(keyboardExtent.height/2)};
     const moved=stepKeyboardCursor(origin,event.key,keyboardExtent,event.repeat?8:1);
@@ -308,7 +347,7 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
   const down=(event:PointerEvent<HTMLDivElement>)=>{
     if(event.button!==0 && event.button!==1) return;
     event.stopPropagation();event.preventDefault();event.currentTarget.focus();event.currentTarget.setPointerCapture(event.pointerId);
-    if(navigation.pointers.length===0)gestureGeneration.current=utilityVersion();
+    if(navigation.pointers.length===0){gestureGeneration.current=utilityVersion();box.current=null;}
     const verdict=navigation.down({pointerId:event.pointerId,x:event.clientX,y:event.clientY});
     if(verdict.kind==="pinchBegin") {cancel();gestureGeneration.current=utilityVersion();pan.current=null;return;}
     if(verdict.kind!=="single") return;
@@ -318,27 +357,27 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
     if(pointer.current!==null) {cancel();return;}
     pointer.current=event.pointerId;
     try {
-      const point=localPoint(event);points.current=[point];setGesture([point]);
+      const point=localPoint(event);points.current=[point];schedulePaint(true);
       if(tool==="brush"||tool==="eraser")streamed.current={gesture:`paint:${Date.now()}:${++strokePress}`,sent:0,layerId:active.id,tool};
-      if(["wand","bucket","eyedropper"].includes(tool)) {pointer.current=null;setGesture([]);void run(signal=>pick(point,signal));}
+      if(["wand","bucket","eyedropper"].includes(tool)) {pointer.current=null;points.current=[];void run(signal=>pick(point,signal));}
     } catch(cause) {setError(String(cause));cancel();}
   };
   const move=(event:PointerEvent<HTMLDivElement>)=>{
     if(gestureGeneration.current!==null&&utilityVersion()!==gestureGeneration.current){for(const tracked of [...navigation.pointers])navigation.up(tracked.pointerId);pan.current=null;cancel();return;}
     const verdict=navigation.move({pointerId:event.pointerId,x:event.clientX,y:event.clientY});
     if(verdict.kind==="pinch") {
-      const box=container.current?.getBoundingClientRect();
-      if(box && camera.current) {
-        const step={...verdict.step,centroidX:verdict.step.centroidX-box.left,centroidY:verdict.step.centroidY-box.top};
-        onCameraChange(canvasPinchCamera(camera.current,step,box.width,box.height));setViewportVersion(v=>v+1);
+      const area=box.current??=container.current?.getBoundingClientRect()??null;
+      if(area && camera.current) {
+        const step={...verdict.step,centroidX:verdict.step.centroidX-area.left,centroidY:verdict.step.centroidY-area.top};
+        moveCamera(canvasPinchCamera(camera.current,step,area.width,area.height),false);
       }
       return;
     }
     if(verdict.kind!=="single") return;
     if(pan.current && camera.current) {
       const view=camera.current;
-      onCameraChange({...view,x:view.x-(event.clientX-pan.current[0])/view.zoom,y:view.y-(event.clientY-pan.current[1])/view.zoom});
-      pan.current=[event.clientX,event.clientY];setViewportVersion(v=>v+1);return;
+      moveCamera({...view,x:view.x-(event.clientX-pan.current[0])/view.zoom,y:view.y-(event.clientY-pan.current[1])/view.zoom},false);
+      pan.current=[event.clientX,event.clientY];return;
     }
     if(pointer.current!==event.pointerId) return;
     try {
@@ -347,14 +386,14 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
       const open=streamed.current;
       const rolled=open?rolloverStroke(points.current,open.sent):null;
       if(open&&rolled){
-        points.current=rolled.points as PixelPoint[];open.sent=rolled.sent;
+        points.current=rolled.points as PixelPoint[];open.sent=rolled.sent;drawn.current=points.current.length;
         void dispatch("paintStroke",{layerId:open.layerId,tool:open.tool,xs:rolled.batch.map(sample=>sample[0]),ys:rolled.batch.map(sample=>sample[1]),phase:"stream",gesture:open.gesture});
       } else if(!open) {
         const limit=strokeLimitState(points.current.length);
         if(limit==="full") {setError(text?.strokeLimit??"");return;}
         if(limit==="warn") setMessage(text?.strokeNearing??"");
       }
-      points.current.push(point);setGesture([...points.current]);
+      points.current.push(point);schedulePaint(false);
       if(open&&points.current.length-open.sent>=STROKE_STREAM_BATCH){
         const batch=points.current.slice(open.sent);open.sent=points.current.length;
         void dispatch("paintStroke",{layerId:open.layerId,tool:open.tool,xs:batch.map(point=>point[0]),ys:batch.map(point=>point[1]),phase:"stream",gesture:open.gesture});
@@ -370,7 +409,7 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
     const path=points.current;
     try {if(path.length<STROKE_POINT_CAP) path.push(localPoint(event));} catch(cause) {setError(String(cause));cancel();return;}
     const open=streamed.current;streamed.current=null;
-    points.current=[];pointer.current=null;setGesture([]);
+    points.current=[];pointer.current=null;schedulePaint(true);
     if(event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     if(!path.length) return;
     const start=path[0]!,end=path[path.length-1]!;
@@ -393,9 +432,10 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
   if(!text) return null;
   return <>
     <canvas ref={overlay} aria-hidden="true" className="pointer-events-none absolute inset-0 z-30" />
+    <canvas ref={strokeLayer} aria-hidden="true" className="pointer-events-none absolute inset-0 z-30" />
     <div tabIndex={0} role="application" aria-label={text.imageEditor} aria-description={text.keyboard} {...sharedBorderlessBoxProps} className={"absolute inset-0 z-30 touch-none outline-none"+(tool==="layers"?" pointer-events-none":"")}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={event=>{navigation.up(event.pointerId);pan.current=null;cancel();}} onLostPointerCapture={()=>{if(pointer.current!==null)cancel();}} onWheel={onWheel}
-      onBlur={()=>{space.current=false;pan.current=null;for(const tracked of [...navigation.pointers])navigation.up(tracked.pointerId);if(pointer.current!==null)cancel();}}
+      onBlur={()=>{space.current=false;pan.current=null;settleCamera();for(const tracked of [...navigation.pointers])navigation.up(tracked.pointerId);if(pointer.current!==null)cancel();}}
       onKeyUp={event=>{if(event.code==="Space"){event.preventDefault();space.current=false;}}}
       onKeyDown={event=>{
         if(keyboardPaint(event)) return;

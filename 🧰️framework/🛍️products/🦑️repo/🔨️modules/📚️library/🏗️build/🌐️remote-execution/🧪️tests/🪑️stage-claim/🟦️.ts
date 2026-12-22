@@ -111,6 +111,6 @@ test("The agent of a 16 GB worker keeps back only the measured growth of its sta
 });
 
 test("The oracle vectors are current",()=>{
- const run=Bun.spawnSync(["python3",join(import.meta.dir,"🐍️.py"),"--check"]);
+ const run=Bun.spawnSync(["python3",join(import.meta.dir,"🐍️.py")]);
  expect(run.exitCode,String(run.stderr)).toBe(0);
 });

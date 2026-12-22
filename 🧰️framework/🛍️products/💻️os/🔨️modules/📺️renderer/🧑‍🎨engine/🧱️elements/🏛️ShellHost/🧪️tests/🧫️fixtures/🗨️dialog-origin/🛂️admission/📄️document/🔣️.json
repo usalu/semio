@@ -45,6 +45,32 @@
   ],
   "cases": [
     {
+      "id": "superseded-attach-rejects",
+      "fail": "attach",
+      "replace": "attach",
+      "outcome": "retired",
+      "sequence": [
+        "socket",
+        "attach",
+        "close",
+        "detach",
+        "retire"
+      ],
+      "timers": 0
+    },
+    {
+      "id": "superseded-socket-rejects",
+      "fail": "socket",
+      "replace": "socket",
+      "outcome": "retired",
+      "sequence": [
+        "socket",
+        "close",
+        "retire"
+      ],
+      "timers": 0
+    },
+    {
       "id": "cold-ready-deadline",
       "fail": "ready",
       "replace": "none",

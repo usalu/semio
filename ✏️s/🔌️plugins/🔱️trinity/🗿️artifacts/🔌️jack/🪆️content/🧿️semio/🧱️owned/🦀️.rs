@@ -259,6 +259,7 @@ impl JackOwnedContent for SemioJackOwnedContent{
 pub struct SemioJackContent;
 impl jack::standards::v1::subsets::any::schema::content::JackContentFactory for SemioJackContent{
  fn child_from_working(nodes:Vec<Node>,edges:Vec<Edge>)->JackContentChild{jack_content_child_with_owner(nodes,edges)}
+ fn materialize_child(handle:&mut JackContentChild,head_pack:&[u8])->Result<(),ValueError>{use pack::snapshot::ArtifactPack;let snapshot=SemioGraphSnapshot::decode_pack(head_pack).map_err(|error|ValueError::new(ValueRefusalKind::InvalidValue,format!("Jack graph child: {error:?}")))?;materialize_jack_snapshot(handle,snapshot);Ok(())}
 }
 
 /// 🔬️ Borrows the Semio graph a Jack content owner retains.

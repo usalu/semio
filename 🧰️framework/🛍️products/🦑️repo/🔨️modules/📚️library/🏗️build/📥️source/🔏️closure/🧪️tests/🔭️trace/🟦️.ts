@@ -11,15 +11,16 @@ import {buildSourceClosureLoaderV1} from "../../🍞️bun/📜️file/🟦️.t
 import {createSourceTraceV1} from "../../🍞️bun/🟦️.ts";
 import corpus from "./🔣️.json";
 import schema from "./🧬️schema/🔣️.json";
+import{manifestOfFilesV1}from"../🗃️contents/🟦️.ts";
 
 const hash=(value:string|Uint8Array)=>createHash("sha256").update(value).digest("hex");
 
 function run(traced:boolean){
  const base=mkdtempSync(join(realpathSync(tmpdir()),"source-trace-")),root=join(base,"root");mkdirSync(root);
  for(const[path,text]of Object.entries({...corpus.files,...corpus.live})){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),text);}
- const rows=Object.entries(corpus.files).sort(([a],[b])=>a<b?-1:1).map(([path,text])=>({path,sha256:hash(text),base64:Buffer.from(text).toString("base64"),imports:path===corpus.entry?corpus.imports:{}})),snapshot=JSON.stringify({version:1,root,entry:corpus.entry,files:rows}),snapshotPath=join(base,"implementation.json"),runner=join(base,"📜️script.ts"),trace=join(base,"trace");
+ const made=manifestOfFilesV1(base,root,corpus.entry,corpus.files,path=>path===corpus.entry?corpus.imports:{}),snapshot=made.text,snapshotPath=join(base,"implementation.json"),runner=join(base,"📜️script.ts"),trace=join(base,"trace");
  writeFileSync(snapshotPath,snapshot);writeFileSync(runner,buildSourceClosureLoaderV1);
- const result=spawnSync(process.execPath,[runner,snapshotPath,hash(snapshot),"one","two"],{encoding:"utf8",env:{...process.env,TRACE_DIR:traced?trace:""}});
+ const result=spawnSync(process.execPath,[runner,snapshotPath,hash(snapshot),"one","two"],{encoding:"utf8",env:{...process.env,...made.environment,TRACE_DIR:traced?trace:""}});
  return {base,root,trace,result};
 }
 

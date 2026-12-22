@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { cleanup, render } from "@semio-tech/ui-react/test";
 import { type ActionDescriptor, type HistoryPatch } from "@semio-tech/framework";
 import {
-  EMPTY_SHELL_HISTORY_PROJECTION_V1,
+  EMPTY_SHELL_HISTORY_PROJECTION_V1, type ShellHistoryProjectionV1,
   programHistoryProjectionsWithLoadV1,
   shellHistoryProjectionWithLoadV1,
   shellHistoryProjectionAfterPatchV1
@@ -13,8 +13,10 @@ import {
 import { syncShellLabelLocale } from "../../../🏷️labels/🟦️.tsx";
 import { HistoryReprojectionStatus, historyReprojectionControlV1 } from "../../🟦️.tsx";
 import { historyReprojectionStatus } from "@semio-tech/framework";
-import { readModuleTreeSource } from "@semio-tech/framework/compiler/syntax/module-tree";
 import { LOCALES, ariaFindings, controller, framework, readJson, shellHelpers } from "../🧰️history-test-support/🟦️.tsx";
+import { applyLoadDocumentEffect } from "../../../../🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts";
+import { SelectedFileRegistryV1 } from "../../../../🏛️ShellHost/⚡️host-effects/🎟️selected-file-operations/🟦️.ts";
+import { programHistoryKeyV1 } from "../../../../🏛️ShellHost/🪟️spawned-program/🟦️.ts";
 
 //#region 📡️ReprojectionStatus
 describe("📡️ a history change replaying before adoption is announced outside the History panel, in the kernel's own words", () => {
@@ -105,14 +107,36 @@ describe("📡️ a history change replaying before adoption is announced outsid
       [cleared[key]?.reprojection, cleared["other#2"] === remote, programHistoryProjectionsWithLoadV1(cleared, key, null) === cleared, programHistoryProjectionsWithLoadV1(cleared, "", { completed: 1, total: 2 }) === cleared, programHistoryProjectionsWithLoadV1(cleared, "unknown#9", null) === cleared],
       "only the loading program's projection moves; no program or nothing to end is the same map",
     ).toEqual([null, true, true, true, true]);
-    const host = readModuleTreeSource(join(shellHelpers, "..", "🏛️ShellHost", "⚡️host-effects", "📥️document-load-effects", "🟦️.ts"));
-    const start = host.indexOf("export async function applyLoadDocumentEffect(");
-    expect(start, "applyLoadDocumentEffect must still be where this law reads it").toBeGreaterThanOrEqual(0);
-    const load = host.slice(start, host.indexOf("\nexport ", start + 1));
-    expect(
-      [load.split("programHistoryProjectionsWithLoadV1(").length - 1, /progress: \(status\) => \{[^}]*showLoad\(documentLoadRunningV1\(status\.state\) && !stopping \? status : null\);/u.test(load), /\} finally \{\s*showLoad\(null\);/u.test(load)],
-      "the shell folds every polled step of a load into the loading program's projection and ends it however the load ends",
-    ).toEqual([1, true, true]);
+  });
+
+  it.each([
+    ["settles", async () => true],
+    ["fails", async () => Promise.reject(new Error("load refused"))],
+    ["is cancelled", async (abort: () => void) => (abort(), Promise.reject(new DOMException("cancelled", "AbortError")))],
+  ] as const)("the shell folds every polled step of a load into the loading program's projection and ends it when the load %s", async (_name, ending) => {
+    const abort = new AbortController();
+    const handle = { pluginId: "p", loadAppDocumentArchive() {} };
+    const baseSession = { pluginId: "p", instanceId: 7, app: { id: "a", label: "A" } };
+    const program = programHistoryKeyV1(baseSession as never);
+    let projections: Record<string, ShellHistoryProjectionV1> = { [program]: EMPTY_SHELL_HISTORY_PROJECTION_V1 };
+    const seen: unknown[] = [];
+    const core = {
+      documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: abort.signal, progress() {}, finish() {} }), notifyDocumentTransfer() {} } },
+      openDocumentSessionsRef: { current: new Map() },
+      documentLoadGateRef: { current: { markCancelling() {}, cancelling: () => false, noteEnd() {} } },
+      focusedExampleProgramRef: { current: null }, exampleBeforePickByProgramRef: { current: new Map() }, committedExamplesByProgramRef: { current: new Map() }, dispatch() {},
+    };
+    await applyLoadDocumentEffect({
+      loadedPlugins: [{ handle }], uiTerminologyRef: { current: "native" }, uiLocaleRef: { current: "en" }, isCurrentEffectOwner: () => true, refreshHistorySnapshot: async () => {},
+      historyStore: { update: (step: (current: typeof projections) => typeof projections) => void (projections = step(projections), seen.push(projections[program]!.reprojection)) },
+      loadDocumentPair: async (_handle: unknown, _id: unknown, _pack: unknown, _spr: unknown, _current: unknown, options: { progress: (status: unknown) => void }) => {
+        options.progress({ state: "running", completed: 1, total: 4 });
+        options.progress({ state: "running", completed: 3, total: 4 });
+        return ending(() => abort.abort());
+      },
+      baseSession, effect: { loadDocument: { pack: [1], spr: [2] } }, core, effectOwner: { session: baseSession, plugin: handle }, selectedFileOperations: new SelectedFileRegistryV1(),
+    } as never);
+    expect(seen).toEqual([{ kind: "load", done: 1, total: 4 }, { kind: "load", done: 3, total: 4 }, null]);
   });
 
   it("folds the waiting reprojection from every patch — a patch without one clears it", () => {

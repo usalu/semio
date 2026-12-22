@@ -148,7 +148,7 @@ test("a ready candidate records release without claiming successor ownership",as
 
 test("a candidate lost during cleanup never releases the holder",async()=>{
  const base=mkdtempSync(join(tmpdir(),"warden-cleanup-loss-")),directory=join(base,"warden");mkdirSync(directory,{recursive:true});let alive=true,samples=0,after=0;
- const ports=portsOf(directory,()=>rows([]),()=>{samples++;return calm;},[],[]),watermark={tick:()=>{if(!alive)after++;},busy:()=>false,stop:async(options?:{detach?:boolean})=>{if(options?.detach)alive=false;}};
+ const ports=portsOf(directory,()=>rows([]),()=>{samples++;return calm;},[],[]),watermark={tick:()=>{if(!alive)after++;},busy:()=>false,settleOrphan:async()=>{alive=false;},stop:async()=>{}};
  const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:0,idleMilliseconds:60000},tables,code:"0000000000000000",sources:()=>handoverCode,maxTicks:4,watermark,successor:(owner,wanted,deadline)=>fakeOffer(owner,wanted,deadline,{alive:()=>alive})});
  expect(result.reason).toBe("limit");expect(samples).toBe(4);expect(after).toBeGreaterThan(0);
 });

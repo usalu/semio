@@ -1,0 +1,27 @@
+{
+  "artifactKind": "s.tally.sheet",
+  "artifactSchema": "s.tally.sheet",
+  "inferenceSchema": "s.tally.sheet.inference",
+  "outputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["count", "sum"],
+    "properties": {
+      "count": { "type": "integer", "minimum": 0 },
+      "sum": { "type": "integer", "minimum": 0 }
+    }
+  },
+  "cases": [
+    { "name": "empty", "rows": [], "workUnits": 8, "expected": { "count": 0, "sum": 0 } },
+    { "name": "three-rows", "rows": [1, 2, 3], "workUnits": 8, "expected": { "count": 3, "sum": 6 } },
+    { "name": "work-budget-stops-between-units", "rows": [1, 2, 3], "workUnits": 2, "refusal": "artifact-inference.budget", "visitedRows": 1 },
+    { "name": "cancelled-between-units", "rows": [1, 0, 3], "workUnits": 8, "refusal": "artifact-inference.cancelled", "visitedRows": 2 },
+    { "name": "cancelled-request", "rows": [1], "workUnits": 8, "cancelled": true, "refusal": "artifact-inference.cancelled", "visitedRows": 0 },
+    { "name": "zero-budget", "rows": [1], "workUnits": 0, "refusal": "artifact-inference.budget", "visitedRows": 0 },
+    { "name": "owned-child-rows-count", "rows": [1], "parts": ["a"], "children": { "a": [4, 5] }, "workUnits": 8, "expected": { "count": 3, "sum": 10 } },
+    { "name": "empty-owned-child", "rows": [1], "parts": ["a"], "children": { "a": [] }, "workUnits": 8, "expected": { "count": 1, "sum": 1 } },
+    { "name": "owned-child-missing", "rows": [1], "parts": ["a", "b"], "children": { "a": [4] }, "workUnits": 8, "refusal": "artifact-inference.child-missing", "visitedRows": 0 },
+    { "name": "nested-child-missing", "rows": [1], "parts": ["a"], "children": { "a": [4] }, "nestedParts": ["c"], "workUnits": 8, "refusal": "artifact-inference.child-missing", "visitedRows": 1 }
+  ]
+}

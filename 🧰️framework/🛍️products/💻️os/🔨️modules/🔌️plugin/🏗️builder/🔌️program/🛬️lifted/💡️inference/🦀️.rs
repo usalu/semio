@@ -33,7 +33,7 @@ pub fn artifact_inference_service_registry() -> &'static std::sync::RwLock<Artif
     ARTIFACT_INFERENCE_SERVICE_REGISTRY.get_or_init(|| std::sync::RwLock::new(ArtifactInferenceServiceRegistry::new()))
 }
 
-pub const ARTIFACT_INFERENCE_WIRE_VERSION: u32 = 2;
+pub const ARTIFACT_INFERENCE_WIRE_VERSION: u32 = 3;
 
 #[derive(Clone, Debug, PartialEq, Eq, ToValue, FromValue)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]

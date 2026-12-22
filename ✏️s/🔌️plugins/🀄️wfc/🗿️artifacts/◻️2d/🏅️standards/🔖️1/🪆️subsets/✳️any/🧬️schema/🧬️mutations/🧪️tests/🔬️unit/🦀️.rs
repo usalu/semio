@@ -6,12 +6,13 @@ use crate::mutations::{ordered_index, Wfc2dMutation, KINDS};
 /// what keeps the catalog, the grammar keyword list and the binary tag order honest against it.
 #[test]
 fn kinds_are_the_declared_roster() {
-    assert_eq!(KINDS.len(), 21);
+    assert_eq!(KINDS.len(), 22);
     assert_eq!(KINDS[0], "change-seed");
     assert_eq!(KINDS[14], "delete-rule");
     assert_eq!(KINDS[16], "set-slot-positions");
     assert_eq!(KINDS[19], "change-edge-relation");
     assert_eq!(KINDS[20], "change-solver");
+    assert_eq!(KINDS[21], "restrict-slot");
     let mut sorted = KINDS.to_vec();
     sorted.sort_unstable();
     sorted.dedup();
@@ -35,7 +36,7 @@ fn every_mutation_round_trips_through_both_op_codecs() {
     let document = crate::examples::two_room_corridor::document();
     let mutations: Vec<Wfc2dMutation> = vec![
         crate::mutations::change_seed(99),
-        crate::mutations::create_slot(crate::schema::snapshot::Wfc2dSlot { id: "room-c".into(), x: 6.0, y: 0.0, width: 2.0, height: 2.0, pinned_tile_id: None }),
+        crate::mutations::create_slot(crate::schema::snapshot::Wfc2dSlot { id: "room-c".into(), x: 6.0, y: 0.0, width: 2.0, height: 2.0, pinned_tile_id: None, allowed_tile_ids: vec!["room".into()] }),
         crate::mutations::delete_slot("room-b".into()),
         crate::mutations::move_slot("room-a".into(), 1.0, 2.0),
         crate::mutations::resize_slot("room-a".into(), 3.0, 4.0),
@@ -55,8 +56,10 @@ fn every_mutation_round_trips_through_both_op_codecs() {
         crate::mutations::change_rule("rule-room-room".into(), "room".into(), "room".into(), Some("above".into()), false),
         crate::mutations::change_edge_relation("edge-a-corridor".into(), "above".into()),
         crate::schema::mutations::change_solver::change_solver(document.solver),
+        crate::mutations::restrict_slot("room-a".into(), vec!["room".into(), "corridor".into()]),
+        crate::mutations::restrict_slot("room-b".into(), Vec::new()),
     ];
-    assert_eq!(mutations.len(), KINDS.len());
+    assert_eq!(mutations.len(), KINDS.len() + 1);
     for mutation in &mutations {
         let targets: &dyn store::ArtifactOperationTargets = mutation;
         let authored = protocol::Mutation::<crate::schema::snapshot::Wfc2dSnapshot>::conflict_target(mutation);

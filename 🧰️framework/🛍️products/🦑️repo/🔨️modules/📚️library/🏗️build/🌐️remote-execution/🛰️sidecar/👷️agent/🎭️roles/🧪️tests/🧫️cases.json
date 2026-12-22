@@ -1,0 +1,822 @@
+{
+ "records": [
+  {
+   "name": "a record of every decision is valid",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "started",
+      "atMs": 5000
+     },
+     "graph": {
+      "state": "off",
+      "switch": "SEMIO_GRAPH_SERVER",
+      "atMs": 4000
+     },
+     "pool": {
+      "state": "failed",
+      "exit": 1,
+      "reason": "Cannot find module x",
+      "atMs": 4500
+     },
+     "spool": {
+      "state": "failed",
+      "exit": null,
+      "reason": "could not start: ENOENT",
+      "atMs": 4600
+     }
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "a record before any decision is valid",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {}
+   },
+   "valid": true
+  },
+  {
+   "name": "an off role names its switch",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "off",
+      "atMs": 5000
+     }
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "an off role names a known switch",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "off",
+      "switch": "SEMIO_OTHER",
+      "atMs": 5000
+     }
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "the reason of a failed role is bounded",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "failed",
+      "exit": 1,
+      "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "atMs": 5000
+     }
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "a failed role names its exit",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "failed",
+      "reason": "boom",
+      "atMs": 5000
+     }
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "only the four roles exist",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "cache": {
+      "state": "started",
+      "atMs": 5000
+     }
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "a started role carries no switch",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "started",
+      "switch": "SEMIO_READY",
+      "atMs": 5000
+     }
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "a decision has a time",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "started"
+     }
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "version 2 is unknown",
+   "record": {
+    "version": 2,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {}
+   },
+   "valid": false
+  },
+  {
+   "name": "a pid is positive",
+   "record": {
+    "version": 1,
+    "pid": 0,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {}
+   },
+   "valid": false
+  },
+  {
+   "name": "the agent version is a word",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123 abc",
+    "wallMs": 5000,
+    "roles": {}
+   },
+   "valid": false
+  },
+  {
+   "name": "the wall time is required",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "roles": {}
+   },
+   "valid": false
+  }
+ ],
+ "switches": [
+  {
+   "name": "SEMIO_READY=off switches the ready role off",
+   "role": "ready",
+   "environment": {
+    "SEMIO_READY": "off"
+   },
+   "expected": "SEMIO_READY"
+  },
+  {
+   "name": "only exactly off switches off",
+   "role": "ready",
+   "environment": {
+    "SEMIO_READY": "OFF"
+   },
+   "expected": null
+  },
+  {
+   "name": "the graph role has its own switch",
+   "role": "graph",
+   "environment": {
+    "SEMIO_GRAPH_SERVER": "off"
+   },
+   "expected": "SEMIO_GRAPH_SERVER"
+  },
+  {
+   "name": "the switch of another role does not touch the pool",
+   "role": "pool",
+   "environment": {
+    "SEMIO_READY": "off"
+   },
+   "expected": null
+  },
+  {
+   "name": "the pool role is switched by SEMIO_OWNER_POOL",
+   "role": "pool",
+   "environment": {
+    "SEMIO_OWNER_POOL": "off"
+   },
+   "expected": "SEMIO_OWNER_POOL"
+  },
+  {
+   "name": "the spool role stays on for any other value",
+   "role": "spool",
+   "environment": {
+    "SEMIO_SPOOL": "0"
+   },
+   "expected": null
+  },
+  {
+   "name": "the spool role is switched by SEMIO_SPOOL",
+   "role": "spool",
+   "environment": {
+    "SEMIO_SPOOL": "off"
+   },
+   "expected": "SEMIO_SPOOL"
+  }
+ ],
+ "next": [
+  {
+   "name": "the first decision of an agent starts its record",
+   "previous": null,
+   "input": {
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "role": "ready",
+    "decision": {
+     "state": "off",
+     "switch": "SEMIO_READY",
+     "atMs": 5000
+    }
+   },
+   "expected": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "off",
+      "switch": "SEMIO_READY",
+      "atMs": 5000
+     }
+    }
+   }
+  },
+  {
+   "name": "a new agent replaces the record of the agent before",
+   "previous": {
+    "version": 1,
+    "pid": 100,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 1000,
+    "roles": {
+     "ready": {
+      "state": "started",
+      "atMs": 900
+     },
+     "graph": {
+      "state": "started",
+      "atMs": 1000
+     }
+    }
+   },
+   "input": {
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "role": "graph",
+    "decision": {
+     "state": "started",
+     "atMs": 5000
+    }
+   },
+   "expected": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "graph": {
+      "state": "started",
+      "atMs": 5000
+     }
+    }
+   }
+  },
+  {
+   "name": "another role of the same agent is added",
+   "previous": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "started",
+      "atMs": 5000
+     }
+    }
+   },
+   "input": {
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "role": "pool",
+    "decision": {
+     "state": "started",
+     "atMs": 5500
+    }
+   },
+   "expected": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5500,
+    "roles": {
+     "ready": {
+      "state": "started",
+      "atMs": 5000
+     },
+     "pool": {
+      "state": "started",
+      "atMs": 5500
+     }
+    }
+   }
+  },
+  {
+   "name": "a role started again for new code changes nothing",
+   "previous": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "started",
+      "atMs": 5000
+     }
+    }
+   },
+   "input": {
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "role": "ready",
+    "decision": {
+     "state": "started",
+     "atMs": 9000
+    }
+   },
+   "expected": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "started",
+      "atMs": 5000
+     }
+    }
+   }
+  },
+  {
+   "name": "a crash of a started role is recorded with the folded reason",
+   "previous": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "started",
+      "atMs": 5000
+     }
+    }
+   },
+   "input": {
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "role": "ready",
+    "decision": {
+     "state": "failed",
+     "exit": 1,
+     "reason": "  boom\n  at x  ",
+     "atMs": 6000
+    }
+   },
+   "expected": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 6000,
+    "roles": {
+     "ready": {
+      "state": "failed",
+      "exit": 1,
+      "reason": "boom at x",
+      "atMs": 6000
+     }
+    }
+   }
+  },
+  {
+   "name": "the same crash again changes nothing",
+   "previous": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 6000,
+    "roles": {
+     "ready": {
+      "state": "failed",
+      "exit": 1,
+      "reason": "boom at x",
+      "atMs": 6000
+     }
+    }
+   },
+   "input": {
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "role": "ready",
+    "decision": {
+     "state": "failed",
+     "exit": 1,
+     "reason": "boom at x",
+     "atMs": 7000
+    }
+   },
+   "expected": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 6000,
+    "roles": {
+     "ready": {
+      "state": "failed",
+      "exit": 1,
+      "reason": "boom at x",
+      "atMs": 6000
+     }
+    }
+   }
+  },
+  {
+   "name": "a crash with another status is recorded",
+   "previous": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 6000,
+    "roles": {
+     "ready": {
+      "state": "failed",
+      "exit": 1,
+      "reason": "boom at x",
+      "atMs": 6000
+     }
+    }
+   },
+   "input": {
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "role": "ready",
+    "decision": {
+     "state": "failed",
+     "exit": 2,
+     "reason": "boom at x",
+     "atMs": 7000
+    }
+   },
+   "expected": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 7000,
+    "roles": {
+     "ready": {
+      "state": "failed",
+      "exit": 2,
+      "reason": "boom at x",
+      "atMs": 7000
+     }
+    }
+   }
+  },
+  {
+   "name": "a long reason is cut to the bound",
+   "previous": null,
+   "input": {
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "role": "spool",
+    "decision": {
+     "state": "failed",
+     "exit": null,
+     "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "atMs": 5000
+    }
+   },
+   "expected": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "spool": {
+      "state": "failed",
+      "exit": null,
+      "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "atMs": 5000
+     }
+    }
+   }
+  },
+  {
+   "name": "a started role after a crash is recorded started",
+   "previous": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 6000,
+    "roles": {
+     "ready": {
+      "state": "failed",
+      "exit": 1,
+      "reason": "boom at x",
+      "atMs": 6000
+     }
+    }
+   },
+   "input": {
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "role": "ready",
+    "decision": {
+     "state": "started",
+     "atMs": 8000
+    }
+   },
+   "expected": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 8000,
+    "roles": {
+     "ready": {
+      "state": "started",
+      "atMs": 8000
+     }
+    }
+   }
+  }
+ ],
+ "gate": [
+  {
+   "name": "the new agent started its readiness role",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "started",
+      "atMs": 5000
+     }
+    }
+   },
+   "pid": 300,
+   "sinceMs": 4000,
+   "expected": {
+    "readyState": "started",
+    "switch": null,
+    "failure": null
+   }
+  },
+  {
+   "name": "the new agent found its readiness role switched off",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "off",
+      "switch": "SEMIO_READY",
+      "atMs": 5000
+     }
+    }
+   },
+   "pid": 300,
+   "sinceMs": 4000,
+   "expected": {
+    "readyState": "off",
+    "switch": "SEMIO_READY",
+    "failure": null
+   }
+  },
+  {
+   "name": "the readiness role of the new agent failed",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 6000,
+    "roles": {
+     "ready": {
+      "state": "failed",
+      "exit": 1,
+      "reason": "boom at x",
+      "atMs": 6000
+     }
+    }
+   },
+   "pid": 300,
+   "sinceMs": 4000,
+   "expected": {
+    "readyState": "failed",
+    "switch": null,
+    "failure": "boom at x"
+   }
+  },
+  {
+   "name": "the record of the agent before says nothing",
+   "record": {
+    "version": 1,
+    "pid": 100,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 1000,
+    "roles": {
+     "ready": {
+      "state": "started",
+      "atMs": 900
+     },
+     "graph": {
+      "state": "started",
+      "atMs": 1000
+     }
+    }
+   },
+   "pid": 300,
+   "sinceMs": 4000,
+   "expected": {
+    "readyState": "unknown",
+    "switch": null,
+    "failure": null
+   }
+  },
+  {
+   "name": "a record without the readiness role says nothing yet",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "graph": {
+      "state": "started",
+      "atMs": 5000
+     }
+    }
+   },
+   "pid": 300,
+   "sinceMs": 4000,
+   "expected": {
+    "readyState": "unknown",
+    "switch": null,
+    "failure": null
+   }
+  },
+  {
+   "name": "a decision before the restart says nothing",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "started",
+      "atMs": 5000
+     }
+    }
+   },
+   "pid": 300,
+   "sinceMs": 5001,
+   "expected": {
+    "readyState": "unknown",
+    "switch": null,
+    "failure": null
+   }
+  },
+  {
+   "name": "an unknown switch is no answer",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "off",
+      "switch": "SEMIO_OTHER",
+      "atMs": 5000
+     }
+    }
+   },
+   "pid": 300,
+   "sinceMs": 4000,
+   "expected": {
+    "readyState": "unknown",
+    "switch": null,
+    "failure": null
+   }
+  },
+  {
+   "name": "no record says nothing",
+   "record": null,
+   "pid": 300,
+   "sinceMs": 4000,
+   "expected": {
+    "readyState": "unknown",
+    "switch": null,
+    "failure": null
+   }
+  },
+  {
+   "name": "another version says nothing",
+   "record": {
+    "version": 2,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "started",
+      "atMs": 5000
+     }
+    }
+   },
+   "pid": 300,
+   "sinceMs": 4000,
+   "expected": {
+    "readyState": "unknown",
+    "switch": null,
+    "failure": null
+   }
+  },
+  {
+   "name": "a long reason is cut to the bound",
+   "record": {
+    "version": 1,
+    "pid": 300,
+    "agentVersion": "0123456789abcdef",
+    "wallMs": 5000,
+    "roles": {
+     "ready": {
+      "state": "failed",
+      "exit": 1,
+      "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "atMs": 5000
+     }
+    }
+   },
+   "pid": 300,
+   "sinceMs": 4000,
+   "expected": {
+    "readyState": "failed",
+    "switch": null,
+    "failure": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   }
+  }
+ ]
+}

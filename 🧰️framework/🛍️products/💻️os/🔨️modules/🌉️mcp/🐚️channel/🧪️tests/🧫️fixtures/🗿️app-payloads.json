@@ -217,5 +217,56 @@
       "code": "app.command.rejected",
       "message": "the document is read-only for this actor"
     }
+  },
+  {
+    "direction": "gateway_to_shell",
+    "kind": "readViewState",
+    "payload": {
+      "version": 1,
+      "kind": "readViewState"
+    }
+  },
+  {
+    "direction": "gateway_to_shell",
+    "kind": "readConfigState",
+    "payload": {
+      "version": 1,
+      "kind": "readConfigState"
+    }
+  },
+  {
+    "direction": "gateway_to_shell",
+    "kind": "readDraftState",
+    "payload": {
+      "version": 1,
+      "kind": "readDraftState"
+    }
+  },
+  {
+    "direction": "gateway_to_shell",
+    "kind": "readWindowConfigState",
+    "payload": {
+      "version": 1,
+      "kind": "readWindowConfigState"
+    }
+  },
+  {
+    "direction": "gateway_to_shell",
+    "kind": "viewRun",
+    "payload": {
+      "version": 1,
+      "kind": "viewRun",
+      "capabilityId": "framework.setCamera",
+      "input": {"zoom": 2}
+    }
+  },
+  {
+    "direction": "shell_to_gateway",
+    "kind": "state",
+    "payload": {
+      "version": 1,
+      "kind": "state",
+      "state": {"activeModeId": "edit"}
+    }
   }
 ]

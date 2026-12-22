@@ -15,6 +15,16 @@ fn original_manifest_metadata_closes_during_source_handoff(){
  semio_plugin_runtime_ops::ops_ingress::original_manifest_receiving::original_manifest_metadata_law();
 }
 
+#[test]
+fn archive_recovery_constructor_waits_for_its_original_grant(){
+ semio_plugin_runtime_ops::ops_ingress::original_manifest_receiving::tests::archive_recovery_constructor_waits_for_its_original_grant();
+}
+
+#[test]
+fn abandoned_archive_response_keeps_its_recovery_lease(){
+ semio_plugin_runtime_ops::ops_ingress::original_manifest_receiving::tests::abandoned_archive_response_keeps_its_recovery_lease();
+}
+
 struct Rig{caller:OriginalJobFixtureCaller,decoder:OriginalJobDecodeOwner,stock:RetainedCloneGrant,calls:usize,born:usize,released:usize,seed:usize}
 impl Rig{
  fn new(policy:&serde_json::Value,seed:usize)->Self{

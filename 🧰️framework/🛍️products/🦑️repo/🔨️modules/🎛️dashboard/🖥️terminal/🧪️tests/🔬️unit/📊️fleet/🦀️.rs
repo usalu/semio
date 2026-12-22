@@ -14,10 +14,7 @@ mod fleet_window {
     fn texts_directory() -> std::path::PathBuf { std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../🧪️tests/🧫️fixtures/📊️fleet") }
 
     fn check_text(name: &str, actual: &str) {
-        let path = texts_directory().join(name);
-        if std::env::var("FLEET_TEXT_WRITE").as_deref() == Ok("1") { std::fs::write(&path, actual).expect("write snapshot text"); }
-        let expected = std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{name} missing; rerun with FLEET_TEXT_WRITE=1"));
-        assert_eq!(actual, expected, "{name} drifted");
+        semio_framework_test_fixture_update::expect_fixture(texts_directory().join(name), actual);
     }
 
     fn open(language: &str) -> (Dashboard, Tui, usize) {

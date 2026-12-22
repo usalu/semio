@@ -27,6 +27,7 @@ pub struct InferenceCursor<K> {
     pub(super) original_field_source: Option<usize>,
     pub(super) plan: Option<Vec<InferenceStep<K>>>,
     pub(super) next: usize,
+    pub(super) limit: usize,
     pub(super) hashes: HashMap<K, DepHash>,
     pub(super) pending: Option<Box<dyn InferencePending>>,
     pub(super) progress: f32,
@@ -54,7 +55,7 @@ pub(super) enum OriginalInferencePhase {
 
 impl<K> Default for InferenceCursor<K> {
     fn default() -> Self {
-        Self { plan: None, next: 0, hashes: HashMap::new(), pending: None, progress: 0.0, cancelled: false, original_caller:None,original_field_source:None,original_scope:None,original_plan:None,original_phase:Default::default(),original_edge:0,original_parent_count:0,original_cache:None,original_fingerprint:None,original_cache_lookup:0,original_cache_vacancy:None,original_row_hit:false,original_hits:0 }
+        Self { plan: None, next: 0, limit: usize::MAX, hashes: HashMap::new(), pending: None, progress: 0.0, cancelled: false, original_caller:None,original_field_source:None,original_scope:None,original_plan:None,original_phase:Default::default(),original_edge:0,original_parent_count:0,original_cache:None,original_fingerprint:None,original_cache_lookup:0,original_cache_vacancy:None,original_row_hit:false,original_hits:0 }
     }
 }
 
@@ -98,6 +99,36 @@ impl<K: Eq + std::hash::Hash> InferenceCursor<K> {
 
     pub fn is_cancelled(&self) -> bool {
         self.cancelled
+    }
+
+    pub(super) fn demand(&mut self, planned: impl FnOnce() -> Vec<InferenceStep<K>>, wanted: impl Fn(&K) -> bool) {
+        let plan = self.plan.get_or_insert_with(planned);
+        let rest = plan.split_off(self.next);
+        let mut needed: HashSet<&K> = HashSet::new();
+        let mut marks: Vec<bool> = rest
+            .iter()
+            .rev()
+            .map(|step| {
+                let first = needed.contains(&step.key) || wanted(&step.key);
+                if first {
+                    needed.extend(&step.parents);
+                }
+                first
+            })
+            .collect();
+        marks.reverse();
+        drop(needed);
+        let (first, later): (Vec<_>, Vec<_>) = rest.into_iter().zip(marks).partition(|(_, first)| *first);
+        self.limit = self.next + first.len();
+        plan.extend(first.into_iter().chain(later).map(|(step, _)| step));
+    }
+
+    pub(super) fn release(&mut self) {
+        self.limit = usize::MAX;
+    }
+
+    pub(super) fn is_ready(&self) -> bool {
+        self.plan.as_ref().is_some_and(|plan| self.next >= plan.len().min(self.limit))
     }
 
     /// ✅ Entities finished so far.

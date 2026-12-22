@@ -6,7 +6,7 @@ use crate::schema::mutations::{
     change_tile_weight::ChangeTileWeight, change_edge::ChangeEdge, change_rule::ChangeRule, change_tile_label::ChangeTileLabel, connect_slots::ConnectSlots, create_rule::CreateRule,
     create_slot::CreateSlot, create_tile::CreateTile, delete_rule::DeleteRule, delete_slot::DeleteSlot,
     delete_tile::DeleteTile, disconnect_slots::DisconnectSlots, drag_slots::DragSlots,
-    move_slot::MoveSlot, pin_slot::PinSlot, resize_slot::ResizeSlot,
+    move_slot::MoveSlot, pin_slot::PinSlot, resize_slot::ResizeSlot, restrict_slot::RestrictSlot,
     set_slot_positions::{SetSlotPositions, Wfc3dSlotPosition}, unpin_slot::UnpinSlot,
 };
 use crate::schema::snapshot::{Tile, TileMedia3d, Wfc3dHeuristic, Wfc3dRestartKind, Wfc3dSolver};
@@ -105,6 +105,7 @@ pub enum WireOperation {
     ChangeRule { id: String, relation: Option<String>, allowed: bool },
     ChangeEdge { id: String, from_slot_id: String, to_slot_id: String, relation: String },
     ChangeSolver { heuristic: Wfc3dHeuristic, max_backtracks: Option<u64>, restart_kind: Wfc3dRestartKind, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
+    RestrictSlot { id: String, tile_ids: Option<Vec<String>> },
 }
 
 impl OpBinary for WireOperation {
@@ -123,6 +124,7 @@ fn move_operation(operation: WireOperation) -> Wfc3dMutation {
     match operation {
         WireOperation::CreateSlot { index, slot } => Wfc3dMutation::CreateSlot(CreateSlot { index, slot: slot_from_dsl(slot) }),
         WireOperation::DeleteSlot { id } => Wfc3dMutation::DeleteSlot(DeleteSlot { id }),
+        WireOperation::RestrictSlot { id, tile_ids } => Wfc3dMutation::RestrictSlot(RestrictSlot { id, tile_ids: tile_ids.unwrap_or_default() }),
         WireOperation::MoveSlot { id, x, y, z } => Wfc3dMutation::MoveSlot(MoveSlot { id, x, y, z }),
         WireOperation::ResizeSlot { id, width, height, depth } => Wfc3dMutation::ResizeSlot(ResizeSlot { id, width, height, depth }),
         WireOperation::ConnectSlots { index, edge } => Wfc3dMutation::ConnectSlots(ConnectSlots { index, edge: edge_from_dsl(edge) }),

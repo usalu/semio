@@ -1,0 +1,184 @@
+{
+  "cases": [
+    {
+      "style": "cut",
+      "selected": false,
+      "screen": {
+        "fill": {
+          "ink": {
+            "role": "foreground",
+            "alpha": 1.0
+          }
+        },
+        "stroke": {
+          "ink": {
+            "role": "foreground",
+            "alpha": 1.0
+          }
+        }
+      },
+      "paper": {
+        "fill": {
+          "color": [
+            0.12,
+            0.12,
+            0.14,
+            1.0
+          ]
+        },
+        "stroke": {
+          "color": [
+            0.1,
+            0.1,
+            0.12,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "style": "projection",
+      "selected": false,
+      "screen": {
+        "fill": {
+          "ink": {
+            "role": "muted",
+            "alpha": 0.3
+          }
+        },
+        "stroke": {
+          "ink": {
+            "role": "muted",
+            "alpha": 1.0
+          }
+        }
+      },
+      "paper": {
+        "fill": {
+          "color": [
+            0.78,
+            0.78,
+            0.8,
+            1.0
+          ]
+        },
+        "stroke": {
+          "color": [
+            0.3,
+            0.3,
+            0.34,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "style": "hidden",
+      "selected": false,
+      "screen": {
+        "fill": {
+          "ink": {
+            "role": "foreground",
+            "alpha": 0.05
+          }
+        },
+        "stroke": {
+          "ink": {
+            "role": "muted",
+            "alpha": 1.0
+          }
+        }
+      },
+      "paper": {
+        "fill": {
+          "color": [
+            0.0,
+            0.0,
+            0.0,
+            0.05
+          ]
+        },
+        "stroke": {
+          "color": [
+            0.5,
+            0.5,
+            0.55,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "style": "annotation",
+      "selected": false,
+      "screen": {
+        "fill": {
+          "ink": {
+            "role": "info",
+            "alpha": 0.12
+          }
+        },
+        "stroke": {
+          "ink": {
+            "role": "info",
+            "alpha": 1.0
+          }
+        }
+      },
+      "paper": {
+        "fill": {
+          "color": [
+            0.2,
+            0.4,
+            0.7,
+            0.1
+          ]
+        },
+        "stroke": {
+          "color": [
+            0.2,
+            0.4,
+            0.7,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "style": "cut",
+      "selected": true,
+      "screen": {
+        "fill": {
+          "ink": {
+            "role": "accent",
+            "alpha": 0.35
+          }
+        },
+        "stroke": {
+          "ink": {
+            "role": "accent",
+            "alpha": 1.0
+          }
+        }
+      },
+      "paper": {
+        "fill": {
+          "color": [
+            0.95,
+            0.5,
+            0.1,
+            0.35
+          ]
+        },
+        "stroke": {
+          "color": [
+            0.95,
+            0.5,
+            0.1,
+            1.0
+          ]
+        }
+      }
+    }
+  ]
+}

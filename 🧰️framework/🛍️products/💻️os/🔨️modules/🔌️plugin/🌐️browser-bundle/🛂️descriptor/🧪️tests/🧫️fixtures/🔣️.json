@@ -22,7 +22,8 @@
       "publishActorFailure",
       "readActorFailure",
       "acknowledgeActorFailure",
-      "takeSegmentedDownloadChunk"
+      "takeSegmentedDownloadChunk",
+      "retireSegmentedDownload"
     ],
     "checkpoint": [
       "checkpoint",
@@ -45,6 +46,11 @@
       "applyOps",
       "replayEnvelopes"
     ]
+  },
+  "unboundProtectedImport": {
+    "name": "postApplyEdgeContext",
+    "index": 4294967295,
+    "refused": -1
   },
   "cases": [
     {

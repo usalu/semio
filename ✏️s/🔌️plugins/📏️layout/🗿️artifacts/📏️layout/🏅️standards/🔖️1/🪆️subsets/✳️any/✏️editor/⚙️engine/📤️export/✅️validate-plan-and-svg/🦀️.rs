@@ -282,6 +282,18 @@ impl LayoutExportJob {
         if encoded&&self.stage==ExportStage::Base64&&(!self.projected_media()||self.media_projection_phase==5){demand.depth=demand.depth.max(self.output.read_depth(self.base64_cursor)?);}
         if !encoded&&self.stage==ExportStage::Encode&&self.request.as_ref().is_some_and(|request|request.kind==LayoutExportKind::Pdf){let child=self.pdf_offset_demand()?;demand.copy_bytes=demand.copy_bytes.checked_add(child.copy_bytes).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"layout output original copy quote overflow"))?;demand.capacity_bytes=child.capacity_bytes;demand.release_bytes=child.release_bytes;demand.depth=demand.depth.max(child.depth);}
         if !encoded&&self.stage==ExportStage::Encode&&self.request.as_ref().is_some_and(|request|request.kind==LayoutExportKind::Png)&&self.png_row_section==PngRowSection::Initialize&&self.png_row.capacity()==0{let page=self.page().map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"layout output PNG page is missing"))?;let width=finite_dimension(page.width).map_err(|_|ValueError::literal(ValueRefusalKind::InvalidValue,"layout output PNG width is invalid"))?;demand.capacity_bytes=width as usize*4+1;demand.copy_bytes+=size_of::<Vec<u8>>()*2;}
+        if !encoded && self.stage == ExportStage::Encode {
+            if let Some(request) = self.request.as_ref() {
+                demand.depth = demand.depth.max(self.raster_read_depth(request.kind)?);
+            }
+        }
+        if !encoded && self.stage == ExportStage::Encode && self.request.as_ref().is_some_and(|request| request.kind == LayoutExportKind::Svg) {
+            if let Some(state) = self.fidelity.as_ref().filter(|state| state.prepared) {
+                if let Some(PaintShape::Image { svg_original: Some(image), .. }) = state.shape(self.encode_cursor) {
+                    demand.depth = demand.depth.max(image.read_depth(state.svg_phase, state.svg_byte)?);
+                }
+            }
+        }
         Ok(demand)
     }
 
@@ -325,7 +337,16 @@ impl LayoutExportJob {
             }
         }
         if matches!(self.request.as_ref().unwrap().kind,LayoutExportKind::Svg|LayoutExportKind::Png|LayoutExportKind::Pdf){
-            let fidelity=self.fidelity.get_or_insert_with(FidelityState::new);
+            self.fidelity.get_or_insert_with(FidelityState::new);
+            if self.required_original_image().is_some() { return Ok(false); }
+            let fidelity=self.fidelity.as_mut().unwrap();
+            if fidelity.paged_raster_demand(&self.pdf_items)?.is_some() {
+                let Some(PdfItem::Image { raster, .. }) = self.pdf_items.get_mut(fidelity.item) else {
+                    return Err(semio_framework_value::ValueError::invariant("Layout original image plan item moved").into());
+                };
+                fidelity.advance_paged_raster(raster, context)?;
+                return Ok(true);
+            }
             if !fidelity.prepared{if !fidelity.prepare_image_one(&mut self.pdf_items,&self.request.as_ref().unwrap().snapshot,context).map_err(Fault::from)?{return Ok(true);}let grant=context.retained_grant();let mut work=semio_framework_2d_text_font::work::RetainedWorkLedger::new(grant);let Some((result,performed))=context.with_original_effect(grant,|_,effect|{let result=fidelity.prepare_one(&self.pdf_items,self.text.as_ref(),self.drawing.as_ref(),&mut work,effect);semio_s_artifact_layout_layout_engine::scene::metadata_index::record_native_step(effect).map_err(|error|error.to_string())?;result})?else{return Ok(true)};context.consume_work(performed);context.consume_retained(work.receipt())?;result.map_err(Fault::from)?;return Ok(true);}
         }
         if self.request.as_ref().is_some_and(|request|request.kind==LayoutExportKind::Pdf)&&!self.prepare_pdf_offset_in(context)?{return Ok(false)}
@@ -339,6 +360,13 @@ impl LayoutExportJob {
             if !step.done{return Ok(false);}
             Some(step.graph.ok_or_else(||semio_framework_value::ValueError::invariant("Qualified STEP Drawing graph is missing"))?)
         }else{None};
+        let svg_fuel = self.fidelity.as_ref().and_then(|state| {
+            if state.svg_phase != 2 || !self.output.has_room(OUTPUT_BODY_BYTES) { return None; }
+            let PaintShape::Image { svg_original: Some(image), .. } = state.shape(self.encode_cursor)? else { return None; };
+            Some(image.emission_fuel(state.svg_byte))
+        }).unwrap_or(0);
+        if context.fuel_remaining() < svg_fuel { return Ok(false); }
+        context.consume_fuel(svg_fuel);
         self.emit_output_one(context,false,|job,work|match job.request.as_ref().unwrap().kind{LayoutExportKind::Svg=>job.encode_svg_one(work),LayoutExportKind::Pdf=>job.encode_pdf_one(work),LayoutExportKind::Png=>job.encode_png_one(work),LayoutExportKind::Package=>job.encode_package_one(work, assets.as_deref()),LayoutExportKind::Step|LayoutExportKind::Idml=>job.encode_interchange_one(work,graph)})
     }
 
@@ -368,10 +396,24 @@ impl LayoutExportJob {
                 if let Some(segment) = path.segments.get(fidelity.svg_segment) { self.output.append_format(format_args!("{}",faithful_primitives::svg_segment(segment)?),work)?; fidelity.svg_segment += 1; return Ok(()); }
                 self.output.append_format(format_args!("\" {} {} stroke-width=\"{}\" fill-rule=\"nonzero\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", faithful_primitives::svg_color(path.fill, "fill")?, faithful_primitives::svg_color(path.stroke, "stroke")?, path.stroke_width),work)?;
             }
-            Some(PaintShape::Image { source }) => {
-                let item=self.pdf_items.get(*source).ok_or("layout-export-image-missing")?;let PdfItem::Image { x, y, width, height, .. }=item else{return Err("layout-export-image-unavailable".into())};let proxy=faithful_primitives::image_proxy(item,&self.request.as_ref().unwrap().snapshot)?;
+            Some(PaintShape::Image { source, svg_original }) => {
+                let item=self.pdf_items.get(*source).ok_or("layout-export-image-missing")?;let PdfItem::Image { x, y, width, height, .. }=item else{return Err("layout-export-image-unavailable".into())};
                 if fidelity.svg_phase == 0 { let matrix=faithful_primitives::image_affine(&self.pdf_items[*source]).ok_or("layout-export-image-missing")?;self.output.append_format(format_args!("<image x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" preserveAspectRatio=\"none\" transform=\"{}\" href=\"", f64::from(*x),f64::from(*y),f64::from(*width),f64::from(*height),faithful_primitives::affine::svg(matrix)),work)?; fidelity.svg_phase = 1; return Ok(()); }
-                if fidelity.svg_byte < proxy.len() { let end = (fidelity.svg_byte + OUTPUT_CHUNK_BYTES).min(proxy.len()); self.output.append(&proxy.as_bytes()[fidelity.svg_byte..end],work)?; fidelity.svg_byte = end; return Ok(()); }
+                if let Some(image) = svg_original {
+                    let (mut phase, mut offset) = (fidelity.svg_phase, fidelity.svg_byte);
+                    let finished = image.emit_one(&mut phase, &mut offset, &mut self.output, work)?;
+                    fidelity.svg_phase = phase;
+                    fidelity.svg_byte = offset;
+                    if !finished { return Ok(()); }
+                } else {
+                    let proxy = faithful_primitives::image_proxy(item, &self.request.as_ref().unwrap().snapshot)?;
+                    if fidelity.svg_byte < proxy.len() {
+                        let end = (fidelity.svg_byte + OUTPUT_CHUNK_BYTES).min(proxy.len());
+                        self.output.append(&proxy.as_bytes()[fidelity.svg_byte..end], work)?;
+                        fidelity.svg_byte = end;
+                        return Ok(());
+                    }
+                }
                 self.output.append(b"\"/>",work)?;
             }
             None => { self.output.append(b"</svg>",work)?; self.stage = if self.media_output_credit.is_some(){ExportStage::Base64}else{ExportStage::PackageCommit}; return Ok(()); }

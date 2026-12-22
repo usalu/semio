@@ -82,7 +82,8 @@
         "change-tile-label",
         "change-rule",
         "change-edge",
-        "change-solver"
+        "change-solver",
+        "restrict-slot"
       ],
       "vectors": [
         {
@@ -192,6 +193,10 @@
             {
               "id": "drops-the-corridor-tile-and-its-rule",
               "directoryName": "🗑️drops"
+            },
+            {
+              "id": "narrows-the-restriction-on-room-a",
+              "directoryName": "🧹️narrows-the-restriction-on-room-a"
             }
           ]
         },
@@ -317,6 +322,16 @@
             {"id": "retunes-the-solver", "directoryName": "⚙️retunes"},
             {"id": "rejects-zero-attempts", "directoryName": "⛔️rejects-zero-attempts"},
             {"id": "keeps-the-default-solver", "directoryName": "💤️keeps-the-default-solver"}
+          ]
+        },
+        {
+          "mutationId": "restrict-slot",
+          "sourceMutationDirectoryName": "🚧️restrict-slot",
+          "mutationDirectoryName": "🚧️restrict-slot",
+          "scenarios": [
+            {"id": "narrows-room-a-to-the-room-tile", "directoryName": "🚧️narrows-room-a-to-the-room-tile"},
+            {"id": "lifts-the-restriction-on-room-a", "directoryName": "🔓️lifts-the-restriction-on-room-a"},
+            {"id": "refuses-an-unknown-tile", "directoryName": "⛔️refuses-an-unknown-tile"}
           ]
         }
       ]
@@ -752,6 +767,23 @@
             "operation": "change-solver",
             "bridgeVersion": 1,
             "variant": "ChangeSolver"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc3d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "restrict-slot",
+          "capability": "wfc3d-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": ["applied", "no-op", "rejected"],
+          "productionDispatch": {
+            "operation": "restrict-slot",
+            "bridgeVersion": 1,
+            "variant": "RestrictSlot"
           },
           "oracleRequirements": [
             {

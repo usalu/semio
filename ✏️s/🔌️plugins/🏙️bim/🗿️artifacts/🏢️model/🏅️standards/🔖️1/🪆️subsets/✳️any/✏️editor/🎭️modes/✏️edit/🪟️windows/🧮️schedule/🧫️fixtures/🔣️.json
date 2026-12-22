@@ -1,0 +1,12 @@
+{
+  "cells": [
+    { "preset": "wall", "field": "name", "action": "setField" },
+    { "preset": "wall", "field": "type", "action": "setField" },
+    { "preset": "wall", "field": "length", "action": null },
+    { "preset": "wall", "field": "level", "action": null },
+    { "preset": "room", "field": "number", "action": "setField" },
+    { "preset": "room", "field": "usage", "action": "setField" },
+    { "preset": "door", "field": "width", "action": "setField" },
+    { "preset": "door", "field": "type", "action": "setField" }
+  ]
+}

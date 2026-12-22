@@ -11,6 +11,7 @@ use semio_s_artifact_bim_model_tests_5::render::world::{ELEMENT_DOMAIN, ELEMENT_
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::{BIM_MODEL_DIALECT, BIM_MODEL_DOCUMENT_SCHEMA};
+use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, Demand, ModelNode};
 use semio_framework::kernel::UiDirtyScope;
 use semio_framework_2d_compute::EngineHandles;
 use semio_framework_artifact_reference::Dialect;
@@ -19,7 +20,7 @@ use semio_plugin::{
     ActionArgDef, ActionDefinition, ActionDescriptor, ActionKind, AppOperationContext, ArtifactInstanceOperationOwnerHandle, ArtifactOwnedToolJobRequest, ArtifactToolFactoryRegistry, ArtifactToolPublicationContract, ArtifactToolPublicationLane, ArtifactView, ArtifactViewer,
     CapabilityAudience, ComponentTree, ConfigView, DomainTopology, Emit, Fault, FaultCode, FaultOrigin, GranularityDefinition, HierarchyProvider, HistoryView, HoverSpec, InteractionDefinition, InteractionRef, InteractionTopology, InteractiveJobClassification, MergeMode, NoConfig,
     NoConfigMutation, NoDraftMutation, NoPresence, NoPresenceMutation, NoTransient, NoTransientMutation, SelectionMethod, SelectionMode, SelectionSpec, ToolExecutionContract, ToolFactoryKey, ToolJobFactoryError, TopologyNode, UiAssemblyResult, ViewEmit, ViewModel, Viewer, ViewerApp,
-    WindowConfigMutation, WindowConfigSnapshot, WindowMeasure,
+    WindowConfigMutation, WindowConfigSnapshot, WindowEngagement, WindowEngagementStatus, WindowMeasure,
 };
 use semio_ui_locale::{Label, LocalizedLabel};
 use semio_framework_value::{DslValue, FromValue};
@@ -33,8 +34,11 @@ pub const SET_PROJECTION: &str = "setProjection";
 pub const SET_PROJECTION_PARAMETER: &str = "setProjectionParam";
 pub const SET_STOREY_VISIBLE: &str = "setStoreyVisible";
 pub const SET_PLAN_STOREY: &str = "setPlanStorey";
+pub const HIDE_ELEMENTS: &str = "hideElements";
+pub const ISOLATE_ELEMENTS: &str = "isolateElements";
+pub const SHOW_ALL_ELEMENTS: &str = "showAllElements";
 /// 🏷️ Every dispatchable verb of this viewer, exactly once. All of them write window configuration and nothing else.
-pub const BIM_VIEW_TOOL_IDS: &[&str] = &[SET_CAMERA, SET_PROJECTION, SET_PROJECTION_PARAMETER, SET_STOREY_VISIBLE, SET_PLAN_STOREY];
+pub const BIM_VIEW_TOOL_IDS: &[&str] = &[SET_CAMERA, SET_PROJECTION, SET_PROJECTION_PARAMETER, SET_STOREY_VISIBLE, SET_PLAN_STOREY, HIDE_ELEMENTS, ISOLATE_ELEMENTS, SHOW_ALL_ELEMENTS];
 const BIM_VIEW_PAYLOAD_SCHEMA: &str = "bim.model.view-command.v1";
 const BIM_VIEW_RAW_BYTES: usize = 8_192;
 const BIM_VIEW_CONTROLLER: &str = "s.bim.model@1/*#viewer";
@@ -42,7 +46,7 @@ const HOVER_CHANNEL: &str = "pointer";
 //#endregion 🔖️Constants
 
 //#region 🔖️Command
-/// 👁️ The viewer's typed command channel: five window-configuration verbs. Row order is the binary variant ordinal: appending is safe,
+/// 👁️ The viewer's typed command channel: eight window-configuration verbs. Row order is the binary variant ordinal: appending is safe,
 /// reordering is a wire break.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, ToValueDerive, FromValueDerive, semio_framework_dsl_record_derive::DslEnum)]
 pub enum BimViewCommand {
@@ -61,6 +65,15 @@ pub enum BimViewCommand {
     /// 🗺️ Shows another storey in the addressed plan window.
     #[dsl(key = "setPlanStorey")]
     SetPlanStorey { storey: String },
+    /// 🙈️ Hides the selected elements in the addressed window.
+    #[dsl(key = "hideElements")]
+    HideElements,
+    /// 🔦️ Shows only the selected elements in the addressed window.
+    #[dsl(key = "isolateElements")]
+    IsolateElements,
+    /// 👁️ Shows every hidden or isolated element of the addressed window again.
+    #[dsl(key = "showAllElements")]
+    ShowAllElements,
 }
 
 impl Default for BimViewCommand {
@@ -78,6 +91,9 @@ impl BimViewCommand {
             Self::SetProjectionParameter { .. } => SET_PROJECTION_PARAMETER,
             Self::SetStoreyVisible { .. } => SET_STOREY_VISIBLE,
             Self::SetPlanStorey { .. } => SET_PLAN_STOREY,
+            Self::HideElements => HIDE_ELEMENTS,
+            Self::IsolateElements => ISOLATE_ELEMENTS,
+            Self::ShowAllElements => SHOW_ALL_ELEMENTS,
         }
     }
 }
@@ -146,12 +162,37 @@ fn parsed<T: FromValue>(text: &str, what: &str) -> Result<T, Fault> {
 
 /// 🎥️ Turns one view command into the write of the addressed window's configuration, or into an explicit refusal. This is the whole behaviour of
 /// the viewer's command channel and it can only ever produce a window-config mutation.
-pub fn window_config_mutation(command: &BimViewCommand, view_state: &ViewModel, window_config: Option<&WindowConfigSnapshot>) -> Result<WindowConfigMutation, Fault> {
+pub fn window_config_mutation(command: &BimViewCommand, view_state: &ViewModel, window_config: Option<&WindowConfigSnapshot>, selected: &[String]) -> Result<WindowConfigMutation, Fault> {
     let kind = window_kind(view_state)?;
     let (is_world, is_plan) = (kind == semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::WINDOW_KIND_ID, kind == semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::WINDOW_KIND_ID);
     let world_config = || semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::config::from_snapshot(window_config);
     let plan_config = || semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::config::from_snapshot(window_config);
+    if matches!(command, BimViewCommand::HideElements | BimViewCommand::IsolateElements) && selected.is_empty() {
+        return Err(refusal("bim.model.viewer.nothing-selected", "no element is selected"));
+    }
+    let lists = |hidden: &mut Vec<String>, isolated: &mut Vec<String>| match command {
+        BimViewCommand::HideElements => {
+            hidden.extend(selected.iter().cloned());
+            hidden.sort();
+            hidden.dedup();
+        }
+        BimViewCommand::IsolateElements => *isolated = selected.to_vec(),
+        _ => {
+            hidden.clear();
+            isolated.clear();
+        }
+    };
     match command {
+        BimViewCommand::HideElements | BimViewCommand::IsolateElements | BimViewCommand::ShowAllElements if is_world => {
+            let mut config = world_config();
+            lists(&mut config.hidden_elements, &mut config.isolated_elements);
+            semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::config::addressed(view_state, config)
+        }
+        BimViewCommand::HideElements | BimViewCommand::IsolateElements | BimViewCommand::ShowAllElements if is_plan => {
+            let mut config = plan_config();
+            lists(&mut config.hidden_elements, &mut config.isolated_elements);
+            semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::config::addressed(view_state, config)
+        }
         BimViewCommand::SetCamera { camera } if is_world => {
             let orbit: store::Viewport3dOrbit = parsed(camera, "camera pose")?;
             orbit.validate().map_err(|error| invalid(&error.to_string()))?;
@@ -181,11 +222,17 @@ pub fn window_config_mutation(command: &BimViewCommand, view_state: &ViewModel, 
     }
 }
 
-pub fn view_emit(command: &BimViewCommand, view_state: Option<&ViewModel>, window_config: Option<&WindowConfigSnapshot>) -> Result<Emit<ModelMutation, NoConfigMutation, NoDraftMutation>, Fault> {
+pub fn view_emit(command: &BimViewCommand, view_state: Option<&ViewModel>, window_config: Option<&WindowConfigSnapshot>, selected: &[String]) -> Result<Emit<ModelMutation, NoConfigMutation, NoDraftMutation>, Fault> {
     let view_state = view_state.ok_or_else(|| refusal("bim.model.viewer.window-required", "a view change requires a concrete window"))?;
-    let mutation = window_config_mutation(command, view_state, window_config)?;
-    let quiet = UiDirtyScope::Partial { window_bodies: Vec::new(), panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false };
-    Ok(Emit { window_config_mutations: vec![mutation], ui_scope: if matches!(command, BimViewCommand::SetCamera { .. }) { quiet } else { UiDirtyScope::default() }, ..Default::default() })
+    let mutation = window_config_mutation(command, view_state, window_config, selected)?;
+    let body = if window_kind(view_state)? == semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::WINDOW_KIND_ID { semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::BODY_KEY } else { semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::BODY_KEY };
+    let ui_scope = if matches!(command, BimViewCommand::SetCamera { .. }) { redraws(&[], false) } else { redraws(&[body], true) };
+    Ok(Emit { window_config_mutations: vec![mutation], ui_scope, ..Default::default() })
+}
+
+/// 🎯️ The narrow refresh of the viewer: the named window bodies and, with `measures`, the window chrome.
+fn redraws(bodies: &[&str], measures: bool) -> UiDirtyScope {
+    UiDirtyScope::Partial { window_bodies: bodies.iter().map(|body| (*body).to_string()).collect(), panel_bodies: Vec::new(), utilities: false, tools: false, engagements: measures, measures, labels: false }
 }
 
 fn text_argument(args: Option<&DslValue>, names: &[&str]) -> Option<String> {
@@ -216,6 +263,9 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<BimV
             BimViewCommand::SetStoreyVisible { storey: required(&["storey"])?, visible }
         }
         SET_PLAN_STOREY => BimViewCommand::SetPlanStorey { storey: required(&["storey", "value"])? },
+        HIDE_ELEMENTS => BimViewCommand::HideElements,
+        ISOLATE_ELEMENTS => BimViewCommand::IsolateElements,
+        SHOW_ALL_ELEMENTS => BimViewCommand::ShowAllElements,
         other => return Err(refusal("app.command.unsupported", &format!("the BIM viewer has no command for action '{other}'"))),
     })
 }
@@ -238,12 +288,13 @@ fn bim_view_reduce(
     _snapshot: &ModelSnapshot,
     _config: &NoConfig,
     _history: &HistoryView,
-    _interaction: &protocol::InteractionState,
+    interaction: &protocol::InteractionState,
     _hover: &semio_plugin::app::InteractionHoverState,
     context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<ViewerApp<BimModelViewer>>>,
     _operation: &AppOperationContext,
 ) -> Result<Emit<ModelMutation, NoConfigMutation, NoDraftMutation>, Fault> {
-    view_emit(command, context.and_then(|context| context.view_state.as_deref()), context.and_then(|context| context.window_config.as_ref()))
+    let selected = interaction.selection.get(ELEMENT_DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice());
+    view_emit(command, context.and_then(|context| context.view_state.as_deref()), context.and_then(|context| context.window_config.as_ref()), selected)
 }
 
 struct BimViewCommandJobFactory {
@@ -291,28 +342,60 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for BimViewCommandJobFactory {
         ArtifactToolPublicationContract { tool_id: SET_PROJECTION_PARAMETER, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
         ArtifactToolPublicationContract { tool_id: SET_STOREY_VISIBLE, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
         ArtifactToolPublicationContract { tool_id: SET_PLAN_STOREY, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: HIDE_ELEMENTS, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: ISOLATE_ELEMENTS, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: SHOW_ALL_ELEMENTS, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ];
 }
 //#endregion 🧵️RetainedCommands
 
 //#region 🔖️Viewer
+/// 🗃️ The drawing of the plan window `window` for `key`: the one the instance kept while its key holds, else the one `build` makes.
+fn plan_layer(instance: semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::Instance<'_>, window: &str, key: Option<semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::LayerKey>, build: impl FnOnce() -> semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::StaticLayer) -> std::sync::Arc<semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::StaticLayer> {
+    let (Some(instance), Some(key)) = (instance, key) else { return std::sync::Arc::new(build()) };
+    let kept = instance.with_mut::<semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::SceneOwner, _>(|owner| Ok(owner.layers.get(window).filter(|(held, _)| *held == key).map(|(_, layer)| layer.clone()))).unwrap_or_default();
+    kept.unwrap_or_else(|| {
+        let layer = std::sync::Arc::new(build());
+        let _ = instance.with_mut::<semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::SceneOwner, _>(|owner| {
+            owner.layers.insert(window.to_string(), (key, layer.clone()));
+            Ok(())
+        });
+        layer
+    })
+}
+
 /// 👁️ Reads the framework-owned selection and hover of the element domain.
 fn marks_of(interaction: &semio_plugin::app::InteractionView<'_>) -> semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::Marks {
     semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::Marks { selected: interaction.selection(ELEMENT_DOMAIN).ids.clone(), hovered: interaction.hover(ELEMENT_DOMAIN, HOVER_CHANNEL).ids.clone() }
 }
 
-fn render_body(body_key: &str, instance: semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::Instance<'_>, snapshot: &ModelSnapshot, cfg: &ConfigView<'_, NoConfig>, marks: &semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::Marks, labels: &semio_s_artifact_bim_model_tests::viewer::bim::terminology::BimViewerLabels, view_state: &ViewModel) -> UiAssemblyResult<ComponentTree> {
+fn render_body(body_key: &str, instance: semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::Instance<'_>, revision: Option<[u8; 32]>, snapshot: &ModelSnapshot, cfg: &ConfigView<'_, NoConfig>, marks: &semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::Marks, labels: &semio_s_artifact_bim_model_tests::viewer::bim::terminology::BimViewerLabels, view_state: &ViewModel) -> UiAssemblyResult<ComponentTree> {
     let locale = view_state.locale;
-    let node = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(instance, snapshot, |inference| match body_key {
+    let demand = match body_key {
+        semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::BODY_KEY => Demand::of(kinds::SOLIDS),
+        semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::BODY_KEY => semio_s_artifact_bim_model_tests_5::render::plan_storey(snapshot, &semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::config::current(cfg).storey).map_or_else(Demand::default, |storey| Demand::default().with(ModelNode::Plan(storey.to_string()))),
+        _ => Demand::default(),
+    };
+    let node = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_demand(instance, snapshot, &demand, |inference| match body_key {
         semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::BODY_KEY => {
             use semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world;
             let config = world::config::current(cfg);
             match semio_plugin::WindowResourceRequests::scene(view_state, body_key) {
-                Some(requests) => world::render_with_resources(snapshot, inference, &config, marks, locale, &requests),
+                Some(requests) => {
+                    let key = revision.filter(|_| !semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::faulted(inference)).map(|revision| world::SceneKey::of(revision, &config, marks));
+                    let pages = world::kept_pages(instance, requests.window_id, key, || world::with_meshes(instance, |meshes| world::pages_of(snapshot, inference, &config, marks, revision, meshes, requests.window_id)))?;
+                    world::render_pages(&pages, locale, &requests)
+                }
                 None => world::render(snapshot, inference, &config, marks, locale),
             }
         },
-        semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::BODY_KEY => semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::render(snapshot, inference, &semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::config::current(cfg), &marks.selected, locale),
+        semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::BODY_KEY => {
+            use semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan;
+            let config = plan::config::current(cfg);
+            let key = revision.filter(|_| !semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::faulted(inference)).map(|revision| plan::LayerKey::of(revision, snapshot, &config));
+            let layer = plan_layer(instance, view_state.window_id.as_deref().unwrap_or_default(), key, || plan::static_layer(snapshot, inference, &config));
+            plan::compose(&layer, &config, &marks.selected, &marks.hovered, locale)
+        }
         _ => semio_plugin::built_text_node(Label::data(format!("{}: {body_key}", labels.unknown_body.as_str()))).map_err(|_| semio_plugin::PluginAssemblyError::new("bim.viewer.ui.capacity", "viewer label admission failed")),
     })?;
     Ok(semio_plugin::built_to_component_tree(node))
@@ -405,6 +488,15 @@ impl ArtifactViewer for BimModelViewer {
         Ok(InteractionTopology { domains: BTreeMap::from([(ELEMENT_DOMAIN.to_string(), DomainTopology { ordered })]) })
     }
 
+    /// 🕹️ A changed selection redraws the marks of both windows; hover keeps the framework's scope.
+    fn interaction_scope(verb: semio_framework::InteractionVerb, _domains: &[&str]) -> Option<UiDirtyScope> {
+        matches!(verb, semio_framework::InteractionVerb::Select | semio_framework::InteractionVerb::ClearSelection | semio_framework::InteractionVerb::SelectAll).then(|| redraws(&[semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::BODY_KEY, semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::BODY_KEY], false))
+    }
+
+    fn build_instance_operation_owner() -> Box<dyn semio_plugin::ArtifactInstanceOperationOwner> {
+        Box::<semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::SceneOwner>::default()
+    }
+
     fn register_window_config_owners(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), Fault> {
         registry.register::<semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::config::BimViewerWorldWindowConfigOwner>()?;
         registry.register::<semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::config::BimViewerPlanWindowConfigOwner>()
@@ -439,7 +531,7 @@ impl ArtifactViewer for BimModelViewer {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> UiAssemblyResult<ComponentTree> {
-        render_body(body_key, None, doc.snapshot, cfg, &semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::Marks::default(), semio_s_artifact_bim_model_tests::viewer::bim::terminology::bim_viewer_labels(view_state), view_state)
+        render_body(body_key, None, None, doc.snapshot, cfg, &semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::Marks::default(), semio_s_artifact_bim_model_tests::viewer::bim::terminology::bim_viewer_labels(view_state), view_state)
     }
 
     fn render_with_request_context(
@@ -453,11 +545,31 @@ impl ArtifactViewer for BimModelViewer {
         cx:&mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
-        render_body(body_key, Some(owner), doc.snapshot, cfg, &marks_of(interaction), semio_s_artifact_bim_model_tests::viewer::bim::terminology::bim_viewer_labels(view_state), view_state)
+        render_body(body_key, Some(owner), doc.committed_render_operation().map(|operation| operation.canonical_base_revision), doc.snapshot, cfg, &marks_of(interaction), semio_s_artifact_bim_model_tests::viewer::bim::terminology::bim_viewer_labels(view_state), view_state)
 
         })();
         rendered.map(Some).map_err(Into::into)
         }
+
+    /// 📟️ The status of the addressed window: the count of elements its hide and isolate lists keep from view.
+    fn window_engagements(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> HashMap<String, WindowEngagement> {
+        let Some(id) = view_state.window_id.as_deref() else { return HashMap::new() };
+        let Ok(kind) = window_kind(view_state) else { return HashMap::new() };
+        let (hidden, isolated) = match kind {
+            semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::WINDOW_KIND_ID => {
+                let config = semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::config::current(cfg);
+                (config.hidden_elements, config.isolated_elements)
+            }
+            semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::WINDOW_KIND_ID => {
+                let config = semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::config::current(cfg);
+                (config.hidden_elements, config.isolated_elements)
+            }
+            _ => return HashMap::new(),
+        };
+        let status = hidden_status(doc.snapshot, &hidden, &isolated, view_state).map(|text| WindowEngagementStatus { id: format!("{id}.hidden"), text });
+        let engagement = WindowEngagement { session_active: None, options: None, input: None, control: None, controls: None, status: Some(status.into_iter().collect()), possible_engagements: None, requested_utility: None };
+        HashMap::from([(id.to_string(), engagement)])
+    }
 
     /// 🎚️ The chrome of the addressed window: the projection tree and storey toggles of a world window, the storey picker of a plan window.
     fn window_measures(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
@@ -471,6 +583,12 @@ impl ArtifactViewer for BimModelViewer {
         };
         HashMap::from([(id.to_string(), measures)])
     }
+}
+
+/// 📟️ The status line of a window that hides or isolates something: how many elements of the model it does not show, so a partial view is never taken for the whole model. `None` while the window shows everything.
+pub fn hidden_status(snapshot: &ModelSnapshot, hidden: &[String], isolated: &[String], view_state: &ViewModel) -> Option<String> {
+    let count = semio_s_artifact_bim_model_tests_5::render::Shown::of(snapshot, hidden, isolated).hidden_count();
+    (count > 0).then(|| semio_s_artifact_bim_model_tests::viewer::bim::terminology::bim_viewer_labels(view_state).status_hidden.as_str().replace("{count}", &count.to_string()))
 }
 
 /// 🎚️ A window chrome control bound to this viewer's own controller.
@@ -489,7 +607,7 @@ fn view_action(id: &str, label: LocalizedLabel, args: Vec<ActionArgDef>) -> Acti
     ActionDefinition::bounded_catalog(id, label, ActionKind::View).with_args(args).in_palette(false)
 }
 
-/// 🧱️ The viewer manifest: the `view` mode with its world and plan windows, the five window-configuration verbs (chrome audience), and the
+/// 🧱️ The viewer manifest: the `view` mode with its world and plan windows, the eight window-configuration verbs (chrome audience), and the
 /// read-only `elements` interaction domain bound to the world window.
 pub fn create_bim_viewer() -> semio_plugin::AppDefinition {
     let mut builder = Viewer::builder(BIM_MODEL_DIALECT)
@@ -508,7 +626,13 @@ pub fn create_bim_viewer() -> semio_plugin::AppDefinition {
         .action_with(view_action(SET_PROJECTION, localized(|labels| labels.set_projection), Vec::new()))
         .action_with(view_action(SET_PROJECTION_PARAMETER, localized(|labels| labels.set_projection_parameter), Vec::new()))
         .action_with(view_action(SET_STOREY_VISIBLE, localized(|labels| labels.set_storey_visible), vec![ActionArgDef::text("storey", localized(|labels| labels.storey)).required()]))
-        .action_with(view_action(SET_PLAN_STOREY, localized(|labels| labels.set_plan_storey), vec![ActionArgDef::text("storey", localized(|labels| labels.storey)).required()]));
+        .action_with(view_action(SET_PLAN_STOREY, localized(|labels| labels.set_plan_storey), vec![ActionArgDef::text("storey", localized(|labels| labels.storey)).required()]))
+        .action_with(view_action(HIDE_ELEMENTS, localized(|labels| labels.hide_elements), Vec::new()))
+        .action_with(view_action(ISOLATE_ELEMENTS, localized(|labels| labels.isolate_elements), Vec::new()))
+        .action_with(view_action(SHOW_ALL_ELEMENTS, localized(|labels| labels.show_all_elements), Vec::new()));
+    for (keys, action) in [("h", HIDE_ELEMENTS), ("j", ISOLATE_ELEMENTS), ("shift+j", SHOW_ALL_ELEMENTS)] {
+        builder = builder.keybinding(keys, action);
+    }
     for tool_id in BIM_VIEW_TOOL_IDS {
         builder = builder.action_audience(tool_id, CapabilityAudience::Chrome).action_interactive_job(tool_id, InteractiveJobClassification::Migrated);
     }

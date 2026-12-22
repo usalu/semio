@@ -85,7 +85,7 @@ use wasm::{Engine, ResourceLimiter, Store};
 use semio_plugin_guest_contract::{GUEST_DIAGNOSTICS_CAPACITY_BYTES, GuestCallCancellation, GuestDocumentMirror, GuestDocumentPair, JobBudget, JobStep, PluginHostError, TurnFault, decode_guest_fault_bytes, identity_turn_fault, sqlite_wire};
 use std::collections::{HashMap, VecDeque};
 use semio_plugin_host_engine::original_deadline::{OriginalDeadlineError, remaining_original_deadline_us};
-pub use semio_plugin_interpreter_runtime::OriginalGuestJobCall;
+pub use semio_plugin_interpreter_runtime::{OriginalGuestJobCall,OriginalHostLease};
 pub use semio_plugin_interpreter_runtime::OriginalOperationReceiving;
 pub use semio_plugin_interpreter_runtime::{OriginalCoreValue,OwnedOriginalCallResult};
 pub use semio_plugin_interpreter_runtime::{OwnedActorStartupStatus,OwnedSemioExport,OwnedOriginalCallProgress,OwnedOriginalCallStatus};

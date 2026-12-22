@@ -142,10 +142,11 @@ test("failed pass inputs: a changed custody digest, a vanished file or a file mo
   expect(await failedPassConcurrentEditV1({ startedMs: 100, files: [], recheck: async () => { throw Error("not an edit"); } })).toBeUndefined();
   const cwd = resolve("/w");
   const manifest = join(cwd, "plugin", "packages", "rust", "Cargo.toml");
+  const existing = (path: string) => [join(cwd, "plugin", "native", "lib.rs"), join(cwd, "c", "src", "lib.rs")].includes(path);
   expect(failedCompilerMessageFilesV1({ package_id: "registry+https://example.org/index#foreign@1.0.0", manifest_path: "/deps/foreign/Cargo.toml", message: { spans: [{ file_name: "src/lib.rs" }, { file_name: "<proc-macro source code>" }] } }, cwd, join(cwd, "hub"))).toEqual([]);
-  expect(failedCompilerMessageFilesV1({ package_id: "path+file:///w/plugin/packages/rust#window-config@0.1.0", manifest_path: manifest, message: { spans: [{ file_name: "window-config-0.1.0/../../native/lib.rs" }] } }, cwd, join(cwd, "hub"))).toEqual([manifest, join(cwd, "plugin", "native", "lib.rs")]);
-  expect(failedCompilerMessageFilesV1({ package_id: "path+file:///w/plugin/packages/rust#window-config@0.1.0", manifest_path: manifest, message: { spans: [{ file_name: "window-config-0.1.0/plugin/packages/rust/../../native/lib.rs" }] } }, cwd, join(cwd, "hub"))).toEqual([manifest, join(cwd, "plugin", "native", "lib.rs")]);
-  expect(failedCompilerMessageFilesV1({ manifest_path: join(cwd, "c", "Cargo.toml"), message: { spans: [{ file_name: "c/src/lib.rs" }, { file_name: join(cwd, "c", "src", "lib.rs") }, { file_name: resolve("/rustc/library/core.rs") }] } }, cwd, cwd)).toEqual([join(cwd, "c", "Cargo.toml"), join(cwd, "c", "src", "lib.rs")]);
+  expect(failedCompilerMessageFilesV1({ package_id: "path+file:///w/plugin/packages/rust#window-config@0.1.0", manifest_path: manifest, message: { spans: [{ file_name: "window-config-0.1.0/../../native/lib.rs" }] } }, cwd, join(cwd, "hub"), false, existing)).toEqual([manifest, join(cwd, "plugin", "native", "lib.rs")]);
+  expect(failedCompilerMessageFilesV1({ package_id: "path+file:///w/plugin/packages/rust#window-config@0.1.0", manifest_path: manifest, message: { spans: [{ file_name: "window-config-0.1.0/plugin/packages/rust/../../native/lib.rs" }] } }, cwd, join(cwd, "hub"), false, existing)).toEqual([manifest, join(cwd, "plugin", "native", "lib.rs")]);
+  expect(failedCompilerMessageFilesV1({ manifest_path: join(cwd, "c", "Cargo.toml"), message: { spans: [{ file_name: "c/src/lib.rs" }, { file_name: join(cwd, "c", "src", "lib.rs") }, { file_name: resolve("/rustc/library/core.rs") }] } }, cwd, cwd, false, existing)).toEqual([join(cwd, "c", "Cargo.toml"), join(cwd, "c", "src", "lib.rs")]);
 });
 
 test("failed Cargo macro diagnostics watch the call site for source churn", async () => {
@@ -161,9 +162,10 @@ test("failed Cargo macro diagnostics watch the call site for source churn", asyn
       } },
     } }] },
   };
-  const files = failedCompilerMessageFilesV1(message, cwd, cargoWorkspace);
+  const exists = (path: string) => path === source;
+  const files = failedCompilerMessageFilesV1(message, cwd, cargoWorkspace, false, exists);
   expect(files).toEqual([message.manifest_path, source]);
-  expect(failedCompilerMessageFilesV1(message, cwd, cargoWorkspace, true)).toEqual([source]);
+  expect(failedCompilerMessageFilesV1(message, cwd, cargoWorkspace, true, exists)).toEqual([source]);
   expect(await failedPassConcurrentEditV1({ startedMs: 100, files, recheck: async () => undefined, modifiedMs: path => [message.manifest_path, source].includes(path) ? 100 : undefined })).toBeUndefined();
 });
 

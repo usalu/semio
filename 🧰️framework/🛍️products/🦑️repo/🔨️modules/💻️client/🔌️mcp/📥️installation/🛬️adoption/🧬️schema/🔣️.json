@@ -1,0 +1,281 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Adoption of the promoted native release by a worker",
+  "description": "EN: A worker of a fleet (a machine that is not the server of its group) takes the promoted build of the server instead of compiling repo-mcp and the native daemon itself: of the published records of its target (`🔄️native` publication) that carry a promotion that holds and no withdrawal, newest first, it adopts the first that the server of its own group published (`<group>-server`, `nativeReleaseServerV1`; a record of any other origin is never adopted, whatever its receipt says) and whose release members are intact and whose native inputs have, over the worker's own tree, the digest of the build (`readyNativeInputDigestV1(tree, inputs) === digest`). The receipt is checked by the existing check of a release receipt (`verifyNativeReleaseReceiptV1`, the bytes of the binary and of its dispatcher); the worker then signs both with its own machine identity through the existing release signing (`signedReleaseBinaryV1`), proves the signature with the existing signing check (`releaseArtifactSigningV1().verify`, its own pin), writes the receipt of the bytes it signed and publishes the pair into its release output, exactly where its own build would have placed it. No check is loosened: the server's signature is replaced by the worker's own, never accepted as foreign. Only when no record matches does the worker compile, locally and unpublished. DE: Ein Arbeiter einer Flotte (ein Rechner, der nicht der Server seiner Gruppe ist) übernimmt den beförderten Build des Servers, statt repo-mcp und den nativen Daemon selbst zu kompilieren: von den veröffentlichten Einträgen seines Ziels mit gültiger Beförderung und ohne Rückzug, neueste zuerst, übernimmt er den ersten, den der Server seiner eigenen Gruppe veröffentlicht hat (ein Eintrag jedes anderen Ursprungs wird nie übernommen, was auch immer sein Nachweis sagt) und dessen Release-Teile intakt sind und dessen native Eingaben über seinem eigenen Baum den Digest des Builds haben. Der Nachweis wird mit der bestehenden Prüfung eines Release-Nachweises geprüft; danach signiert der Arbeiter beide Binärdateien mit seiner eigenen Maschinenidentität über die bestehende Release-Signatur, beweist die Signatur mit der bestehenden Signaturprüfung (seine eigene Kennung), schreibt den Nachweis der von ihm signierten Bytes und veröffentlicht das Paar in seine Release-Ausgabe, genau dorthin, wo sein eigener Build es abgelegt hätte. Keine Prüfung wird gelockert: die Signatur des Servers wird durch die eigene ersetzt, nie als fremde angenommen. Nur wenn kein Eintrag passt, kompiliert der Arbeiter, lokal und unveröffentlicht. EN (green): the same rule applies to a green generation a worker would adopt (`GreenCase`): server-built bytes only from its own group server, with a promoted, not withdrawn native record of the same binary and a receipt that verifies; re-signed and proven by the worker itself. DE (grün): dieselbe Regel gilt für eine grüne Generation, die ein Arbeiter übernehmen würde.",
+  "definitions": {
+    "Reason": {
+      "enum": [
+        "noStore",
+        "noReadiness",
+        "noPromoted",
+        "withdrawn",
+        "untrustedPublisher",
+        "noRelease",
+        "receiptRefused",
+        "inputsUnreadable",
+        "sourceMismatch",
+        "treeDiffers",
+        "signing"
+      ],
+      "description": "EN: Why a worker builds instead of adopting: it has no fleet store, the sidecar offers no input digest, no promoted record that is not withdrawn (for a green generation: the native record of its binary is not promoted, `noPromoted`, or is withdrawn, `withdrawn`), the record was not published by the server of the worker's group (bytes of any other origin are never adopted, whatever their receipt says), the record carries no release members, its receipt or members do not bind the binary, its native inputs are unreadable, they name another source cut than the receipt, the worker's tree differs from the build, the worker's own signature could not be applied or proven. Every reason is said once in both languages (`Protocol.reasons`). DE: Warum ein Arbeiter baut statt zu übernehmen: kein Flottenspeicher, keine Eingabe-Digest-Funktion des Sidecars, kein beförderter, nicht zurückgezogener Eintrag (bei einer grünen Generation: der native Eintrag ihrer Binärdatei ist nicht befördert oder zurückgezogen), der Eintrag stammt nicht vom Server der Gruppe des Arbeiters (Bytes jedes anderen Ursprungs werden nie übernommen, was auch immer ihr Nachweis sagt), keine Release-Teile, Nachweis oder Teile binden die Binärdatei nicht, unlesbare native Eingaben, ein anderer Quellstand als im Nachweis, der Baum des Arbeiters weicht vom Build ab, die eigene Signatur ließ sich nicht anbringen oder beweisen. Jeder Grund wird einmal in beiden Sprachen gemeldet."
+    },
+    "Protocol": {
+      "const": {
+        "texts": {
+          "adopted": {
+            "en": "[repo] This worker adopts the promoted native release {sha} of {target} (sources {source}) instead of compiling; it is signed with the identity of this machine",
+            "de": "[repo] Dieser Arbeiter übernimmt das beförderte native Release {sha} von {target} (Quellen {source}), statt zu kompilieren; es ist mit der Identität dieses Rechners signiert"
+          },
+          "build": {
+            "en": "[repo] No promoted native release of the group server can be adopted ({reason}); this worker compiles locally and publishes nothing",
+            "de": "[repo] Kein befördertes natives Release des Gruppenservers lässt sich übernehmen ({reason}); dieser Arbeiter kompiliert lokal und veröffentlicht nichts"
+          },
+          "refused": {
+            "en": "[repo] The promoted native release of the group server could not be adopted ({reason}); this worker compiles locally and publishes nothing",
+            "de": "[repo] Das beförderte native Release des Gruppenservers konnte nicht übernommen werden ({reason}); dieser Arbeiter kompiliert lokal und veröffentlicht nichts"
+          }
+        },
+        "scratchPrefix": "na-",
+        "reasons": {
+          "noStore": {
+            "en": "this worker has no fleet store",
+            "de": "dieser Arbeiter hat keinen Flottenspeicher"
+          },
+          "noReadiness": {
+            "en": "the readiness sidecar offers no digest of native inputs",
+            "de": "der Bereitschafts-Sidecar bietet keinen Digest nativer Eingaben"
+          },
+          "noPromoted": {
+            "en": "no promoted record that is not withdrawn",
+            "de": "kein beförderter, nicht zurückgezogener Eintrag"
+          },
+          "untrustedPublisher": {
+            "en": "the record was not published by the server of this group",
+            "de": "der Eintrag wurde nicht vom Server dieser Gruppe veröffentlicht"
+          },
+          "noRelease": {
+            "en": "the record carries no release members",
+            "de": "der Eintrag enthält keine Release-Teile"
+          },
+          "receiptRefused": {
+            "en": "the server's receipt does not verify the binary",
+            "de": "der Nachweis des Servers bestätigt die Binärdatei nicht"
+          },
+          "inputsUnreadable": {
+            "en": "the native inputs of the record are unreadable",
+            "de": "die nativen Eingaben des Eintrags sind unlesbar"
+          },
+          "sourceMismatch": {
+            "en": "the native inputs name another source cut than the receipt",
+            "de": "die nativen Eingaben nennen einen anderen Quellstand als der Nachweis"
+          },
+          "treeDiffers": {
+            "en": "this tree differs from the build",
+            "de": "dieser Baum weicht vom Build ab"
+          },
+          "signing": {
+            "en": "this machine's own signature could not be applied or proven",
+            "de": "die eigene Signatur dieses Rechners ließ sich nicht anbringen oder beweisen"
+          },
+          "withdrawn": {
+            "en": "the native record of this binary is withdrawn",
+            "de": "der native Eintrag dieser Binärdatei ist zurückgezogen"
+          }
+        }
+      }
+    },
+    "Candidate": {
+      "type": "object",
+      "required": [
+        "sha256",
+        "publishedAtMs",
+        "promoted",
+        "withdrawn",
+        "trusted",
+        "release",
+        "receiptSource",
+        "inputs",
+        "tree"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "publishedAtMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "promoted": {
+          "type": "boolean"
+        },
+        "withdrawn": {
+          "type": "boolean"
+        },
+        "release": {
+          "type": "boolean",
+          "description": "EN: The record names release members. DE: Der Eintrag nennt Release-Teile."
+        },
+        "receiptSource": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "EN: The `source` of the receipt when it and every member bind the record, else null. DE: `source` des Nachweises, wenn er und alle Teile den Eintrag binden, sonst null."
+        },
+        "inputs": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "source",
+                "digest"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "digest": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        "tree": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "EN: `readyNativeInputDigestV1(workerTree, inputs)`, null when not computed. DE: der Digest des Arbeiterbaums über die Eingaben."
+        },
+        "trusted": {
+          "type": "boolean",
+          "description": "EN: The record's publisher is the server of the worker's group (`nativeReleaseServerV1`). DE: Der Herausgeber des Eintrags ist der Server der Gruppe des Arbeiters."
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "required": [
+        "name",
+        "records",
+        "expect"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Candidate"
+          }
+        },
+        "expect": {
+          "type": "object",
+          "required": [
+            "action",
+            "sha256",
+            "reason"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "enum": [
+                "adopt",
+                "build"
+              ]
+            },
+            "sha256": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/definitions/Reason"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "GreenCase": {
+      "type": "object",
+      "required": [
+        "name",
+        "publisher",
+        "binary",
+        "server",
+        "records",
+        "expect"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "publisher": {
+          "type": "string"
+        },
+        "binary": {
+          "type": "string"
+        },
+        "server": {
+          "type": "string"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "sha256",
+              "publisher",
+              "promoted",
+              "withdrawn"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "sha256": {
+                "type": "string"
+              },
+              "publisher": {
+                "type": "string"
+              },
+              "promoted": {
+                "type": "boolean"
+              },
+              "withdrawn": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "expect": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Reason"
+            }
+          ]
+        }
+      },
+      "description": "EN: The trust rule of a CLI release's server-built payload on a worker (`greenAdoptionRefusalV1`): the publisher of its green receipt is the worker's group server and that server did not withdraw the binary. The receipt, with its proven signature and passed smoke, is the release; a daemon promotion marker is neither needed nor written. Then the server's release receipt must verify the restored bytes, and the worker re-signs and proves them itself. DE: Die Vertrauensregel für die vom Server gebauten Nutzdaten einer CLI-Freigabe auf einem Arbeiter: Herausgeber des grünen Belegs ist der Server der Gruppe, und dieser hat die Binärdatei nicht zurückgezogen. Der Beleg mit bewiesener Signatur und bestandener Rauchprobe ist die Freigabe; eine Beförderungsmarkierung des Dienstes wird weder gebraucht noch geschrieben. Danach muss der Release-Nachweis des Servers die wiederhergestellten Bytes bestätigen, und der Arbeiter signiert und beweist sie selbst."
+    }
+  }
+}

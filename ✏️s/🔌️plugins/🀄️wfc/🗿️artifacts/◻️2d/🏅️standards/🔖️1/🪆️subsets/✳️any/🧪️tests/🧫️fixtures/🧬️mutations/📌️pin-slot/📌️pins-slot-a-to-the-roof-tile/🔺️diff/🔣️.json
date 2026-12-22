@@ -16,7 +16,8 @@
           "height": null,
           "pinnedTileId": {
             "value": "tile-roof"
-          }
+          },
+          "allowedTileIds": null
         }
       }
     ]

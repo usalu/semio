@@ -1,0 +1,9 @@
+name	owner_pid	owner_birth	owner_boot	seen_pid	seen_birth	seen_boot	within_cargo	live_parent	expected_acquires
+exact wrapper	21	121	1	21	121	1	yes	yes	1
+observed child vanished	21	121	1	0	0	0	no	yes	0
+reused child pid	21	121	1	21	122	1	yes	yes	0
+same birth after boot change	21	121	1	21	121	2	yes	yes	0
+the current Cargo process	20	120	1	20	120	1	yes	yes	0
+outside the Cargo attempt	21	121	1	21	121	1	no	yes	0
+another PID was returned	21	121	1	23	121	1	yes	yes	0
+parent booking disappeared	21	121	1	21	121	1	yes	no	0

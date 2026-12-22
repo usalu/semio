@@ -91,3 +91,42 @@ fn layer_transform_controls_apply_neutral_vectors_and_restore_exact_history(){
         retire_raster_snapshot(document);
     }
 }
+
+#[test]
+fn blend_modes_form_a_closed_set_on_every_write_and_undo_exactly() {
+    use semio_s_artifact_raster_raster_model::{layer_blend_mode, RasterBlendMode};
+    use semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot;
+    use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧬️schema/🧬️mutations/🎨change-layer-blend-mode/🧪️tests/🔣️.json")).unwrap();
+    let names: Vec<&str> = fixture["modes"].as_array().unwrap().iter().map(|mode| mode.as_str().unwrap()).collect();
+    assert_eq!(RasterBlendMode::ALL.map(RasterBlendMode::name).to_vec(), names);
+    for mode in RasterBlendMode::ALL {
+        assert_eq!(mode.name().parse::<semio_framework_pixels::compositing::CompositeBlend>().unwrap(), mode.composite());
+    }
+    let layer = |mode: &str| serde_json::json!({"kind":"pixel","id":"paint","name":"Paint","visible":true,"locked":false,"opacity":1.0,"blendMode":mode,"transform":{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0},"width":2,"height":2,"imageKey":null,"mask":null});
+    let snapshot = |mode: &str| serde_json::json!({"schema":"raster.document","id":"blend","title":null,"assets":{},"layers":[layer(mode)]}).to_string();
+    let document: RasterSnapshot = from_json_str(&snapshot("normal"), JsonMemberPolicy::Reject).unwrap();
+    for mode in RasterBlendMode::ALL.into_iter().skip(1) {
+        let operation = raster_patch_layer_operations(&document, &["paint".into()], "blendMode", &patch_value_json("blendMode", mode.name())).unwrap().remove(0);
+        let inverse = operation.inverse(&document).expect("valid retained mutation inverse fixture").remove(0);
+        let (diff, _) = operation.diff(&document).into_parts();
+        let next = protocol::apply_diff_cold(&diff, &document).unwrap();
+        assert_eq!(layer_blend_mode(&next.layers[0]), mode);
+        let (undo, _) = inverse.diff(&next).into_parts();
+        let restored = protocol::apply_diff_cold(&undo, &next).unwrap();
+        assert_eq!(restored, document);
+        for value in [operation, inverse] { value.retire_cold(); }
+        for value in [diff, undo] { protocol::MutationDiff::retire_cold(value); }
+        for value in [next, restored] { retire_raster_snapshot(value); }
+    }
+    for unknown in fixture["unknown"].as_array().unwrap() {
+        let unknown = unknown.as_str().unwrap();
+        assert!(raster_patch_layer_operations(&document, &["paint".into()], "blendMode", &patch_value_json("blendMode", unknown)).is_err(), "patch {unknown:?}");
+        let change = serde_json::json!({"mutation":"changeLayerBlendMode","layerId":"paint","newBlendMode":unknown}).to_string();
+        assert!(from_json_str::<RasterMutation>(&change, JsonMemberPolicy::Reject).is_err(), "mutation {unknown:?}");
+        let create = serde_json::json!({"mutation":"createLayer","parentId":null,"index":0,"layer":layer(unknown)}).to_string();
+        assert!(from_json_str::<RasterMutation>(&create, JsonMemberPolicy::Reject).is_err(), "creation {unknown:?}");
+        assert!(from_json_str::<RasterSnapshot>(&snapshot(unknown), JsonMemberPolicy::Reject).is_err(), "import {unknown:?}");
+    }
+    retire_raster_snapshot(document);
+}

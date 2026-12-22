@@ -1,7 +1,7 @@
 //! 🔺️ Sparse diff builder for `DeleteTile` — an id-keyed delta over `Grid3dSnapshot`, never a
 //! whole-snapshot capture.
 
-use crate::diff::{Grid3dDiff, Grid3dPinnedDelta, Grid3dRulesDelta, Grid3dTilesDelta};
+use crate::diff::{Grid3dDiff, Grid3dPinnedDelta, Grid3dRestrictedDelta, Grid3dRestrictedModification, Grid3dRestrictedPatch, Grid3dRulesDelta, Grid3dTilesDelta};
 use crate::schema::snapshot::*;
 
 pub fn diff(payload: &super::DeleteTile, base: &Grid3dSnapshot) -> protocol::MutationOutcome<Grid3dDiff> {
@@ -10,5 +10,8 @@ pub fn diff(payload: &super::DeleteTile, base: &Grid3dSnapshot) -> protocol::Mut
     }
     let rules_removed: Vec<String> = base.rules.iter().filter(|rule| rule.tile_a_id == payload.id || rule.tile_b_id == payload.id).map(|rule| rule.id.clone()).collect();
     let pinned_removed: Vec<String> = base.pinned.iter().filter(|cell| cell.tile_id == payload.id).map(|cell| cell_key(cell.x, cell.y, cell.z)).collect();
-    protocol::MutationOutcome::new(Grid3dDiff { tiles: Grid3dTilesDelta::removal(&base.tiles, base.tiles.iter().position(|row| protocol::list_delta::Keyed::key(row) == payload.id.clone()).unwrap_or(usize::MAX)), rules: Grid3dRulesDelta::removals(&base.rules, &base.rules.iter().enumerate().filter(|(_, row)| rules_removed.contains(&protocol::list_delta::Keyed::key(*row))).map(|(index, _)| index).collect::<Vec<_>>()), pinned: Grid3dPinnedDelta::removals(&base.pinned, &base.pinned.iter().enumerate().filter(|(_, row)| pinned_removed.contains(&protocol::list_delta::Keyed::key(*row))).map(|(index, _)| index).collect::<Vec<_>>()), ..Default::default() })
+    let naming: Vec<(usize, &Grid3dRestrictedCell)> = base.restricted.iter().enumerate().filter(|(_, cell)| cell.tile_ids.contains(&payload.id)).collect();
+    let mut restricted = Grid3dRestrictedDelta::removals(&base.restricted, &naming.iter().filter(|(_, cell)| cell.tile_ids.len() == 1).map(|(index, _)| *index).collect::<Vec<_>>());
+    restricted.modified = naming.iter().filter(|(_, cell)| cell.tile_ids.len() > 1).map(|(_, cell)| Grid3dRestrictedModification { id: cell_key(cell.x, cell.y, cell.z), patch: Grid3dRestrictedPatch { tile_ids: Some(cell.tile_ids.iter().filter(|id| **id != payload.id).cloned().collect()) } }).collect();
+    protocol::MutationOutcome::new(Grid3dDiff { restricted, tiles: Grid3dTilesDelta::removal(&base.tiles, base.tiles.iter().position(|row| protocol::list_delta::Keyed::key(row) == payload.id.clone()).unwrap_or(usize::MAX)), rules: Grid3dRulesDelta::removals(&base.rules, &base.rules.iter().enumerate().filter(|(_, row)| rules_removed.contains(&protocol::list_delta::Keyed::key(*row))).map(|(index, _)| index).collect::<Vec<_>>()), pinned: Grid3dPinnedDelta::removals(&base.pinned, &base.pinned.iter().enumerate().filter(|(_, row)| pinned_removed.contains(&protocol::list_delta::Keyed::key(*row))).map(|(index, _)| index).collect::<Vec<_>>()), ..Default::default() })
 }

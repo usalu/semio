@@ -2,12 +2,13 @@ import{checkResourceLeaseControl,type ResourceLeaseControl}from"../../../../../.
 import{resolve,join}from"node:path";
 import{captureNxAuthorizerSourcesV1,type NxAuthorizerCatalogueCollectorV1,membershipChangeV1,nxAuthorizerCapturedByteLengthV1,nxAuthorizerCapturedBytesV1,nxAuthorizerCapturedImportsV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
 import{concurrentEditV1,retryOnConcurrentEditV1}from"../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
-import{buildSourceClosureTextV1,type BuildSourceClosureV1}from"../🟦️.ts";
+import{attachBuildSourceClosureContentsV1,buildSourceClosureTextV1,type BuildSourceClosureV1}from"../🟦️.ts";
 import{requireIssuedScriptInvocationV1,requireIssuedResourceControlInvocationV1,advanceScriptInvocation,type ScriptInvocation}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import{profileMarkV1,profilePhaseV1,profileProgressV1}from"../../../⏱️profile/🟨️.mjs";
 export type{NxAuthorizerCatalogueCollectorV1};
-export type SourceInventoryV1 = Omit<BuildSourceClosureV1,"files"> & Readonly<{files: readonly Omit<BuildSourceClosureV1["files"][number],"base64">[]}>;
+/** 🗂️ A closure without the bytes of its files: what the native materializer receives and answers with a manifest. */
+export type SourceInventoryV1 = Omit<BuildSourceClosureV1,"files"> & Readonly<{files: readonly Omit<BuildSourceClosureV1["files"][number],"size">[]}>;
 
 type SourceCaptureV1 = Readonly<{inventory: SourceInventoryV1;captured:Awaited<ReturnType<typeof captureNxAuthorizerSourcesV1>>}>;
 
@@ -47,14 +48,14 @@ export async function captureCompilerBuildSourceInventoryV1(workspace:string,ent
 
 /** 🏗️ Admits actual compiler imports and schema-owned resources without interpreting dormant command DATA as code. */
 export async function captureCompilerBuildSourceClosureV1(workspace:string,entry:string,original:ScriptInvocation,control:ResourceLeaseControl,environment?:Readonly<Record<string,string|undefined>>,catalogueData:false|NxAuthorizerCatalogueCollectorV1=false):Promise<BuildSourceClosureV1>{
- const {inventory,captured}=await capture(workspace,entry,original,control,environment,catalogueData),bytes=nxAuthorizerCapturedBytesV1(captured);
+ const {inventory,captured}=await capture(workspace,entry,original,control,environment,catalogueData),bytes=nxAuthorizerCapturedBytesV1(captured),contents=new Map<string,Uint8Array>();
  const files=inventory.files.map(({path,sha256,imports})=>{
   requireIssuedResourceControlInvocationV1(control,original);
   checkResourceLeaseControl(control);
-  const value=bytes.get(path)!;
-  return Object.freeze({path,sha256,base64:Buffer.from(value.buffer,value.byteOffset,value.byteLength).toString("base64"),imports});
+  const value=bytes.get(path)!;contents.set(sha256,value);
+  return Object.freeze({path,sha256,size:value.byteLength,imports});
  });
- const snapshot=Object.freeze({...inventory,files:Object.freeze(files)});
+ const snapshot=attachBuildSourceClosureContentsV1(Object.freeze({...inventory,files:Object.freeze(files)}),contents);
  if(Buffer.byteLength(buildSourceClosureTextV1(snapshot).text)>schema.definitions.Policy.const.maximumSnapshotBytes)throw Error("Bounded admitted compiler snapshot required");
  requireIssuedScriptInvocationV1(original);requireIssuedResourceControlInvocationV1(control,original);checkResourceLeaseControl(control);
  return snapshot;

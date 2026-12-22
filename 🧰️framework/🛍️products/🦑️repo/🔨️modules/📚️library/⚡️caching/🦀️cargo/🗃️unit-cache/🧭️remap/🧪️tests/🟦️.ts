@@ -5,6 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import vectors from "./🔣️.json" with {type:"json"};
 import {appleLinkV1,canonicalOutDirectoryArgumentsV1,canonicalSourceArgumentsV1,canonicalWorkspaceArgumentsV1,debugMapArgumentsV1,installNameArgumentsV1,linkRootArgumentsV1,machineNeutralRemapV1,objectRootArgumentsV1,remappedNameV1,remapsOfV1,rustSourceRemapArgumentsV1} from "../🟦️.ts";
+import {rustCommitV1} from "../../🔏️key/🟦️.ts";
 
 const fromSpec=(specs:readonly string[])=>remapsOfV1(specs.map(spec=>"--remap-path-prefix="+spec));
 test("every vector gives the recorded name (TypeScript model)",()=>{for(const row of vectors.cases)expect(remappedNameV1(fromSpec(row.remaps),row.path),row.label).toBe(row.name);});
@@ -73,6 +74,15 @@ test("the standard library source is remapped for every unit: the rule is stated
   const bare=build([],"bare-plain",[]),bareMapped=build(rustSourceRemapArgumentsV1([],real,hash),"bare-mapped",[]);
   expect(bare.includes(Buffer.from(real)),"a command line without a remap scope (a profile without trim-paths) holds the sysroot path as well").toBe(true);expect(bareMapped.includes(Buffer.from(real)),"and the flag removes it there too, so the wrapper adds it whether or not Cargo gave a scope").toBe(false);
  }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+test("the commit the standard library remap names is the compiler's own, also when the launcher states the toolchain by its channel name (oracle: rustc)",()=>{
+ const environment={...process.env,RUSTUP_TOOLCHAIN:"nightly-2026-07-20",SEMIO_UNIT_CACHE_TOOLCHAIN:undefined},expected=/^commit-hash: ([0-9a-f]{40})$/mu.exec(spawnSync("rustc",["-vV"],{encoding:"utf8",env:environment}).stdout??"")?.[1];
+ if(expected===undefined)return;
+ const root=mkdtempSync(join(tmpdir(),"rust-commit-"));
+ try{
+  for(const stated of[undefined,"nightly-2026-07-20"])expect(rustCommitV1(root,["rustc"],{...environment,SEMIO_UNIT_CACHE_TOOLCHAIN:stated}),String(stated)).toBe(expected);
+ }finally{rmSync(root,{recursive:true,force:true});}
 });
 
 test("one source file spelled with and without `..` segments compiles to the same bytes after canonicalisation (oracle: rustc)",()=>{

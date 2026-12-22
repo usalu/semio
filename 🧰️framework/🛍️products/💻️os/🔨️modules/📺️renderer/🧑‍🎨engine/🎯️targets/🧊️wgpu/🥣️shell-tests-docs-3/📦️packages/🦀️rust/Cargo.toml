@@ -63,6 +63,7 @@ semio-framework-artifact-reference = { workspace = true }
 semio-framework-io-base64 = { path = "../../../../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true }
 semio-os-config = { workspace = true }
+semio-os-shell = { workspace = true }
 semio-os-kernel = { path = "../../../../../../../../📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-time-travel = { workspace = true }

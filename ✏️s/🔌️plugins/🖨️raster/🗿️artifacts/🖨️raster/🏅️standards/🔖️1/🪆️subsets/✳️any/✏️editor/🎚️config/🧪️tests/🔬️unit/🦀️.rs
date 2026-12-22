@@ -69,7 +69,7 @@ async fn raster_config_default_matches_brush_controls() {
 
 #[semio_framework_async_macros::async_test]
 async fn raster_config_dsl_round_trips() {
-    let config = RasterConfig { brush_size: 40.0, brush_opacity: 0.5, brush_color: "#e07020".into(), brush_hardness: 0.25,paint_target:"mask".into(),mask_value:96,fill_tolerance:40,filter_kind:"gamma".into(),filter_amount:1.25,image_grid:RasterImageGrid::default(),pixel_selection:None };
+    let config = RasterConfig { brush_size: 40.0, brush_opacity: 0.5, brush_color: "#e07020".into(), secondary_color: "#101010".into(), brush_hardness: 0.25,paint_target:"mask".into(),mask_value:96,fill_tolerance:40,selection_radius:9,filter_kind:"gamma".into(),filter_amount:1.25,image_grid:RasterImageGrid::default(),pixel_selection:None };
     semio_os_store_test_support::assert_dsl_round_trip(&config);
 }
 
@@ -137,6 +137,23 @@ async fn fill_tolerance_shared_vectors_round_trip_and_restore() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn selection_radius_stays_in_bounds_and_restores_exactly() {
+    let base = RasterConfig::default();
+    assert_eq!(base.selection_radius, 4);
+    for value in [1, 17, 256] {
+        let op = RasterConfigMutation::SetSelectionRadius(SetSelectionRadiusEdit { value });
+        let next = protocol::apply_diff_cold(op.diff(&base).diff(), &base).unwrap();
+        assert_eq!(next.selection_radius, value);
+        assert_eq!(protocol::apply_diff_cold(op.inverse(&base).unwrap()[0].diff(&next).diff(), &next).unwrap(), base);
+        semio_os_store_test_support::assert_op_line_round_trip(&op);
+        semio_os_store_test_support::assert_dsl_round_trip(&next);
+    }
+    for value in [0, 257] {
+        assert_eq!(RasterConfigMutation::SetSelectionRadius(SetSelectionRadiusEdit { value }).diff(&base).diff(), &RasterConfigDiff::default());
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn completed_selection_contract_round_trips_and_survives_style_changes(){
     use semio_plugin::artifact_app_laws::OriginalWorkFixture;
     use store::snapshot_clone_preparation::config_apply::ConfigApplyMutation;
@@ -180,6 +197,7 @@ async fn raster_config_inverses_sum_to_the_negative_diff() {
         RasterConfigMutation::SetPaintTarget(SetPaintTargetEdit { value: "mask".into() }),
         RasterConfigMutation::SetMaskValue(SetMaskValueEdit { value: 7 }),
         RasterConfigMutation::SetFillTolerance(SetFillToleranceEdit { value: 3 }),
+        RasterConfigMutation::SetSecondaryColor(SetSecondaryColorEdit { value: "#445566".into() }),
     ] {
         assert_mutation_inverse_sum_law(&mutation, &base).await;
     }

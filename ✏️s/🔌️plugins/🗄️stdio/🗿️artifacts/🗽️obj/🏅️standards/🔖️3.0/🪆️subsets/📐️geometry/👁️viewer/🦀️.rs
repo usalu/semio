@@ -150,7 +150,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(crate::schema::obj_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::schema::inferences::obj_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::schema::inferences::ObjInference, _>(crate::schema::inferences::obj_artifact_inference_descriptor())
         .composers(crate::engine::io_registry::entries())
         .languages(pilot_languages())
         .document_codec_bare::<ObjSnapshot, ObjMutation>(STDIO_OBJ_DOCUMENT_SCHEMA, semio_framework_artifact_reference::Dialect { artifact_kind: "s.stdio.obj", standard: semio_framework_artifact_reference::StandardId("3.0"), subset: semio_framework_artifact_reference::SubsetId("*") })

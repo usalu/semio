@@ -222,3 +222,40 @@ async fn dynamic_array_metadata_is_reused_or_appended_and_undone() {
         assert_eq!(after, base, "{} undoes exactly", case["id"]);
     }
 }
+
+#[semio_framework_async_macros::async_test]
+async fn dynamic_array_creation_undoes_redoes_and_keeps_shared_metadata() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/↩️dynamic-array-history.json")).unwrap();
+    let sheets = (0..fixture["sheetCount"].as_u64().unwrap()).map(|index| XlsxSheet { name: format!("Sheet {index}"), cells: Vec::new() }).collect();
+    let base = construction::build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets, shared_strings: Vec::new() });
+    let metadata = fixture["metadataPart"].as_str().unwrap();
+    let coordinate = |key: &str| u32::try_from(fixture["anchor"][key].as_u64().unwrap()).unwrap();
+    let create = |snapshot: &XlsxSnapshot, sheet: &str| XlsxMutation::CreateArrayFormula(create_array_formula::CreateArrayFormula {
+        dynamic: true, worksheet: cell_address::xlsx_worksheet_address(snapshot, sheet).unwrap(),
+        first_row: coordinate("row"), first_col: coordinate("column"), last_row: coordinate("lastRow"), last_col: coordinate("lastColumn"),
+        formula: fixture["formula"].as_str().unwrap().trim_start_matches('=').into(),
+    });
+    let apply = |snapshot: &XlsxSnapshot, mutations: &[XlsxMutation]| {
+        let mut next = snapshot.clone();
+        for mutation in mutations { assert!(apply_xlsx_mutation(&mut next, mutation).messages().is_empty()); }
+        next
+    };
+    let first = create(&base, "Sheet 0");
+    let undo_first = ::semio_os_kernel::ColdMutation::inverse(&first, &base).unwrap();
+    let one = apply(&base, std::slice::from_ref(&first));
+    assert!(one.xml_part(metadata).is_some());
+    assert_eq!(apply(&one, &undo_first), base);
+    assert_eq!(apply(&apply(&one, &undo_first), std::slice::from_ref(&first)), one);
+    let second = create(&one, "Sheet 1");
+    let undo_second = ::semio_os_kernel::ColdMutation::inverse(&second, &one).unwrap();
+    let both = apply(&one, std::slice::from_ref(&second));
+    assert_eq!(apply(&apply(&both, &undo_second), &undo_first), base);
+    let remaining = apply(&both, &undo_first);
+    let part = |snapshot: &XlsxSnapshot, sheet: &str| snapshot.part_text(&cell_address::xlsx_worksheet_address(snapshot, sheet).unwrap().part_path).unwrap();
+    assert_eq!(part(&remaining, "Sheet 0"), part(&base, "Sheet 0"));
+    assert_eq!(part(&remaining, "Sheet 1"), part(&both, "Sheet 1"));
+    assert_eq!(remaining.xml_part(metadata), both.xml_part(metadata));
+    assert_eq!(apply(&remaining, std::slice::from_ref(&first)), both);
+    let cleared = apply(&remaining, &undo_second);
+    for sheet in ["Sheet 0", "Sheet 1"] { assert_eq!(part(&cleared, sheet), part(&base, sheet)); }
+}

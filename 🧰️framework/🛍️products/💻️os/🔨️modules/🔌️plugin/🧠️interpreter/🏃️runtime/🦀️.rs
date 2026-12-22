@@ -7,6 +7,7 @@
 use semio_plugin_guest_contract::{decode_guest_fault_bytes, identity_turn_fault, operation_authority, original_actor_context, sqlite_wire, validate_cold_page, GuestCallCancellation, GuestDocumentMirror, GuestDocumentPair, JobBudget, JobStep, PluginHostError, TurnFault};
 use semio_plugin_interpreter::{CoreError, CoreStepOutcome, HostCall, OwnedSemioArtifact, OwnedSemioInstance, StepControl, Value};
 pub use semio_plugin_interpreter::OwnedSemioExport;
+pub use semio_plugin_interpreter_imports::{OriginalHostLease,OriginalQueryActorAuthority,OriginalQueryHostLease};
 #[path = "🪪️bootstrap-selector/🦀️.rs"]
 mod bootstrap_selector;
 pub use bootstrap_selector::select_bootstrap;

@@ -4,7 +4,7 @@ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::sn
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
 #[allow(unused_imports)]
-use semio_s_artifact_bim_model_kit::editor::bim::kit::{canvas_surface, meta_record, path, path_record, text_record, Paint, Rgba};
+use semio_s_artifact_bim_model_kit::editor::bim::kit::{canvas_surface, meta_record, path, path_record, text_record, Paint};
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_plan_linework::render::plan::{canvas_point, plan_point};
 #[allow(unused_imports)]
@@ -26,7 +26,7 @@ use semio_plugin::WindowKindDefinition;
 #[allow(unused_imports)]
 use semio_plugin::WindowOptions;
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::BimPlanWindowConfig;
-use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::{active_storey, active_view, records, render, pick, pixel_to_model, PlanPick};
+use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::{active_storey, active_view, records, highlights, render, pick, pixel_to_model, PlanPick};
 
 fn demo() -> (ModelSnapshot, ModelInference) {
     let snapshot = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
@@ -53,22 +53,25 @@ async fn the_active_view_falls_back_to_the_first_plan_and_names_its_storey() {
 async fn the_plan_paints_the_linework_of_its_view() {
     let (snapshot, inference) = demo();
     let plan = &inference.view_linework["v-plan-st-ground"].lines;
-    let painted = records(plan, &[], &[], "select");
+    let painted = records(plan, "select");
     assert_eq!(painted.len(), 1 + plan.regions.len() + plan.polylines.len() + plan.texts.len());
     assert!(plan.regions.iter().any(|region| region.element == "w-south"), "the cut south wall is poché");
     assert!(render(&snapshot, &inference, &ground(), &[], &[], "select", 1, &BimLabels::NATIVE_EN, semio_plugin::Locale::En).is_ok());
 }
 
 #[semio_framework_async_macros::async_test]
-async fn a_selection_recolours_in_place_and_a_hover_adds_one_outline_per_primitive() {
+async fn selection_and_hover_are_drawn_over_the_unchanged_layer_and_selected_wins() {
     let (_, inference) = demo();
     let plan = &inference.view_linework["v-plan-st-ground"].lines;
     let ids = ["w-south".to_string()];
-    let plain = records(plan, &[], &[], "select");
-    assert_eq!(records(plan, &ids, &[], "select").len(), plain.len(), "the selection only recolours the shared layers");
     let owned = plan.regions.iter().filter(|r| r.element == "w-south").count() + plan.polylines.iter().filter(|l| l.element == "w-south").count();
-    assert_eq!(records(plan, &[], &ids, "select").len(), plain.len() + owned);
-    assert_eq!(records(plan, &ids, &ids, "select").len(), plain.len(), "selected wins over hovered, never both");
+    let texts = plan.texts.iter().filter(|t| t.element == "w-south").count();
+    assert!(highlights(plan, &[], &[]).is_empty(), "nothing marked, nothing drawn over");
+    assert_eq!(highlights(plan, &ids, &[]).len(), owned + texts);
+    assert_eq!(highlights(plan, &[], &ids).len(), owned);
+    assert_eq!(highlights(plan, &ids, &ids).len(), owned + texts, "selected wins over hovered, never both");
+    let base: Vec<String> = records(plan, "select").iter().map(semio_framework_pack_json::to_json_string).collect();
+    assert!(highlights(plan, &ids, &[]).iter().all(|record| !base.contains(&semio_framework_pack_json::to_json_string(record))), "a highlight record has its own id and paint");
 }
 
 #[semio_framework_async_macros::async_test]

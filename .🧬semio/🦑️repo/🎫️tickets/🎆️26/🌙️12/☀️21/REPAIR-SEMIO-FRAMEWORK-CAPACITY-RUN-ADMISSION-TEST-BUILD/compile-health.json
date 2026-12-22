@@ -3,15 +3,9 @@
  "crate": "semio-framework-capacity-run-admission",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261221T1200",
- "origin": "g1-m16",
- "atMs": 1797860733643,
- "digest": "1b447b033a24c395",
- "firstError": {
-  "target": "lib:semio_framework_capacity_run_admission",
-  "message": "couldn't read `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/../../../🧪️tests/🦀️cargo-grant/🧫️fixtures/fetch-selection.json`: No such file or directory (os error 2)",
-  "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/quoted-ask.rs",
-  "line": 49
- }
+ "status": "ok",
+ "revision": "tree-20261222T1200",
+ "origin": "g1-m20",
+ "atMs": 1797942677203,
+ "digest": ""
 }

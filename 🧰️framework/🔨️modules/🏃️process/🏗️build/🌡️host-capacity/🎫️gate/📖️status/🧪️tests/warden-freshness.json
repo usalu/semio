@@ -1,0 +1,38 @@
+[
+  {
+    "name": "publication at observation time",
+    "publishedAtMs": 100000,
+    "nowMs": 100000,
+    "fresh": true
+  },
+  {
+    "name": "last usable millisecond",
+    "publishedAtMs": 70000,
+    "nowMs": 100000,
+    "fresh": true
+  },
+  {
+    "name": "one millisecond stale",
+    "publishedAtMs": 69999,
+    "nowMs": 100000,
+    "fresh": false
+  },
+  {
+    "name": "one millisecond ahead",
+    "publishedAtMs": 100001,
+    "nowMs": 100000,
+    "fresh": false
+  },
+  {
+    "name": "unknown publication time",
+    "publishedAtMs": null,
+    "nowMs": 100000,
+    "fresh": false
+  },
+  {
+    "name": "non-integer publication time",
+    "publishedAtMs": 100000.5,
+    "nowMs": 100001,
+    "fresh": false
+  }
+]

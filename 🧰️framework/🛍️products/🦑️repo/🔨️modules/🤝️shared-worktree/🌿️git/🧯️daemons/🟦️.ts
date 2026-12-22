@@ -1,12 +1,11 @@
 /** 🧯️ Helper daemons of the repos on this machine: every `git fsmonitor--daemon run` is attributed to the repo it serves by evidence of the daemon itself (on macOS and Linux the socket it listens on, on Windows the named pipe it serves, never its working directory alone), its memory is listed under that repo in the capacity status, and an idle daemon above the declared bound is retired through git's own stop after a verified idle check, with a record of why. A daemon with a client is never stopped. The three platforms share one typed model: a daemon, a sample of its clients and activity, and the verdict over two samples.
  * @see ./🧬️schema/🔣️.json
  * @see ./🧪️tests/🐍️oracle/🐍️.py */
-import {existsSync,realpathSync} from "node:fs";
 import {mkdir,readFile,rename,writeFile} from "node:fs/promises";
 import {join} from "node:path";
 import {observeTreeMegabytesV1,runHostCommandV1,type HostCommandRunnerV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
-import {fsmonitorPidsV1,fsmonitorRunsV1,fsmonitorWorktreeFromDirsV1,fsmonitorWorktreeV1,stopFsmonitorV1} from "../🟦️.ts";
+import {fsmonitorPidsV1,fsmonitorRunsV1,fsmonitorWorktreeV1,stopFsmonitorV1} from "../🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 /** 📐️ The declared bounds of the helper daemons: the memory bound, the check interval, the idle window and the size of the record. */
@@ -144,17 +143,10 @@ export function systemHelperPortsV1(platform:NodeJS.Platform=process.platform,ma
   const table=async()=>windowsHelperTableV1(await run("powershell.exe",["-NoProfile","-NonInteractive","-Command",schema.definitions.Windows.const.collector.join("\n")]));
   return Object.freeze({...common,daemons:async()=>(await table()).daemons,sample:async daemon=>(await table()).samples.get(daemon.pid)??UNREAD});
  }
- const real=(path:string):string=>{try{return realpathSync(path);}catch{return path;}};
- const repoOf=async(pid:number):Promise<string|undefined>=>{
-  const socket=fsmonitorWorktreeV1(await quiet("lsof",["-a","-p",String(pid),"-U","-Fn"]));
-  if(socket!==undefined)return real(socket);
-  const directory=fsmonitorWorktreeFromDirsV1(await quiet("lsof",["-a","-p",String(pid),"-Fftn"]));
-  return directory!==undefined&&existsSync(join(directory,".git"))?real(directory):undefined;
- };
  const bytes=async(pid:number):Promise<number|null>=>{const megabytes=await measure(pid).catch(()=>null);return megabytes===null?null:megabytes*1_048_576;};
  return Object.freeze({
   ...common,
-  daemons:async()=>Promise.all(fsmonitorPidsV1(await quiet("ps",["-axo","pid=,command="])).map(async pid=>Object.freeze({kind:"git-fsmonitor" as const,pid,repo:await repoOf(pid),bytes:await bytes(pid)}))),
+  daemons:async()=>Promise.all(fsmonitorPidsV1(await quiet("ps",["-axo","pid=,command="])).map(async pid=>Object.freeze({kind:"git-fsmonitor" as const,pid,repo:fsmonitorWorktreeV1(await quiet("lsof",["-a","-p",String(pid),"-U","-Fn"])),bytes:await bytes(pid)}))),
   sample:async daemon=>helperSampleFromTextsV1(...await Promise.all([read("lsof",["-a","-p",String(daemon.pid),"-U","-Fn"]),read("ps",["-o","stat=,time=","-p",String(daemon.pid)])]) as [string|null,string|null])
  });
 }
@@ -234,7 +226,7 @@ export function helperAgeV1(etime:string):number|undefined{
  * @see ./🧪️tests/🐍️oracle/🐍️.py */
 export function helperReapPlanV1(group:HelperGroupV1,settleMilliseconds:number):HelperReapPlanV1{
  const idle=(defer:HelperDeferV1):HelperReapPlanV1=>Object.freeze({repo:group.repo,keep:undefined,reap:Object.freeze([]),defer});
- if(group.daemons.some(daemon=>daemon.ageMs===undefined))return idle("unverified");
+ if(group.runs===undefined||group.daemons.some(daemon=>daemon.ageMs===undefined))return idle("unverified");
  const ordered=[...group.daemons].sort((left,right)=>left.ageMs!-right.ageMs!||right.pid-left.pid),newest=ordered[0];
  if(newest===undefined)return idle("single");
  if(newest.ageMs!<settleMilliseconds)return idle("settling");
@@ -245,7 +237,7 @@ export function helperReapPlanV1(group:HelperGroupV1,settleMilliseconds:number):
 
 /** 🔌️ What the reaping needs of the machine: the daemons with their repo, git's word whether a daemon runs for a repo, the age of one process (`undefined` when it is gone or unreadable), the termination of one process pinned by the age it was judged at (true when it is gone afterwards) and an abortable sleep. */
 export type HelperReapPortsV1=Readonly<{daemons:HelperPortsV1["daemons"];runs:HelperPortsV1["runs"];age:(pid:number)=>Promise<number|undefined>;terminate:(pid:number,ageMs:number,graceMilliseconds:number,signal?:AbortSignal)=>Promise<boolean>;sleep:HelperPortsV1["sleep"]}>;
-/** 📋️ What one reaping pass did: the daemons it ended, the ones that survived their termination and the groups it left alone with the reason (`single` is a repo with exactly one serving daemon). */
+/** 📋️ What one reaping pass did: the daemons it ended, the ones that survived their termination and the groups it left alone with the reason. */
 export type HelperReapPassV1=Readonly<{reaped:readonly Readonly<{repo:string;pid:number;reason:HelperReapReasonV1}>[];failed:readonly Readonly<{repo:string;pid:number}>[];deferred:readonly Readonly<{repo:string;defer:HelperDeferV1}>[]}>;
 
 /** 🧹️ Ends the daemons that do not serve and the ones git started twice for one repo, so that at most one daemon per repo lives: it groups the daemons of the machine by repo (a daemon whose repo cannot be told is never touched), reads each age and git's status, and ends what `helperReapPlanV1` releases. An orphan verdict is confirmed once more after `confirmMilliseconds` with fresh readings before anything is ended. Never throws, ends without a signal when `signal` aborts.
@@ -303,6 +295,7 @@ export function systemHelperReapPortsV1(platform:NodeJS.Platform=process.platfor
    try{kill(pid,"SIGTERM");}catch{return await age(pid)===undefined;}
    if(await gone(pid,graceMilliseconds,signal))return true;
    if(signal?.aborted===true)return false;
+   const currentAfterWait=await age(pid);if(currentAfterWait===undefined)return true;if(currentAfterWait<ageMs)return false;
    try{kill(pid,"SIGKILL");}catch{return await age(pid)===undefined;}
    return gone(pid,2000,signal);
   }

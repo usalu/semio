@@ -1,0 +1,15 @@
+{
+  "cases": [
+    { "tool": "wall", "option": "type", "value": "wt-1", "stored": "wt-1" },
+    { "tool": "wall", "option": "location", "value": "exterior", "stored": "exterior" },
+    { "tool": "wall", "option": "location", "value": "middle", "stored": null },
+    { "tool": "wall", "option": "height", "value": "3.50", "stored": "3.5" },
+    { "tool": "wall", "option": "height", "value": "0", "stored": "" },
+    { "tool": "wall", "option": "height", "value": "-2", "stored": "" },
+    { "tool": "wall", "option": "offset", "value": "-0.3", "stored": "-0.3" },
+    { "tool": "wall", "option": "height", "value": "tall", "stored": null },
+    { "tool": "slab", "option": "height", "value": "3", "stored": null },
+    { "tool": "wall-arc", "option": "type", "value": "wt-1", "stored": null },
+    { "tool": "select", "option": "type", "value": "wt-1", "stored": null }
+  ]
+}

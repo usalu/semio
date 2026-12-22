@@ -15,6 +15,8 @@ window_config! {
     type BimPlanWindowConfig, BimPlanWindowConfigDiff, BimPlanWindowConfigMutation, BimPlanWindowConfigOwner;
     view: String = String::new();
     framed: bool = false;
+    isolated_elements: Vec<String> = Vec::new();
+    hidden_elements: Vec<String> = Vec::new();
     selected_options: Vec<OptionSelection> = Vec::new();
     workset_visibility: Vec<WorksetVisibility> = Vec::new();
     #[dsl(block)]

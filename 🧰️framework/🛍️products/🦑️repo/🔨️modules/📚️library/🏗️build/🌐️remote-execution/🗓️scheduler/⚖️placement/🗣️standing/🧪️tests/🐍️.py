@@ -1,5 +1,7 @@
 import json,sys
 
+RECOVERY=json.load(open(sys.argv[1],encoding="utf-8"))["policy"]["recovery"]
+
 CONTROL=("semio-offload","semio-origin","semio-peak-mb","semio-need-class")
 
 def required_of(platform,entry):
@@ -20,7 +22,7 @@ def peak_of(platform):
             return int(p["value"])
     return 0
 
-def reason_without_room(w,entry,now,peak):
+def reason_without_room(w,entry,now,peak,operation):
     if w["draining"]:
         return "draining"
     if w["running"]>=w["concurrency"]:
@@ -36,6 +38,8 @@ def reason_without_room(w,entry,now,peak):
         return "pressure"
     if not r["headroom"]:
         return "headroom"
+    if operation and peak>0 and "need" not in r:
+        return "generation"
     if peak>0 and r["freeMegabytes"]-w.get("committedMegabytes",0)<peak:
         return "memory"
     return "open"
@@ -50,7 +54,7 @@ def standing(case):
     states,compatible,headroom,fit=[],0,0,0
     for w in case["workers"]:
         key=w["origin"] or w["name"]
-        state=reason_without_room(w,table.get(w["origin"]),now,peak)
+        state=reason_without_room(w,table.get(w["origin"]),now,peak,any(p["name"]=="semio-operation" for p in op["platform"]))
         if state=="open":
             headroom+=1
         offered={(p["name"],p["value"]) for p in w["properties"]}
@@ -61,6 +65,8 @@ def standing(case):
             states.append([key,"requester",None])
         elif missing is not None:
             states.append([key,"platform",missing])
+        elif (RECOVERY["property"],RECOVERY["value"]) in offered and not any(p["name"]=="semio-operation" and p["value"] in RECOVERY["capabilities"] for p in op["platform"]):
+            states.append([key,"not-serving",None])
         else:
             compatible+=1
             if state=="open":

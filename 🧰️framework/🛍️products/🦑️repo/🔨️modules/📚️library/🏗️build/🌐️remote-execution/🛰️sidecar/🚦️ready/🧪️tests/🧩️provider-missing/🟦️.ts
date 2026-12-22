@@ -52,7 +52,7 @@ test("the repeat count and the refusal follow the table of the Python oracle",()
 });
 
 test("the vectors are the output of the independent Python oracle",()=>{
- const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),"--check"]);
+ const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py")]);
  expect(run.status).toBe(0);
 });
 

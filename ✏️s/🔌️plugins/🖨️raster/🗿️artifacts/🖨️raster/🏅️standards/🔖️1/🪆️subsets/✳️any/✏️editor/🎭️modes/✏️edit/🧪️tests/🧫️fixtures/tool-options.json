@@ -33,6 +33,7 @@
     "selectWand",
     [
       "setFillTolerance",
+      "setSelectionRadius",
       "setPaintTarget",
       "setMaskValue"
     ]
@@ -40,6 +41,7 @@
   [
     "selectMarquee",
     [
+      "setSelectionRadius",
       "setPaintTarget",
       "setMaskValue"
     ]
@@ -47,6 +49,7 @@
   [
     "selectEllipse",
     [
+      "setSelectionRadius",
       "setPaintTarget",
       "setMaskValue"
     ]
@@ -54,6 +57,7 @@
   [
     "selectLasso",
     [
+      "setSelectionRadius",
       "setPaintTarget",
       "setMaskValue"
     ]

@@ -5,7 +5,10 @@ Usage: python -I xlsx-window-model-oracle.py <workbook.xlsx> <expectation.json>
 
 Expectation keys (all optional except sheetNames):
   sheetNames  worksheet names in workbook order
-  cells       {"Sheet!A1": value}; numbers compare numerically, text by equality
+  cells       {"Sheet!A1": value}; numbers compare numerically, text and booleans by type and equality, formulas keep "="
+  cached      {"Sheet!A1": value}; the stored result of a formula cell
+  numberFormats {"Sheet!A1": format code}
+  exactSheets ["Sheet"]; no cell outside `cells` and `arrays` holds a value
   empty       ["Sheet!A1"]; the cell holds no value
   arrays      [{"sheet", "ref", "formula", "cached"}]; the anchor holds an array formula over `ref` with the formula text
               (leading "=" ignored); `cached` is checked only when the file stores cached values for the range
@@ -24,10 +27,10 @@ from openpyxl.worksheet.formula import ArrayFormula
 
 
 def same(actual, wanted):
-    """Numbers compare numerically (1 equals 1.0), everything else by equality."""
+    """Numbers compare numerically (1 equals 1.0), everything else by type and equality."""
     if isinstance(wanted, (int, float)) and not isinstance(wanted, bool):
         return isinstance(actual, (int, float)) and not isinstance(actual, bool) and abs(float(actual) - float(wanted)) < 1e-9
-    return actual == wanted
+    return type(actual) is type(wanted) and actual == wanted
 
 
 def addresses(ref):
@@ -68,6 +71,26 @@ def main(path, expectation_path):
         facts["cells"][key] = actual
         if not same(actual, wanted):
             problems.append(f"{key}: {actual!r} != {wanted!r}")
+
+    for key, wanted in expected.get("cached", {}).items():
+        sheet, address = key.rsplit("!", 1)
+        actual = values[sheet][address].value if sheet in values.sheetnames else None
+        if not same(actual, wanted):
+            problems.append(f"{key}: cached {actual!r} != {wanted!r}")
+
+    for key, wanted in expected.get("numberFormats", {}).items():
+        sheet, address = key.rsplit("!", 1)
+        actual = formulas[sheet][address].number_format if sheet in formulas.sheetnames else None
+        if actual != wanted:
+            problems.append(f"{key}: number format {actual!r} != {wanted!r}")
+
+    for sheet in expected.get("exactSheets", []):
+        listed = {key.rsplit("!", 1)[1] for key in expected.get("cells", {}) if key.rsplit("!", 1)[0] == sheet}
+        listed |= {address for array in expected.get("arrays", []) if array["sheet"] == sheet for address in addresses(array["ref"])}
+        rows = formulas[sheet].iter_rows() if sheet in formulas.sheetnames else []
+        stray = [cell.coordinate for row in rows for cell in row if cell.value is not None and cell.coordinate not in listed]
+        if stray:
+            problems.append(f"{sheet}: unexpected values in {stray[:12]} ({len(stray)} cells)")
 
     for key in expected.get("empty", []):
         sheet, address = key.rsplit("!", 1)

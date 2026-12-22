@@ -4,7 +4,7 @@ import {serverNetworksV1} from "./🌐️networks/🟦️.ts";
 export {serverNetworksV1} from "./🌐️networks/🟦️.ts";
 import {launchdPriorityKeysV1,servicePriorityOfServiceV1,servicePriorityV1,shellPriorityLinesV1,taskPriorityXmlV1} from "../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🪜️priority/🟦️.ts";
 import buildPolicy from "../../📚️library/🏗️build/🔣️policy.json" with {type:"json"};
-import {hostProgramV1} from "../../📚️library/🏗️build/🏡️resident/🔐️consent/🏠️host/🟨️.mjs";
+import {hostProgramV1,responsibleProgramV1} from "../../📚️library/🏗️build/🏡️resident/🔐️consent/🏠️host/🟨️.mjs";
 
 const MODULE="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree",
  REPLICA=`${MODULE}/🔁️replica`,
@@ -44,6 +44,13 @@ export const FLEET_WORKER_USER_PLACEHOLDER_V1="__WORKER_USER__";
 
 /** 🏠️ The placeholder the macOS LaunchDaemons carry for the home directory of that account (the `repo` launcher keeps its runtimes there, and the daemon must not depend on launchd setting `HOME`); the provisioning script replaces it. */
 export const FLEET_WORKER_HOME_PLACEHOLDER_V1="__WORKER_HOME__";
+
+/** 🍎️ The launch agent of the replica on macOS for an account home: its label and the installed property list whose first program macOS holds responsible for the file access of the replica. */
+export const macosReplicaAgentV1=(home:string):Readonly<{label:string;plist:string}>=>({label:MACOS_REPLICA_LABEL,plist:MACOS_REPLICA_PLIST.replace(FLEET_WORKER_HOME_PLACEHOLDER_V1,home.replace(/\/+$/u,""))});
+
+/** 🙋️ The `{binary}` of a consent text from the installed property list: `Semio Fleet Host (<app>)` under the host, the first program as installed otherwise, `unknown` (a reference to the text that names the program of the label) when the list is missing or unreadable.
+ * @see ../../📚️library/🏗️build/🏡️resident/🔐️consent/🏠️host/🟨️.mjs responsibleProgramV1 */
+export const responsibleBinaryV1=(plist:string|undefined,unknown:string):string=>{const found=responsibleProgramV1(plist);return found===null?unknown:found.kind==="host"?`${found.name} (${found.path})`:found.path;};
 
 /** 🥾️ The directory of the installed boot program of an account (see `entryDirectoryV1` of `🔁️replica/🥾️entry`), with the placeholder for the home of the account: `~/.local/share/semio/fleet/entry` on Linux, `~/Library/Application Support/semio/fleet/entry` on macOS, `~\AppData\Local\semio\fleet\entry` on Windows. The replica service of every platform runs the shim in it (`boot.sh` through `/bin/sh`, `boot.ps1` through PowerShell), never a file of the worktree. */
 export function entryDirectoryPathV1(platform:FleetPlatformV1):string{

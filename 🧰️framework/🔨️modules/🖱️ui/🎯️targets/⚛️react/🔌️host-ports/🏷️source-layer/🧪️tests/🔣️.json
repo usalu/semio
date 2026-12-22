@@ -1,0 +1,945 @@
+{
+  "cases": [
+    {
+      "name": "the sole root and the chain of only children are skipped",
+      "gltf": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 36
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 36
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 3,
+            "type": "VEC3",
+            "min": [
+              0,
+              0,
+              0
+            ],
+            "max": [
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "meshes": [
+          {
+            "primitives": [
+              {
+                "attributes": {
+                  "POSITION": 0
+                }
+              }
+            ],
+            "name": "Box"
+          }
+        ],
+        "nodes": [
+          {
+            "name": "Site",
+            "children": [
+              1
+            ]
+          },
+          {
+            "name": "Building",
+            "children": [
+              2,
+              3
+            ]
+          },
+          {
+            "name": "Walls",
+            "children": [
+              4
+            ]
+          },
+          {
+            "children": [
+              5
+            ]
+          },
+          {
+            "name": "Wall 1",
+            "mesh": 0
+          },
+          {
+            "name": "Slab",
+            "mesh": 0
+          }
+        ],
+        "scenes": [
+          {
+            "nodes": [
+              0
+            ]
+          }
+        ]
+      },
+      "layers": [
+        "Walls",
+        "Slab"
+      ],
+      "draws": [
+        {
+          "layer": "Walls",
+          "line": false
+        },
+        {
+          "layer": "Slab",
+          "line": false
+        }
+      ]
+    },
+    {
+      "name": "a chain of only children falls through to the mesh name in the default scene",
+      "gltf": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 36
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 36
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 3,
+            "type": "VEC3",
+            "min": [
+              0,
+              0,
+              0
+            ],
+            "max": [
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "meshes": [
+          {
+            "primitives": [
+              {
+                "attributes": {
+                  "POSITION": 0
+                }
+              }
+            ],
+            "name": "Cube"
+          }
+        ],
+        "nodes": [
+          {
+            "name": "Root",
+            "children": [
+              1
+            ]
+          },
+          {
+            "name": "Only",
+            "mesh": 0
+          },
+          {
+            "name": "Unused",
+            "mesh": 0
+          }
+        ],
+        "scenes": [
+          {
+            "nodes": [
+              2,
+              1
+            ]
+          },
+          {
+            "nodes": [
+              0
+            ]
+          }
+        ],
+        "scene": 1
+      },
+      "layers": [
+        "Cube"
+      ],
+      "draws": [
+        {
+          "layer": "Cube",
+          "line": false
+        }
+      ]
+    },
+    {
+      "name": "a sole root with its own mesh is skipped with its only child",
+      "gltf": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 36
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 36
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 3,
+            "type": "VEC3",
+            "min": [
+              0,
+              0,
+              0
+            ],
+            "max": [
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "meshes": [
+          {
+            "primitives": [
+              {
+                "attributes": {
+                  "POSITION": 0
+                }
+              }
+            ],
+            "name": "Shell"
+          }
+        ],
+        "nodes": [
+          {
+            "name": "Tower",
+            "mesh": 0,
+            "children": [
+              1
+            ]
+          },
+          {
+            "name": "Floor",
+            "mesh": 0
+          }
+        ],
+        "scenes": [
+          {
+            "nodes": [
+              0
+            ]
+          }
+        ]
+      },
+      "layers": [
+        "Shell"
+      ],
+      "draws": [
+        {
+          "layer": "Shell",
+          "line": false
+        },
+        {
+          "layer": "Shell",
+          "line": false
+        }
+      ]
+    },
+    {
+      "name": "the nearest extras layer wins and empty or non-string values are ignored",
+      "gltf": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 36
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 36
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 3,
+            "type": "VEC3",
+            "min": [
+              0,
+              0,
+              0
+            ],
+            "max": [
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "meshes": [
+          {
+            "primitives": [
+              {
+                "attributes": {
+                  "POSITION": 0
+                }
+              }
+            ],
+            "name": "Box"
+          }
+        ],
+        "nodes": [
+          {
+            "name": "A",
+            "extras": {
+              "layer": "Outer",
+              "tags": [
+                1.5,
+                2
+              ]
+            },
+            "children": [
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "name": "E",
+            "mesh": 0,
+            "extras": {
+              "layer": 7,
+              "nested": {
+                "layer": "no"
+              }
+            }
+          },
+          {
+            "name": "B",
+            "mesh": 0,
+            "extras": {
+              "kind": "wall",
+              "layer": "Inner"
+            }
+          },
+          {
+            "name": "C",
+            "mesh": 0
+          },
+          {
+            "name": "D",
+            "mesh": 0,
+            "extras": {
+              "layer": ""
+            }
+          }
+        ],
+        "scenes": [
+          {
+            "nodes": [
+              0,
+              1
+            ]
+          }
+        ]
+      },
+      "layers": [
+        "Inner",
+        "Outer",
+        "E"
+      ],
+      "draws": [
+        {
+          "layer": "Inner",
+          "line": false
+        },
+        {
+          "layer": "Outer",
+          "line": false
+        },
+        {
+          "layer": "Outer",
+          "line": false
+        },
+        {
+          "layer": "E",
+          "line": false
+        }
+      ]
+    },
+    {
+      "name": "instances of one mesh keep the layer of their own node",
+      "gltf": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 36
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 36
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 3,
+            "type": "VEC3",
+            "min": [
+              0,
+              0,
+              0
+            ],
+            "max": [
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "meshes": [
+          {
+            "primitives": [
+              {
+                "attributes": {
+                  "POSITION": 0
+                }
+              }
+            ],
+            "name": "Panel"
+          }
+        ],
+        "nodes": [
+          {
+            "mesh": 0,
+            "extras": {
+              "layer": "Ground"
+            }
+          },
+          {
+            "mesh": 0,
+            "extras": {
+              "layer": "Roof"
+            },
+            "translation": [
+              0,
+              0,
+              3
+            ]
+          },
+          {
+            "mesh": 0,
+            "extras": {
+              "layer": "Ground"
+            },
+            "translation": [
+              3,
+              0,
+              0
+            ]
+          }
+        ],
+        "scenes": [
+          {
+            "nodes": [
+              0,
+              1,
+              2
+            ]
+          }
+        ]
+      },
+      "layers": [
+        "Ground",
+        "Roof"
+      ],
+      "draws": [
+        {
+          "layer": "Ground",
+          "line": false
+        },
+        {
+          "layer": "Roof",
+          "line": false
+        },
+        {
+          "layer": "Ground",
+          "line": false
+        }
+      ]
+    },
+    {
+      "name": "unnamed nodes take the mesh name, then the material name, then the empty name",
+      "gltf": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 36
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 36
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 3,
+            "type": "VEC3",
+            "min": [
+              0,
+              0,
+              0
+            ],
+            "max": [
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "meshes": [
+          {
+            "primitives": [
+              {
+                "attributes": {
+                  "POSITION": 0
+                },
+                "material": 0
+              }
+            ],
+            "name": "Door"
+          },
+          {
+            "primitives": [
+              {
+                "attributes": {
+                  "POSITION": 0
+                },
+                "material": 0
+              }
+            ]
+          },
+          {
+            "primitives": [
+              {
+                "attributes": {
+                  "POSITION": 0
+                }
+              }
+            ]
+          }
+        ],
+        "nodes": [
+          {
+            "mesh": 0
+          },
+          {
+            "mesh": 1
+          },
+          {
+            "mesh": 2
+          }
+        ],
+        "scenes": [
+          {
+            "nodes": [
+              0,
+              1,
+              2
+            ]
+          }
+        ],
+        "materials": [
+          {
+            "name": "Glass"
+          }
+        ]
+      },
+      "layers": [
+        "Door",
+        "Glass",
+        ""
+      ],
+      "draws": [
+        {
+          "layer": "Door",
+          "line": false
+        },
+        {
+          "layer": "Glass",
+          "line": false
+        },
+        {
+          "layer": "",
+          "line": false
+        }
+      ]
+    },
+    {
+      "name": "duplicate and reserved-character names keep their authored text",
+      "gltf": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 36
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 36
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 3,
+            "type": "VEC3",
+            "min": [
+              0,
+              0,
+              0
+            ],
+            "max": [
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "meshes": [
+          {
+            "primitives": [
+              {
+                "attributes": {
+                  "POSITION": 0
+                }
+              }
+            ]
+          }
+        ],
+        "nodes": [
+          {
+            "name": "Level 1/[A].b",
+            "mesh": 0
+          },
+          {
+            "name": "Level 1/[A].b",
+            "mesh": 0
+          },
+          {
+            "name": "Wall",
+            "mesh": 0
+          },
+          {
+            "name": "Wall",
+            "mesh": 0
+          }
+        ],
+        "scenes": [
+          {
+            "nodes": [
+              0,
+              1,
+              2,
+              3
+            ]
+          }
+        ]
+      },
+      "layers": [
+        "Level 1/[A].b",
+        "Wall"
+      ],
+      "draws": [
+        {
+          "layer": "Level 1/[A].b",
+          "line": false
+        },
+        {
+          "layer": "Level 1/[A].b",
+          "line": false
+        },
+        {
+          "layer": "Wall",
+          "line": false
+        },
+        {
+          "layer": "Wall",
+          "line": false
+        }
+      ]
+    },
+    {
+      "name": "each primitive of one mesh and authored lines resolve on their own",
+      "gltf": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 36
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 36
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 3,
+            "type": "VEC3",
+            "min": [
+              0,
+              0,
+              0
+            ],
+            "max": [
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "meshes": [
+          {
+            "primitives": [
+              {
+                "attributes": {
+                  "POSITION": 0
+                },
+                "material": 0
+              },
+              {
+                "attributes": {
+                  "POSITION": 0
+                },
+                "material": 1
+              }
+            ]
+          },
+          {
+            "primitives": [
+              {
+                "attributes": {
+                  "POSITION": 0
+                },
+                "mode": 3
+              }
+            ]
+          }
+        ],
+        "nodes": [
+          {
+            "mesh": 0
+          },
+          {
+            "name": "Axes",
+            "mesh": 1
+          }
+        ],
+        "scenes": [
+          {
+            "nodes": [
+              0,
+              1
+            ]
+          }
+        ],
+        "materials": [
+          {
+            "name": "Brick"
+          },
+          {
+            "name": "Concrete",
+            "extras": {
+              "name": "no"
+            }
+          }
+        ]
+      },
+      "layers": [
+        "Brick",
+        "Concrete",
+        "Axes"
+      ],
+      "draws": [
+        {
+          "layer": "Brick",
+          "line": false
+        },
+        {
+          "layer": "Concrete",
+          "line": false
+        },
+        {
+          "layer": "Axes",
+          "line": true
+        }
+      ]
+    },
+    {
+      "name": "unicode names are kept and cut after 256 characters",
+      "gltf": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 36
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 36
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 3,
+            "type": "VEC3",
+            "min": [
+              0,
+              0,
+              0
+            ],
+            "max": [
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "meshes": [
+          {
+            "primitives": [
+              {
+                "attributes": {
+                  "POSITION": 0
+                }
+              }
+            ],
+            "name": "Box"
+          }
+        ],
+        "nodes": [
+          {
+            "name": "Wände – \"Étage\" 2\t🧱",
+            "mesh": 0
+          },
+          {
+            "extras": {
+              "layer": "層/Schicht 𝄞"
+            },
+            "mesh": 0
+          },
+          {
+            "name": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé🧱tail",
+            "mesh": 0
+          },
+          {
+            "name": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé🧱other",
+            "mesh": 0
+          },
+          {
+            "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "mesh": 0
+          }
+        ],
+        "scenes": [
+          {
+            "nodes": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      },
+      "layers": [
+        "Wände – \"Étage\" 2\t🧱",
+        "層/Schicht 𝄞",
+        "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé🧱",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "draws": [
+        {
+          "layer": "Wände – \"Étage\" 2\t🧱",
+          "line": false
+        },
+        {
+          "layer": "層/Schicht 𝄞",
+          "line": false
+        },
+        {
+          "layer": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé🧱",
+          "line": false
+        },
+        {
+          "layer": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé🧱",
+          "line": false
+        },
+        {
+          "layer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "line": false
+        }
+      ]
+    }
+  ]
+}

@@ -110,7 +110,7 @@ impl Calc<'_> {
         if arguments.get(4).is_some_and(Option::is_some) {
             let sheet = self.argument(home, arguments, 4)?.text();
             if sheet.is_empty() { return Ok(Val::Text(address)); }
-            Ok(Val::Text(format!("'{}'!{address}", sheet.replace('\'', "''"))))
+            Ok(Val::Text(format!("{}!{address}", semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::shared_formula::sheet_name_token(&sheet))))
         } else { Ok(Val::Text(address)) }
     }
 }

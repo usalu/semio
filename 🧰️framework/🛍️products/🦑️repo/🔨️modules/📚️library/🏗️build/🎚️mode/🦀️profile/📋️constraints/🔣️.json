@@ -232,6 +232,10 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-os-mcp-guest-document-codec",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-os-mcp-plugin-runtime",
           "optLevel": "3"
         },
@@ -2312,6 +2316,10 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-os-mcp-guest-document-codec",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-os-mcp-plugin-runtime",
           "optLevel": "3"
         },
@@ -3423,6 +3431,10 @@
         },
         {
           "package": "semio-os-mcp-compiled-components",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-os-mcp-guest-document-codec",
           "optLevel": "3"
         },
         {

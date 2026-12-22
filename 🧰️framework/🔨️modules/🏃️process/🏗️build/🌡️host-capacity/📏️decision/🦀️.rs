@@ -259,9 +259,7 @@ fn evaluate_in(policy:&Value,host:&Value,ledger:&[Value],asked:&[Value],context:
 
 /// 🧱️ One physical grant: a quiet forecast grant holds its whole reservation like any retained grant, so the idle shrink that only the loaned view applies to it does not free memory here.
 fn physical_grant(mut grant:Value)->Value{
-    if grant.yes("quiet"){
-        if let Some(row)=grant.as_object_mut(){row.remove("quiet");row.insert("retainReservation".into(),Value::Bool(true));}
-    }
+    if grant.yes("quiet"){if let Some(row)=grant.as_object_mut(){row.remove("quiet");row.insert("retainReservation".into(),Value::Bool(true));}}
     grant
 }
 

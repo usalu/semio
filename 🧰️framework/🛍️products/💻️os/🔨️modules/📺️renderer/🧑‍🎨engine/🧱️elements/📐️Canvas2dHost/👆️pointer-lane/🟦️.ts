@@ -40,19 +40,9 @@ export type CanvasPointerExtra = {
   readonly path?: readonly (readonly [number, number])[];
 };
 
-/** 📏️ Points of a local drag one release carries; a longer lasso is decimated evenly, press and release kept. */
-export const CANVAS_LOCAL_DRAG_PATH_MAX = 512;
-
-/** ✂️ `points` reduced to at most `max`: evenly spaced, the first and the last always kept. */
-export function decimatePath<T>(points: readonly T[], max: number = CANVAS_LOCAL_DRAG_PATH_MAX): readonly T[] {
-  if (points.length <= max || max < 2) return points;
-  const last = points.length - 1;
-  return Array.from({ length: max }, (_, index) => points[Math.round((index * last) / (max - 1))]!);
-}
-
-/** 📦️ What a local drag of `shape` sends on release: a rectangle only its two corners, a lasso its (decimated) polyline. */
+/** 📦️ What a local drag of `shape` sends on release: a rectangle only its two corners, a lasso its whole polyline, every ordered sample. */
 export function localDragPath(shape: "rectangle" | "lasso", points: readonly (readonly [number, number])[]): readonly (readonly [number, number])[] {
-  if (shape === "lasso") return decimatePath(points);
+  if (shape === "lasso") return points;
   const first = points[0];
   const last = points[points.length - 1];
   return first === undefined || last === undefined || points.length === 1 ? points : [first, last];
@@ -70,8 +60,7 @@ export function createFrameCoalescer(run: () => void, schedule: (callback: () =>
       if (handle === null) handle = schedule(fire);
     },
     flush() {
-      if (handle === null) return;
-      cancel(handle);
+      if (handle !== null) cancel(handle);
       fire();
     },
     cancel() {

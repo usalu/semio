@@ -1,4 +1,4 @@
-//! 🔁️ The pure verdict of the loop rule of the fleet healer, byte-compatible with `🟨️.mjs`: one peer in, one state and one action out. The runtime (store, memory file, mesh calls, audit) exists only in `🟨️.mjs`.
+//! 🔁️ The pure verdict of the loop rule of the fleet healer and the outcome of a `restart-ready` answer, byte-compatible with `🟨️.mjs`: one peer in, one state and one action out. The runtime (store, memory file, mesh calls, audit) exists only in `🟨️.mjs`.
 //! @see ./🧬️schema/🔣️.json
 
 use serde_json::{json, Value};
@@ -13,8 +13,10 @@ pub static ROOT: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(SCHEMA)
 pub fn policy() -> &'static Value { &ROOT["definitions"]["Policy"]["const"] }
 
 fn family(state: &str) -> Option<&'static str> {
-    match state { "loop-stopped" | "roles-off" | "restart-ineffective" => Some("ready"), "replica-exhausted" | "replica-stuck-starting" | "recovery-failed" => Some("replica"), "sync-paused" | "sync-ineffective" => Some("sync"), _ => None }
+    match state { "loop-stopped" | "roles-off" | "restart-ineffective" => Some("ready"), "replica-exhausted" | "replica-stuck-starting" | "recovery-failed" => Some("replica"), "sync-paused" | "sync-ineffective" => Some("sync"), "start-hung" | "start-hang-limit" => Some("start"), _ => None }
 }
+
+fn counting(kind: Option<&str>, first: Option<i64>, now: i64, policy: &Value) -> bool { first.is_some_and(|first| kind == Some("start") || now - first < policy["attemptWindowMilliseconds"].as_i64().unwrap_or(0)) }
 
 /// 🕳️ The silent state of a peer the mesh did not answer.
 pub fn silent_state(unmeshed: bool, failure: &str) -> &'static str {
@@ -33,6 +35,8 @@ fn sort(input: &Value, policy: &Value) -> &'static str {
     }
     let boot = &input["status"]["boot"]["state"];
     let phase = boot["phase"].as_str().unwrap_or("");
+    if phase == "consent-pending" { return "consent-pending"; }
+    if phase == "start-hung" { return "start-hung"; }
     if phase == "exhausted" { return "replica-exhausted"; }
     if phase == "starting" && boot["ageMs"].as_i64().is_some_and(|age| age >= policy["stuckStartingMilliseconds"].as_i64().unwrap_or(0)) { return "replica-stuck-starting"; }
     let paused = &input["status"]["boot"]["facts"]["sync"];
@@ -59,8 +63,10 @@ pub fn verdict(input: &Value, policy: &Value) -> Value {
     if state == "ok" { return json!({"state": "ok", "action": "none", "report": false, "attempts": 0}); }
     if state.starts_with("silent-") { return operator(state, 0, due(state)); }
     if state == "sync-held" { return json!({"state": "sync-held", "action": "none", "report": false, "attempts": 0}); }
+    let once = |name: &str| memory.is_none_or(|memory| memory["state"] != name);
+    if state == "consent-pending" { return operator(state, 0, once(state)); }
     let kind = family(state);
-    let inside = memory.is_some_and(|memory| family(memory["state"].as_str().unwrap_or("")) == kind && memory["firstAttemptMs"].as_i64().is_some_and(|first| now - first < policy["attemptWindowMilliseconds"].as_i64().unwrap_or(0)));
+    let inside = memory.is_some_and(|memory| family(memory["state"].as_str().unwrap_or("")) == kind && counting(kind, memory["firstAttemptMs"].as_i64(), now, policy));
     let attempts = if inside { memory.map_or(0, |memory| memory["attempts"].as_i64().unwrap_or(0)) } else { 0 };
     if let Some(memory) = memory {
         if state == "loop-stopped" && memory["state"] == "roles-off" && now - memory["atMs"].as_i64().unwrap_or(0) < policy["rolesOffHoldMilliseconds"].as_i64().unwrap_or(0) {
@@ -68,12 +74,20 @@ pub fn verdict(input: &Value, policy: &Value) -> Value {
             return operator("roles-off", attempts, report);
         }
     }
-    if attempts >= policy["maximumAttempts"].as_i64().unwrap_or(0) {
+    if kind == Some("start") && attempts >= policy["maximumStartHangs"].as_i64().unwrap_or(0) { return operator("start-hang-limit", attempts, once("start-hang-limit")); }
+    if kind != Some("start") && attempts >= policy["maximumAttempts"].as_i64().unwrap_or(0) {
         let name = match kind { Some("ready") => "restart-ineffective", Some("sync") => "sync-ineffective", _ => "recovery-failed" };
         return operator(name, attempts, due(name));
     }
     if inside && memory.is_some_and(|memory| memory["lastAttemptMs"].as_i64().is_some_and(|last| now - last < policy["cooldownMilliseconds"].as_i64().unwrap_or(0))) { return json!({"state": state, "action": "wait", "report": false, "attempts": attempts}); }
     json!({"state": state, "action": match kind { Some("ready") => "restart-ready", Some("sync") => "sync-on", _ => "restart-replica" }, "report": false, "attempts": attempts + 1})
+}
+
+/// 🚦️ What the answer of the gate verb `restart-ready` is for the memory, the twin of `healLoopRestartOutcomeV1`: `{event: roles-off, switch}` when the gate restarted the agent and the role-state record of the new agent says its readiness role is off by a `Switch` of the schema, else `{event: attempt, switch: null}`.
+pub fn restart_outcome(detail: &Value) -> Value {
+    let off = detail["restarted"] == true && detail["readyState"] == "off"
+        && ROOT["definitions"]["Switch"]["enum"].as_array().is_some_and(|switches| detail["switch"].is_string() && switches.contains(&detail["switch"]));
+    if off { json!({"event": "roles-off", "switch": detail["switch"]}) } else { json!({"event": "attempt", "switch": null}) }
 }
 
 #[cfg(test)]

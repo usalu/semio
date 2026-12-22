@@ -37,6 +37,7 @@ import {
 import { commandIngressQueuedV1, commandStallWatch, drainIngressBoundaryRunsV1, runBesideCommandIngressV1, serializeCommandIngressForActor, waitForCommandIngressContinuationV1, wakeCommandIngressContinuationV1 } from "../🧵️turn-dispatch/🟦️.ts";
 import { commandStalledMessageV1, type CommandStallProgressV1, isCommandStalledFaultV1 } from "../⏱️command-stall/🟦️.ts";
 import { compactAcknowledgedTurns } from "../🔁️turn-settle/📥️acknowledged/🟦️.ts";
+import { type NaturalSourceCrossingV1, type NaturalSourceIngressV1 } from "../📚️natural-source/🟦️.ts";
 import { commandIngressContinuationCeilingV1, commandIngressDrainContinuesV1, COMMAND_INGRESS_IDLE_WALL_MS, commandIngressNeedsReplyStampV1, commandIngressUnownedV1, PLUGIN_UI_CONTINUATION_LIMIT, settleAcknowledgedPluginTurns, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
 import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.ts";
 import {
@@ -54,6 +55,8 @@ import { createRetainedUiIntake } from "../🧺️handle-ui-intake/🟦️.ts";
 type EffectDocumentPort = Pick<ActorDocumentMessagePortV1, "uri" | "send" | "sendRefusal">;
 
 //#region 🔖️plugin-runtime
+const NATURAL_SOURCE_SETTLE_TURNS = 32;
+
 /** 🎞️ The spawned-job progress lane of Phase 6: listeners per instance and the per-job coalescing clock. */
 function createSpawnedJobProgressLane() {
   /** 🎞️ Coalesces a running job's progress into the shell's operation-progress refresh lane: at most one
@@ -702,6 +705,60 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
     }
   };
 
+  /** 🧺️ Settles the turns of one paged ingress: acknowledgements, spawned work, host effects and frames. */
+  const settleIngressTurns = async (instanceId: number, actorId: string, turns: WireTurnResult[], acks: readonly ShardEventEnvelope[], documentTurn: NonNullable<ReturnType<ActorDocumentMessagePortV1["acquireTurn"]>> | undefined, activation: ReturnType<typeof shardClient.captureActorActivation>, call: TypedOperationCall | undefined): Promise<void> => {
+    const settled = await settleAcknowledgedPluginTurns(actorId, turns, acks, (turn) => acceptUiPatches(instanceId, turn), activation, call);
+    await commitReservedToolSpawnsWhileSerialized(instanceId, actorId, settled.effects, documentTurn, activation);
+    const frames: Uint8Array[] = [];
+    const pending: WireVariant[] = [...pendingTurnEffects.get(instanceId) ?? []];
+    for (const effect of routeHostEffects(instanceId, settled.effects, documentTurn, "other", activation)) {
+      const frame = shellFrameBytes(effect, instanceId);
+      if (frame) frames.push(frame);
+      else pending.push(effect);
+    }
+    if (pending.length > PLUGIN_OPERATION_EFFECT_CAPACITY) throw new Error("paged-ingress.effect-capacity");
+    pendingTurnEffects.set(instanceId, promoteShellSendMessages(instanceId, pending, frames));
+    if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
+    if (wireTurnStatusTag(settled.status) === "more-work") void drainTypedOperations(instanceId);
+  };
+
+  /** 📚️ Holds the instance's command lane for one natural source transfer, so `run` crosses one page per turn. */
+  const exchangeNaturalSource = <T,>(instanceId: number, run: (port: { readonly seq: bigint; readonly cross: (crossing: NaturalSourceCrossingV1) => Promise<NaturalSourceIngressV1> }) => Promise<T>): Promise<T> => {
+    const actorId = requireActorId(instanceId);
+    const activation = shardClient.captureActorActivation(actorId);
+    if (!Number.isSafeInteger(state.eventSeq + 1)) throw new Error("natural-source.sequence");
+    const seq = BigInt(++state.eventSeq);
+    return withTypedOperationCall(actorId, `natural-source#${instanceId}:${seq}`, (call) => serializeCommandIngressForActor(actorId, async () => {
+      const results: WireTurnResult[] = [];
+      let acknowledgements: readonly ShardEventEnvelope[] = [];
+      const settle = async (): Promise<void> => {
+        if (results.length === 0 && acknowledgements.length === 0) return;
+        const turns = results.splice(0);
+        const acks = acknowledgements;
+        acknowledgements = [];
+        await settleIngressTurns(instanceId, actorId, turns, acks, undefined, activation, call);
+      };
+      const cross = async (crossing: NaturalSourceCrossingV1): Promise<NaturalSourceIngressV1> => {
+        const turn = await submitTurn(actorId, [...acknowledgements, ...crossing.events], { commandPage: crossing.page, activation, lane: "UserVisible" });
+        const accepted = await acceptUiPatches(instanceId, turn);
+        const observations = [turn, ...accepted.turns];
+        acknowledgements = [...accepted.acknowledgements, ...observations.flatMap(typedOperationAcknowledgements)];
+        const failure = observations.find((value) => value.commandIngress?.tag === "fault");
+        if (failure) throw new Error(commandIngressFaultDisplay(failure.commandIngress));
+        const collected = results.length;
+        results.push(...observations);
+        compactAcknowledgedTurns(results, collected);
+        if (results.length >= NATURAL_SOURCE_SETTLE_TURNS) await settle();
+        return observations.findLast((value) => value.commandIngress?.tag === "natural-source-ack" || value.commandIngress?.tag === "backpressure")?.commandIngress;
+      };
+      try {
+        return await run({ seq, cross });
+      } finally {
+        if (!state.disposing && !closingInstances.has(instanceId)) await settle();
+      }
+    }, "UserVisible"));
+  };
+
   const openOriginalMediaIngress = (instanceId: number, issued: unknown) => {
     const request = originalMediaRequest(issued, instanceId);
     const actorId = requireActorId(instanceId);
@@ -725,19 +782,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
       const turns = results.splice(0);
       const acks = acknowledgements;
       acknowledgements = [];
-      const settled = await settleAcknowledgedPluginTurns(actorId, turns, acks, (turn) => acceptUiPatches(instanceId, turn), activation, call);
-      await commitReservedToolSpawnsWhileSerialized(instanceId, actorId, settled.effects, documentTurn ?? undefined, activation);
-      const frames: Uint8Array[] = [];
-      const pending: WireVariant[] = [...pendingTurnEffects.get(instanceId) ?? []];
-      for (const effect of routeHostEffects(instanceId, settled.effects, documentTurn ?? undefined, "other", activation)) {
-        const frame = shellFrameBytes(effect, instanceId);
-        if (frame) frames.push(frame);
-        else pending.push(effect);
-      }
-      if (pending.length > PLUGIN_OPERATION_EFFECT_CAPACITY) throw new Error("original-media.effect-capacity");
-      pendingTurnEffects.set(instanceId, promoteShellSendMessages(instanceId, pending, frames));
-      if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
-      if (wireTurnStatusTag(settled.status) === "more-work") void drainTypedOperations(instanceId);
+      await settleIngressTurns(instanceId, actorId, turns, acks, documentTurn ?? undefined, activation, call);
     };
     return createOriginalMediaExchange(request, BigInt(instanceId), seq, {
       current,
@@ -771,6 +816,6 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
       now: () => performance.now(),
     });
   };
-  return { runQueuedTurn, drainTypedOperations, openOriginalMediaIngress,acknowledgeHostDocumentOutcome };
+  return { runQueuedTurn, drainTypedOperations, exchangeNaturalSource, openOriginalMediaIngress,acknowledgeHostDocumentOutcome };
 }
 //#endregion 🔖️plugin-runtime

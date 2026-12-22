@@ -1,0 +1,104 @@
+{
+  "sources": [
+    {
+      "name": "the prerequisites of a cargo artifact dep-info are the absolute sources",
+      "depInfo": [
+        {
+          "base": "/w",
+          "text": "/w/target/release/repo: /w/a/src/lib.rs /w/a/build.rs /w/a/assets/s.json\n"
+        }
+      ],
+      "scripts": [],
+      "expect": [
+        "/w/a/assets/s.json",
+        "/w/a/build.rs",
+        "/w/a/src/lib.rs"
+      ]
+    },
+    {
+      "name": "relative prerequisites resolve against the base and escaped spaces stay in one path",
+      "depInfo": [
+        {
+          "base": "/w",
+          "text": "/t/deps/libx.rmeta: crates/x/src/lib.rs crates/x/src/my\\ file.rs\n\ncrates/x/src/lib.rs:\n# env-dep:OUT_DIR=/t/out\n"
+        }
+      ],
+      "scripts": [],
+      "expect": [
+        "/w/crates/x/src/lib.rs",
+        "/w/crates/x/src/my file.rs"
+      ]
+    },
+    {
+      "name": "rerun-if-changed paths of both prefixes resolve against the package root, other lines are ignored",
+      "depInfo": [],
+      "scripts": [
+        {
+          "packageRoot": "/w/crates/mcp",
+          "output": "cargo:rustc-cfg=x\ncargo:rerun-if-changed=../../assets/surface.json\ncargo::rerun-if-changed=build.rs\ncargo:rerun-if-env-changed=HOME\ncargo:rerun-if-changed=/w/schema/a.json\n"
+        }
+      ],
+      "expect": [
+        "/w/assets/surface.json",
+        "/w/crates/mcp/build.rs",
+        "/w/schema/a.json"
+      ]
+    },
+    {
+      "name": "paths named twice are listed once and sorted",
+      "depInfo": [
+        {
+          "base": "/w",
+          "text": "/t/a: /w/b.rs /w/a.rs\n"
+        },
+        {
+          "base": "/w",
+          "text": "/t/b: /w/a.rs\n"
+        }
+      ],
+      "scripts": [
+        {
+          "packageRoot": "/w",
+          "output": "cargo:rerun-if-changed=b.rs\n"
+        }
+      ],
+      "expect": [
+        "/w/a.rs",
+        "/w/b.rs"
+      ]
+    },
+    {
+      "name": "nothing read lists nothing",
+      "depInfo": [],
+      "scripts": [],
+      "expect": []
+    }
+  ],
+  "packages": [
+    {
+      "name": "a path package id names its directory",
+      "packageId": "path+file:///w/crates/mcp#semio-mcp@0.1.0",
+      "root": "/w/crates/mcp"
+    },
+    {
+      "name": "a path package id without a name names its directory",
+      "packageId": "path+file:///w/crates/x#0.1.0",
+      "root": "/w/crates/x"
+    },
+    {
+      "name": "the older package id form names its directory",
+      "packageId": "semio-mcp 0.1.0 (path+file:///w/crates/mcp)",
+      "root": "/w/crates/mcp"
+    },
+    {
+      "name": "a percent-encoded path is decoded",
+      "packageId": "path+file:///w/%F0%9F%A7%B0/x#x@1.0.0",
+      "root": "/w/🧰/x"
+    },
+    {
+      "name": "a registry package has no root in the tree",
+      "packageId": "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.0",
+      "root": null
+    }
+  ]
+}

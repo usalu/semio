@@ -1,9 +1,10 @@
-/** 🔖️ Contract of the `unverified` flag of a register row (twin of the `🔖️ register-flag` scenarios of `⚙️engine/🧪️tests/🦀️.rs`): a row adopted by a keep or a join is unverified until the disk matched it, only an unverified row publishes an edit with no base, a row of the shared apply (puts of a change set) is verified by its own stamp, the delete rows of a change set carry no content to verify and are unverified, and a publish verifies the row again.
+/** 🔖️ Contract of the `unverified` flag of a register row (twin of the `🔖️ register-flag` scenarios of `⚙️engine/🧪️tests/🦀️.rs`): a row adopted by a keep or a join is unverified until the disk matched it, an edit over a head always names that head as its base (an unverified row too, never none), a row of the shared apply (puts of a change set) is verified by its own stamp, the delete rows of a change set carry no content to verify and are unverified, and a publish verifies the row again.
  * @see ../../💾️state/🧬️schema/🔣️.json `Entry.unverified` */
 import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
-import {mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
+import {createHash} from "node:crypto";
 import {closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,seedV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
 
 setDefaultTimeout(120_000);
@@ -17,6 +18,8 @@ const flag=(replica:ReplicaV1,path:string):boolean|undefined=>{const row=replica
 const journal=(store:string,origin:string):string=>{const dir=join(store,"v1","origins",origin);return readdirSync(dir,{recursive:true}).filter(name=>String(name).endsWith(".jsonl")).map(name=>readFileSync(join(dir,String(name)),"utf8")).join("");};
 const basesOf=(store:string,origin:string,path:string):(string|null)[]=>journal(store,origin).split("\n").filter(line=>line!=="").map(line=>JSON.parse(line) as {hlc:string;path:string;operation:string;base?:string|null}).filter(row=>row.path===path&&row.operation==="put").sort((left,right)=>left.hlc<right.hlc?-1:1).map(row=>row.base??null);
 const members=["s/one.txt","s/two.txt"];
+const sha=(text:string):string=>createHash("sha256").update(text).digest("hex");
+const ledgerOf=(tree:string):{path:string;loserSha256:string;retrievable:boolean}[]=>{const file=join(tree,".cache","f","conflicts.json");return existsSync(file)?(JSON.parse(readFileSync(file,"utf8")) as {conflicts:{path:string;loserSha256:string;retrievable:boolean}[]}).conflicts:[];};
 
 async function fleet(){
  const store=temp("store"),sender=options("sender",store),receiver=options("receiver",store);
@@ -28,7 +31,7 @@ async function fleet(){
 }
 const close=async(world:Awaited<ReturnType<typeof fleet>>):Promise<void>=>{await closeReplicaV1(world.first);await closeReplicaV1(world.second);};
 
-test("a published row keeps its base, an unverified row publishes none and the publish verifies it again",async()=>{
+test("a published row keeps its base, an edit over an unverified row publishes the head as its base, never none, and the publish verifies the row again",async()=>{
  const world=await fleet(),path="s/one.txt";
  try{
   put(world.sender.worktree,path,"two");await publishOnceV1(world.first,undefined,[path]);
@@ -38,18 +41,19 @@ test("a published row keeps its base, an unverified row publishes none and the p
   world.first.files.write(world.first.book.find(path)!,{...world.first.files.get(path)!,unverified:true as const});
   expect(flag(world.first,path)).toBe(true);
   put(world.sender.worktree,path,"three");await publishOnceV1(world.first,undefined,[path]);
-  expect(basesOf(world.store,"g1-sender",path)[2]).toBeNull();
+  expect(basesOf(world.store,"g1-sender",path)[2]).toBe(sha("two"));
   expect(flag(world.first,path)).toBe(false);
  }finally{await close(world);}
 });
 
-test("a kept local edit is published in the same turn with no base and leaves a verified row",async()=>{
+test("a kept local edit written after the apply goes on top in the same turn with the head as its base, records the replaced head and leaves a verified row",async()=>{
  const world=await fleet(),path="s/one.txt";
  try{
   put(world.sender.worktree,path,"from the sender");await publishOnceV1(world.first,undefined,[path]);
   put(world.receiver.worktree,path,"my own edit");utimesSync(join(world.receiver.worktree,...path.split("/")),new Date(Date.now()+5000),new Date(Date.now()+5000));
   expect(await followOnceV1(world.second)).toMatchObject({kept:1});
-  expect(basesOf(world.store,"g1-receiver",path)).toEqual([null]);
+  expect(basesOf(world.store,"g1-receiver",path)).toEqual([sha("from the sender")]);
+  expect(ledgerOf(world.receiver.worktree).filter(row=>row.path===path&&row.loserSha256===sha("from the sender")&&row.retrievable).length).toBe(1);
   expect(flag(world.second,path)).toBe(false);
  }finally{await close(world);}
 });

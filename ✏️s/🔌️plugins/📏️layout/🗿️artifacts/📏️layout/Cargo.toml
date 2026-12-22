@@ -231,6 +231,9 @@ path = "🔨️modules/🏠️host/🧰️owned/📦️packages/🦀️rust"
 [workspace.dependencies.semio-s-artifact-layout-layout-io]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-layout-layout-io-step-background-geometry]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️interchange/📐️step/🖍️background/📐️geometry/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-layout-layout-metadata-index]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/📇️metadata-index/📦️packages/🦀️rust"
 

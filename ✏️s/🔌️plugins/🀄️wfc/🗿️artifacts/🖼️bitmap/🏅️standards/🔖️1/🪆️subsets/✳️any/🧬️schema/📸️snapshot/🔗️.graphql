@@ -59,6 +59,12 @@ type BitmapPinnedPixel {
   color: Int!
 }
 
+type BitmapRestrictedPixel {
+  x: Int!
+  y: Int!
+  color: Int!
+}
+
 type BitmapSnapshot {
   schema: String! @state(class: ARTIFACT)
   seed: Float! @state(class: ARTIFACT)
@@ -67,4 +73,5 @@ type BitmapSnapshot {
   output: BitmapOutputSpec! @state(class: ARTIFACT)
   model: BitmapOverlappingModel! @state(class: ARTIFACT)
   pinned: [BitmapPinnedPixel!]! @state(class: ARTIFACT)
+  restricted: [BitmapRestrictedPixel!]! @state(class: ARTIFACT)
 }

@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "workspace_members": ["a-id", "z-id"],
+    "packages": [
+      { "id": "z-id", "name": "z-crate", "manifest_path": "C:\\work\\z\\Cargo.toml", "targets": [
+        { "kind": ["test"], "name": "integration-z" },
+        { "kind": ["rlib"], "name": "custom_z" }
+      ] },
+      { "id": "foreign", "name": "dependency", "manifest_path": "/registry/Cargo.toml", "targets": [] },
+      { "id": "a-id", "name": "a-crate", "manifest_path": "/held/a/Cargo.toml", "targets": [] }
+    ],
+    "ignored": { "workspace_root": "different owner" }
+  },
+  "packages": [
+    { "name": "a-crate", "library": "a_crate", "tests": [], "directory": "/held/a" },
+    { "name": "z-crate", "library": "custom_z", "tests": ["integration-z"], "directory": "C:/work/z" }
+  ],
+  "cases": [
+    { "name": "posix", "root": "/held", "workspace": "/held", "hasPackages": true },
+    { "name": "windows", "root": "C:\\held", "workspace": "C:\\held", "hasPackages": true },
+    { "name": "missing", "workspace": null, "hasPackages": true },
+    { "name": "null", "root": null, "workspace": null, "hasPackages": true },
+    { "name": "malformed", "root": ["/held"], "workspace": null, "hasPackages": false }
+  ]
+}

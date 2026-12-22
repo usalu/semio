@@ -321,7 +321,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(crate::schema::zip_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::schema::inferences::zip_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::schema::inferences::ZipInference, _>(crate::schema::inferences::zip_artifact_inference_descriptor())
         .composers(crate::standards::v2_0::subsets::iso21320::io::io_registry::entries())
         .subset_validators(zip_subset_validators())
         .languages(pilot_languages())

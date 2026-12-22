@@ -1,6 +1,7 @@
 //! ✂️ The reshape tools: offset, trim, extend, align and split. Each of them writes one mutation that computes its numbers from the authored geometry, so the history row is exact.
 //!
-//! * Offset: press a wall, move to the side it is copied to (the distance snaps to 5 cm) and click; one `offset-wall` creates the parallel wall.
+//! * Offset: press a wall, a straight beam or curtain wall, or a grid line, move to the side it is copied to (the distance snaps to 5 cm) and click or type the distance; one `offset-wall`
+//!   creates the parallel wall, one `copy-elements` the parallel copy of the others.
 //! * Trim and extend: press the target wall, then press the walls to meet it; trim keeps the part of the wall under the pointer and cuts the other end back to the target, extend moves
 //!   the end nearest the pointer out to it. One `trim-extend-wall` per press.
 //! * Align: with elements selected, press the reference element near the edge or the middle line to align to; one `align-elements` sets every selected element onto that line.
@@ -13,6 +14,7 @@ use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{axi
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{length_label, Pick, Pointer, Step, Tool, ToolContext, ToolEvent, PICK_PIXELS};
 use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
 use semio_s_artifact_bim_model_coordination::editor::bim::gestures::transform::{ghost, outline};
+use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_holding;
 use semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::cut::{locate, meeting, offset_axis, trim_extend};
 use semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::map::{align_gap, bounds};
 use semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::{AlignAxis, AlignEdge, WallEnd};
@@ -62,17 +64,48 @@ fn ring_holds(ring: &[P], p: P) -> bool {
 
 /// 🎯️ The beam or slab a split addresses: the plan's pick when it is one, else the beam whose axis the pointer stands within reach of, else the slab whose boundary holds the pointer.
 fn member_at(ctx: &ToolContext<'_>, pointer: &Pointer) -> Option<String> {
+    let shown = ctx.shown();
     let reach = pointer.tolerance * PICK_PIXELS;
     let storey = ctx.storey()?;
     let ring = |boundary: &[semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Vertex]| boundary.iter().map(|vertex| [vertex.point.x, vertex.point.y]).collect::<Vec<P>>();
     element_at(ctx, pointer)
         .filter(|id| ctx.snapshot.beams.contains_key(id) || ctx.snapshot.slabs.contains_key(id))
-        .or_else(|| ctx.snapshot.beams.iter().filter(|(_, beam)| beam.storey == storey).map(|(id, beam)| (project(&beam.axis, pointer.at).distance, id)).filter(|(distance, _)| *distance <= reach).min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, id)| id.clone()))
-        .or_else(|| ctx.snapshot.slabs.iter().find(|(_, slab)| slab.storey == storey && ring_holds(&ring(&slab.boundary), pointer.at) && !slab.holes.iter().any(|hole| ring_holds(&ring(hole), pointer.at))).map(|(id, _)| id.clone()))
+        .or_else(|| ctx.snapshot.beams.iter().filter(|(id, beam)| beam.storey == storey && shown.element(id)).map(|(id, beam)| (project(&beam.axis, pointer.at).distance, id)).filter(|(distance, _)| *distance <= reach).min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, id)| id.clone()))
+        .or_else(|| ctx.snapshot.slabs.iter().find(|(id, slab)| slab.storey == storey && shown.element(id) && ring_holds(&ring(&slab.boundary), pointer.at) && !slab.holes.iter().any(|hole| ring_holds(&ring(hole), pointer.at))).map(|(id, _)| id.clone()))
 }
 
 fn wall_at(ctx: &ToolContext<'_>, pointer: &Pointer) -> Option<String> {
     element_at(ctx, pointer).filter(|id| ctx.snapshot.walls.contains_key(id))
+}
+
+/// ↔️ The axis an offset copies: any wall, else a straight beam, curtain wall or grid line, whose parallel copy is a plain translation.
+fn offsettable(ctx: &ToolContext<'_>, id: &str) -> Option<Axis> {
+    let straight = |axis: &Axis| matches!(axis, Axis::Line { .. }).then(|| axis.clone());
+    let snapshot = ctx.snapshot;
+    snapshot
+        .walls
+        .get(id)
+        .map(|row| row.axis.clone())
+        .or_else(|| snapshot.beams.get(id).and_then(|row| straight(&row.axis)))
+        .or_else(|| snapshot.curtain_walls.get(id).and_then(|row| straight(&row.axis)))
+        .or_else(|| snapshot.grids.get(id).map(|row| Axis::Line { start: row.start, end: row.end }))
+}
+
+/// ↔️ The mutation of an offset of `id` by `distance` metres to the left of its axis, with the element it creates.
+fn offset_of(ctx: &ToolContext<'_>, id: &str, distance: f64, new_id: &str) -> Option<(ModelMutation, Option<(String, String)>)> {
+    if ctx.snapshot.walls.contains_key(id) {
+        let mutation = ModelMutation::OffsetWall(semio_s_artifact_bim_model_mut_any_182::standards::v1::subsets::any::schema::mutations::offset_wall::OffsetWall { id: id.to_string(), new_id: new_id.to_string(), distance });
+        return Some((mutation, Some(("wall".to_string(), new_id.to_string()))));
+    }
+    let (start, end) = axis_ends(&offsettable(ctx, id)?);
+    let length = (end[0] - start[0]).hypot(end[1] - start[1]);
+    if length <= 0.0 {
+        return None;
+    }
+    let vector = [(start[1] - end[1]) / length * distance, (end[0] - start[0]) / length * distance];
+    let created = kind_holding(ctx.snapshot, id).map(|row| (row.kind.to_string(), semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::mint(new_id, 1, 0)));
+    let mutation = ModelMutation::CopyElements(semio_s_artifact_bim_model_mut_any_179::standards::v1::subsets::any::schema::mutations::copy_elements::CopyElements { ids: vec![id.to_string()], vector: point2(vector), prefix: new_id.to_string() });
+    Some((mutation, created))
 }
 
 fn target_of(ctx: &ToolContext<'_>, id: &str) -> Option<(String, String)> {
@@ -140,11 +173,10 @@ impl Reshape {
         *self = Self::new(self.kind);
     }
 
-    fn offset(&mut self, ctx: &mut ToolContext<'_>, wall: &str) -> Step {
-        let Some(distance) = ctx.snapshot.walls.get(wall).and_then(|row| offset_distance(&row.axis, self.current)) else { return Step::default() };
-        let new_id = ctx.mint("wall");
-        let mutation = ModelMutation::OffsetWall(semio_s_artifact_bim_model_mut_any_182::standards::v1::subsets::any::schema::mutations::offset_wall::OffsetWall { id: wall.to_string(), new_id: new_id.clone(), distance });
-        let step = written(ctx, mutation, Some(("wall".to_string(), new_id)));
+    fn offset(&mut self, ctx: &mut ToolContext<'_>, held: &str, distance: f64) -> Step {
+        let new_id = ctx.mint("offset");
+        let Some((mutation, created)) = offset_of(ctx, held, distance, &new_id) else { return Step::default() };
+        let step = written(ctx, mutation, created);
         self.reset();
         step
     }
@@ -197,9 +229,12 @@ impl Reshape {
         self.current = pointer.at;
         match self.kind {
             Kind::Offset => match self.held.clone() {
-                Some(wall) => self.offset(ctx, &wall),
+                Some(held) => match offsettable(ctx, &held).and_then(|axis| offset_distance(&axis, self.current)) {
+                    Some(distance) => self.offset(ctx, &held, distance),
+                    None => Step::default(),
+                },
                 None => {
-                    self.held = wall_at(ctx, pointer);
+                    self.held = element_at(ctx, pointer).filter(|id| offsettable(ctx, id).is_some());
                     Step::default()
                 }
             },
@@ -234,13 +269,13 @@ fn highlighted(ctx: &ToolContext<'_>, id: &str) -> Vec<Mark> {
     }
 }
 
-fn offset_marks(ctx: &ToolContext<'_>, wall: &str, at: P) -> Vec<Mark> {
-    let mut marks = highlighted(ctx, wall);
-    let Some(row) = ctx.snapshot.walls.get(wall) else { return marks };
-    if let Some(distance) = offset_distance(&row.axis, at) {
-        let probe = ModelMutation::OffsetWall(semio_s_artifact_bim_model_mut_any_182::standards::v1::subsets::any::schema::mutations::offset_wall::OffsetWall { id: wall.to_string(), new_id: "probe".into(), distance });
-        if let Some(shifted) = offset_axis(&row.axis, distance) {
-            marks.push(Mark::path(&axis_path(&shifted), false, if ctx.accepts(&probe) { Style::Ghost } else { Style::Warning }));
+fn offset_marks(ctx: &ToolContext<'_>, held: &str, at: P) -> Vec<Mark> {
+    let mut marks = highlighted(ctx, held);
+    let Some(axis) = offsettable(ctx, held) else { return marks };
+    if let Some(distance) = offset_distance(&axis, at) {
+        let accepted = offset_of(ctx, held, distance, "probe").is_some_and(|(probe, _)| ctx.accepts(&probe));
+        if let Some(shifted) = offset_axis(&axis, distance) {
+            marks.push(Mark::path(&axis_path(&shifted), false, if accepted { Style::Ghost } else { Style::Warning }));
         }
         marks.push(Mark::label(at, format!("{distance:.2} m")));
     }
@@ -307,6 +342,13 @@ fn split_marks(ctx: &ToolContext<'_>, held: Option<&String>, start: Option<P>, p
 impl Tool for Reshape {
     fn anchor(&self) -> Option<P> {
         self.start
+    }
+
+    fn line(&mut self, ctx: &mut ToolContext<'_>, line: &str) -> Option<Step> {
+        let held = self.held.clone().filter(|_| self.kind == Kind::Offset)?;
+        let distance = semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::number(line)?;
+        let side = if project(&offsettable(ctx, &held)?, self.current).side < 0.0 { -1.0 } else { 1.0 };
+        Some(self.offset(ctx, &held, distance * side))
     }
 
     fn event(&mut self, ctx: &mut ToolContext<'_>, event: &ToolEvent) -> Step {

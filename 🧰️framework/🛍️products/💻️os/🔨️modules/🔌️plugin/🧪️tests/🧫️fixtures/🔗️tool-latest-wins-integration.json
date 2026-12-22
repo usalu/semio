@@ -84,6 +84,15 @@
     "newWindowCapture": false,
     "pendingCloses": true
   },
+  "refusedAdmission": {
+    "code": "window.unavailable",
+    "message": "the target window is gone",
+    "cases": [
+      { "id": "refused", "cancelled": false, "userCancel": false, "lane": "Fault", "code": "window.unavailable" },
+      { "id": "document-cancelled-first", "cancelled": true, "userCancel": false, "lane": "Fault", "code": "interactive-job.cancelled" },
+      { "id": "user-cancelled-first", "cancelled": true, "userCancel": true, "lane": "Terminal", "code": "interactive-job.cancelled" }
+    ]
+  },
   "mountedCancel": {
     "terminalRequested": true,
     "workerStillOwned": true

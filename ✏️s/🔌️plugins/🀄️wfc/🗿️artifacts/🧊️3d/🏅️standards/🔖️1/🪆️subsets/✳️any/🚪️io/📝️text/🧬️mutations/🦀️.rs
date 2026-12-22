@@ -32,6 +32,7 @@ use crate::schema::mutations::drag_slots::DragSlots;
 use crate::schema::mutations::move_slot::MoveSlot;
 use crate::schema::mutations::pin_slot::PinSlot;
 use crate::schema::mutations::resize_slot::ResizeSlot;
+use crate::schema::mutations::restrict_slot::RestrictSlot;
 use crate::schema::mutations::set_slot_positions::{SetSlotPositions, Wfc3dSlotPosition};
 use crate::schema::mutations::unpin_slot::UnpinSlot;
 use crate::schema::mutations::Wfc3dMutation;
@@ -131,12 +132,17 @@ pub enum Wfc3dOperationDsl {
         relation: String,
     },
     ChangeSolver { heuristic: Wfc3dHeuristic, max_backtracks: Option<u64>, restart_kind: Wfc3dRestartKind, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
+    RestrictSlot {
+        id: String,
+        tile_ids: Option<Vec<String>>,
+    },
 }
 
 pub fn operation_to_dsl(operation: &Wfc3dMutation) -> Wfc3dOperationDsl {
     match operation {
         Wfc3dMutation::CreateSlot(CreateSlot { index, slot }) => Wfc3dOperationDsl::CreateSlot { index: *index, slot: slot_to_dsl(slot) },
         Wfc3dMutation::DeleteSlot(DeleteSlot { id }) => Wfc3dOperationDsl::DeleteSlot { id: id.clone() },
+        Wfc3dMutation::RestrictSlot(RestrictSlot { id, tile_ids }) => Wfc3dOperationDsl::RestrictSlot { id: id.clone(), tile_ids: (!tile_ids.is_empty()).then(|| tile_ids.clone()) },
         Wfc3dMutation::MoveSlot(MoveSlot { id, x, y, z }) => Wfc3dOperationDsl::MoveSlot { id: id.clone(), x: *x, y: *y, z: *z },
         Wfc3dMutation::ResizeSlot(ResizeSlot { id, width, height, depth }) => Wfc3dOperationDsl::ResizeSlot { id: id.clone(), width: *width, height: *height, depth: *depth },
         Wfc3dMutation::ConnectSlots(ConnectSlots { index, edge }) => Wfc3dOperationDsl::ConnectSlots { index: *index, edge: edge_to_dsl(edge) },
@@ -168,6 +174,7 @@ pub fn operation_from_dsl(operation: Wfc3dOperationDsl) -> Result<Wfc3dMutation,
     Ok(match operation {
         Wfc3dOperationDsl::CreateSlot { index, slot } => Wfc3dMutation::CreateSlot(CreateSlot { index, slot: slot_from_dsl(slot) }),
         Wfc3dOperationDsl::DeleteSlot { id } => Wfc3dMutation::DeleteSlot(DeleteSlot { id }),
+        Wfc3dOperationDsl::RestrictSlot { id, tile_ids } => Wfc3dMutation::RestrictSlot(RestrictSlot { id, tile_ids: tile_ids.unwrap_or_default() }),
         Wfc3dOperationDsl::MoveSlot { id, x, y, z } => Wfc3dMutation::MoveSlot(MoveSlot { id, x, y, z }),
         Wfc3dOperationDsl::ResizeSlot { id, width, height, depth } => Wfc3dMutation::ResizeSlot(ResizeSlot { id, width, height, depth }),
         Wfc3dOperationDsl::ConnectSlots { index, edge } => Wfc3dMutation::ConnectSlots(ConnectSlots { index, edge: edge_from_dsl(edge) }),
@@ -275,6 +282,7 @@ use crate::standards::v1::subsets::any::schema::mutations::drag_slots::drag_slot
 use crate::standards::v1::subsets::any::schema::mutations::move_slot::move_slot;
 use crate::standards::v1::subsets::any::schema::mutations::pin_slot::pin_slot;
 use crate::standards::v1::subsets::any::schema::mutations::resize_slot::resize_slot;
+use crate::standards::v1::subsets::any::schema::mutations::restrict_slot::restrict_slot;
 use crate::standards::v1::subsets::any::schema::mutations::set_slot_positions::{set_slot_positions, Wfc3dSlotPosition};
 use crate::standards::v1::subsets::any::schema::mutations::unpin_slot::unpin_slot;
 

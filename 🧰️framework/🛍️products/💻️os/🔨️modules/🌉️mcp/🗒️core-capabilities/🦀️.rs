@@ -1,6 +1,6 @@
 //! 🗒️ Core capabilities of the capabilities crate: Gateway capability declarations and the core catalog.
 
-use crate::capability_declarations::{artifact_capabilities, inference_capabilities, inference_job_capabilities, ui_capabilities};
+use crate::capability_declarations::{artifact_capabilities, history_capabilities, inference_capabilities, inference_job_capabilities, ui_capabilities, view_capabilities};
 use crate::catalog_source_discovery::discover_catalog_source;
 use semio_os_mcp_catalog::catalog::{CapabilityAudience, CapabilityDefinition, CapabilityKind, CapabilityOwner, CapabilityPresentation, CapabilityRef, CapabilitySource, Catalog, CatalogSource, ToolExposure, compile};
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
@@ -90,6 +90,8 @@ fn context_resolve_capability() -> CapabilityDefinition {
 pub fn core_tool_capabilities() -> Vec<CapabilityDefinition> {
     let mut capabilities = vec![capabilities_search_capability(), capabilities_describe_capability(), context_resolve_capability()];
     capabilities.extend(artifact_capabilities());
+    capabilities.extend(view_capabilities());
+    capabilities.extend(history_capabilities());
     capabilities.extend(inference_capabilities());
     capabilities.extend(inference_job_capabilities());
     capabilities.extend(ui_capabilities());

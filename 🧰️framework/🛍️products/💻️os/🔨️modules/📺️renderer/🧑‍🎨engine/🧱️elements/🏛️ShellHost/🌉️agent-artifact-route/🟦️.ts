@@ -1,7 +1,9 @@
 import type { LocalInteractionCapture } from "@semio-tech/framework/replication";
+import { encodeAppCommandInvocation, windowActionInvocation } from "../📨️window-invocation/🟦️.ts";
+import { declareAgentDispatchV1 } from "../🚧️agent-replacement-guard/🟦️";
 import { parseResolvedPluginViewState, type ResolvedPluginViewState } from "@semio-tech/framework";
 /** 🌉️ Runs live agent artifact commands through the shell's owned action lane. */
-import { shellAppFault, type ShellAppFrameV1, type ShellAppCommandV1 } from "@semio-tech/framework/mcp/channel";
+import { encodeChannelBase64, LIVE_REPLACEMENT_WARNING_V1, shellAppFault, type ShellAppFrameV1, type ShellAppCommandV1 } from "@semio-tech/framework/mcp/channel";
 import { spawnedIdOfWindowInstanceV1, spawnedWindowInstanceIdV1 } from "../🪟️spawned-program/🟦️.ts";
 import { SEGMENTED_DOWNLOAD_CONTRACT } from "../../📤️SegmentedDownload/🟦️.ts";
 import type { AppDocumentIdentity, MediaExportHandle, MediaExportStatus } from "@semio-tech/framework/wire-contracts";
@@ -23,6 +25,11 @@ type AgentPluginPortsV1 = Readonly<{
   readHistory?: (instanceId: number) => Promise<Readonly<{ cursor?: number; upserts?: readonly Readonly<{ seq: number; actionId?: string }>[] }> | null>;
   readAppDocumentPack?: (instanceId: number) => Promise<Readonly<{ pack: Uint8Array; spr: Uint8Array }> | null>;
   readAppDocumentIdentity?: (instanceId: number) => Promise<AppDocumentIdentity>;
+  readStoreState?: (instanceId: number, store: "config" | "draft") => Promise<Readonly<{ pack: Uint8Array; spr: Uint8Array; ops: string }>>;
+  readDecodedState?: (instanceId: number, query: unknown) => Promise<unknown>;
+  previewReplacement?: (instanceId: number, invocation: Readonly<{ action: unknown }> | Readonly<{ command: unknown }>, viewState?: unknown) => Promise<boolean>;
+  conflicts?: (instanceId: number, write?: Readonly<{ conflictId: string; resolution: number }> | Readonly<{ policy: number }>) => Promise<unknown>;
+  readWindowConfigPacks?: (instanceId: number) => Promise<readonly Readonly<{ window_id: string; window_kind_id: string; envelope_pack: ArrayLike<number> }>[]>;
   submitMediaExport?: (instanceId: number, port: string, documentId: string, revision: bigint) => Promise<MediaExportHandle>;
   pollMediaExport?: (instanceId: number, handle: MediaExportHandle) => Promise<MediaExportStatus>;
   cancelMediaExport?: (instanceId: number, handle: MediaExportHandle) => Promise<void>;
@@ -36,6 +43,8 @@ export type AgentArtifactPortsV1 = Readonly<{
   onActionRef: RefV1<(action: ShellInputActionV1, origin?: undefined, propagate?: false, lifecycle?: ActionLifecycleV1) => Promise<InputOutcomeV1>>;
   activeWindowIdRef: RefV1<string | null | undefined>;
   ownsWindow?: (instanceId: string, pluginId: string, windowId: string, windowKindId?: string) => boolean;
+  viewStateOf?: (instanceId: number) => ResolvedPluginViewState | null;
+  changeMode?: (instanceId: number, modeId: string) => boolean;
 }>;
 
 type InvocationKindV1 = "action" | "appCommand" | "modeCommand" | "pluginCommand";
@@ -60,8 +69,9 @@ export function decodeAgentDeferredPlanV1(text: string): AgentDeferredPlanV1 | n
 }
 
 /** 🗿️ Creates an instance-addressed route without mounting the shell chrome. */
-export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, spawnedAppsRef, loadedPluginsRef, onActionRef, activeWindowIdRef, ownsWindow }: AgentArtifactPortsV1, timing: AgentArtifactTimingV1 = defaultTiming): (request: Readonly<{ seq: bigint; instanceId: string; command: ShellAppCommandV1 }>) => Promise<readonly ShellAppFrameV1[]> {
+export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, spawnedAppsRef, loadedPluginsRef, onActionRef, activeWindowIdRef, ownsWindow, viewStateOf, changeMode }: AgentArtifactPortsV1, timing: AgentArtifactTimingV1 = defaultTiming): (request: Readonly<{ seq: bigint; instanceId: string; command: ShellAppCommandV1 }>) => Promise<readonly ShellAppFrameV1[]> {
     const deferred = agentDeferredPlansRef.current;
+    const approvedReplacements = new Set<string>();
     const pending = new Map<string, { cancelled: boolean; cancel?: () => void | Promise<unknown> }>();
     const commandKey = (instanceId: string, seq: bigint | number | string): string => JSON.stringify([instanceId, String(seq)]);
     return async (request): Promise<readonly ShellAppFrameV1[]> => {
@@ -110,7 +120,21 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
         return { kind: "historySnapshot", artifactId: `${live.pluginId}:${live.app.id}:${live.instanceId}`, headEditId: head?.actionId ?? "", cursor: String(patch?.cursor ?? 0) };
       };
       let settledOutput: unknown;
-      const dispatchVerb = async (action: string, args: Record<string, unknown>, windowKindId = "*", plan?: AgentDeferredPlanV1): Promise<ShellAppFrameV1 | null> => {
+      const replacesDocument = async (invocationKind: InvocationKindV1, windowKindId: string, verb: string, args: Record<string, unknown>, viewState: ResolvedPluginViewState, requestedWindowId: string | undefined): Promise<boolean> => {
+        const preview = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === live.pluginId)?.handle.previewReplacement;
+        const declared = invocationKind === "action" ? [...(live.app.actions ?? []), ...live.app.windowKinds.flatMap((kind) => kind.actions ?? [])].find((action) => action.id === verb) : invocationKind === "appCommand" ? live.app.commands?.find((command) => command.id === verb) : undefined;
+        if (!preview || !declared?.semantics?.effects.destructive) return false;
+        const invocation = invocationKind === "action"
+          ? { action: windowActionInvocation({ ...session, pluginId: live.pluginId, instanceId: live.instanceId, app: live.app, viewState }, { controllerId: live.app.controllerId, action: verb, args }, [], requestedWindowId ?? (windowKindId === "*" ? undefined : windowKindId)) }
+          : { command: JSON.parse(encodeAppCommandInvocation(live.pluginId, live.app, verb, args)) };
+        try {
+          return await preview(live.instanceId, invocation, viewState);
+        } catch (error) {
+          console.warn("[os-shell] replacement preview failed; the run is asked about when it starts", live.pluginId, verb, error);
+          return false;
+        }
+      };
+      const dispatchVerb = async (action: string, args: Record<string, unknown>, windowKindId = "*", plan?: AgentDeferredPlanV1, approved = false): Promise<ShellAppFrameV1 | null> => {
         const active = activeWindowIdRef.current;
         const spawnedIds = spawnedAppsRef.current.map(entry => entry.id);
         const activeOwner = active ? spawnedIdOfWindowInstanceV1(active, spawnedIds) : null;
@@ -123,6 +147,7 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
         if (pending.has(key)) return shellAppFault("transaction.instance-busy", `command ${request.seq} is already executing for this instance`);
         const operation: { cancelled: boolean; cancel?: () => void | Promise<unknown> } = { cancelled: false };
         pending.set(key, operation);
+        const replacement = declareAgentDispatchV1(args, approved);
         try {
           const commandAddress: ShellInputActionV1["commandAddress"] = !plan || plan.invocationKind === "action" ? undefined : { commandId: action, owner: plan.invocationKind === "pluginCommand" ? { plugin: { pluginId: live.pluginId } } : plan.invocationKind === "modeCommand" ? { mode: { pluginId: live.pluginId, appId: live.app.id, modeId: plan.modeId } } : { app: { pluginId: live.pluginId, appId: live.app.id } } };
           const outcome = await onActionRef.current({ controllerId: live.app.controllerId, action: commandAddress ? `command:${action}` : action, ...(commandAddress ? { commandAddress } : {}), args, ...(plan?.context ? { callerViewState: plan.context } : {}), provenance: { origin: "agent", windowId: targetWindow, causedBy: null } }, undefined, false, { started: control => {
@@ -130,6 +155,7 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
             if (operation.cancelled) void Promise.resolve(control.cancel()).catch(() => undefined);
           } });
           if (operation.cancelled) return shellAppFault("budget.exceeded", `the gateway cancelled command ${request.seq}`);
+          if (replacement.refused()) return shellAppFault("approval.required", `\`${action}\` replaces the whole document; nothing was applied`);
           if (outcome.kind === "refused") return shellAppFault(outcome.reason === "viewer-read-only" ? "viewer.read-only" : outcome.reason === "mutation-rejected" ? "app.command.rejected" : "channel.not-wired", `the shell refused \`${action}\`: ${outcome.reason}${outcome.detail ? ` (${outcome.detail})` : ""}`);
           if (outcome.kind !== "applied") return shellAppFault("app.command.rejected", `the shell superseded \`${action}\` before it was applied`);
           settledOutput = outcome.output;
@@ -138,9 +164,60 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
           pending.delete(key);
         }
       };
+      const handle = () => loadedPluginsRef.current.find((entry) => entry.handle.pluginId === live.pluginId)?.handle;
       switch (request.command.kind) {
         case "readHistory":
           return [await readHistory()];
+        case "readHistoryPatch":
+        case "historyVerb": {
+          if (request.command.kind === "historyVerb") {
+            const refusal = await dispatchVerb(request.command.verb, { ...request.command.args });
+            if (refusal) return [refusal];
+          }
+          const read = handle()?.readHistory;
+          if (!read) return [shellAppFault("plugin.unavailable", `plugin \`${live.pluginId}\` exposes no history port in this shell`)];
+          return [{ kind: "state", state: await read(live.instanceId) }];
+        }
+        case "readDecodedState": {
+          const read = handle()?.readDecodedState;
+          if (!read) return [shellAppFault("plugin.unavailable", `plugin \`${live.pluginId}\` exposes no decoded state port in this shell`)];
+          return [{ kind: "state", state: await read(live.instanceId, request.command.query) }];
+        }
+        case "readConflictState":
+        case "resolveConflict":
+        case "setMergePolicy": {
+          const conflicts = handle()?.conflicts;
+          if (!conflicts) return [shellAppFault("plugin.unavailable", `plugin \`${live.pluginId}\` exposes no conflict port in this shell`)];
+          const write = request.command.kind === "resolveConflict" ? { conflictId: request.command.conflictId, resolution: request.command.resolution } : request.command.kind === "setMergePolicy" ? { policy: request.command.policy } : undefined;
+          return [{ kind: "state", state: await conflicts(live.instanceId, write) }];
+        }
+        case "readViewState": {
+          const view = viewStateOf?.(live.instanceId);
+          return [view ? { kind: "state", state: view } : shellAppFault("plugin.unavailable", "this shell publishes no view state for this instance")];
+        }
+        case "readConfigState":
+        case "readDraftState": {
+          const read = handle()?.readStoreState;
+          if (!read) return [shellAppFault("plugin.unavailable", `plugin \`${live.pluginId}\` exposes no store port in this shell`)];
+          const state = await read(live.instanceId, request.command.kind === "readConfigState" ? "config" : "draft");
+          return [{ kind: "state", state: { ops: state.ops, pack: encodeChannelBase64(state.pack), spr: encodeChannelBase64(state.spr) } }];
+        }
+        case "readWindowConfigState": {
+          const read = handle()?.readWindowConfigPacks;
+          if (!read) return [shellAppFault("plugin.unavailable", `plugin \`${live.pluginId}\` exposes no window config port in this shell`)];
+          const entries = await read(live.instanceId);
+          return [{ kind: "state", state: entries.map((entry) => ({ windowId: entry.window_id, windowKindId: entry.window_kind_id, envelope: encodeChannelBase64(Uint8Array.from(entry.envelope_pack)) })) }];
+        }
+        case "viewRun": {
+          if ("modeId" in request.command) {
+            return [changeMode?.(live.instanceId, request.command.modeId) ? { kind: "state", state: { modeId: request.command.modeId } } : shellAppFault("app.command.rejected", `this shell cannot switch this instance to mode \`${request.command.modeId}\``)];
+          }
+          const args = request.command.input ?? {};
+          if (typeof args !== "object" || Array.isArray(args)) return [shellAppFault("app.command.rejected", "the shell action arguments must be an object")];
+          const verb = request.command.capabilityId.replace(/^framework\./, "");
+          const refusal = await dispatchVerb(verb, args as Record<string, unknown>);
+          return [refusal ?? { kind: "state", state: { output: settledOutput ?? null } }];
+        }
         case "frameworkHistory": {
           const action = request.command.action;
           const refusal = await dispatchVerb(action.kind, action.kind === "createAlternative" ? { name: action.name } : action.message === null ? {} : { message: action.message });
@@ -176,7 +253,8 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
           const ownerWindowId = request.command.ownerWindowId;
           if ((request.command.ownerPluginId !== undefined || ownerWindowId !== undefined) && (!ownerWindowId || request.command.ownerPluginId !== live.pluginId || !ownsAddressedWindow(ownerWindowId, windowKindId) || (context?.windowId && context.windowId !== ownerWindowId))) return [shellAppFault("app.command.rejected", "the bound window does not own this invocation")];
           const plan = new TextEncoder().encode(JSON.stringify({ pluginId: live.pluginId, appId: live.app.id, instanceId: String(live.instanceId), windowKindId, invocationKind, modeId, deferredAction: verb, args, ...(context ? { context } : {}), ...(ownerWindowId ? { ownerWindowId } : {}) }));
-          return [{ kind: "emit", ops: { document: [plan], config: [], draft: [] }, warnings: ["This live shell prepares a deferred action; domain argument validation and mutation occur at commit."] }];
+          const replaces = await replacesDocument(invocationKind, windowKindId, verb, args as Record<string, unknown>, context ?? viewStateOf?.(live.instanceId) ?? session.viewState, context?.windowId ?? ownerWindowId);
+          return [{ kind: "emit", ops: { document: [plan], config: [], draft: [] }, warnings: ["This live shell prepares a deferred action; domain argument validation and mutation occur at commit.", ...(replaces ? [LIVE_REPLACEMENT_WARNING_V1] : [])] }];
         }
         case "transactionPrepare": {
           const ops = request.command.ops;
@@ -192,14 +270,25 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
         case "transactionRollback":
           deferred.delete(transactionKey(request.command.txnId));
           return [{ kind: "transactionRolledBack", txnId: request.command.txnId }];
+        case "approveReplacement": {
+          const key = transactionKey(request.command.txnId);
+          if (!deferred.has(key)) return [shellAppFault("transaction.generation-mismatch", `this shell holds no prepared plan for transaction \`${request.command.txnId}\``)];
+          approvedReplacements.add(key);
+          return [{ kind: "transactionPrepared", txnId: request.command.txnId }];
+        }
         case "transactionCommit": {
           const key = transactionKey(request.command.txnId);
           const plan = deferred.get(key);
-          deferred.delete(key);
+          const approved = approvedReplacements.has(key);
+          approvedReplacements.delete(key);
           if (plan === undefined) return [shellAppFault("transaction.generation-mismatch", `this shell holds no prepared plan for transaction \`${request.command.txnId}\``)];
           const parsed = decodeAgentDeferredPlanV1(plan);
-          if (!parsed || !ownsPlan(parsed) || !declaredPlan(parsed)) return [shellAppFault("app.command.rejected", "the prepared plan no longer names a declared invocation of this live instance")];
-          const refusal = await dispatchVerb(parsed.deferredAction, parsed.args, parsed.windowKindId, parsed);
+          if (!parsed || !ownsPlan(parsed) || !declaredPlan(parsed)) {
+            deferred.delete(key);
+            return [shellAppFault("app.command.rejected", "the prepared plan no longer names a declared invocation of this live instance")];
+          }
+          const refusal = await dispatchVerb(parsed.deferredAction, parsed.args, parsed.windowKindId, parsed, approved);
+          if (refusal?.kind !== "error" || refusal.code !== "approval.required") deferred.delete(key);
           if (refusal) return [refusal];
           const after = await readHistory();
           if (after.kind !== "historySnapshot") return [after];

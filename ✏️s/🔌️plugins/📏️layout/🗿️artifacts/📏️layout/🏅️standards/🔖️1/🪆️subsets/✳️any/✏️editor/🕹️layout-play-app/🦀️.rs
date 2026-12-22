@@ -250,7 +250,7 @@ impl ArtifactEditor for LayoutPlayApp {
     }
 
     fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
-        layout_bounded_first_step_tool_proofs().into_iter().chain(image_picker::LayoutImagePickerProof::bounded_first_step_tool_proofs()).collect()
+        layout_bounded_first_step_tool_proofs().into_iter().chain(image_picker::layout_image_picker_tool_proofs()).collect()
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {

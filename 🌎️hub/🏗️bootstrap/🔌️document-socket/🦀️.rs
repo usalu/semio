@@ -380,7 +380,7 @@ async fn commit_admitted_commands(state: &HubState, handle: &db::ArtifactHandle,
 }
 
 /// 🤖️ ticket 26/09/18 slice M6b — M6 §4's remaining step. The actor id stays the opaque,
-/// per-session `hub.v1.<sha256>` the hub minted, which is what keeps per-actor undo separating an
+/// per-principal `hub.v1.<sha256>` the hub minted, which is what keeps per-actor undo separating an
 /// agent's edits from the delegating human's; only the NAME a collaborator reads changes, from
 /// that human's display name to the agent's own delegation label.
 ///

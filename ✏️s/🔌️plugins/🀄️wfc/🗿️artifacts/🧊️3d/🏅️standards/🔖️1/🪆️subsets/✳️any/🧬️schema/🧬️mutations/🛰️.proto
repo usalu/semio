@@ -26,6 +26,7 @@ message Wfc3dMutation {
     ChangeRule change_rule = 19;
     ChangeEdge change_edge = 20;
     ChangeSolver change_solver = 21;
+    RestrictSlot restrict_slot = 22;
   }
 }
 
@@ -37,6 +38,7 @@ message ConnectSlots { uint64 index = 1; semio.s.wfc.wfc3d.snapshot.SlotEdge edg
 message DisconnectSlots { string id = 1; }
 message PinSlot { string id = 1; string tile_id = 2; }
 message UnpinSlot { string id = 1; }
+message RestrictSlot { string id = 1; repeated string tile_ids = 2; }
 message CreateTile { uint64 index = 1; semio.s.wfc.wfc3d.snapshot.Tile tile = 2; }
 message DeleteTile { string id = 1; }
 message ChangeTileWeight { string id = 1; double weight = 2; }

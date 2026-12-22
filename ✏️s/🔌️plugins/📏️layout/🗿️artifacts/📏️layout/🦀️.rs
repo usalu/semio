@@ -153,7 +153,8 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
 pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     semio_plugin::ArtifactDeclaration::builder(definition()?)
         .schema(semio_s_artifact_layout_layout_descriptor::layout_artifact_schema_descriptor())
-        .inferences([semio_s_artifact_layout_layout_model::inferences::layout_artifact_inference_descriptor()])
+        .composition::<semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot>()
+        .snapshot_inference::<semio_s_artifact_layout_layout_model::inferences::LayoutInference, _>(semio_s_artifact_layout_layout_model::inferences::layout_artifact_inference_descriptor())
         .composers(semio_s_artifact_layout_layout_io::io_registry::entries())
         .languages(pilot_languages())
         .document_codec::<semio_plugin::EditorApp<semio_s_artifact_layout_layout_editor::LayoutPlayApp>>()

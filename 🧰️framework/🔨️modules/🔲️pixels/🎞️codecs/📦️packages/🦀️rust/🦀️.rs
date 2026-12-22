@@ -1,16 +1,13 @@
-//! 🎞️ Image codecs own their image contract and native source lifecycle.
-#[path="../../../🦀️.rs"]
-mod component;
-extern crate self as semio_framework_pixels_raster;
-extern crate self as semio_framework_pixels_png;
-extern crate self as semio_framework_pixels_jpeg;
-pub use component::jpeg_decoding::{JpegDecodeError,JpegDecodeInput,JpegDecodeJob};
-pub use component::{RasterError,RasterImage,PagedRaster,Orientation,resize_bilinear,resize_triangle,tiff_orientation,encoded_orientation,apply_orientation,encode_png,encode_png_gray16,decode_png,PngScanlineDecoder,PngScanlineStep,png_encoding,png_decoding,jpeg_decoding,image_decoding};
-pub use semio_framework_2d_retire::{BlockingTurns,EffectTurns};
-#[path="../../../🖼️image/📜️contract/🦀️.rs"]
-mod image_contract;
-pub use image_contract::{MAX_IMAGE_SIDE,MAX_IMAGE_PIXELS,PixelProgress,PixelEditError,validate_extent,validate_image};
-#[path="../../../♻️retirement/🖼️image/🦀️.rs"]
-pub mod retirement;
-#[cfg(feature="testkit")]
-pub use component::testkit;
+//! 🎞️ Published raster and codec interfaces from their owning framework packages.
+pub use semio_framework_2d_retire::{BlockingTurns, EffectTurns};
+pub use semio_framework_pixels_image as image_decoding;
+pub use semio_framework_pixels_jpeg as jpeg_decoding;
+pub use semio_framework_pixels_jpeg::{JpegDecodeError, JpegDecodeInput, JpegDecodeJob};
+pub use semio_framework_pixels_png::{PngScanlineDecoder, PngScanlineStep, decode_png, encode_png, encode_png_gray16, png_decoding, png_encoding};
+pub use semio_framework_pixels_raster::{
+    MAX_IMAGE_PIXELS, MAX_IMAGE_SIDE, Orientation, PagedRaster, PixelEditError, PixelProgress,
+    RasterError, RasterImage, apply_orientation, encoded_orientation, resize_bilinear,
+    resize_triangle, retirement, tiff_orientation, validate_extent, validate_image,
+};
+#[cfg(feature = "testkit")]
+pub use semio_framework_pixels_png::testkit;

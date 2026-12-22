@@ -479,7 +479,11 @@
         "hiddenWidth",
         "outlineWidth",
         "lineEasing",
-        "mergeLines"
+        "creaseAngle",
+        "intersectionLines",
+        "fillStyle",
+        "fillTones",
+        "layerMappings"
       ],
       "properties": {
         "background": {
@@ -640,15 +644,70 @@
             }
           }
         },
-        "mergeLines": {
-          "type": "boolean",
-          "default": false,
+        "creaseAngle": {
+          "type": "number",
+          "default": 30,
+          "minimum": 0,
+          "maximum": 180,
           "x-semio-ui": {
             "label": {
-              "en": "Merge connected lines",
-              "de": "Verbundene Linien zusammenführen"
+              "en": "Crease angle (°)",
+              "de": "Knickwinkel (°)"
+            },
+            "widget": "slider"
+          }
+        },
+        "intersectionLines": {
+          "type": "boolean",
+          "default": true,
+          "x-semio-ui": {
+            "label": {
+              "en": "Intersection lines",
+              "de": "Durchdringungslinien"
             },
             "widget": "toggle"
+          }
+        },
+        "fillStyle": {
+          "type": "string",
+          "default": "shaded",
+          "enum": [
+            "shaded",
+            "flat",
+            "tones"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Fill style",
+              "de": "Füllstil"
+            },
+            "widget": "select"
+          }
+        },
+        "fillTones": {
+          "type": "integer",
+          "default": 3,
+          "minimum": 2,
+          "maximum": 16,
+          "x-semio-ui": {
+            "label": {
+              "en": "Number of tones",
+              "de": "Anzahl Tonstufen"
+            }
+          }
+        },
+        "layerMappings": {
+          "type": "array",
+          "default": [],
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/ShootingLayerMapping"
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Layer mappings",
+              "de": "Ebenenzuordnungen"
+            }
           }
         }
       }
@@ -783,14 +842,65 @@
             }
           }
         },
-        "mergeLines": {
+        "creaseAngle": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 180,
+          "x-semio-ui": {
+            "label": {
+              "en": "Crease angle (°)",
+              "de": "Knickwinkel (°)"
+            },
+            "widget": "slider"
+          }
+        },
+        "intersectionLines": {
           "type": "boolean",
           "x-semio-ui": {
             "label": {
-              "en": "Merge connected lines",
-              "de": "Verbundene Linien zusammenführen"
+              "en": "Intersection lines",
+              "de": "Durchdringungslinien"
             },
             "widget": "toggle"
+          }
+        },
+        "fillStyle": {
+          "type": "string",
+          "enum": [
+            "shaded",
+            "flat",
+            "tones"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Fill style",
+              "de": "Füllstil"
+            },
+            "widget": "select"
+          }
+        },
+        "fillTones": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 16,
+          "x-semio-ui": {
+            "label": {
+              "en": "Number of tones",
+              "de": "Anzahl Tonstufen"
+            }
+          }
+        },
+        "layerMappings": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/ShootingLayerMapping"
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Layer mappings",
+              "de": "Ebenenzuordnungen"
+            }
           }
         },
         "fillColor": {
@@ -838,6 +948,80 @@
             "label": {
               "en": "Restore absent fields",
               "de": "Fehlende Felder wiederherstellen"
+            },
+            "widget": "toggle"
+          }
+        }
+      }
+    },
+    "ShootingLayerMapping": {
+      "title": "ShootingLayerMapping",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "x-semio-ui": {
+            "label": {
+              "en": "Source layer",
+              "de": "Quellebene"
+            }
+          }
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "x-semio-ui": {
+            "label": {
+              "en": "Target layer",
+              "de": "Zielebene"
+            }
+          }
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
+          "x-semio-ui": {
+            "label": {
+              "en": "Line color",
+              "de": "Linienfarbe"
+            }
+          }
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 64,
+          "x-semio-ui": {
+            "label": {
+              "en": "Line width (px)",
+              "de": "Linienbreite (px)"
+            }
+          }
+        },
+        "fillColor": {
+          "type": "string",
+          "pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
+          "x-semio-ui": {
+            "label": {
+              "en": "Fill color",
+              "de": "Füllfarbe"
+            }
+          }
+        },
+        "visible": {
+          "type": "boolean",
+          "default": true,
+          "x-semio-ui": {
+            "label": {
+              "en": "Visible",
+              "de": "Sichtbar"
             },
             "widget": "toggle"
           }

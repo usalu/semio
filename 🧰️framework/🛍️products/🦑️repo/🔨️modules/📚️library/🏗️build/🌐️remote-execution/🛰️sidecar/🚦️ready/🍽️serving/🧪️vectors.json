@@ -1,0 +1,369 @@
+{
+ "origin": "g1-m11",
+ "cases": [
+  {
+   "name": "a fresh record of a promoting worker gives its verdict",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1000000,
+    "verdict": {
+     "serves": false,
+     "reason": "promoting",
+     "detail": "42",
+     "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+     "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+    }
+   },
+   "nowMs": 1010000,
+   "expected": {
+    "serves": false,
+    "reason": "promoting",
+    "detail": "42",
+    "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+    "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+   },
+   "schemaValid": true
+  },
+  {
+   "name": "a fresh record of a failed promotion gives its verdict with the bounded cause",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1000000,
+    "verdict": {
+     "serves": false,
+     "reason": "promotion-failed",
+     "detail": "error[E0599]: no method named `sync` found for struct `Log`",
+     "en": "not serving until promoted: the promotion of the new implementation failed (error[E0599]: no method named `sync` found for struct `Log`)",
+     "de": "bedient nicht bis zur Beförderung: die Beförderung der neuen Implementierung ist gescheitert (error[E0599]: no method named `sync` found for struct `Log`)"
+    }
+   },
+   "nowMs": 1010000,
+   "expected": {
+    "serves": false,
+    "reason": "promotion-failed",
+    "detail": "error[E0599]: no method named `sync` found for struct `Log`",
+    "en": "not serving until promoted: the promotion of the new implementation failed (error[E0599]: no method named `sync` found for struct `Log`)",
+    "de": "bedient nicht bis zur Beförderung: die Beförderung der neuen Implementierung ist gescheitert (error[E0599]: no method named `sync` found for struct `Log`)"
+   },
+   "schemaValid": true
+  },
+  {
+   "name": "a fresh record of a worker serving its previous state gives that verdict",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1000000,
+    "verdict": {
+     "serves": true,
+     "reason": "previous",
+     "detail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "en": "ready, serving the previous implementation (state aaaaaaaaaaaa) while the new one is promoted: the own sources of its commands are unchanged",
+     "de": "bereit, bedient mit der vorigen Implementierung (Zustand aaaaaaaaaaaa), während die neue befördert wird: die eigenen Quellen seiner Befehle sind unverändert"
+    }
+   },
+   "nowMs": 1010000,
+   "expected": {
+    "serves": true,
+    "reason": "previous",
+    "detail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "en": "ready, serving the previous implementation (state aaaaaaaaaaaa) while the new one is promoted: the own sources of its commands are unchanged",
+    "de": "bereit, bedient mit der vorigen Implementierung (Zustand aaaaaaaaaaaa), während die neue befördert wird: die eigenen Quellen seiner Befehle sind unverändert"
+   },
+   "schemaValid": true
+  },
+  {
+   "name": "a fresh record of a sealed worker gives its verdict",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1000000,
+    "verdict": {
+     "serves": true,
+     "reason": "sealed",
+     "detail": "",
+     "en": "serves: its sealed implementation is the one of its replica",
+     "de": "bedient: seine versiegelte Implementierung ist die seines Replikats"
+    }
+   },
+   "nowMs": 1010000,
+   "expected": {
+    "serves": true,
+    "reason": "sealed",
+    "detail": "",
+    "en": "serves: its sealed implementation is the one of its replica",
+    "de": "bedient: seine versiegelte Implementierung ist die seines Replikats"
+   },
+   "schemaValid": true
+  },
+  {
+   "name": "a record one millisecond inside the fresh window is read",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1000000,
+    "verdict": {
+     "serves": false,
+     "reason": "promoting",
+     "detail": "42",
+     "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+     "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+    }
+   },
+   "nowMs": 1059999,
+   "expected": {
+    "serves": false,
+    "reason": "promoting",
+    "detail": "42",
+    "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+    "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+   },
+   "schemaValid": true
+  },
+  {
+   "name": "a record as old as the fresh window is stale and gives nothing",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1000000,
+    "verdict": {
+     "serves": false,
+     "reason": "promoting",
+     "detail": "42",
+     "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+     "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+    }
+   },
+   "nowMs": 1060000,
+   "expected": null,
+   "schemaValid": true
+  },
+  {
+   "name": "a record written after the reading moment gives nothing",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1010001,
+    "verdict": {
+     "serves": false,
+     "reason": "promoting",
+     "detail": "42",
+     "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+     "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+    }
+   },
+   "nowMs": 1010000,
+   "expected": null,
+   "schemaValid": true
+  },
+  {
+   "name": "a record of another origin gives nothing",
+   "record": {
+    "version": 1,
+    "origin": "g1-m12",
+    "updatedMs": 1000000,
+    "verdict": {
+     "serves": false,
+     "reason": "promoting",
+     "detail": "42",
+     "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+     "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+    }
+   },
+   "nowMs": 1010000,
+   "expected": null,
+   "schemaValid": true
+  },
+  {
+   "name": "another version gives nothing",
+   "record": {
+    "version": 2,
+    "origin": "g1-m11",
+    "updatedMs": 1000000,
+    "verdict": {
+     "serves": false,
+     "reason": "promoting",
+     "detail": "42",
+     "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+     "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+    }
+   },
+   "nowMs": 1010000,
+   "expected": null,
+   "schemaValid": false
+  },
+  {
+   "name": "an unknown reason gives nothing",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1000000,
+    "verdict": {
+     "serves": false,
+     "reason": "paused",
+     "detail": "42",
+     "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+     "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+    }
+   },
+   "nowMs": 1010000,
+   "expected": null,
+   "schemaValid": false
+  },
+  {
+   "name": "an unknown verdict field gives nothing",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1000000,
+    "verdict": {
+     "serves": false,
+     "reason": "promoting",
+     "detail": "42",
+     "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+     "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert",
+     "since": 1
+    }
+   },
+   "nowMs": 1010000,
+   "expected": null,
+   "schemaValid": false
+  },
+  {
+   "name": "an unknown record field gives nothing",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1000000,
+    "verdict": {
+     "serves": false,
+     "reason": "promoting",
+     "detail": "42",
+     "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+     "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+    },
+    "stage": "native"
+   },
+   "nowMs": 1010000,
+   "expected": null,
+   "schemaValid": false
+  },
+  {
+   "name": "an empty English sentence gives nothing",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1000000,
+    "verdict": {
+     "serves": false,
+     "reason": "promoting",
+     "detail": "42",
+     "en": "",
+     "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+    }
+   },
+   "nowMs": 1010000,
+   "expected": null,
+   "schemaValid": false
+  },
+  {
+   "name": "a missing detail gives nothing",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1000000,
+    "verdict": {
+     "serves": false,
+     "reason": "promoting",
+     "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+     "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+    }
+   },
+   "nowMs": 1010000,
+   "expected": null,
+   "schemaValid": false
+  },
+  {
+   "name": "a serves flag that is not a boolean gives nothing",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1000000,
+    "verdict": {
+     "serves": "false",
+     "reason": "promoting",
+     "detail": "42",
+     "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+     "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+    }
+   },
+   "nowMs": 1010000,
+   "expected": null,
+   "schemaValid": false
+  },
+  {
+   "name": "a fractional timestamp gives nothing",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1000000.5,
+    "verdict": {
+     "serves": false,
+     "reason": "promoting",
+     "detail": "42",
+     "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+     "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+    }
+   },
+   "nowMs": 1010000,
+   "expected": null,
+   "schemaValid": false
+  },
+  {
+   "name": "a zero timestamp gives nothing",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 0,
+    "verdict": {
+     "serves": false,
+     "reason": "promoting",
+     "detail": "42",
+     "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+     "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+    }
+   },
+   "nowMs": 1010000,
+   "expected": null,
+   "schemaValid": false
+  },
+  {
+   "name": "a record that is a list gives nothing",
+   "record": [
+    {
+     "version": 1,
+     "origin": "g1-m11",
+     "updatedMs": 1000000,
+     "verdict": {
+      "serves": false,
+      "reason": "promoting",
+      "detail": "42",
+      "en": "not serving until promoted: the new implementation has been promoting for 42 s",
+      "de": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"
+     }
+    }
+   ],
+   "nowMs": 1010000,
+   "expected": null,
+   "schemaValid": false
+  },
+  {
+   "name": "a record that is null gives nothing",
+   "record": null,
+   "nowMs": 1010000,
+   "expected": null,
+   "schemaValid": false
+  }
+ ]
+}

@@ -1,0 +1,177 @@
+{
+ "profile": "prototype+lto-off",
+ "pass": {
+  "id": "p",
+  "manifest": "/w/Cargo.toml",
+  "profile": "prototype",
+  "target": "wasm32-wasip2",
+  "packages": [
+   {
+    "name": "comp",
+    "manifest": "/w/comp/Cargo.toml"
+   }
+  ]
+ },
+ "graph": {
+  "version": 1,
+  "roots": [
+   0
+  ],
+  "units": [
+   {
+    "pkg_id": "path+file:///w/comp#comp@0.1.0",
+    "target": {
+     "name": "comp",
+     "kind": [
+      "cdylib"
+     ],
+     "crate_types": [
+      "cdylib"
+     ],
+     "src_path": "/w/comp.rs"
+    },
+    "platform": "wasm32-wasip2",
+    "mode": "build",
+    "features": [],
+    "profile": {
+     "codegen_units": 64
+    },
+    "dependencies": [
+     {
+      "index": 1
+     },
+     {
+      "index": 2
+     }
+    ]
+   },
+   {
+    "pkg_id": "path+file:///w/base#0.1.0",
+    "target": {
+     "name": "base",
+     "kind": [
+      "lib"
+     ],
+     "crate_types": [
+      "lib"
+     ],
+     "src_path": "/w/base.rs"
+    },
+    "platform": "wasm32-wasip2",
+    "mode": "build",
+    "features": [],
+    "profile": {
+     "codegen_units": 16
+    },
+    "dependencies": []
+   },
+   {
+    "pkg_id": "path+file:///w/base#0.1.0",
+    "target": {
+     "name": "build-script-build",
+     "kind": [
+      "custom-build"
+     ],
+     "crate_types": [
+      "bin"
+     ],
+     "src_path": "/w/build-script-build.rs"
+    },
+    "platform": null,
+    "mode": "build",
+    "features": [],
+    "profile": {
+     "codegen_units": 256
+    },
+    "dependencies": []
+   }
+  ]
+ },
+ "units": [
+  {
+   "request": {
+    "package": "comp",
+    "version": "0.1.0",
+    "crate": "comp",
+    "target": "wasm32-wasip2",
+    "crateTypes": [
+     "cdylib"
+    ],
+    "codegenUnits": 64
+   },
+   "outputMiB": 1500
+  },
+  {
+   "request": {
+    "package": "base",
+    "version": "0.1.0",
+    "crate": "base",
+    "target": "wasm32-wasip2",
+    "crateTypes": [
+     "lib"
+    ],
+    "codegenUnits": 16
+   },
+   "outputMiB": 1800
+  },
+  {
+   "request": {
+    "package": "base",
+    "version": "0.1.0",
+    "crate": "build_script_build",
+    "target": "host",
+    "crateTypes": [
+     "bin"
+    ],
+    "codegenUnits": 256
+   },
+   "outputMiB": 13
+  }
+ ],
+ "footprints": {
+  "quantile": 0.95,
+  "poolQuantile": 0.5,
+  "bounds": {
+   "library": 16777216,
+   "component": 2147483648,
+   "procMacro": 67108864,
+   "buildScript": 33554432
+  }
+ },
+ "reserveMiB": 2048,
+ "headroomMiB": 4087,
+ "cases": [
+  {
+   "name": "every finished unit is still in the lane",
+   "present": [
+    "comp",
+    "base",
+    "build_script_build"
+   ],
+   "neededMiB": 2048,
+   "admitted": true
+  },
+  {
+   "name": "only the large library is still in the lane",
+   "present": [
+    "base"
+   ],
+   "neededMiB": 3561,
+   "admitted": true
+  },
+  {
+   "name": "the lane holds nothing",
+   "present": [],
+   "neededMiB": 5361,
+   "admitted": false
+  },
+  {
+   "name": "only the small build script is still in the lane",
+   "present": [
+    "build_script_build"
+   ],
+   "neededMiB": 5348,
+   "admitted": false
+  }
+ ]
+}

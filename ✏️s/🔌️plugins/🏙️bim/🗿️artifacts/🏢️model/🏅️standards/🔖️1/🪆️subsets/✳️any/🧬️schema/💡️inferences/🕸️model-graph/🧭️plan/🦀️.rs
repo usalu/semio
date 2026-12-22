@@ -395,7 +395,7 @@ pub fn build(snapshot: &ModelSnapshot, wanted: u64) -> Vec<InferenceStep<ModelNo
         Vec::new()
     };
     if has(NodeKind::OptionScope) {
-        let parents = steps.iter().filter_map(|step| matches!(step.key, ModelNode::Quantity(_)).then(|| step.key.clone())).collect();
+        let parents = steps.iter().filter(|_| !snapshot.design_options.is_empty()).filter_map(|step| matches!(step.key, ModelNode::Quantity(_)).then(|| step.key.clone())).collect();
         steps.push(step(ModelNode::OptionScope, parents));
     }
     if has(NodeKind::Diagnostics) {

@@ -30,6 +30,11 @@ export function parseWindowResourcePage(key: string): WindowResourcePage | undef
   return { resource: { key: key.slice(0, key.lastIndexOf(".")), owner: BigInt("0x" + fields[1]), digest: BigInt("0x" + fields[2]), bytes, pages }, index };
 }
 
+/** 🪪️ The hex owner half of every resource key of one semantic path within one window. */
+export function windowResourceOwner(window: string, key: string): string {
+  return hashFrom(hashFrom(hashFrom(OFFSET, encoder.encode(window)), Uint8Array.of(0)), encoder.encode(key)).toString(16).padStart(16, "0");
+}
+
 /** 🪪️ Verifies the descriptor against the mounted window and semantic node key. */
 export function windowResourceMatchesOwner(resource: WindowResource, window: string, key: string): boolean {
   return resource.owner === hashFrom(hashFrom(hashFrom(OFFSET, encoder.encode(window)), Uint8Array.of(0)), encoder.encode(key));

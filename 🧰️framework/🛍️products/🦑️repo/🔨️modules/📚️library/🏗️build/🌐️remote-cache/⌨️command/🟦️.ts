@@ -137,7 +137,7 @@ export async function serveRemoteCacheV1(args:readonly string[],context:RemoteCa
  if(context.environment.SEMIO_CAS_ROOT===undefined){const{ensureCasVolumeV1}=await import("../../🗄️cas/🧊️volume/🟦️.ts");await context.progress("remote-cache:volume");await ensureCasVolumeV1(casRootV1(context.environment),{say:context.write,signal:context.signal}).catch(error=>context.write(String(error)));}
  const hostStore=createCasStoreV1({root:casRootV1(context.environment)});
  const server=await startRemoteCacheServerV1({
-  hostStore,directory,host,...(fleet===undefined?{}:{fleet}),
+  hostStore,cacheHost:true,directory,host,...(fleet===undefined?{}:{fleet}),
   port:flags["--port"]===undefined?policy.port:whole("--port",flags["--port"],0,65535),
   maximumBytes,
   maximumEntryBytes:Math.min(policy.maximumEntryBytes,Math.floor(maximumBytes/2)),

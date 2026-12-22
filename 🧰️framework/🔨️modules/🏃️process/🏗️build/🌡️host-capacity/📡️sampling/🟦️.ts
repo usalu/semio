@@ -1,9 +1,10 @@
 import {execFile,spawnSync} from "node:child_process";
 import {linkSignalsV1} from "../../../🧭️routing/📥️invocation/🏃️process/🪠️linked-signal/🟦️.ts";
-import {readFileSync} from "node:fs";
-import {readdir,readFile} from "node:fs/promises";
-import {cpus,freemem,loadavg,platform as osPlatform,totalmem} from "node:os";
+import {closeSync,openSync,readSync,statSync} from "node:fs";
+import {open,readdir,stat} from "node:fs/promises";
+import {cpus,endianness,freemem,loadavg,platform as osPlatform,totalmem} from "node:os";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import {linuxControllerV1,linuxControllerDirectoriesV1,linuxControllerFileV1,linuxCpuQuotaV1,linuxUnsignedV1,type LinuxControllerV1} from "./🐧️linux/🎛️controllers/🟦️.ts";
 import {formatHostCapacityV1,hostCapacityErrorV1,type HostCapacityPolicyV1,type HostSampleV1} from "../📏️decision/🟦️.ts";
 import {hostProfileV1} from "../🪞️profile/🟦️.ts";
 import {readAttachedImagesV1} from "../💿️disk-probe/🟦️.ts";
@@ -28,7 +29,7 @@ export type HostCommandRunnerV1=(command:string,args:readonly string[],signal?:A
 /** 📄️ Reads one text file, answering null when it does not exist. */
 export type HostTextReaderV1=(path:string)=>Promise<string|null>;
 /** 🔬️ Everything one platform read needs, injectable so every platform parses from fixtures. */
-export type HostProbeV1=Readonly<{platform:HostSampleV1["platform"];run:HostCommandRunnerV1;read:HostTextReaderV1;attachedImages?:()=>Promise<number|null>;windows?:WindowsMemoryPortV1;load?:()=>number|null;signal?:AbortSignal;notify?:(line:string)=>void}>;
+export type HostProbeV1=Readonly<{platform:HostSampleV1["platform"];run:HostCommandRunnerV1;read:HostTextReaderV1;linuxWholeHost?:true;linuxDirectory?:(path:string)=>Promise<boolean>;linuxPageBytes?:()=>Promise<number|null>;attachedImages?:()=>Promise<number|null>;windows?:WindowsMemoryPortV1;load?:()=>number|null;signal?:AbortSignal;notify?:(line:string)=>void}>;
 /** 🗃️ A shared sample record: the sample plus the cumulative swap traffic counter its successor needs for a rate. */
 export type HostSampleRecordV1=Readonly<{host:HostSampleV1;swappedOutMegabytes:number|null;declared?:string}>;
 
@@ -44,11 +45,71 @@ function darwinFilesV1(table:string):Pick<HostCountersV1,"openFiles"|"openFilesM
  return {openFiles:wholeV1(/^kern\.num_files:\s+(\d+)/mu.exec(table)),openFilesMaximum:wholeV1(/^kern\.maxfiles:\s+(\d+)/mu.exec(table))};
 }
 
+const LINUX_AUXV_MAXIMUM_BYTES=4096;
+const validLinuxPageBytesV1=(value:number):boolean=>Number.isSafeInteger(value)&&value>0&&value<=0x40000000&&(value&(value-1))===0;
+
+function linuxAuxvWordBytesV1(arch:string):4|8|null{
+ switch(arch){
+  case "arm":case "ia32":case "ppc":case "s390":return 4;
+  case "arm64":case "loong64":case "ppc64":case "riscv64":case "s390x":case "x64":return 8;
+  default:return null;
+ }
+}
+
+/** 🐾️ Reads base-page bytes from one complete Linux ELF auxiliary vector. */
+export function parseLinuxAuxvPageBytesV1(bytes:Uint8Array,wordBytes:4|8,littleEndian:boolean):number|null{
+ const stride=wordBytes*2;
+ if(bytes.byteLength>LINUX_AUXV_MAXIMUM_BYTES||bytes.byteLength%stride!==0)return null;
+ const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+ const word=(offset:number)=>wordBytes===8?view.getBigUint64(offset,littleEndian):BigInt(view.getUint32(offset,littleEndian));
+ let page:number|null=null;
+ for(let offset=0;offset<bytes.byteLength;offset+=stride){
+  const tag=word(offset),value=word(offset+wordBytes);
+  if(tag===0n)return value===0n&&offset+stride===bytes.byteLength?page:null;
+  if(tag===6n){
+   const observed=Number(value);
+   if(page!==null||!validLinuxPageBytesV1(observed))return null;
+   page=observed;
+  }
+ }
+ return null;
+}
+
+async function readLinuxPageBytesV1():Promise<number|null>{
+ const width=linuxAuxvWordBytesV1(process.arch);
+ if(width===null)return null;
+ try{
+  const file=await open("/proc/self/auxv","r");
+  try{
+   const bytes=new Uint8Array(LINUX_AUXV_MAXIMUM_BYTES+1);
+   let count=0;
+   while(count<bytes.length){
+    const {bytesRead}=await file.read(bytes,count,bytes.length-count,null);
+    if(bytesRead===0)break;
+    count+=bytesRead;
+   }
+   return parseLinuxAuxvPageBytesV1(bytes.subarray(0,count),width,endianness()==="LE");
+  }finally{await file.close();}
+ }catch{return null;}
+}
+
+let linuxPageBytes:Promise<number|null>|undefined;
+function currentLinuxPageBytesV1():Promise<number|null>{
+ return linuxPageBytes??=readLinuxPageBytesV1().then(page=>{
+  if(page===null)linuxPageBytes=undefined;
+  return page;
+ });
+}
+
 /** 🐧️ Parses Linux `/proc/meminfo`, `/proc/vmstat`, `/proc/pressure/memory`, the optional cgroup v2 limit files and `/proc/sys/fs/file-nr` (allocated, unused, maximum); a Linux host has no attachable images, because its partitions are directories, so the count stays unknown. */
-export function parseLinuxCountersV1(meminfo:string,vmstat:string,pressure:string|null,bounds:CgroupMemoryBoundsV1,fileNr:string|null=null):HostCountersV1{
- const kib=(name:string):number|null=>{const match=new RegExp(`^${name}:\\s+(\\d+) kB`,"mu").exec(meminfo);return match?Number(match[1])*1024:null;},total=kib("SwapTotal"),free=kib("SwapFree"),out=/^pswpout (\d+)$/mu.exec(vmstat),back=/^pswpin (\d+)$/mu.exec(vmstat),some=/^some avg10=([\d.]+)/mu.exec(pressure??"");
- const available=kib("MemAvailable");
- return Object.freeze({availableBytes:available===null?null:Math.min(available,bounds.room??available),compressedBytes:null,constrainedBytes:bounds.limit,swapUsedBytes:total===null||free===null?null:total-free,swappedOutBytes:out?(Number(out[1])+Number(back?.[1]??0))*LIMITS.defaultPageBytes:null,pressureLevel:null,stallPercent:some?Number(some[1]):null,...linuxFilesV1(fileNr),attachedImages:null});
+export function parseLinuxCountersV1(meminfo:string,vmstat:string,pressure:string|null,bounds:CgroupMemoryBoundsV1,fileNr:string|null=null,pageBytes:number|null=null):HostCountersV1{
+ const kib=(name:string):number|null=>{
+  const match=new RegExp(`^${name}:[ \\t]+(\\d+)[ \\t]+kB[ \\t]*\\r?$`,"mu").exec(meminfo);
+  const bytes=match?Number(match[1])*1024:NaN;
+  return Number.isSafeInteger(bytes)?bytes:null;
+ },total=kib("SwapTotal"),free=kib("SwapFree"),out=/^pswpout (\d+)$/mu.exec(vmstat),back=/^pswpin (\d+)$/mu.exec(vmstat),some=/^some avg10=([\d.]+)/mu.exec(pressure??"");
+ const available=kib("MemAvailable"),traffic=out&&back&&pageBytes!==null&&validLinuxPageBytesV1(pageBytes)?(BigInt(out[1]!)+BigInt(back[1]!))*BigInt(pageBytes):null;
+ return Object.freeze({availableBytes:available===null?null:Math.min(available,bounds.room??available),compressedBytes:null,constrainedBytes:bounds.limit,swapUsedBytes:total===null||free===null?null:total-free,swappedOutBytes:traffic!==null&&traffic<=BigInt(Number.MAX_SAFE_INTEGER)?Number(traffic):null,pressureLevel:null,stallPercent:some?Number(some[1]):null,...linuxFilesV1(fileNr),attachedImages:null});
 }
 
 function linuxFilesV1(fileNr:string|null):Pick<HostCountersV1,"openFiles"|"openFilesMaximum">{
@@ -56,18 +117,80 @@ function linuxFilesV1(fileNr:string|null):Pick<HostCountersV1,"openFiles"|"openF
  return row?{openFiles:Math.max(0,Number(row[1])-Number(row[2])),openFilesMaximum:Number(row[3])}:{openFiles:null,openFilesMaximum:null};
 }
 
-function cgroupDirectoriesV1(base:string,path:string):string[]{
- const parts=path.split("/").filter(Boolean);
- return Array.from({length:parts.length+1},(_,index)=>[base,...parts.slice(0,parts.length-index)].join("/"));
+const LINUX_MEMBERSHIP="/proc/self/cgroup",LINUX_MOUNTS="/proc/self/mountinfo";
+type LinuxTopology=Readonly<{members:string;mounts:string}>;
+const NO_LINUX_TOPOLOGY:LinuxTopology=Object.freeze({members:"",mounts:""});
+
+async function readLinuxTopologyV1(probe:HostProbeV1):Promise<LinuxTopology>{
+ if(probe.linuxWholeHost===true)return NO_LINUX_TOPOLOGY;
+ const members=await probe.read(LINUX_MEMBERSHIP);
+ if(members===null)throw hostCapacityErrorV1("countersUnavailable");
+ const mounts=members.trim()===""?"":await probe.read(LINUX_MOUNTS);
+ if(mounts===null)throw hostCapacityErrorV1("countersUnavailable");
+ return {members,mounts};
 }
 
-/** 🧬️ Names the cgroup files that bound this process's memory, innermost cgroup first and the root last: `/proc/self/cgroup` rows `N:memory:/path` (v1, also on hybrid hosts, where the memory controller lives) or `0::/path` (v2) give the path; without membership text only the root files are named. */
-export function cgroupMemoryFilesV1(membership:string|null):readonly Readonly<{maximum:string;current:string}>[]{
- const lines=(membership??"").split("\n"),v2=lines.find(line=>line.startsWith("0::")),v1=lines.find(line=>/^[0-9]+:[^:]*\bmemory\b[^:]*:/u.test(line));
- const chain=(base:string,path:string,maximum:string,current:string)=>cgroupDirectoriesV1(base,path).map(dir=>({maximum:dir+"/"+maximum,current:dir+"/"+current}));
- if(v1!==undefined)return chain("/sys/fs/cgroup/memory",v1.split(":").slice(2).join(":"),"memory.limit_in_bytes","memory.usage_in_bytes");
- if(v2!==undefined)return chain("/sys/fs/cgroup",v2.slice(3),"memory.max","memory.current");
- return[{maximum:"/sys/fs/cgroup/memory.max",current:"/sys/fs/cgroup/memory.current"}];
+function requiredLinuxControllerV1(topology:LinuxTopology,name:"memory"|"cpu"):LinuxControllerV1|null{
+ const result=linuxControllerV1(topology.members,topology.mounts,name);
+ if(result==="unavailable")throw hostCapacityErrorV1("countersUnavailable");
+ return result==="absent"?null:result;
+}
+
+function linuxControllerLevelsV1(controller:LinuxControllerV1){
+ const levels=linuxControllerDirectoriesV1(controller);
+ return levels.map((directory,index)=>({directory,parent:levels[index+1]}));
+}
+
+function missingLinuxControllerAllowedV1(controller:LinuxControllerV1,parent:string|undefined,subtree:string|null,name:"memory"|"cpu"):boolean{
+ return controller.version===2&&(parent===undefined?controller.root==="/":subtree!==null&&!subtree.split(/[\x09-\x0d\x20]+/u).includes(name));
+}
+
+function linuxMaximumV1(controller:LinuxControllerV1,maximum:string|null,parent:string|undefined,subtree:string|null):string|null{
+ if(maximum===null){
+  if(missingLinuxControllerAllowedV1(controller,parent,subtree,"memory"))return null;
+ }else if((controller.version===2&&maximum.trim()==="max")||linuxUnsignedV1(maximum)!==null)return maximum;
+ throw hostCapacityErrorV1("countersUnavailable");
+}
+
+function finiteLinuxMaximumV1(maximum:string|null):boolean{
+ const value=maximum===null?null:linuxUnsignedV1(maximum);
+ return value!==null&&value<2n**62n;
+}
+
+async function linuxMemoryBoundsV1(probe:HostProbeV1,topology:LinuxTopology):Promise<CgroupMemoryBoundsV1>{
+ const controller=requiredLinuxControllerV1(topology,"memory");
+ if(controller===null)return {limit:null,room:null};
+ if(probe.linuxDirectory!==undefined&&!await probe.linuxDirectory(controller.leaf))throw hostCapacityErrorV1("countersUnavailable");
+ const [maxFile,currentFile]=controller.version===2?["memory.max","memory.current"]:["memory.limit_in_bytes","memory.usage_in_bytes"];
+ const levels=await Promise.all(linuxControllerLevelsV1(controller).map(async({directory,parent})=>{
+  probe.signal?.throwIfAborted();
+  const raw=await probe.read(linuxControllerFileV1(directory,maxFile));
+  const subtree=raw===null&&controller.version===2&&parent!==undefined?await probe.read(linuxControllerFileV1(parent,"cgroup.subtree_control")):null;
+  const maximum=linuxMaximumV1(controller,raw,parent,subtree);
+  const current=finiteLinuxMaximumV1(maximum)?await probe.read(linuxControllerFileV1(directory,currentFile)).catch(()=>null):null;
+  return {maximum,current};
+ }));
+ probe.signal?.throwIfAborted();
+ return effectiveCgroupMemoryV1(levels);
+}
+
+function linuxMemoryBoundsSyncV1(read:(path:string)=>string|null,directory:((path:string)=>boolean)|undefined):CgroupMemoryBoundsV1{
+ const members=read(LINUX_MEMBERSHIP);
+ if(members===null)throw hostCapacityErrorV1("countersUnavailable");
+ const mounts=members.trim()===""?"":read(LINUX_MOUNTS);
+ if(mounts===null)throw hostCapacityErrorV1("countersUnavailable");
+ const controller=requiredLinuxControllerV1({members,mounts},"memory");
+ if(controller===null)return {limit:null,room:null};
+ if(directory!==undefined&&!directory(controller.leaf))throw hostCapacityErrorV1("countersUnavailable");
+ const [maxFile,currentFile]=controller.version===2?["memory.max","memory.current"]:["memory.limit_in_bytes","memory.usage_in_bytes"];
+ return effectiveCgroupMemoryV1(linuxControllerLevelsV1(controller).map(({directory,parent})=>{
+  const raw=read(linuxControllerFileV1(directory,maxFile));
+  const subtree=raw===null&&controller.version===2&&parent!==undefined?read(linuxControllerFileV1(parent,"cgroup.subtree_control")):null;
+  const maximum=linuxMaximumV1(controller,raw,parent,subtree);
+  let current:string|null=null;
+  if(finiteLinuxMaximumV1(maximum))try{current=read(linuxControllerFileV1(directory,currentFile));}catch{}
+  return {maximum,current};
+ }));
 }
 
 type CgroupMemoryBoundsV1=Readonly<{limit:number|null;room:number|null}>;
@@ -92,35 +215,40 @@ export function effectiveCgroupMemoryV1(levels:readonly Readonly<{maximum:string
 export function parseCpuQuotaCoresV1(rows:readonly(string|null)[]):number|null{
  let best:number|null=null;
  for(const row of rows){
-  const match=/^([0-9]+|max)\s+([0-9]+)\s*$/u.exec(row??"");if(!match||match[1]==="max"||Number(match[2])<1)continue;
-  const cores=Math.max(1,Math.ceil(Number(match[1])/Number(match[2])));if(best===null||cores<best)best=cores;
+  const cores=linuxCpuQuotaV1(2,row,null);
+  if(typeof cores==="number"&&(best===null||cores<best))best=cores;
  }
  return best;
 }
 
-/** 🧱️ Names the cgroup v1 CFS files that bound this process's CPU, innermost cgroup first and the controller root last: the `N:cpu,cpuacct:/path` (or `N:cpu:/path`) row of `/proc/self/cgroup` gives the path under `/sys/fs/cgroup/cpu,cpuacct` (also mounted as `/sys/fs/cgroup/cpu`); no such row names nothing. */
-export function cgroupV1CpuFilesV1(membership:string|null):readonly Readonly<{quota:string;period:string}>[]{
- const row=(membership??"").split("\n").find(line=>/^[0-9]+:[^:]*\bcpu\b[^:]*:/u.test(line));if(row===undefined)return[];
- const controllers=row.split(":")[1]!,path=row.split(":").slice(2).join(":");
- return cgroupDirectoriesV1("/sys/fs/cgroup/"+controllers,path).map(dir=>({quota:dir+"/cpu.cfs_quota_us",period:dir+"/cpu.cfs_period_us"}));
-}
-
-/** 🗺️ Turns `cpu.cfs_quota_us` and `cpu.cfs_period_us` rows (cgroup v1; a quota of `-1` is unlimited) into the tightest quota in whole cores, or null when no level limits the CPU. */
-export function parseCfsQuotaCoresV1(rows:readonly Readonly<{quota:string|null;period:string|null}>[]):number|null{
- const cpuMax=rows.flatMap(row=>{const quota=/^-?[0-9]+$/u.exec((row.quota??"").trim())?.[0],period=/^[0-9]+$/u.exec((row.period??"").trim())?.[0];return quota===undefined||period===undefined||Number(quota)<0?[]:[`${quota} ${period}`];});
- return parseCpuQuotaCoresV1(cpuMax);
-}
-
-/** ⚙️ Counts the cores this process may use: the logical cores, bounded by the tightest CPU quota above the process on Linux (cgroup v2 `cpu.max`, or cgroup v1 `cpu.cfs_quota_us` over `cpu.cfs_period_us`). */
+/** ⚙️ Counts the cores this process may use, bounded by the mounted Linux CPU hierarchy. */
 export async function readHostCoresV1(probe:HostProbeV1,logical:number):Promise<number>{
- if(probe.platform!=="linux")return logical;
- const membership=await probe.read("/proc/self/cgroup");
- const v1=cgroupV1CpuFilesV1(membership);
- const v2=(membership??"").split("\n").find(line=>line.startsWith("0::"));
- const quota=v1.length
-  ?parseCfsQuotaCoresV1(await Promise.all(v1.map(async row=>({quota:await probe.read(row.quota),period:await probe.read(row.period)}))))
-  :v2===undefined?null:parseCpuQuotaCoresV1(await Promise.all(cgroupDirectoriesV1("/sys/fs/cgroup",v2.slice(3)).map(dir=>probe.read(dir+"/cpu.max"))));
- return quota===null?logical:Math.min(logical,quota);
+ return probe.platform==="linux"?linuxCoresV1(probe,logical,await readLinuxTopologyV1(probe)):logical;
+}
+
+async function linuxCoresV1(probe:HostProbeV1,logical:number,topology:LinuxTopology):Promise<number>{
+ const controller=requiredLinuxControllerV1(topology,"cpu");
+ if(controller===null)return logical;
+ if(probe.linuxDirectory!==undefined&&!await probe.linuxDirectory(controller.leaf))throw hostCapacityErrorV1("countersUnavailable");
+ const quotas=await Promise.all(linuxControllerLevelsV1(controller).map(async({directory,parent})=>{
+  probe.signal?.throwIfAborted();
+  if(controller.version===2){
+   const raw=await probe.read(linuxControllerFileV1(directory,"cpu.max"));
+   if(raw===null){
+    const subtree=parent===undefined?null:await probe.read(linuxControllerFileV1(parent,"cgroup.subtree_control"));
+    if(missingLinuxControllerAllowedV1(controller,parent,subtree,"cpu"))return null;
+   }
+   const quota=linuxCpuQuotaV1(2,raw,null);
+   if(quota!=="unavailable")return quota;
+  }else{
+   const [quota,period]=await Promise.all([probe.read(linuxControllerFileV1(directory,"cpu.cfs_quota_us")),probe.read(linuxControllerFileV1(directory,"cpu.cfs_period_us"))]);
+   const cores=linuxCpuQuotaV1(1,quota,period);
+   if(cores!=="unavailable")return cores;
+  }
+  throw hostCapacityErrorV1("countersUnavailable");
+ }));
+ probe.signal?.throwIfAborted();
+ return quotas.reduce<number>((cores,quota)=>quota===null?cores:Math.min(cores,quota),logical);
 }
 
 /** 🌡️ Classifies raw host counters with the declared pressure policy. */
@@ -139,7 +267,7 @@ export function reduceHostSampleV1(policy:HostSamplingPolicyV1,facts:Readonly<{p
  const megabytes=(bytes:number|null)=>bytes===null?null:Math.floor(bytes/MEGABYTE),constrained=megabytes(counters.constrainedBytes),total=constrained===null?facts.totalMegabytes:Math.min(facts.totalMegabytes,constrained);
  const pressure=classifyHostMemoryPressureV1(counters,facts.physicalMegabytes??facts.totalMegabytes,policy.pressure);
  const compressed=megabytes(counters.compressedBytes),reclaimable=compressed===null||policy.memory.compressedReclaimBasisPoints===undefined||pressure!=="normal"?0:Math.floor(compressed*policy.memory.compressedReclaimBasisPoints/10000),available=Math.min(total,(megabytes(counters.availableBytes)??total)+reclaimable);
- const swappedOut=megabytes(counters.swappedOutBytes),seconds=previous===undefined?0:(facts.atMs-previous.atMs)/1000,rate=previous!==undefined&&seconds>0&&swappedOut!==null&&previous.swappedOutMegabytes!==null?Math.max(0,Math.round((swappedOut-previous.swappedOutMegabytes)/seconds*100)/100):null;
+ const swappedOut=megabytes(counters.swappedOutBytes),seconds=previous===undefined?0:(facts.atMs-previous.atMs)/1000,rate=previous!==undefined&&seconds>0&&swappedOut!==null&&previous.swappedOutMegabytes!==null&&swappedOut>=previous.swappedOutMegabytes?Math.round((swappedOut-previous.swappedOutMegabytes)/seconds*100)/100:null;
  return Object.freeze({version:1,atMs:facts.atMs,platform:facts.platform,cores:facts.cores,totalMegabytes:total,availableMegabytes:Math.floor(available),pressure,swapUsedMegabytes:megabytes(counters.swapUsedBytes),swapOutMegabytesPerSecond:rate,load:facts.load,openFiles:counters.openFiles,openFilesMaximum:counters.openFilesMaximum,attachedImages:counters.attachedImages,...counters.compressedBytes==null?{}:{compressedMegabytes:megabytes(counters.compressedBytes)!},...counters.partial?{counters:"partial" as const}:{}});
 }
 
@@ -182,12 +310,26 @@ function noticeOnceV1(key:string,message:"treeUnobserved"|"footprintFallback"|"c
 
 /** 🌍️ Reads the raw counters of the probed platform; the open file table and the attached images are optional facts that fall back to `null` instead of failing the sample. */
 export async function readHostCountersV1(probe:HostProbeV1):Promise<HostCountersV1>{
+ return readHostCountersWithTopologyV1(probe);
+}
+
+async function readHostCountersWithTopologyV1(probe:HostProbeV1,topology?:Promise<LinuxTopology>):Promise<HostCountersV1>{
  if(probe.platform==="darwin"){
   const optional=(command:string,args:readonly string[]):Promise<string|null>=>{const bounded=boundedSignalV1(probe.signal);return probe.run(command,args,bounded.signal).catch(()=>null).finally(bounded.release);};
   const[vmStat,swap,level,files,attachedImages]=await Promise.all([probe.run("vm_stat",[],probe.signal),probe.run("sysctl",["-n","vm.swapusage"],probe.signal),probe.run("sysctl",["-n","kern.memorystatus_vm_pressure_level"],probe.signal),optional("sysctl",["kern.num_files","kern.maxfiles"]),(probe.attachedImages??readAttachedImagesV1)().catch(()=>null)]);
   return Object.freeze({...parseDarwinCountersV1(vmStat,swap,level,files??""),attachedImages});
  }
- if(probe.platform==="linux"){const[meminfo,vmstat,pressure,fileNr,membership]=await Promise.all(["/proc/meminfo","/proc/vmstat","/proc/pressure/memory","/proc/sys/fs/file-nr","/proc/self/cgroup"].map(path=>probe.read(path)));if(meminfo==null||vmstat==null)throw hostCapacityErrorV1("countersUnavailable");const limit=effectiveCgroupMemoryV1(await Promise.all(cgroupMemoryFilesV1(membership??null).map(async row=>({maximum:await probe.read(row.maximum),current:await probe.read(row.current)}))));return parseLinuxCountersV1(meminfo,vmstat,pressure??null,limit,fileNr??null);}
+ if(probe.platform==="linux"){
+  const [[meminfo,vmstat,pressure,fileNr],pageBytes,limits]=await Promise.all([
+   Promise.all(["/proc/meminfo","/proc/vmstat","/proc/pressure/memory","/proc/sys/fs/file-nr"].map(path=>probe.read(path))),
+   probe.linuxPageBytes?.().catch(()=>null)??null,
+   (topology??readLinuxTopologyV1(probe)).then(mounts=>linuxMemoryBoundsV1(probe,mounts)),
+  ]);
+  if(meminfo==null||vmstat==null)throw hostCapacityErrorV1("countersUnavailable");
+  const counters=parseLinuxCountersV1(meminfo,vmstat,pressure??null,limits,fileNr??null,pageBytes);
+  if(counters.availableBytes===null)throw hostCapacityErrorV1("countersUnavailable");
+  return counters;
+ }
  let failure:(language:"en"|"de")=>string=()=>"the platform probe is unavailable";
  if(probe.platform==="win32"){
   const facts=(probe.windows??systemWindowsMemoryPortV1()).memory();
@@ -199,19 +341,19 @@ export async function readHostCountersV1(probe:HostProbeV1):Promise<HostCounters
 }
 
 /** 🔌️ The ports of the one synchronous reader of the memory a host can still give out; every one defaults to the running machine. */
-export type HostAvailablePortsV1=Readonly<{platform?:NodeJS.Platform;read?:(path:string)=>string;run?:()=>string;pressure?:()=>string;policy?:HostSamplingPolicyV1;free?:()=>number;total?:()=>number;environment?:Readonly<Record<string,string|undefined>>;now?:()=>number;notify?:(line:string)=>void}>;
+export type HostAvailablePortsV1=Readonly<{platform?:NodeJS.Platform;read?:(path:string)=>string|null;linuxDirectory?:(path:string)=>boolean;run?:()=>string;pressure?:()=>string;policy?:HostSamplingPolicyV1;free?:()=>number;total?:()=>number;environment?:Readonly<Record<string,string|undefined>>;now?:()=>number;notify?:(line:string)=>void}>;
 
 /** 🌡️ Makes the one reader of the memory this host can still give out in bytes, the single answer every build-system memory decision starts from (the capacity gate samples the same counters with `readHostCountersV1`): macOS parses `vm_stat` and reduces it with the very function of the capacity gate and the warden (`reduceHostSampleV1`: free pages plus the larger of the inactive and speculative pages and the file-backed and purgeable pages, plus the policy share of the compressor's physical pages while the pressure is normal: `os.freemem()` counts the free pages alone, 100 to 300 MB on a healthy 16 GB Mac that has 7 GB to give), Linux `MemAvailable` of `/proc/meminfo` bounded by the remaining allowance of every finite memory cgroup, Windows the operating system's available physical memory (`os.freemem()` there), any other platform the same; a simulated host (`SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES`) never has more available than its total; an answer is reused for `Limits.availableAgeMilliseconds` and a source that cannot be read answers undefined (said once in every language), never a wrong number.
  * @see ../🧬️schema/🔣️.json */
 export function createHostAvailableBytesV1(ports:HostAvailablePortsV1={}):()=>number|undefined{
- const platform=ports.platform??osPlatform(),read=ports.read??((path:string)=>readFileSync(path,"utf8")),free=ports.free??freemem,total=ports.total??totalmem,environment=ports.environment??process.env,now=ports.now??(()=>performance.now());
+ const platform=ports.platform??osPlatform(),read=ports.read??readHostTextSyncV1,free=ports.free??freemem,total=ports.total??totalmem,environment=ports.environment??process.env,now=ports.now??(()=>performance.now());
  const run=ports.run??((()=>{const result=spawnSync("vm_stat",[],{encoding:"utf8",timeout:LIMITS.availableCommandMilliseconds});if(result.error!==undefined||result.status!==0)throw result.error??refuseProcessV1("failed","build.vm-stat-exited-with",{status:String(result.status)});return result.stdout;}));
  const policy=ports.policy??SAMPLING_POLICY,level=ports.pressure??((()=>{const result=spawnSync("sysctl",["-n","kern.memorystatus_vm_pressure_level"],{encoding:"utf8",timeout:LIMITS.availableCommandMilliseconds});return result.error===undefined&&result.status===0?result.stdout:"";}));
  const source=():number|undefined=>{
   if(platform==="linux"){
-   const optional=(path:string)=>{try{return read(path)??null;}catch{return null;}};
-   const bounds=effectiveCgroupMemoryV1(cgroupMemoryFilesV1(optional("/proc/self/cgroup")).map(row=>({maximum:optional(row.maximum),current:optional(row.current)})));
-   return parseLinuxCountersV1(read("/proc/meminfo"),"",null,bounds).availableBytes??undefined;
+   const directory=ports.linuxDirectory??(ports.read===undefined?(path:string)=>statSync(path).isDirectory():undefined);
+   const bounds=linuxMemoryBoundsSyncV1(read,directory),meminfo=read("/proc/meminfo");
+   return meminfo===null?undefined:parseLinuxCountersV1(meminfo,"",null,bounds).availableBytes??undefined;
   }
   if(platform==="darwin"){const text=run();if(!/^Pages free:/mu.test(text))throw refuseProcessV1("failed","build.vm-stat-names-no-free-pages");const counters=parseDarwinCountersV1(text,"",level()),size=Math.floor(total()/MEGABYTE);return reduceHostSampleV1(policy,{platform:"darwin",cores:1,totalMegabytes:size,atMs:0,load:null},counters).availableMegabytes*MEGABYTE;}
   const bytes=free();return Number.isFinite(bytes)&&bytes>=0?bytes:undefined;
@@ -243,7 +385,9 @@ export function simulatedHostTotalV1(environment:Readonly<Record<string,string|u
 
 /** 🖥️ Reads one host sample: counters, core count, total memory and load; a simulated total (see `simulatedHostTotalV1`) shrinks the host. */
 export async function readHostSampleV1(policy:HostCapacityPolicyV1,probe:HostProbeV1,previous?:Readonly<{atMs:number;swappedOutMegabytes:number|null}>,now:()=>number=Date.now,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<HostSampleRecordV1>{
- const counters=await readHostCountersV1(probe),realCores=await readHostCoresV1(probe,cpus().length||1),physicalMegabytes=Math.floor(totalmem()/MEGABYTE);
+ const topology=probe.platform==="linux"?readLinuxTopologyV1(probe):undefined,logical=cpus().length||1;
+ const [counters,realCores]=await Promise.all([readHostCountersWithTopologyV1(probe,topology),topology?.then(mounts=>linuxCoresV1(probe,logical,mounts))??logical]);
+ const physicalMegabytes=Math.floor(totalmem()/MEGABYTE);
  const {totalMegabytes,cores}=hostProfileV1(environment,{totalMegabytes:physicalMegabytes,cores:realCores,declared:false}),average=probe.load!==undefined?probe.load():await observedLoadV1(probe.platform);
  const host=reduceHostSampleV1(policy,{platform:probe.platform,cores,totalMegabytes,physicalMegabytes,atMs:now(),load:average===null?null:Math.round(average*100)/100},counters,previous);
  return Object.freeze({host,swappedOutMegabytes:counters.swappedOutBytes===null?null:Math.floor(counters.swappedOutBytes/MEGABYTE)});
@@ -254,21 +398,65 @@ export const runHostCommandV1:HostCommandRunnerV1=(command,args,signal)=>new Pro
  execFile(command,[...args],{timeout:LIMITS.commandTimeoutMilliseconds,maxBuffer:LIMITS.commandOutputBytes,windowsHide:true,encoding:"utf8",...signal?{signal}:{}},(error,stdout)=>error?reject(error):resolve(stdout));
 });
 
-/** 📖️ Reads a text file bounded to one mebibyte, answering null when it is absent. */
-export const readHostTextV1:HostTextReaderV1=async path=>{
- try{return (await readFile(path,"utf8")).slice(0,MEGABYTE);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"||(error as NodeJS.ErrnoException).code==="ENOTDIR")return null;throw error;}
-};
+const PROC_READ_BYTES=8192;
+
+function missingHostTextV1(error:unknown):boolean{
+ const code=(error as NodeJS.ErrnoException)?.code;
+ return code==="ENOENT"||code==="ENOTDIR";
+}
+
+function checkHostTextSizeV1(length:number):void{
+ if(length>MEGABYTE)throw hostCapacityErrorV1("countersUnavailable");
+}
+
+function readHostTextSyncV1(path:string):string|null{
+ try{
+  const file=openSync(path,"r");
+  try{
+   const bytes=new Uint8Array(PROC_READ_BYTES),decoder=new TextDecoder("utf-8",{fatal:true});
+   let length=0,text="";
+   while(true){
+    const read=readSync(file,bytes,0,Math.min(bytes.length,MEGABYTE+1-length),null);
+    if(read===0)return text+decoder.decode();
+    length+=read;
+    checkHostTextSizeV1(length);
+    text+=decoder.decode(bytes.subarray(0,read),{stream:true});
+   }
+  }finally{closeSync(file);}
+ }catch(error){if(missingHostTextV1(error))return null;throw error;}
+}
+
+/** 📖️ Reads one complete text file through bounded byte reads, answering null when absent. */
+export async function readHostTextV1(path:string,signal?:AbortSignal):Promise<string|null>{
+ signal?.throwIfAborted();
+ try{
+  const file=await open(path,"r");
+  try{
+   const bytes=new Uint8Array(PROC_READ_BYTES),decoder=new TextDecoder("utf-8",{fatal:true});
+   let length=0,text="";
+   while(true){
+    signal?.throwIfAborted();
+    const {bytesRead}=await file.read(bytes,0,Math.min(bytes.length,MEGABYTE+1-length),null);
+    signal?.throwIfAborted();
+    if(bytesRead===0)return text+decoder.decode();
+    length+=bytesRead;
+    checkHostTextSizeV1(length);
+    text+=decoder.decode(bytes.subarray(0,bytesRead),{stream:true});
+   }
+  }finally{await file.close();}
+ }catch(error){if(missingHostTextV1(error))return null;throw error;}
+}
 
 /** 🧰️ The probe of the running machine. */
 export function currentHostProbeV1(signal?:AbortSignal):HostProbeV1{
  const platform=osPlatform();
  if(platform!=="darwin"&&platform!=="linux"&&platform!=="win32")throw hostCapacityErrorV1("platformUnsupported",{platform});
- return Object.freeze({platform,run:runHostCommandV1,read:readHostTextV1,...signal?{signal}:{}});
+ return Object.freeze({platform,run:runHostCommandV1,read:(path:string)=>readHostTextV1(path,signal),...platform==="linux"?{linuxPageBytes:currentLinuxPageBytesV1,linuxDirectory:async(path:string)=>(await stat(path)).isDirectory()}:{},...signal?{signal}:{}});
 }
 
 /** 🌍️ The probe of the whole machine for a process that lives in a memory-limited cgroup (the resident graph service): the cgroup files that bound the caller are never read, so the sample is what the host has, not what the caller may use, and a reservation made by such a process is measured against the machine every build is admitted against. */
 export function wholeHostProbeV1(probe:HostProbeV1):HostProbeV1{
- return Object.freeze({...probe,read:(path:string)=>path==="/proc/self/cgroup"?Promise.resolve(null):probe.read(path)});
+ return Object.freeze({...probe,linuxWholeHost:true});
 }
 
 /** 🌳️ Parses `ps -A -o pid=,ppid=,rss=` into rows. */

@@ -10,7 +10,7 @@
 use semio_s_artifact_stdio_ifc_2x3_base_model::standards::v2x3::subsets::base::schema::snapshot::Ifc2x3Snapshot;
 use framework_schema::ArtifactSchema;
 
-use super::bounds::compute_ifc2x3_bounds;
+use super::bounds::{compute_ifc2x3_bounds, compute_ifc2x3_bounds_checkpointed};
 //#region 🔖️Inference
 /// 💡️ Everything inferable from an IFC2X3 snapshot. One field per named inference under
 /// `💡️inferences/` (currently: `bounds`, backed by the `📦bounds/` slug dir).
@@ -24,10 +24,11 @@ pub struct Ifc2x3Inference {
 
 impl protocol::Inference<Ifc2x3Snapshot> for Ifc2x3Inference {
     fn infer(snapshot: &Ifc2x3Snapshot) -> Result<Self, semio_framework_value::ValueError> {
-        Ok({
-        Self { bounds: compute_ifc2x3_bounds(snapshot) }
-    
-        })
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &Ifc2x3Snapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        Ok(Self { bounds: compute_ifc2x3_bounds_checkpointed(snapshot, checkpoint)? })
     }
 }
 

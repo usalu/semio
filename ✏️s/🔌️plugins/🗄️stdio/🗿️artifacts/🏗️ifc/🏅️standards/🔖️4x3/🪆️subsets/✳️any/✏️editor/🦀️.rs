@@ -89,6 +89,14 @@ impl ArtifactEditor for Ifc4x3AnyEditor {
         crate::io::parse_ifc4x3_step(text).map_err(|error| refuse(error.to_string()))
     }
 
+    fn build_natural_file_decode_owner(bytes: Vec<u8>, contract: semio_plugin::ToolExecutionContract) -> Result<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>, semio_plugin::MediaError> {
+        Ok(semio_plugin::build_buffered_natural_decode(bytes, contract, Self::decode_natural_file))
+    }
+
+    fn admit_natural_file_decode_owner(bytes: &mut Option<Vec<u8>>, contract: semio_plugin::ToolExecutionContract, receiving: &mut Option<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>>, cx: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+        semio_plugin::admit_buffered_natural_decode(bytes, contract, Self::decode_natural_file, receiving, cx)
+    }
+
     fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
         let mut proofs = editing::snapshot_edit_bounded_first_step_proofs::<Self>("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/✏️editor/🦀️.rs", IFC4X3_CONTROLLER, IFC4X3_DOCUMENT_SCHEMA);
         proofs.push(template_factory::proof());

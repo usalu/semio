@@ -14,7 +14,13 @@
     "sectionOffset",
     "framed",
     "energyOverlay",
-    "energyMode"
+    "energyMode",
+    "isolatedElements",
+    "hiddenElements",
+    "selectedOptions",
+    "worksetVisibility",
+    "sectionBox",
+    "structuralOverlay"
   ],
   "properties": {
     "camera": {
@@ -52,6 +58,39 @@
     },
     "energyMode": {
       "type": "string"
+    },
+    "isolatedElements": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "hiddenElements": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "selectedOptions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OptionSelection"
+      }
+    },
+    "worksetVisibility": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/WorksetVisibility"
+      }
+    },
+    "sectionBox": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "structuralOverlay": {
+      "type": "boolean"
     }
   },
   "$defs": {
@@ -120,6 +159,38 @@
         },
         "curvilinearMapping": {
           "type": "string"
+        }
+      }
+    },
+    "OptionSelection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "group",
+        "option"
+      ],
+      "properties": {
+        "group": {
+          "type": "string"
+        },
+        "option": {
+          "type": "string"
+        }
+      }
+    },
+    "WorksetVisibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workset",
+        "visible"
+      ],
+      "properties": {
+        "workset": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
         }
       }
     }

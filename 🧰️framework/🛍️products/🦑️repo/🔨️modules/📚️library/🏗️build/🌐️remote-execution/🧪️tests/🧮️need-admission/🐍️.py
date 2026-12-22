@@ -1,5 +1,11 @@
 """🪅️ Independent Python oracle of the need admission: whether a machine takes one gate action of a declared need (the typecheck gate or one test file of a land gate; a compile unit keeps the ledger admission) beside its own work, judged by the memory physically free above the floor (critical pressure and swapping refuse, a warden holding for a hard trigger refuses, raised pressure needs a margin above 1024 MB, a warden above calm needs its guard line after the action, background work that may pause is counted as a yield), over the worker states of 11/29 14:50 to 14:55 (the real rows of the 16 GB Macs) and every action class. Reads the numbers from the schema. `python3 🐍️.py` rewrites the vectors, `--check` fails when they are stale."""
 import json,os,sys
+import importlib.util,pathlib
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixtures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixtures)
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 SCHEMA=os.path.join(HERE,"..","..","🌡️load","🧮️need","🧬️schema","🔣️.json")
@@ -96,6 +102,7 @@ def build():
 
 if __name__=="__main__":
     text=json.dumps(build(),indent=1,ensure_ascii=False)+"\n"
-    if "--check" in sys.argv:
-        sys.exit(0 if os.path.exists(TARGET) and open(TARGET).read()==text else 1)
-    open(TARGET,"w").write(text)
+    try:
+        fixtures.expect_fixture(TARGET, text)
+    except fixtures.FixtureMismatch as mismatch:
+        sys.exit(str(mismatch))

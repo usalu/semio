@@ -8,7 +8,8 @@ use semio_s_artifact_bim_model_mut_any_56::standards::v1::subsets::any::schema::
 use semio_s_artifact_bim_model_mut_any_56::standards::v1::subsets::any::schema::mutations::set_space_conditions::SetSpaceConditions;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use value_derive::{FromValue, ToValue};
 
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord)]
@@ -46,22 +47,22 @@ pub fn source_of<'a>(snapshot: &ModelSnapshot, source: &'a str, spaces: &[&'a St
 
 /// 🌡️ A command on the conditions of spaces: what it emits for a snapshot and the current selection.
 pub trait Conditions {
-    fn emit(&self, snapshot: &ModelSnapshot, selected: &[String]) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault>;
+    fn emit(&self, snapshot: &ModelSnapshot, selected: &[String]) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault>;
 }
 
 impl Conditions for ApplyConditions {
-    fn emit(&self, snapshot: &ModelSnapshot, selected: &[String]) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+    fn emit(&self, snapshot: &ModelSnapshot, selected: &[String]) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
         apply(self, snapshot, selected)
     }
 }
 
 impl Conditions for ClearConditions {
-    fn emit(&self, snapshot: &ModelSnapshot, selected: &[String]) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+    fn emit(&self, snapshot: &ModelSnapshot, selected: &[String]) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
         clear(self, snapshot, selected)
     }
 }
 
-fn apply(payload: &ApplyConditions, snapshot: &ModelSnapshot, selected: &[String]) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+fn apply(payload: &ApplyConditions, snapshot: &ModelSnapshot, selected: &[String]) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let spaces = spaces_of(snapshot, &payload.ids, selected);
     let source = source_of(snapshot, &payload.source, &spaces).ok_or_else(|| fault("bim.conditions.source-missing", "no space with conditions to copy from among the source, the given spaces and the selection"))?;
     let record = &snapshot.space_conditions[source];
@@ -73,7 +74,7 @@ fn apply(payload: &ApplyConditions, snapshot: &ModelSnapshot, selected: &[String
     Ok(if mutations.is_empty() { Emit::default() } else { Emit::mutations(mutations) })
 }
 
-fn clear(payload: &ClearConditions, snapshot: &ModelSnapshot, selected: &[String]) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+fn clear(payload: &ClearConditions, snapshot: &ModelSnapshot, selected: &[String]) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let spaces = spaces_of(snapshot, &payload.ids, selected);
     if spaces.is_empty() {
         return Err(fault("bim.conditions.target-missing", "no space to clear the conditions of among the targets"));
@@ -82,8 +83,14 @@ fn clear(payload: &ClearConditions, snapshot: &ModelSnapshot, selected: &[String
     Ok(if mutations.is_empty() { Emit::default() } else { Emit::mutations(mutations) })
 }
 
-pub fn handle<P: Conditions>(payload: &P, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
-    payload.emit(doc.snapshot, &ctx.selected)
+pub fn handle<P: Conditions>(payload: &P, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+    let mut emit = payload.emit(doc.snapshot, &ctx.selected)?;
+    emit.artifact_mutations.retain(|mutation| match mutation {
+        ModelMutation::SetSpaceConditions(stated) => !ctx.concealed.contains(&stated.id),
+        ModelMutation::RemoveSpaceConditions(removed) => !ctx.concealed.contains(&removed.id),
+        _ => true,
+    });
+    Ok(emit)
 }
 
 

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "hubOrigin": "http://127.0.0.1:6217",
+  "port": 6218,
+  "receipt": {
+    "variant": "layout",
+    "profile": "release",
+    "plugins": []
+  }
+}

@@ -1,5 +1,5 @@
-/** 🛟️ One file of a closure as the fallback sees it: its bytes (`sha256`, `base64`) and the resolved imports the capture recorded. */
-export type LastProvenFileV1=Readonly<{path:string;sha256:string;base64:string;imports:Readonly<Record<string,string>>}>;
+/** 🛟️ One file of a closure as the fallback sees it: its content (`sha256`) and the resolved imports the capture recorded. */
+export type LastProvenFileV1=Readonly<{path:string;sha256:string;imports:Readonly<Record<string,string>>}>;
 /** 🛟️ What a fallback decided: the consistent closure and the paths held back at their last proven bytes (a path new to the tree is left out of the closure). */
 export type LastProvenResultV1<F extends LastProvenFileV1>=Readonly<{files:readonly F[];held:readonly string[]}>;
 

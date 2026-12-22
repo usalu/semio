@@ -3,7 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
  */
 
-import { useCallback, useMemo, useSyncExternalStore, type ReactNode } from "../../⚛️react-port/🟦️.ts";
+import { useMemo, useRef, useSyncExternalStore, type ReactNode } from "../../⚛️react-port/🟦️.ts";
 import { type SceneLaneRef } from "@semio-tech/framework";
 import { decodeScenePackValue } from "@semio-tech/framework/packs";
 import { UiDocumentStore, useUiDocumentRevision } from "../../📃️UiDocumentStore/🟦️.tsx";
@@ -11,7 +11,8 @@ import { type Component, type ComponentSceneHostProps, type UiNodeRecord, type U
 import { type UiInterpreterContext } from "../🧷️interpreter-context/🟦️.ts";
 import { renderComponentSceneHost, surfaceKindSceneFromLanes, surfaceKindSceneLanes } from "../🔌️surface-bridge/🟦️.tsx";
 import { surfaceLaneTexts } from "../🚚️surface-scene-lanes/🟦️.ts";
-import { useSceneResourceTexts } from "../🚚️surface-scene-lanes/⚛️receive/🟦️.ts";
+import { useSceneContent, useSceneResourceTexts } from "../🚚️surface-scene-lanes/⚛️receive/🟦️.ts";
+import { SCENE_CONTENT_LANE_KEY, sceneContentReferences } from "../🚚️surface-scene-lanes/🧊️content/🟦️.ts";
 import { accessibilityAriaProps } from "../📐️layout-accessibility/🟦️.tsx";
 import { dispatchTrigger } from "../⚡️action-dispatch/🟦️.tsx";
 
@@ -82,33 +83,59 @@ function surfaceTriggerFor(record: UiNodeRecord, context: UiInterpreterContext):
   return (trigger, input) => dispatchTrigger(context, record, trigger, input as UiValue);
 }
 
+/** 🧊️ The newest scene of one mounted surface whose every declared lane and content arrived: the spine, the lane texts it was assembled from and the content they name, kept as one. */
+type CompleteScene = Readonly<{ store: UiDocumentStore; key: string; docSchema: string; spine: Record<string, unknown>; texts: ReadonlyMap<string, string>; references: readonly string[]; contents: ReadonlyMap<string, unknown> | undefined }>;
+
+/** 🚚️ While a successor scene is paged in, the host keeps rendering the last complete one, so its canvas, camera and selection stay mounted and progress only lies on top. Overlay lanes carry the running gesture and stay live. */
 function PagedSurfaceView({ record, component, context }: { readonly record: UiNodeRecord; readonly component: Extract<Component, { type: "surface" }>; readonly context: UiInterpreterContext }) {
   const store = context.store;
-  const revision = useUiDocumentRevision(store);
-  const carrierEpoch = useSurfaceCarrierEpoch(store, record);
+  useUiDocumentRevision(store);
+  useSurfaceCarrierEpoch(store, record);
   const lanes = surfaceKindSceneLanes(component.kind) ?? [];
-  const declared = useMemo((): readonly SceneLaneRef[] => {
+  const spine = useMemo((): Record<string, unknown> | undefined => {
     try {
-      const spine = decodeScenePackValue(new Uint8Array(component.doc.bytes)) as { lanes?: unknown };
-      return Array.isArray(spine.lanes) ? spine.lanes as readonly SceneLaneRef[] : [];
-    } catch { return []; }
+      return decodeScenePackValue(new Uint8Array(component.doc.bytes)) as Record<string, unknown>;
+    } catch { return undefined; }
   }, [component.doc.bytes]);
+  const declared = Array.isArray(spine?.lanes) ? spine.lanes as readonly SceneLaneRef[] : [];
   const { texts, progress, failed, incompleteMarkers } = useSceneResourceTexts(record, store, declared, lanes);
-  const assemble = useCallback(
-    (spine: Record<string, unknown>): Record<string, unknown> => {
-      void revision;
-      void carrierEpoch;
-      const declared = Array.isArray(spine.lanes) ? (spine.lanes as readonly SceneLaneRef[]) : [];
-      const resolved = new Map(surfaceLaneTexts(record, store.getState(), declared, lanes));
-      for (const [key, text] of texts) resolved.set(key, text);
-      return surfaceKindSceneFromLanes(component.kind, spine, resolved);
-    },
-    [record, store, revision, carrierEpoch, lanes, texts, component.kind],
-  );
+  const resolved = new Map(surfaceLaneTexts(record, store.getState(), declared, lanes));
+  for (const [key, text] of texts) resolved.set(key, text);
+  const arrived = spine !== undefined && progress === undefined && !incompleteMarkers && !failed && declared.every((ref) => {
+    const lane = lanes.find((lane) => lane.lane === ref.lane);
+    return !lane || lane.optional || ref.bytes === 0 || resolved.has(lane.bodyKey);
+  });
+  const laneText = resolved.get(SCENE_CONTENT_LANE_KEY);
+  const named = useMemo(() => sceneContentReferences(laneText), [laneText]);
+  const { content, complete: supplied, progress: contentProgress } = useSceneContent(record, store, arrived ? named : undefined);
+  const complete = arrived && supplied;
+  const pending = progress !== undefined || incompleteMarkers || (arrived && !supplied);
+  const held = useRef<CompleteScene | undefined>(undefined);
+  const owned = held.current?.store === store && held.current.key === record.key && held.current.docSchema === component.docSchema;
+  if (complete) {
+    const contents = named.length === 0 ? undefined : new Map(named.map((reference) => [reference, content!.contents.get(reference)]));
+    held.current = { store, key: record.key, docSchema: component.docSchema, spine, texts: resolved, references: named, contents };
+    content?.retain(named);
+  } else if (!owned) held.current = undefined;
+  const shown = held.current;
+  const assemble = (live: Record<string, unknown>): Record<string, unknown> => {
+    if (!shown) return surfaceKindSceneFromLanes(component.kind, live, resolved);
+    const merged = new Map(shown.texts);
+    for (const lane of lanes) {
+      const text = lane.overlay ? resolved.get(lane.bodyKey) : undefined;
+      if (text !== undefined) merged.set(lane.bodyKey, text);
+    }
+    const scene = surfaceKindSceneFromLanes(component.kind, shown.spine, merged);
+    return shown.contents ? { ...scene, meshContent: shown.contents } : scene;
+  };
   const label = typeof record.accessibility?.label === "string" ? record.accessibility.label : undefined;
-  if (progress) return <progress className="absolute inset-x-0 bottom-0 w-full" aria-label={label} value={progress.received} max={progress.total} />;
-  if (incompleteMarkers) return <progress className="absolute inset-x-0 bottom-0 w-full" aria-label={label} />;
-  return failed ? null : <>{renderComponentSceneHost(record, component, context.onAction, store.getState().surface, context.requestContextMenu, assemble, surfaceTriggerFor(record, context))}</>;
+  const bar = shown ? "pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1 w-full" : "absolute inset-x-0 bottom-0 w-full";
+  return (
+    <>
+      {shown || (!pending && !failed) ? renderComponentSceneHost(record, component, context.onAction, store.getState().surface, context.requestContextMenu, assemble, surfaceTriggerFor(record, context)) : null}
+      {progress ?? contentProgress ? <progress className={bar} aria-label={label} value={(progress ?? contentProgress)!.received} max={(progress ?? contentProgress)!.total} /> : incompleteMarkers ? <progress className={bar} aria-label={label} /> : null}
+    </>
+  );
 }
 
 /**

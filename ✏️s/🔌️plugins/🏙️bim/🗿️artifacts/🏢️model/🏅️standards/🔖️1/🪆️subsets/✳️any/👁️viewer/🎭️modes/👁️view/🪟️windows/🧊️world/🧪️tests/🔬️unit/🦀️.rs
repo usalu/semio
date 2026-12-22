@@ -71,3 +71,61 @@ fn the_chrome_is_localised() {
     assert_eq!(measures_of(&config::BimViewerWorldWindowConfig::default(), Locale::De)[1]["label"], "Geschosse");
     assert_eq!(measures_of(&config::BimViewerWorldWindowConfig::default(), Locale::De)[0]["label"], "Projektion");
 }
+
+#[test]
+fn every_page_request_reads_one_prepared_scene_until_an_input_of_the_window_changes() {
+    use semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::{kept_pages, pages_of, render_pages, render_with_resources, scene_census, with_meshes, SceneKey, SceneOwner};
+    let world_pages = |owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, snapshot: &_, inference: &_, config: &_, marks: &_| with_meshes(Some(owner), |meshes| pages_of(snapshot, inference, config, marks, None, meshes, "window"));
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🗃️scene-keys.json")).unwrap();
+    let snapshot = demo();
+    let inference = inferred(&snapshot);
+    let owner = semio_plugin::ArtifactInstanceOperationOwnerHandle::new(Box::new(SceneOwner::default()));
+    let requests = semio_plugin::WindowResourceRequests { window_id: "window", body_key: BODY_KEY, requests: &[] };
+    for input in fixture["viewer"].as_array().unwrap().iter().map(|input| input.as_str().unwrap()) {
+        let render = |changed: bool| {
+            let is = |name: &str| changed && input == name;
+            let mut config = config::BimViewerWorldWindowConfig::default();
+            if is("camera") { config.orbit.zoom = 2.0; }
+            if is("projection") { config.projection.fov += 5.0; }
+            if is("hiddenStoreys") { config.hidden_storeys = vec!["st-first".to_string()]; }
+            if is("framed") { config.framed = true; }
+            if is("hiddenElements") { config.hidden_elements = vec!["w-south".to_string()]; }
+            if is("isolatedElements") { config.isolated_elements = vec!["w-south".to_string()]; }
+            let mut marks = Marks::default();
+            if is("selection") { marks.selected = vec!["w-south".to_string()]; }
+            if is("hover") { marks.hovered = vec!["w-south".to_string()]; }
+            let key = SceneKey::of([if is("revision") { 8 } else { 7 }; 32], &config, &marks);
+            let before = scene_census(&owner);
+            let pages = kept_pages(Some(&owner), "window", Some(key), || world_pages(&owner, &snapshot, &inference, &config, &marks)).expect("pages");
+            let published = render_pages(&pages, Locale::En, &requests).expect("published");
+            let uncached = render_with_resources(&snapshot, &inference, &config, &marks, Locale::En, &requests).expect("uncached");
+            assert_eq!(format!("{published:?}"), format!("{uncached:?}"), "{input}");
+            scene_census(&owner).built - before.built
+        };
+        render(false);
+        for _ in 0..fixture["pageRequests"].as_u64().unwrap() {
+            assert_eq!(render(false), 0, "an unchanged window is not rebuilt");
+        }
+        assert_eq!(render(true), 1, "{input} rebuilds");
+        assert_eq!(render(false), 1, "{input} back rebuilds");
+    }
+}
+
+#[test]
+fn selection_and_hover_serialise_no_mesh_again_and_hidden_elements_leave_the_scene() {
+    use semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::{mesh_census, pages_of, with_meshes, SceneOwner};
+
+    let (snapshot, inference) = (demo(), inferred(&demo()));
+    let owner = semio_plugin::ArtifactInstanceOperationOwnerHandle::new(Box::new(SceneOwner::default()));
+    let draw = |config: &config::BimViewerWorldWindowConfig, marks: &Marks| with_meshes(Some(&owner), |meshes| pages_of(&snapshot, &inference, config, marks, Some([1; 32]), meshes, "window")).expect("pages");
+    let plain = config::BimViewerWorldWindowConfig::default();
+    draw(&plain, &Marks::default());
+    let first = mesh_census(&owner);
+    assert!(first.built > 0);
+    draw(&plain, &Marks { selected: vec!["w-south".into()], hovered: vec!["w-north".into()] });
+    assert_eq!(mesh_census(&owner).built, first.built);
+    draw(&config::BimViewerWorldWindowConfig { hidden_elements: vec!["w-south".into()], ..plain.clone() }, &Marks::default());
+    assert_eq!(mesh_census(&owner).built, first.built);
+    assert_eq!(mesh_census(&owner).reused, first.built * 2 - 1, "the hidden wall is not drawn");
+}

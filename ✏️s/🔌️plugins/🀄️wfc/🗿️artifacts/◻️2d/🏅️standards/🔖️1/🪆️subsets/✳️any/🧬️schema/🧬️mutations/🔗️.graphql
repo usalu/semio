@@ -48,6 +48,12 @@ type Wfc2dUnpinSlot {
   id: String!
 }
 
+"""🚧️ `RestrictSlot` payload: the only tiles the slot may take; empty lifts the restriction."""
+type Wfc2dRestrictSlot {
+  id: String!
+  tileIds: [String!]!
+}
+
 """🧬️ `CreateTile` payload."""
 type Wfc2dCreateTile {
   tile: Wfc2dTile!
@@ -148,4 +154,5 @@ type Wfc2dMutation {
   changeRule: Wfc2dChangeRule
   changeEdgeRelation: Wfc2dChangeEdgeRelation
   changeSolver: Wfc2dChangeSolver
+  restrictSlot: Wfc2dRestrictSlot
 }

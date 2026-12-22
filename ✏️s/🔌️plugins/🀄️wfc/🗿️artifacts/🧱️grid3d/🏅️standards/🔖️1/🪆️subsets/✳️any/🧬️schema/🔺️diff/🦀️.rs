@@ -1,7 +1,7 @@
 //! 🔺️ `Grid3dDiff` — a field-sparse, id-keyed delta over `Grid3dSnapshot`: scalars are optional absolute values, every list carries removed identities, added rows
 //! (landing at their canonical position) and per-row field patches — never a whole row or list copy. `absorb` coalesces per id and per field, `inverse` restores exact base values.
 
-use crate::schema::snapshot::{cell_key, Grid3dCell, Grid3dDirection, Grid3dPinnedCell, Grid3dRule, Grid3dSnapshot, Grid3dSolver, Grid3dTile, Grid3dTileMedia};
+use crate::schema::snapshot::{cell_key, Grid3dCell, Grid3dDirection, Grid3dPinnedCell, Grid3dRestrictedCell, Grid3dRule, Grid3dSnapshot, Grid3dSolver, Grid3dTile, Grid3dTileMedia};
 use ::semio_framework_schema::ArtifactSchema;
 use semio_framework_value_derive::{FromValue, ToValue};
 
@@ -186,6 +186,20 @@ protocol::list_delta! {
     pub Grid3dMaskedDelta { removal: Grid3dMaskedRemoval, insertion: Grid3dMaskedInsertion, relocation: Grid3dMaskedRelocation, modification: Grid3dMaskedModification, row: Grid3dCell, patch: Grid3dMaskedPatch, list: Vec<Grid3dCell>, key: String = keyed, values_only }
 }
 
+impl Grid3dRow for Grid3dRestrictedCell {
+    fn insert_at(items: &[Self], row: &Self) -> usize {
+        items.iter().position(|item| cell_key(item.x, item.y, item.z) >= cell_key(row.x, row.y, row.z)).unwrap_or(items.len())
+    }
+}
+
+wfc_patch!(/// 🎚️ Field patch over a restricted cell (its `x:y:z` key is the row identity).
+    Grid3dRestrictedPatch for Grid3dRestrictedCell { plain { tile_ids: Vec<String> } optional {  } });
+
+protocol::list_delta! {
+    /// 📂 Row delta over the restricted.
+    pub Grid3dRestrictedDelta { removal: Grid3dRestrictedRemoval, insertion: Grid3dRestrictedInsertion, relocation: Grid3dRestrictedRelocation, modification: Grid3dRestrictedModification, row: Grid3dRestrictedCell, patch: Grid3dRestrictedPatch, list: Vec<Grid3dRestrictedCell>, key: String = keyed, values_only }
+}
+
 //#endregion 🔖️RowTypes
 
 //#region 🔖️Diff
@@ -223,6 +237,8 @@ pub struct Grid3dDiff {
     pub pinned: Grid3dPinnedDelta,
     #[state(artifact)]
     pub masked: Grid3dMaskedDelta,
+    #[state(artifact)]
+    pub restricted: Grid3dRestrictedDelta,
     #[state(artifact)]
     pub solver: Option<Grid3dSolver>,
 }
@@ -276,6 +292,7 @@ impl protocol::ColdMutationDiff<Grid3dSnapshot> for Grid3dDiff {
         self.rules.absorb(later.rules);
         self.pinned.absorb(later.pinned);
         self.masked.absorb(later.masked);
+        self.restricted.absorb(later.restricted);
         if later.solver.is_some() {
             self.solver = later.solver;
         }
@@ -321,6 +338,7 @@ impl protocol::ColdMutationDiff<Grid3dSnapshot> for Grid3dDiff {
         next.rules = self.rules.commit_onto(&base.rules, capability).map_err(|error| error.under(["rules"]))?;
         next.pinned = self.pinned.commit_onto(&base.pinned, capability).map_err(|error| error.under(["pinned"]))?;
         next.masked = self.masked.commit_onto(&base.masked, capability).map_err(|error| error.under(["masked"]))?;
+        next.restricted = self.restricted.commit_onto(&base.restricted, capability).map_err(|error| error.under(["restricted"]))?;
         if let Some(solver) = &self.solver {
             next.solver = solver.clone();
         }
@@ -346,6 +364,7 @@ impl protocol::DiffAlgebra<Grid3dSnapshot> for Grid3dDiff {
             && self.rules.is_empty()
             && self.pinned.is_empty()
             && self.masked.is_empty()
+            && self.restricted.is_empty()
             && self.solver.is_none()
     }
 }
@@ -368,6 +387,7 @@ impl protocol::ColdDiffAlgebra<Grid3dSnapshot> for Grid3dDiff {
             rules: self.rules.inverse(&base.rules),
             pinned: self.pinned.inverse(&base.pinned),
             masked: self.masked.inverse(&base.masked),
+            restricted: self.restricted.inverse(&base.restricted),
             solver: self.solver.as_ref().map(|_| base.solver.clone()),
         }
     }

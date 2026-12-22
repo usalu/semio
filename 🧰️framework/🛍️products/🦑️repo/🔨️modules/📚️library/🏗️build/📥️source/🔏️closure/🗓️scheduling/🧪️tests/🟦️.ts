@@ -16,6 +16,8 @@ import corpus from "./🔣️.json";
 import corpusSchema from "./🧬️schema/🔣️.json";
 import {closureRefusalCatalogPathV1} from "../../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🟦️.ts";
 import sitesCatalog from "../../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧬️schema/🔣️.json";
+import{contentsVariableV1}from"../../🧪️tests/🗃️contents/🟦️.ts";
+import{ContentStoreV1,manifestTextV1}from"../../../../🏛️sealed/🌳️state/🟦️.ts";
 
 const checkout=resolve(import.meta.dir,corpus.checkoutFromTests),sha=(value:string|Buffer)=>createHash("sha256").update(value).digest("hex");
 const refusal=(table:unknown):unknown=>{try{buildSchedulingV1(table);}catch(error){return (error as {key?:string}).key;}return undefined;};
@@ -73,7 +75,7 @@ test("every prefix is a real directory and every port a real file inside its own
  expect(buildSchedulingDomainOfV1("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/🎬️executor/🟦️.ts")).toBeUndefined();
 });
 
-const file=(path:string,text:string,imports:Record<string,string>={})=>({path,sha256:sha(text),base64:Buffer.from(text).toString("base64"),imports});
+const bodies=new Map<string,string>(),file=(path:string,text:string,imports:Record<string,string>={})=>{bodies.set(sha(text),text);return{path,sha256:sha(text),size:Buffer.byteLength(text),imports};};
 
 test("a split moves exactly the files under the named prefixes, keeps the entry keyed and leaves the identity to the keyed part",()=>{
  const [domain]=buildSchedulingV1().domains,prefix=domain!.prefixes[0]!;
@@ -109,9 +111,9 @@ const run=(name:string)=>{
  };
  if(name==="shadows-keyed")base.files=[...keyed,file(prefix+"keyed.ts","shadow")];
  const runner=join(area,"📜️script.ts");writeFileSync(runner,buildSourceClosureLoaderV1);
- const text=JSON.stringify(base),snapshot=join(area,"implementation.x.json");writeFileSync(snapshot,text);chmodSync(snapshot,0o400);
+ const store=new ContentStoreV1(area);for(const[digest,body]of bodies)store.put(digest,Buffer.from(body));const text=manifestTextV1(base),snapshot=join(area,"implementation.x.json");writeFileSync(snapshot,text);chmodSync(snapshot,0o400);
  const overlay=overlays[name];if(overlay){const target=join(area,buildSchedulingOverlayNameV1("implementation.x.json"));writeFileSync(target,JSON.stringify(overlay));chmodSync(target,0o400);if(name==="writable-hardlink")linkSync(target,join(area,"alias.json"));}
- const result=spawnSync(registeredToolExecutableV1("bun"),[runner,snapshot,sha(text),"arg1"],{encoding:"utf8",cwd:area});rmSync(area,{recursive:true,force:true});
+ const result=spawnSync(registeredToolExecutableV1("bun"),[runner,snapshot,sha(text),"arg1"],{encoding:"utf8",cwd:area,env:{...process.env,[contentsVariableV1]:area}});rmSync(area,{recursive:true,force:true});
  return {status:result.status,stdout:result.stdout.trim(),stderr:result.stderr,digest:sha(text)};
 };
 

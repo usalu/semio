@@ -27,6 +27,8 @@ pub use process3d_capability_rules::bounds::*;
 pub use semio_s_artifact_process_process3d_kernel_replay::*;
 #[path = "🌳tree/🧮️evaluation/🦀️.rs"]
 pub mod tree_evaluation;
+#[path = "👁️preview/🦀️.rs"]
+pub mod preview;
 pub use tree_evaluation::*;
 pub use process3d_capability_rules::*;
 #[path = "."]
@@ -74,9 +76,7 @@ use semio_framework_3d_brep_engine::{Brep, BrepError};
 pub struct Process3dInference {
     #[derived]
     pub stock_bounds: BoundingBox,
-    /// 🌉️ Documented gap (see file doc comment): a plain `Process3dSnapshot` cannot see its
-    /// composed `steps` child's content without a resolver, so this is always 0. Use
-    /// `ProcessWorkingScene::steps.len()` for the real count when a working scene is in hand.
+    /// 🔢️ The measures of the composed `steps` flow child, one node per step; `0` where only the parent is at hand.
     #[derived]
     pub step_count: u64,
 }
@@ -110,6 +110,12 @@ impl protocol::InferenceSpec<Process3dSnapshot> for Process3dInference {
     }
     fn fields() -> &'static [protocol::InferenceFieldSpec] {
         &[protocol::InferenceFieldSpec { id: "s.process.process3d.inference.bounds.stockBounds", reads: &["stockPose"] }, protocol::InferenceFieldSpec { id: "s.process.process3d.inference.bounds.stepCount", reads: &["steps"] }]
+    }
+    fn infer_composed(snapshot: &Process3dSnapshot, children: &dyn protocol::InferenceChildren, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        let steps: semio_s_artifact_stdio_semio_flow::schema::snapshot::SemioFlowSnapshot = protocol::inference_child(children, "steps", &snapshot.steps.child_id)?;
+        let mut inferred = <Self as Inference<Process3dSnapshot>>::infer_checkpointed(snapshot, checkpoint)?;
+        inferred.step_count = steps.nodes.len() as u64;
+        Ok(inferred)
     }
 }
 //#endregion 🔖️Inference

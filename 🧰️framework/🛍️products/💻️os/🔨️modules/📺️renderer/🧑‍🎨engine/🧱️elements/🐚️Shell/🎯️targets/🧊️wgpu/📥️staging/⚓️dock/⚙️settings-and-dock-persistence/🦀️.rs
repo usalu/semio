@@ -158,17 +158,26 @@ impl ShellDockState {
             self.anchor_state_mut(anchor).visible = false;
             return;
         }
-        let path = self.dock_tabs.locate(tab_id).filter(|(located, _)| *located == anchor).map(|(_, path)| self.dock_tabs.reconcile_path(anchor, &path)).unwrap_or_else(|| self.dock_tabs.default_path(anchor));
+        let path = self.dock_tabs.locate(tab_id).filter(|(located, _)| *located == anchor).map(|(_, path)| self.dock_tabs.reconcile_path_with(anchor, &path, &self.panel_path_memory)).unwrap_or_else(|| self.dock_tabs.default_path(anchor));
+        self.remember_panel_path(&path);
         let state = self.anchor_state_mut(anchor);
         state.path = path;
         state.visible = true;
+    }
+
+    /// 🧠️ Records, for every branch on `path`, the child open under it.
+    pub fn remember_panel_path(&mut self, path: &[String]) {
+        for pair in path.windows(2) {
+            self.panel_path_memory.insert(pair[0].clone(), pair[1].clone());
+        }
     }
 
     /// 🧭️ Opens whichever anchor hosts `tab_id` today and selects it — the programmatic reveal every
     /// `setActivePanelTab` outcome, tour step and panel-tab hit funnels through.
     pub fn reveal_dock_tab(&mut self, tab_id: &str) -> Option<PanelAnchor> {
         let (anchor, path) = self.dock_tabs.locate(tab_id)?;
-        let path = self.dock_tabs.reconcile_path(anchor, &path);
+        let path = self.dock_tabs.reconcile_path_with(anchor, &path, &self.panel_path_memory);
+        self.remember_panel_path(&path);
         let state = self.anchor_state_mut(anchor);
         state.path = path;
         state.visible = true;
@@ -214,11 +223,12 @@ impl ShellDockState {
                 anchors.insert(anchor.as_str().to_string(), entry);
             }
         }
-        DockUiState { version: DOCK_SKELETON_VERSION, anchors }
+        DockUiState { version: DOCK_SKELETON_VERSION, anchors, path_memory: self.panel_path_memory.clone().into_iter().collect() }
     }
 
     /// 🗄️ Applies a persisted per-anchor chrome snapshot — used both on load and directly by tests.
     pub fn apply_dock_ui(&mut self, state: &DockUiState) {
+        self.panel_path_memory = state.path_memory.clone().into_iter().collect();
         for anchor in PanelAnchor::ALL {
             let Some(entry) = state.anchors.get(anchor.as_str()) else {
                 self.anchor_state_mut(anchor).visible = false;
@@ -291,6 +301,15 @@ impl ShellDockState {
     /// React's `onWindowOpenInNewWindow`. A `template_id` seeds that instance's projection exactly as
     /// React's dropped `{windowKindId, templateId}` payload does.
     pub fn open_display_window(&mut self, window_kind_id: &str, template_id: Option<&str>, settle: &mut SettleState, docs: &DocumentState, windows: &mut WindowState, is_de: bool) -> bool {
+        let instance_id = self.allocate_window_instance_id(window_kind_id);
+        self.open_display_window_as(&instance_id, window_kind_id, template_id, settle, docs, windows, is_de)
+    }
+
+    /// 🪪️ Opens `window_kind_id` under the instance id the caller names; refuses an id already mounted.
+    pub fn open_display_window_as(&mut self, instance_id: &str, window_kind_id: &str, template_id: Option<&str>, settle: &mut SettleState, docs: &DocumentState, windows: &mut WindowState, is_de: bool) -> bool {
+        if self.dock.window_kind_id(instance_id).is_some() {
+            return false;
+        }
         let Some(session) = docs.session.as_ref() else { return false };
         let Some(body_key) = session.app.window_kinds.iter().find(|kind| kind.id == window_kind_id).map(|kind| kind.body_key.clone()) else {
             return false;
@@ -298,7 +317,7 @@ impl ShellDockState {
         if !windows.window_topology_publication_has_credit() {
             return false;
         }
-        let instance_id = self.allocate_window_instance_id(window_kind_id);
+        let instance_id = instance_id.to_string();
         let anchor = windows.active_window_id.clone().or_else(|| self.dock.collect_window_ids().first().cloned());
         let zone = anchor
             .as_deref()

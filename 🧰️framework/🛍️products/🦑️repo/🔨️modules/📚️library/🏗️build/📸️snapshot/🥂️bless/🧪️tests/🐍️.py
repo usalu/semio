@@ -21,12 +21,9 @@ def decision(case,roots):
         return "publish" if capture is None else "conflict"
     return "publish" if capture is not None and live==capture else "conflict"
 
-def switch(environment,fixture_names,off):
-    for name in fixture_names:
-        if name in environment and environment[name].strip().lower() not in off:
-            return name
-    return None
+def switch(environment,update):
+    return update["environment"] if environment.get(update["environment"])==update["enabled"] else None
 
 fixture=json.load(open(sys.argv[1],encoding="utf-8"))
-policy=json.load(open(sys.argv[2],encoding="utf-8"))["bless"]
-print(json.dumps({"decisions":[decision(case,fixture["roots"]) for case in fixture["cases"]],"switches":[switch(row["environment"],policy["environment"],policy["disabled"]) for row in fixture["switches"]]},ensure_ascii=True))
+update=json.load(open(sys.argv[3],encoding="utf-8"))["definitions"]["Switch"]["const"]
+print(json.dumps({"decisions":[decision(case,fixture["roots"]) for case in fixture["cases"]],"switches":[switch(row["environment"],update) for row in fixture["switches"]]},ensure_ascii=True))

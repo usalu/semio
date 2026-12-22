@@ -16,7 +16,7 @@ const policy=schema.definitions.Policy.const,hash=(value:string)=>createHash("sh
 /** 🚪️ Declares one executable sibling of the exact module captured by its compiler. */
 export interface RuntimeEntryDeclarationV1{readonly version:1;readonly moduleURL:string;readonly physicalSourceURL?:string;readonly specifier:string}
 /** 📦️ Carries a closed immutable entry image through the existing owned command input. */
-export interface CapturedRuntimeEntryCommandV1{readonly version:1;readonly program:string;readonly arguments:readonly string[];readonly input:string;readonly implementation:string;readonly loader:string;readonly environment:Readonly<{BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}>}
+export interface CapturedRuntimeEntryCommandV1{readonly version:1;readonly program:string;readonly arguments:readonly string[];readonly input:string;readonly implementation:string;readonly loader:string;readonly environment:Readonly<{BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0";SEMIO_CONTENTS_DIRECTORY:string}>}
 /** 🔌️ Admits the entry through its caller's source compiler and existing issued control. */
 export interface CapturedRuntimeEntryProviderV1{capture(entry:RuntimeEntryDeclarationV1,control:ResourceLeaseControl):Promise<CapturedRuntimeEntryCommandV1>}
 /** 🎟️ Names a privately retained command rather than a replayable command object. */

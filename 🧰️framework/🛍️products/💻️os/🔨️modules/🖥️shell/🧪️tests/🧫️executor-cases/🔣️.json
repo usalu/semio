@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {"name": "show-panel", "command": {"type": "setPanelVisible", "anchor": "top-left", "visible": true}, "expect": {"/panelsVisible/top-left": true}},
+    {"name": "size-panel", "command": {"type": "setPanelSize", "anchor": "top-left", "size": 320}, "expect": {"/panelsSize/top-left": 320.0}},
+    {"name": "remember-panel-path", "command": {"type": "setPanelPathMemory", "panelKey": "branch", "path": "leaf"}, "expect": {"/panelPathMemory/branch": "leaf"}},
+    {"name": "forget-panel-path", "command": {"type": "setPanelPathMemory", "panelKey": "branch", "path": null}, "expect": {"/panelPathMemory": {}}},
+    {"name": "open-tree-section", "command": {"type": "setTreeOpenState", "treeId": "outline", "open": true}, "expect": {"/treeOpenStates/outline": true}},
+    {"name": "mobile-panel", "command": {"type": "setMobilePanelVisible", "visible": true}, "expect": {"/mobilePanelVisible": true}},
+    {"name": "expand-command", "command": {"type": "setCommandExpanded", "commandId": "os.setLocale"}, "expect": {"/commandPanelExpanded": "os.setLocale"}},
+    {"name": "stage-command-argument", "command": {"type": "stageCommandArg", "commandId": "os.setLocale", "argId": "locale", "value": "de"}, "expect": {"/stagedCommandArgs/os.setLocale/locale": "de"}},
+    {"name": "reset-command-arguments", "command": {"type": "resetCommandArgs", "commandId": "os.setLocale"}, "expect": {"/stagedCommandArgs": {}}},
+    {"name": "open-search", "command": {"type": "setSearchOpen", "open": true}, "expect": {"/searchOpen": true}},
+    {"name": "open-find", "command": {"type": "setFindOpen", "open": true}, "expect": {"/findOpen": true}},
+    {"name": "session-error", "command": {"type": "setSessionError", "error": "boom"}, "expect": {"/sessionError": "boom"}},
+    {"name": "show-notice", "command": {"type": "showTransientNotice", "notice": {"message": "saved", "kind": "info", "expiresAtMs": null}}, "expect": {"/transientNotice/message": "saved", "/transientNotice/kind": "info"}},
+    {"name": "dismiss-notice", "command": {"type": "dismissTransientNotice"}, "expect": {"/transientNotice": null}},
+    {"name": "open-with-focus-role", "command": {"type": "setOpenWithFocusRole", "role": "editor"}, "expect": {"/openWithFocusRole": "editor"}},
+    {"name": "auto-start-introduction", "command": {"type": "autoStartIntroduction", "key": "cases"}, "expect": {"/introductionAutoStartedKeys": ["cases"]}},
+    {"name": "german", "command": {"type": "setUiLocale", "locale": "de"}, "expect": {"/uiLocale": "de"}},
+    {"name": "dark", "command": {"type": "setUiAppearance", "appearance": "dark"}, "expect": {"/uiAppearance": "dark"}},
+    {"name": "sync-card-kind", "command": {"type": "setSyncCardKind", "kind": "folder"}, "expect": {"/syncCardKind": "folder"}},
+    {"name": "sync-draft-path", "command": {"type": "setSyncDraftPath", "path": "/tmp/drawing"}, "expect": {"/syncDraftPath": "/tmp/drawing"}},
+    {"name": "refuse-sync-status", "command": {"type": "setDocumentSyncStatus", "documentId": "doc-1", "status": {"kind": "clean"}}, "fault": "shell.host-owned"},
+    {"name": "refuse-storage-scope", "command": {"type": "setStorageScope", "scope": "memory"}, "fault": "shell.host-owned"},
+    {"name": "refuse-conflict-roster", "command": {"type": "setConflicts", "conflicts": []}, "fault": "shell.host-owned"},
+    {"name": "refuse-unknown-window", "command": {"type": "focusWindow", "windowId": "missing"}, "fault": "shell.unknown-target"},
+    {"name": "refuse-unknown-conflict", "command": {"type": "selectConflict", "conflictId": "missing"}, "fault": "shell.unknown-target"},
+    {"name": "refuse-negative-size", "command": {"type": "setPanelSize", "anchor": "top-left", "size": -5}, "fault": "shell.invalid-value", "expect": {"/panelsSize/top-left": 320.0}},
+    {"name": "refuse-empty-theme", "command": {"type": "setUiThemeId", "themeId": ""}, "fault": "shell.invalid-value"}
+  ]
+}

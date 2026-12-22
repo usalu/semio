@@ -232,17 +232,17 @@ impl AppBuilder {
         let mut bound_keys: BTreeSet<String> = self.keybindings.iter().map(|binding| binding.keys.clone()).collect();
         let mut keybindings: Vec<Keybinding> =
             self.keybindings.into_iter().map(|binding| Keybinding { keys: binding.keys, action: KeybindingActionDescriptor { controller_id: binding.controller_id, action: binding.action, args: None } }).collect();
-        for command in self.commands.iter().filter(|command| matches!(command.id.as_str(), "undo" | "redo" | "copy" | "cut" | "paste")) {
+        for command in &self.commands {
             for keys in command.keybindings.iter().filter(|binding| binding.platform.is_none()).map(|binding| &binding.chord) {
                 if bound_keys.insert(keys.clone()) {
                     keybindings.push(Keybinding { keys: keys.clone(), action: KeybindingActionDescriptor { controller_id: self.controller_id.clone(), action: command.id.clone(), args: None } });
                 }
             }
         }
-        for history_action in actions.iter().filter(|action| matches!(action.kind, ActionKind::History | ActionKind::Clipboard)) {
-            if let Some(keys) = &history_action.keys {
+        for action in actions.iter().chain(self.window_kinds.iter().flat_map(|window| window.actions.iter())) {
+            if let Some(keys) = &action.keys {
                 if bound_keys.insert(keys.clone()) {
-                    keybindings.push(Keybinding { keys: keys.clone(), action: KeybindingActionDescriptor { controller_id: self.controller_id.clone(), action: history_action.id.clone(), args: None } });
+                    keybindings.push(Keybinding { keys: keys.clone(), action: KeybindingActionDescriptor { controller_id: self.controller_id.clone(), action: action.id.clone(), args: None } });
                 }
             }
         }

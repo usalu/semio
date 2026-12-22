@@ -96,3 +96,30 @@
             assert_eq!(cursor.outcome(),Some(Err(error)));
         }
     }
+
+    #[test]
+    fn paged_backref_preserves_literal_custody() {
+        use semio_framework_value::paged::PagedBytes;
+        use super::super::PagedVp8lLiteralCursor;
+        let payload = [0x2f,3,0,0,0,0,8,0x12,0xfa,0xcf,0xd6,0x8b,0x0e,0xf5,0x3f,0x05];
+        let mut bytes = vec![0u8; 4112]; bytes[4094..4110].copy_from_slice(&payload);
+        let mut source = PagedBytes::<8192>::try_from_slice(&bytes).unwrap();
+        let grant = RetainedCloneGrant { maximum_items: 32, maximum_copy_bytes: 32768, maximum_capacity_bytes: 32768, maximum_release_bytes: 8192, maximum_depth: 64 };
+        let mut wallet = AuthoringWallet::new(grant, 1_000_000);
+        {
+            let mut green=[0u8;280]; green[0]=1; green[258]=1; let mut red=[0u8;256]; red[23]=1; let mut blue=[0u8;256]; blue[67]=1; let mut alpha=[0u8;256]; alpha[255]=1; let mut distance=[0u8;40]; distance[1]=1;
+            let g=table(&green,grant,&mut wallet); let r=table(&red,grant,&mut wallet); let b=table(&blue,grant,&mut wallet); let a=table(&alpha,grant,&mut wallet); let d=table(&distance,grant,&mut wallet);
+            let trees=[&g,&r,&b,&a,&d]; let base=4094*8; let features=LiteralFeatures{transforms:false,cache_bits:0,meta_groups:1};
+            let (mut literal,_) = wallet.run(grant,1,|effect|PagedVp8lLiteralCursor::admit(&source,base+121,base+123,trees,4,1,4,features,false,effect)).unwrap().unwrap().output.unwrap().unwrap().unwrap();
+            while literal.failure().is_none() { wallet.run(grant,4,|effect|literal.advance(false,effect)).unwrap().unwrap().output.unwrap().unwrap().unwrap(); }
+            let before=literal.backreference().unwrap(); assert_eq!((before.0,before.1,before.2),(258,base+123,1));
+            let denied=RetainedCloneGrant{maximum_items:1,..grant};
+            assert!(wallet.run(denied,2,|effect|PagedVp8lBackrefCursor::admit_from_literal(&mut literal,false,effect)).unwrap().unwrap().output.unwrap().unwrap().is_none());
+            assert_eq!(literal.backreference(),Some(before));
+            let (mut cursor,_) = wallet.run(grant,2,|effect|PagedVp8lBackrefCursor::admit_from_literal(&mut literal,false,effect)).unwrap().unwrap().output.unwrap().unwrap().unwrap();
+            assert!(literal.backreference().is_none());
+            while cursor.outcome().is_none() { wallet.run(grant,4,|effect|cursor.advance(false,effect)).unwrap().unwrap().output.unwrap().unwrap().unwrap(); }
+            let command=cursor.outcome().unwrap().unwrap(); assert_eq!((command.length,command.distance,command.end_bit),(3,1,base+123));
+        }
+        while !source.cold_retire_page(usize::MAX).unwrap().terminal {}
+    }

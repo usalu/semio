@@ -159,35 +159,35 @@
       "files": [
         {
           "role": "expected-before",
-          "path": "../🧫️fixtures/🀄️change-active-tile/✅️change/📸️snapshot/⬅️before/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🀄️change-active-tile/✅️change/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:f8740fd62a19f0e66b646572a1a554a570462b6869e35a5f503b3c900f81c6fa",
           "bytes": 215
         },
         {
           "role": "mutation",
-          "path": "../🧫️fixtures/🀄️change-active-tile/✅️change/🦠️mutation/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🀄️change-active-tile/✅️change/🦠️mutation/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:425c95ba32bc681d0a85273341c8d7f96d6202620d67eb88da2156d6d54fa52a",
           "bytes": 79
         },
         {
           "role": "expected-after",
-          "path": "../🧫️fixtures/🀄️change-active-tile/✅️change/📸️snapshot/➡️after/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🀄️change-active-tile/✅️change/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:ede7acb2769d3ffd09cec117d1509c6650290de9a5fbbb433797f61abd00d6b8",
           "bytes": 220
         },
         {
           "role": "expected-diff",
-          "path": "../🧫️fixtures/🀄️change-active-tile/✅️change/🔺️diff/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🀄️change-active-tile/✅️change/🔺️diff/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:ede7acb2769d3ffd09cec117d1509c6650290de9a5fbbb433797f61abd00d6b8",
           "bytes": 220
         },
         {
           "role": "declared-outcome",
-          "path": "../🧫️fixtures/🀄️change-active-tile/✅️change/🎯️outcome/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🀄️change-active-tile/✅️change/🎯️outcome/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:7a5a7d68df9ad1703f7e5415caa03230228f1a6a4edf85b60d86f8ee5391f8ab",
           "bytes": 44
@@ -223,35 +223,35 @@
       "files": [
         {
           "role": "expected-before",
-          "path": "../🧫️fixtures/🎥️change-camera/✅️change/📸️snapshot/⬅️before/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🎥️change-camera/✅️change/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:f8740fd62a19f0e66b646572a1a554a570462b6869e35a5f503b3c900f81c6fa",
           "bytes": 215
         },
         {
           "role": "mutation",
-          "path": "../🧫️fixtures/🎥️change-camera/✅️change/🦠️mutation/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🎥️change-camera/✅️change/🦠️mutation/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:2511971433b00e1bff962a1756fa82aecb153cb3fe8dd58d6d7518bc7fb9da3e",
           "bytes": 99
         },
         {
           "role": "expected-after",
-          "path": "../🧫️fixtures/🎥️change-camera/✅️change/📸️snapshot/➡️after/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🎥️change-camera/✅️change/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:2dfc68ee48392f6ab75c61c54d054944372b44e426e51e4b44d71e6383b9d58f",
           "bytes": 217
         },
         {
           "role": "expected-diff",
-          "path": "../🧫️fixtures/🎥️change-camera/✅️change/🔺️diff/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🎥️change-camera/✅️change/🔺️diff/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:2dfc68ee48392f6ab75c61c54d054944372b44e426e51e4b44d71e6383b9d58f",
           "bytes": 217
         },
         {
           "role": "declared-outcome",
-          "path": "../🧫️fixtures/🎥️change-camera/✅️change/🎯️outcome/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🎥️change-camera/✅️change/🎯️outcome/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:7a5a7d68df9ad1703f7e5415caa03230228f1a6a4edf85b60d86f8ee5391f8ab",
           "bytes": 44
@@ -287,35 +287,35 @@
       "files": [
         {
           "role": "expected-before",
-          "path": "../🧫️fixtures/🔄️replace-config/✅️replace/📸️snapshot/⬅️before/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🔄️replace-config/✅️replace/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:f8740fd62a19f0e66b646572a1a554a570462b6869e35a5f503b3c900f81c6fa",
           "bytes": 215
         },
         {
           "role": "mutation",
-          "path": "../🧫️fixtures/🔄️replace-config/✅️replace/🦠️mutation/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🔄️replace-config/✅️replace/🦠️mutation/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:dde4fe923523174439e54e1fdc29292879baa0d63a3ab4d34f1c7f23001285e1",
           "bytes": 334
         },
         {
           "role": "expected-after",
-          "path": "../🧫️fixtures/🔄️replace-config/✅️replace/📸️snapshot/➡️after/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🔄️replace-config/✅️replace/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:0b35717247f726934c65365ca2afce738461ddb8b02aa1136889131f6b322472",
           "bytes": 222
         },
         {
           "role": "expected-diff",
-          "path": "../🧫️fixtures/🔄️replace-config/✅️replace/🔺️diff/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🔄️replace-config/✅️replace/🔺️diff/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:0b35717247f726934c65365ca2afce738461ddb8b02aa1136889131f6b322472",
           "bytes": 222
         },
         {
           "role": "declared-outcome",
-          "path": "../🧫️fixtures/🔄️replace-config/✅️replace/🎯️outcome/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🔄️replace-config/✅️replace/🎯️outcome/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:7a5a7d68df9ad1703f7e5415caa03230228f1a6a4edf85b60d86f8ee5391f8ab",
           "bytes": 44
@@ -351,35 +351,35 @@
       "files": [
         {
           "role": "expected-before",
-          "path": "../🧫️fixtures/🧭️change-orbit/✅️change/📸️snapshot/⬅️before/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🧭️change-orbit/✅️change/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:f8740fd62a19f0e66b646572a1a554a570462b6869e35a5f503b3c900f81c6fa",
           "bytes": 215
         },
         {
           "role": "mutation",
-          "path": "../🧫️fixtures/🧭️change-orbit/✅️change/🦠️mutation/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🧭️change-orbit/✅️change/🦠️mutation/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:7937df839fe1a738dd609d537403dc156bbaf917adcd1755b4c8a9af7565301a",
           "bytes": 167
         },
         {
           "role": "expected-after",
-          "path": "../🧫️fixtures/🧭️change-orbit/✅️change/📸️snapshot/➡️after/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🧭️change-orbit/✅️change/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:5d68ec872ac6344299de2700f379f60d23baeea835a6981e14ebcafddfc00cc5",
           "bytes": 216
         },
         {
           "role": "expected-diff",
-          "path": "../🧫️fixtures/🧭️change-orbit/✅️change/🔺️diff/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🧭️change-orbit/✅️change/🔺️diff/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:5d68ec872ac6344299de2700f379f60d23baeea835a6981e14ebcafddfc00cc5",
           "bytes": 216
         },
         {
           "role": "declared-outcome",
-          "path": "../🧫️fixtures/🧭️change-orbit/✅️change/🎯️outcome/🔣️.json",
+          "path": "../🧪️tests/🧫️fixtures/🧭️change-orbit/✅️change/🎯️outcome/🔣️.json",
           "mediaType": "application/json",
           "sha256": "sha256:7a5a7d68df9ad1703f7e5415caa03230228f1a6a4edf85b60d86f8ee5391f8ab",
           "bytes": 44

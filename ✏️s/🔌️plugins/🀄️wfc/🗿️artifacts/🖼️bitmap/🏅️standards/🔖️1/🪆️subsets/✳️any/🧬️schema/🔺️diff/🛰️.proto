@@ -88,6 +88,10 @@ message BitmapPinnedDelta {
   repeated BitmapPinnedModification modified = 4;
 }
 
+message BitmapRestrictedRows {
+  repeated semio.s.wfc.bitmap.snapshot.BitmapRestrictedPixel rows = 1;
+}
+
 message BitmapDiff {
   optional string schema = 1;
   optional uint64 seed = 2;
@@ -97,4 +101,5 @@ message BitmapDiff {
   optional semio.s.wfc.bitmap.snapshot.BitmapOverlappingModel model = 6;
   BitmapPinnedDelta pinned = 7;
   optional semio.s.wfc.bitmap.snapshot.BitmapSolver solver = 8;
+  optional BitmapRestrictedRows restricted = 9;
 }

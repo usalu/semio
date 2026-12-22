@@ -68,7 +68,7 @@ impl OriginalQueryFactory for LayoutQueryFactory {
     fn source(&self) -> OriginalSourceBinding { self.source }
     fn capability(&self) -> &'static str { QUERY_KIND }
 
-    fn prepare(&mut self, request: &[u8], actor: &mut Option<ActorId>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+    fn prepare(&mut self, request: &[u8], actor: &ActorId, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         self.validate(cx)?;
         if self.body.is_none() {
             self.pair.advance(request, &mut self.body, cx)?;
@@ -82,9 +82,9 @@ impl OriginalQueryFactory for LayoutQueryFactory {
         admission.advance(&mut self.expected.value, &mut self.schema.value, actor, &mut self.envelope, &mut self.replay, cx)
     }
 
-    fn take_job(&mut self, output: &mut Option<Box<dyn BoundedJob>>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+    fn take_job(&mut self, request: &mut Option<Vec<u8>>, actor: &mut Option<ActorId>, output: &mut Option<Box<dyn BoundedJob>>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         self.validate(cx)?;
-        Ok(prepare_original_query_job(&mut self.body, &mut self.envelope, &mut self.replay, output, cx)?)
+        Ok(prepare_original_query_job(request, actor, &mut self.body, &mut self.envelope, &mut self.replay, output, cx)?)
     }
 
     fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
@@ -156,7 +156,7 @@ impl OriginalQueryFactory for LayoutQueryFactory {
     }
 }
 
-fn body_closed(body: &LayoutOriginalBody) -> bool {
+pub(super) fn body_closed(body: &LayoutOriginalBody) -> bool {
     body.hydration.is_none() && body.hydration_failure_retirement.is_none()
         && body.pair_terminal_is_empty() && body.slots_terminal_are_empty()
 }

@@ -537,14 +537,14 @@
       "files": [
         {
           "role": "before-svg",
-          "path": "../🧫️fixtures/🎨️replace-layer-fill-recolors-a-node/⬅️before.svg",
+          "path": "../🧪️tests/🧫️fixtures/🎨️replace-layer-fill-recolors-a-node/⬅️before.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:02544b3f57ec0149adab8bf5dc04f7630aa93e751b9ffefb98202675ea5b10ff",
           "bytes": 210
         },
         {
           "role": "after-svg",
-          "path": "../🧫️fixtures/🎨️replace-layer-fill-recolors-a-node/➡️after.svg",
+          "path": "../🧪️tests/🧫️fixtures/🎨️replace-layer-fill-recolors-a-node/➡️after.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:9520e3956ad4a67c6ad642501407944b59d9689216ae8bcea83e219b9f036f0b",
           "bytes": 210
@@ -589,14 +589,14 @@
       "files": [
         {
           "role": "before-svg",
-          "path": "../🧫️fixtures/🖌️replace-layer-stroke-changes-outline/⬅️before.svg",
+          "path": "../🧪️tests/🧫️fixtures/🖌️replace-layer-stroke-changes-outline/⬅️before.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:02544b3f57ec0149adab8bf5dc04f7630aa93e751b9ffefb98202675ea5b10ff",
           "bytes": 210
         },
         {
           "role": "after-svg",
-          "path": "../🧫️fixtures/🖌️replace-layer-stroke-changes-outline/➡️after.svg",
+          "path": "../🧪️tests/🧫️fixtures/🖌️replace-layer-stroke-changes-outline/➡️after.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:e0385c57c5c3d7485465d3ae841490d15717378c6d84be88ec7567b9c3e7487a",
           "bytes": 212
@@ -641,14 +641,14 @@
       "files": [
         {
           "role": "before-svg",
-          "path": "../🧫️fixtures/🌫️set-layer-opacity-fades-a-node/⬅️before.svg",
+          "path": "../🧪️tests/🧫️fixtures/🌫️set-layer-opacity-fades-a-node/⬅️before.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:6c24cf14619e401ea64be36b215742d9423ea5b7a71056cd787ac9689966c977",
           "bytes": 182
         },
         {
           "role": "after-svg",
-          "path": "../🧫️fixtures/🌫️set-layer-opacity-fades-a-node/➡️after.svg",
+          "path": "../🧪️tests/🧫️fixtures/🌫️set-layer-opacity-fades-a-node/➡️after.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:318e375ae5e74e6cb8d99b360661679c5c2c70c68640f3004c4c5061d00ae6fc",
           "bytes": 184
@@ -693,14 +693,14 @@
       "files": [
         {
           "role": "expected-before-json",
-          "path": "../🧫️fixtures/🌓️set-layer-blend-mode/⬅️before.json",
+          "path": "../🧪️tests/🧫️fixtures/🌓️set-layer-blend-mode/⬅️before.json",
           "mediaType": "application/json",
           "sha256": "sha256:504ab20b625032da52d55f34278a21b59d71ee729ed44792839aa244f1643982",
           "bytes": 1105
         },
         {
           "role": "expected-after-json",
-          "path": "../🧫️fixtures/🌓️set-layer-blend-mode/➡️after.json",
+          "path": "../🧪️tests/🧫️fixtures/🌓️set-layer-blend-mode/➡️after.json",
           "mediaType": "application/json",
           "sha256": "sha256:3601524dae7c89cf251816047b742a56df2cf1252dcaf17f82b679d6eba51977",
           "bytes": 1105

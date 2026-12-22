@@ -20,6 +20,7 @@ name = "regenerate-en1996-example-assets"
 path = "bins/regenerate_example_assets.rs"
 
 [dependencies]
+semio-s-plugin-norm-compliance = { workspace = true }
 semio-framework-dsl = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }

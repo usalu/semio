@@ -75,6 +75,7 @@
   "replica",
   "reset",
   "run",
+  "run-record",
   "run-many",
   "scale-fixture",
   "scheduler",

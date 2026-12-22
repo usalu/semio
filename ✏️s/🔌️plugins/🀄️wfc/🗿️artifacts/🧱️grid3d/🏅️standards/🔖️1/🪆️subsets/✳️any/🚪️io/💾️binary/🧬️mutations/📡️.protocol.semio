@@ -47,3 +47,7 @@ record rename-tile tag=16
 field body bytes
 record change-solver tag=17
 field body bytes
+record restrict-cell tag=18
+field body bytes
+record unrestrict-cell tag=19
+field body bytes

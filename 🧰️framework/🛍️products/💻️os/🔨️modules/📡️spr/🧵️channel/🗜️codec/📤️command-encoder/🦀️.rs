@@ -273,6 +273,22 @@ pub async fn encode_app_command(command: &AppCommand) -> Result<PagedCommand, se
             out.byte(42)?;
             out.varint(*seq)?;
         }
+        AppCommand::ReadState { seq, query } => {
+            out.byte(51)?;
+            out.varint(*seq)?;
+            out.bytes(query)?;
+        }
+        AppCommand::ReadDraft { seq } => {
+            out.byte(49)?;
+            out.varint(*seq)?;
+        }
+        AppCommand::ApplyViewOps { seq, held, config_ops, draft_ops } => {
+            out.byte(50)?;
+            out.varint(*seq)?;
+            out.varint(*held)?;
+            out.bytes(config_ops)?;
+            out.bytes(draft_ops)?;
+        }
         AppCommand::BeginProjectionCapture { seq, receipt, maximum_bytes } => {
             out.byte(44)?;
             out.varint(*seq)?;

@@ -313,7 +313,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(crate::schema::json_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::standards::v_rfc8259::subsets::base::schema::inferences::json_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::standards::v_rfc8259::subsets::base::schema::inferences::JsonInference, _>(crate::standards::v_rfc8259::subsets::base::schema::inferences::json_artifact_inference_descriptor())
         .composers(crate::standards::v_rfc8259::subsets::base::io::io_registry::entries())
         .subset_validators(pilot_subset_validators())
         .languages(pilot_languages())

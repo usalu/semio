@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { encodeBackboneWorkerRequest, decodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
 import { routeWitnessOfferV1 } from "./🟦️.ts";
 
-const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 25 as const, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 };
+const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 26 as const, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 };
 const offer = { kind: "browser-actor-witness-offer" as const, clientInstanceId: "client", owner, offerId: 1, bytes: Array.from(new TextEncoder().encode(JSON.stringify({ kind: "fragment" }))) };
 
 test("worker witness routing accepts only the current session and exact mailbox", async () => {

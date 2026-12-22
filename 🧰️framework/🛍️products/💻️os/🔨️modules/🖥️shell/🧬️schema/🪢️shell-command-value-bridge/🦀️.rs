@@ -281,6 +281,24 @@ impl dsl_core::ToValue for ShellCommand {
                     ("tutorialId".to_string(), dsl_core::ToValue::to_value(tutorial_id)),
                 ])
             }
+            Self::SetUiLocale { locale } => {
+                dsl_core::DslValue::Object(vec![
+                    ("type".to_string(), dsl_core::DslValue::String("setUiLocale".to_string())),
+                    ("locale".to_string(), dsl_core::ToValue::to_value(locale)),
+                ])
+            }
+            Self::SetUiThemeId { theme_id } => {
+                dsl_core::DslValue::Object(vec![
+                    ("type".to_string(), dsl_core::DslValue::String("setUiThemeId".to_string())),
+                    ("themeId".to_string(), dsl_core::ToValue::to_value(theme_id)),
+                ])
+            }
+            Self::SetUiAppearance { appearance } => {
+                dsl_core::DslValue::Object(vec![
+                    ("type".to_string(), dsl_core::DslValue::String("setUiAppearance".to_string())),
+                    ("appearance".to_string(), dsl_core::ToValue::to_value(appearance)),
+                ])
+            }
             Self::SetUiDriverDraft { draft } => {
                 dsl_core::DslValue::Object(vec![
                     ("type".to_string(), dsl_core::DslValue::String("setUiDriverDraft".to_string())),
@@ -347,6 +365,13 @@ impl dsl_core::ToValue for ShellCommand {
                 dsl_core::DslValue::Object(vec![
                     ("type".to_string(), dsl_core::DslValue::String("selectConflict".to_string())),
                     ("conflictId".to_string(), dsl_core::ToValue::to_value(conflict_id)),
+                ])
+            }
+            Self::ResolveConflict { conflict_id, accept } => {
+                dsl_core::DslValue::Object(vec![
+                    ("type".to_string(), dsl_core::DslValue::String("resolveConflict".to_string())),
+                    ("conflictId".to_string(), dsl_core::ToValue::to_value(conflict_id)),
+                    ("accept".to_string(), dsl_core::ToValue::to_value(accept)),
                 ])
             }
             Self::SetStorageScope { scope } => {
@@ -469,7 +494,7 @@ impl dsl_core::FromValue for ShellCommand {
                     Ok(Self::SetPanelPath { anchor, path })
                 }
                 "setDockOverride" => {
-                let dock = match __entries.iter().find(|(k, _)| k == "dock") { Some((_, v)) => <Option<LayoutNode> as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("dock"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `dock`")) };
+                let dock = match __entries.iter().find(|(k, _)| k == "dock") { Some((_, v)) => <Option<DockSkeleton> as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("dock"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `dock`")) };
                     Ok(Self::SetDockOverride { dock })
                 }
                 "setPanelPathMemory" => {
@@ -563,6 +588,18 @@ impl dsl_core::FromValue for ShellCommand {
                 let tutorial_id = match __entries.iter().find(|(k, _)| k == "tutorialId") { Some((_, v)) => <Option<String> as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("tutorialId"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `tutorialId`")) };
                     Ok(Self::SetActiveTutorial { tutorial_id })
                 }
+                "setUiLocale" => {
+                    let locale = match __entries.iter().find(|(k, _)| k == "locale") { Some((_, v)) => <UiLocale as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("locale"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `locale`")) };
+                    Ok(Self::SetUiLocale { locale })
+                }
+                "setUiThemeId" => {
+                    let theme_id = match __entries.iter().find(|(k, _)| k == "themeId") { Some((_, v)) => <String as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("themeId"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `themeId`")) };
+                    Ok(Self::SetUiThemeId { theme_id })
+                }
+                "setUiAppearance" => {
+                    let appearance = match __entries.iter().find(|(k, _)| k == "appearance") { Some((_, v)) => <UiAppearance as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("appearance"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `appearance`")) };
+                    Ok(Self::SetUiAppearance { appearance })
+                }
                 "setUiDriverDraft" => {
                 let draft = match __entries.iter().find(|(k, _)| k == "draft") { Some((_, v)) => <Option<UiDriver> as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("draft"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `draft`")) };
                     Ok(Self::SetUiDriverDraft { draft })
@@ -608,6 +645,11 @@ impl dsl_core::FromValue for ShellCommand {
                 "selectConflict" => {
                 let conflict_id = match __entries.iter().find(|(k, _)| k == "conflictId") { Some((_, v)) => <Option<String> as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("conflictId"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `conflictId`")) };
                     Ok(Self::SelectConflict { conflict_id })
+                }
+                "resolveConflict" => {
+                let conflict_id = match __entries.iter().find(|(k, _)| k == "conflictId") { Some((_, v)) => <String as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("conflictId"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `conflictId`")) };
+                let accept = match __entries.iter().find(|(k, _)| k == "accept") { Some((_, v)) => <bool as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("accept"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `accept`")) };
+                    Ok(Self::ResolveConflict { conflict_id, accept })
                 }
                 "setStorageScope" => {
                 let scope = match __entries.iter().find(|(k, _)| k == "scope") { Some((_, v)) => <ShellScope as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("scope"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `scope`")) };

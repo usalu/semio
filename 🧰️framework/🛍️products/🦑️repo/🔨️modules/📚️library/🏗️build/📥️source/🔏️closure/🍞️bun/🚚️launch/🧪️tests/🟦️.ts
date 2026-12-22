@@ -8,20 +8,21 @@ import policy from "../../../🧬️schema/🔣️.json" with {type:"json"};
 import {sourceClosureLoaderV1} from "../../🟦️.ts";
 import {capturedCommandLineFitsV1,capturedLoaderArgumentsV1,capturedLoaderTransportHoldsV1} from "../🟨️.mjs";
 import fixture from "./🔣️.json" with {type:"json"};
+import{manifestOfFilesV1}from"../../../🧪️tests/🗃️contents/🟦️.ts";
 
 const sha=(text:string)=>createHash("sha256").update(text).digest("hex"),buildSourceClosureStreamLoaderV1=sourceClosureLoaderV1(true),loader=sha(buildSourceClosureStreamLoaderV1);
 
 test("the loader file authenticates itself by its name and retains stdin, Original and exact operands and retains stdin, Original and exact operands",()=>{
  const workspace=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"closure-launch-"));
  const stdin=fixture.stdin,source='import {readFileSync} from "node:fs";export async function runCapturedBuildSourceV1(args,proof){proof.recheck();console.log(JSON.stringify({args,stdin:readFileSync(0,"utf8"),loader:proof.loaderSha256,original:JSON.parse(process.env.SEMIO_SCRIPT_PROCESS_INVOCATION).policy.owner}));}';
- const snapshot=JSON.stringify({version:1,root:workspace,entry:"entry.ts",files:[{path:"entry.ts",sha256:sha(source),base64:Buffer.from(source).toString("base64"),imports:{}}]});
+ const made=manifestOfFilesV1(join(workspace,"contents"),workspace,"entry.ts",{"entry.ts":source}),snapshot=made.text;
  const args=[...fixture.arguments,fixture.longArgument.unit.repeat(fixture.longArgument.repeat)],argv=capturedLoaderArgumentsV1(buildSourceClosureStreamLoaderV1,[sha(snapshot),...args],join(workspace,"loaders"));
  const snapshotFile=join(workspace,"snapshot.json");
  writeFileSync(join(workspace,"entry.ts"),source,{flag:"wx",mode:0o600});
  writeFileSync(snapshotFile,snapshot,{flag:"wx",mode:0o600});
  const run=(argv:readonly string[],deadline:number)=>{
   const descriptor=openSync(snapshotFile,"r");
-  try{return spawnSync(process.execPath,argv,{cwd:workspace,input:stdin,encoding:"utf8",stdio:["pipe","pipe","pipe",descriptor],env:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",SEMIO_SCRIPT_PROCESS_INVOCATION:JSON.stringify({policy:{owner:fixture.owner},deadlineEpochMilliseconds:deadline})}});}
+  try{return spawnSync(process.execPath,argv,{cwd:workspace,input:stdin,encoding:"utf8",stdio:["pipe","pipe","pipe",descriptor],env:{...process.env,...made.environment,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",SEMIO_SCRIPT_PROCESS_INVOCATION:JSON.stringify({policy:{owner:fixture.owner},deadlineEpochMilliseconds:deadline})}});}
   finally{closeSync(descriptor);}
  };
  try{

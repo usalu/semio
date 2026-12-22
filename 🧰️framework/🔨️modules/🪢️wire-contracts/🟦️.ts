@@ -119,6 +119,9 @@ export type AppCommandValue =
   | { readonly LoadChildren: { readonly seq: number; readonly entries: readonly ChildPackEntry[] } }
   | { readonly ReadChildren: { readonly seq: number } }
   | { readonly ReadChildHeads: { readonly seq: number } }
+  | { readonly ReadDraft: { readonly seq: number } }
+  | { readonly ReadState: { readonly seq: number; readonly query: readonly number[] } }
+  | { readonly ApplyViewOps: { readonly seq: number; readonly held: number; readonly config_ops: readonly number[]; readonly draft_ops: readonly number[] } }
   | { readonly BeginProjectionCapture: { readonly seq: bigint; readonly receipt: readonly number[]; readonly maximum_bytes: bigint } }
   | { readonly PollProjectionCapture: { readonly seq: bigint; readonly operation: bigint } }
   | { readonly ReadProjectionCapturePage: { readonly seq: bigint; readonly operation: bigint; readonly offset: bigint; readonly maximum_bytes: number } }
@@ -193,6 +196,7 @@ export type AppFrameValue =
   | { readonly MediaFingerprint: { readonly in_reply_to: number; readonly port: string; readonly fingerprint: readonly number[] } }
   | { readonly Error: { readonly in_reply_to: number | null; readonly fault: readonly number[]; readonly report: readonly number[] } }
   | { readonly Emit: { readonly in_reply_to: number; readonly document_ops: readonly number[]; readonly config_ops: readonly number[]; readonly draft_ops: readonly number[]; readonly output: readonly number[]; readonly diagnostics: readonly number[]; readonly child_ops: readonly number[] } }
+  | { readonly State: { readonly in_reply_to: number; readonly state: readonly number[] } }
   | { readonly Draft: { readonly in_reply_to: number; readonly pack: readonly number[]; readonly spr: readonly number[]; readonly ops: string } }
   | { readonly Children: { readonly in_reply_to: number; readonly entries: readonly ChildPackEntry[] } }
   | { readonly ChildHeads: { readonly in_reply_to: number; readonly entries: readonly ChildHeadPackEntry[] } }

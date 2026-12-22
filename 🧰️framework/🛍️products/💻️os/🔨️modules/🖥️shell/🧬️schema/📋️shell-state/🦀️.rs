@@ -52,7 +52,7 @@ pub struct ShellState {
     pub panels_visible: ByAnchor<bool>,
     pub panels_size: ByAnchor<f32>,
     pub panels_path: ByAnchor<Vec<String>>,
-    pub dock_override: Option<LayoutNode>,
+    pub dock_override: Option<DockSkeleton>,
     pub panel_path_memory: HashMap<String, String>,
     pub tree_open_states: HashMap<String, bool>,
     pub active_window_id: Option<String>,
@@ -83,6 +83,13 @@ pub struct ShellState {
     /// the renderer.
     pub active_tutorial_id: Option<String>,
     //#endregion 🎓️Tutorial
+
+    //#region 🌐️UiPreferences
+    /// 🌐️ The interface language in effect; `None` until a host supplies one, since no language is the default.
+    pub ui_locale: Option<UiLocale>,
+    pub ui_theme_id: Option<String>,
+    pub ui_appearance: Option<UiAppearance>,
+    //#endregion 🌐️UiPreferences
 
     //#region 🎨️UiPreferenceDrafts
     pub ui_driver_draft: Option<UiDriver>,
@@ -156,6 +163,9 @@ impl Default for ShellState {
             transient_notice: None,
             open_with_focus_role: None,
             active_tutorial_id: None,
+            ui_locale: None,
+            ui_theme_id: None,
+            ui_appearance: None,
             ui_driver_draft: None,
             ui_theme_draft: None,
             sync_backbone_uri: None,
@@ -163,7 +173,7 @@ impl Default for ShellState {
             sync_draft_path: String::new(),
             sync_status_by_document: HashMap::new(),
             inference_port_by_document: HashMap::new(),
-            merge_policy: MergePolicy::Manual,
+            merge_policy: MergePolicy::Normal,
             conflicts: Vec::new(),
             selected_conflict_id: None,
             storage_scope: ShellScope::Memory,

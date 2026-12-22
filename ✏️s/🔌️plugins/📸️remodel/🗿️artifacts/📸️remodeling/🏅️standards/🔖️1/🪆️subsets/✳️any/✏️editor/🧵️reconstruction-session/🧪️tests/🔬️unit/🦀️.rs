@@ -868,8 +868,8 @@ async fn an_enabled_motion_stage_adds_only_its_tracks_to_the_same_reconstruction
     let document = imported_document(law["document"].as_str().expect("motion example")).await;
     let params = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MotionParams { enabled: true, ..document.params.motion.clone() };
     let enabled = Arc::new(semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::apply_remodeling_mutation(&document, &semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_motion_params::update_motion_params(params.clone())).expect("params apply"));
-    let without = run_to_end(&mut fresh_run(Arc::clone(&document)), whole_turns());
-    let with = run_to_end(&mut fresh_run(Arc::clone(&enabled)), whole_turns());
+    let without = run_to_end(&mut fresh_run(Arc::clone(&document)), budget(64, u64::MAX));
+    let with = run_to_end(&mut fresh_run(Arc::clone(&enabled)), budget(64, u64::MAX));
     assert!(with.completed);
     let (last, rest) = with.ops.split_last().expect("provisional ops");
     assert_eq!(rest, without.ops.as_slice(), "the motion stage changes nothing else the run publishes");

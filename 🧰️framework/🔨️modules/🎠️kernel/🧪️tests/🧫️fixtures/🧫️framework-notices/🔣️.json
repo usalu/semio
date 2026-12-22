@@ -82,6 +82,31 @@
       "de": "Diese Änderung ist zu groß, um sie auf einmal aufzuzeichnen — in kleinere Schritte aufteilen."
     },
     {
+      "code": "mutation.no-op",
+      "en": "Nothing changed: the document already looks like this.",
+      "de": "Nichts geändert: Das Dokument sieht bereits so aus."
+    },
+    {
+      "code": "mutation.partial",
+      "en": "Some of the named items are not in this document and were skipped.",
+      "de": "Einige der genannten Elemente fehlen in diesem Dokument und wurden übersprungen."
+    },
+    {
+      "code": "mutation.duplicate-id",
+      "en": "This id is already in use.",
+      "de": "Diese Kennung ist bereits vergeben."
+    },
+    {
+      "code": "mutation.cascade",
+      "en": "Related items were removed along with it.",
+      "de": "Zugehörige Elemente wurden mit entfernt."
+    },
+    {
+      "code": "mutation.limit",
+      "en": "Nothing was changed: this would exceed a size limit of the document.",
+      "de": "Nichts wurde geändert: Das würde eine Größenbegrenzung des Dokuments überschreiten."
+    },
+    {
       "code": "plugin.media.schema-mismatch",
       "en": "This input is a {found} document, but only {expected} documents can be loaded here.",
       "de": "Diese Eingabe ist ein {found}-Dokument, hier lassen sich aber nur {expected}-Dokumente laden."

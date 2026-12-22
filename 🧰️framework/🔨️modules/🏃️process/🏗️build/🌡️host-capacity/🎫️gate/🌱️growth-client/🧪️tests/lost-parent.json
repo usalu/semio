@@ -1,0 +1,5 @@
+[
+  {"name": "the parent grant left the ledger", "parent": "parent-grant", "row": "absent", "retried": false},
+  {"name": "the parent grant is still in the ledger", "parent": "parent-grant", "row": "present", "retried": true},
+  {"name": "a booking without a parent grant", "parent": null, "row": "absent", "retried": true}
+]

@@ -179,3 +179,12 @@
         let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).unwrap();
         semio_plugin_tests_01::retained_command_test_hosts::retained_command_unit_1::test_pending_foreign_context_custody::<KeyedTestApp>(keyed_test_registry().await, "compositeEdit", |target, value| TestCommand::CompositeEdit { slot: String::new(), child_id: target.into(), child_value: value }, policy, &mut identity).await;
     }
+
+    #[semio_framework_async_macros::async_test]
+    async fn a_refused_admission_keeps_its_own_fault_and_a_cancelled_one_stays_cancelled() {
+        let policy = semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy();
+        let started = std::time::Instant::now();
+        let mut progress = |p: semio_framework_value::native_encoding::NativeEncodeProgress| p.owned_bytes <= 1_048_576 && started.elapsed() < std::time::Duration::from_secs(60);
+        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).unwrap();
+        semio_plugin_tests_01::retained_command_test_hosts::retained_command_unit_1::test_refused_admission_keeps_its_own_fault::<KeyedTestApp>(keyed_test_registry().await, "compositeEdit", |target, value| TestCommand::CompositeEdit { slot: String::new(), child_id: target.into(), child_value: value }, policy, &mut identity).await;
+    }

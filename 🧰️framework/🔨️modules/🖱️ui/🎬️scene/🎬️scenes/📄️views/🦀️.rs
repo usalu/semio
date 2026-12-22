@@ -76,8 +76,8 @@ scene_pack_wire!(TextEditorScenePack, TextEditorScene {
 impl SceneDoc for TextEditorScene {
     const SCHEMA: &'static str = "text-editor@1";
 
-    fn split_lanes(&self) -> (Self, Vec<SceneLanePayload>) {
-        let mut spine = self.clone();
+    fn into_lanes(self) -> (Self, Vec<SceneLanePayload>) {
+        let mut spine = self;
         let payload = std::mem::take(&mut spine.buffer);
         spine.lanes = vec![SceneLaneRef { lane: "buffer".into(), bytes: payload.len() as u32, hash: scene_lane_hash(&payload) }];
         (spine, vec![SceneLanePayload { key: TEXT_EDITOR_BUFFER_LANE_KEY, payload }])
@@ -209,8 +209,8 @@ pub struct TableScene {
 impl SceneDoc for TableScene {
     const SCHEMA: &'static str = "table@1";
 
-    fn split_lanes(&self) -> (Self, Vec<SceneLanePayload>) {
-        let mut spine = self.clone();
+    fn into_lanes(self) -> (Self, Vec<SceneLanePayload>) {
+        let mut spine = self;
         let columns = std::mem::take(&mut spine.columns_json);
         let rows = std::mem::take(&mut spine.rows_json);
         spine.lanes = vec![
@@ -291,9 +291,9 @@ pub struct IconRenderScene {
 impl SceneDoc for IconRenderScene {
     const SCHEMA: &'static str = "icon-render@1";
 
-    fn split_lanes(&self) -> (Self, Vec<SceneLanePayload>) {
-        if self.request_json.len() <= 16 * 1024 { return (self.clone(), Vec::new()); }
-        let mut spine = self.clone();
+    fn into_lanes(self) -> (Self, Vec<SceneLanePayload>) {
+        if self.request_json.len() <= 16 * 1024 { return (self, Vec::new()); }
+        let mut spine = self;
         let payload = std::mem::take(&mut spine.request_json);
         spine.lanes = vec![SceneLaneRef { lane: "request".into(), bytes: payload.len() as u32, hash: scene_lane_hash(&payload) }];
         (spine, vec![SceneLanePayload { key: ICON_RENDER_REQUEST_LANE_KEY, payload }])

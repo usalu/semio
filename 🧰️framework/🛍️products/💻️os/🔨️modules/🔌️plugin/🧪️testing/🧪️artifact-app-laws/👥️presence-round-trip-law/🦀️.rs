@@ -30,10 +30,12 @@ where A:ArtifactApp,M:store::ReferenceSpaceMember+store::MemberFactory+Send+'sta
     assert_eq!(probe(source.stores.presence_store.local()),expected,"the source's local presence holds the published pose");
     let lane=source.ephemeral_snapshot().await;
     assert!(lane.presence_generation>0&&!lane.presence.is_empty(),"a published local presence rides the ephemeral lane");
+    let _:serde_json::Value=serde_json::from_slice(&lane.presence).expect("the published presence is JSON accepted by an independent parser");
     let document=peer.document_pack().await.expect("peer document before the roster");
     assert!(peer.stores.presence_store.peers_root().is_empty(),"the peer starts without remote presence");
     let remote=protocol::PresencePeer{actor:actor.to_string(),connected_at_ms:1,label:None,presence_pack:Some(lane.presence),user_id:None,role:None,drag_ghost_json:None,interaction:None,color:Some(1),surface:None,views:Vec::new(),ui:None,tool_run:None,principal_kind:None,active_tool:None,history_edit:None,typing:Vec::new()};
-    assert!(publish_fixture_presence_roster(peer,1,Some(9),std::slice::from_ref(&remote),1_000,cx,close_loan).await.is_none(),"the roster is admitted");
+    let fault=publish_fixture_presence_roster(peer,1,Some(9),std::slice::from_ref(&remote),1_000,cx,close_loan).await;
+    assert!(fault.is_none(),"the roster is admitted: {fault:?}");
     let root=peer.stores.presence_store.peers_root();
     let delivered:Vec<Q>=root.peers().filter(|(name,_)|*name==actor).map(|(_,presence)|probe(presence)).collect();
     assert_eq!(delivered,vec![expected],"the peer observes exactly the source's pose under the source's actor");

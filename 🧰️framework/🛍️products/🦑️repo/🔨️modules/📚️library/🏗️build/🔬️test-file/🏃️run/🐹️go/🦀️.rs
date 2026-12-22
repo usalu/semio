@@ -93,8 +93,8 @@ pub fn prepare(root: &Path, request: &str, cancelled: &dyn Fn() -> bool) -> Opti
         if metadata(&workspace, &feature, cancelled)?.is_some() { return None; }
     }
     let manifest = policy["native"]["go"]["manifest"].as_str()?;
-    let mut read = |path: &str| metadata(&workspace, path, cancelled);
-    let observed = runner::go(file, manifest, &mut read)??;
+    let mut observe = |path: &str| super::go_manifest_present(&workspace, path, cancelled);
+    let observed = runner::GoManifestObservations::default().select(file, manifest, &mut observe, cancelled)??;
     if cancelled() || request["selection"] != serde_json::to_value(&observed).ok()? { return None; }
     let runner::Selection::Go { directory, arguments, .. } = observed else { return None; };
     let directory=if directory=="." { root.to_owned() } else { root.join(directory) };

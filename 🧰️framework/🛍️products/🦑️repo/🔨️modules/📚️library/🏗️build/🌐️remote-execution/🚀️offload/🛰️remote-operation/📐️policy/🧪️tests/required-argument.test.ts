@@ -1,0 +1,8 @@
+import {test,expect} from "bun:test";
+import Ajv from "ajv";
+import {Database} from "bun:sqlite";
+import rows from "./required-argument.json" with {type:"json"};
+import {remoteOperationTableV1,resolveRemoteOperationV1} from "../🟦️.ts";
+test("required and refused fleet arguments have distinct bilingual faults",()=>{const valid=new Ajv().validate({type:"array",minItems:3,items:{type:"object",required:["name","args","en","de"],properties:{name:{type:"string"},args:{type:"object"},en:{type:"string"},de:{type:"string"}},additionalProperties:false}},rows);expect(valid).toBe(true);for(const row of rows){const result=resolveRemoteOperationV1(remoteOperationTableV1(),"cargo build",row.args as Record<string,string|string[]>);expect(result.ok).toBe(false);if(result.ok)throw Error("refusal required");expect(result.fault).toEqual({code:"refused-argument",en:row.en,de:row.de});}expect(resolveRemoteOperationV1(remoteOperationTableV1(),"cargo build",{workspace:["🌎️hub"]}).ok).toBe(true)});
+
+test("SQLite independently classifies the neutral missing and refused cases",()=>{using db=new Database(":memory:");for(const row of rows){const args=row.args as Record<string,string|string[]>,workspace=args.workspace,unknown=Object.keys(args).some(key=>key!=="workspace"),valid=Array.isArray(workspace)&&workspace.length===1&&workspace[0]==="🌎️hub";const oracle=db.query("select case when ?1 then 2 when not ?2 then 0 when not ?3 then 1 else 3 end as kind").get(Number(unknown),Number(workspace!==undefined),Number(valid)) as {kind:number};expect(oracle.kind).toBe(({missing:0,invalid:1,unknown:2} as Record<string,number>)[row.name]);}});

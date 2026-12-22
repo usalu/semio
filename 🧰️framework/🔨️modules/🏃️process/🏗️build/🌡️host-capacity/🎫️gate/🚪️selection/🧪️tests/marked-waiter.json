@@ -1,0 +1,171 @@
+[
+  {
+    "name": "exact published waiter",
+    "original": {
+      "pid": 42,
+      "startMs": 1000,
+      "arrivedAtMs": 2000,
+      "request": {
+        "id": "request-123",
+        "priority": "interactive",
+        "minimumJobs": 1
+      }
+    },
+    "projected": {
+      "pid": 42,
+      "startMs": 1000,
+      "arrivedAtMs": 2000,
+      "request": {
+        "id": "request-123",
+        "priority": "interactive",
+        "minimumJobs": 1
+      }
+    },
+    "same": true
+  },
+  {
+    "name": "the same waiter after a top mark",
+    "original": {
+      "pid": 42,
+      "startMs": 1000,
+      "arrivedAtMs": 2000,
+      "request": {
+        "id": "request-123",
+        "priority": "interactive",
+        "minimumJobs": 1
+      }
+    },
+    "projected": {
+      "pid": 42,
+      "startMs": 1000,
+      "arrivedAtMs": 2000,
+      "request": {
+        "id": "request-123",
+        "priority": "top",
+        "minimumJobs": 1
+      }
+    },
+    "same": true
+  },
+  {
+    "name": "top mark never matches a different owner",
+    "original": {
+      "pid": 42,
+      "startMs": 1000,
+      "arrivedAtMs": 2000,
+      "request": {
+        "id": "request-123",
+        "priority": "interactive",
+        "minimumJobs": 1
+      }
+    },
+    "projected": {
+      "pid": 43,
+      "startMs": 1000,
+      "arrivedAtMs": 2000,
+      "request": {
+        "id": "request-123",
+        "priority": "top",
+        "minimumJobs": 1
+      }
+    },
+    "same": false
+  },
+  {
+    "name": "top mark never matches a new arrival",
+    "original": {
+      "pid": 42,
+      "startMs": 1000,
+      "arrivedAtMs": 2000,
+      "request": {
+        "id": "request-123",
+        "priority": "interactive",
+        "minimumJobs": 1
+      }
+    },
+    "projected": {
+      "pid": 42,
+      "startMs": 1000,
+      "arrivedAtMs": 2001,
+      "request": {
+        "id": "request-123",
+        "priority": "top",
+        "minimumJobs": 1
+      }
+    },
+    "same": false
+  },
+  {
+    "name": "top mark does not mask a changed booking",
+    "original": {
+      "pid": 42,
+      "startMs": 1000,
+      "arrivedAtMs": 2000,
+      "request": {
+        "id": "request-123",
+        "priority": "interactive",
+        "minimumJobs": 1
+      }
+    },
+    "projected": {
+      "pid": 42,
+      "startMs": 1000,
+      "arrivedAtMs": 2000,
+      "request": {
+        "id": "request-123",
+        "priority": "top",
+        "minimumJobs": 2
+      }
+    },
+    "same": false
+  },
+  {
+    "name": "upgrade row is a separate waiter",
+    "original": {
+      "pid": 42,
+      "startMs": 1000,
+      "arrivedAtMs": 2000,
+      "request": {
+        "id": "request-123",
+        "priority": "interactive",
+        "minimumJobs": 1
+      }
+    },
+    "projected": {
+      "pid": 42,
+      "startMs": 1000,
+      "arrivedAtMs": 2000,
+      "request": {
+        "id": "request-123",
+        "priority": "top",
+        "minimumJobs": 1
+      },
+      "upgrade": true
+    },
+    "same": false
+  },
+  {
+    "name": "only the roster top projection is accepted",
+    "original": {
+      "pid": 42,
+      "startMs": 1000,
+      "arrivedAtMs": 2000,
+      "request": {
+        "id": "request-123",
+        "priority": "interactive",
+        "minimumJobs": 1
+      }
+    },
+    "projected": {
+      "pid": 42,
+      "startMs": 1000,
+      "arrivedAtMs": 2000,
+      "request": {
+        "id": "request-123",
+        "priority": "batch",
+        "minimumJobs": 1
+      }
+    },
+    "same": false
+  }
+]

@@ -7,12 +7,12 @@ use store::{snapshot::ArtifactDsl, snapshot::ArtifactPack};
 use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
 
 fn busy() -> BimWindowTransient {
-    BimWindowTransient { engagement_input: "Living".into(), pointer_generation: 4, preview: Preview::of(vec![Mark::path(&[[0.0, 0.0], [3.0, 0.5]], false, Style::Ghost), Mark::label([1.5, 0.25], "3.00 m")]) }
+    BimWindowTransient { engagement_input: "Living".into(), pointer_generation: 4, preview: Preview::of(vec![Mark::path(&[[0.0, 0.0], [3.0, 0.5]], false, Style::Ghost), Mark::label([1.5, 0.25], "3.00 m")]), gesture: GestureStage { utility: "wall".into(), stage: 1 } }
 }
 
 #[semio_framework_async_macros::async_test]
 async fn the_transient_defaults_to_nothing_typed() {
-    assert_eq!(BimWindowTransient::default(), BimWindowTransient { engagement_input: String::new(), pointer_generation: 0, preview: Preview::default() });
+    assert_eq!(BimWindowTransient::default(), BimWindowTransient { engagement_input: String::new(), pointer_generation: 0, preview: Preview::default(), gesture: GestureStage::default() });
 }
 
 #[semio_framework_async_macros::async_test]
@@ -46,4 +46,11 @@ async fn a_preview_is_compared_structurally_and_an_equal_one_changes_no_slot() {
     let moved = BimWindowTransient { preview: Preview::of(vec![Mark::path(&[[0.0, 0.0], [3.5, 0.5]], false, Style::Ghost)]), ..base.clone() };
     let outcome = BimWindowTransientMutation::Snapshot { transient: moved.clone() }.diff(&base);
     assert_eq!(outcome.diff(), &BimWindowTransientDiff { preview: Some(moved.preview), ..BimWindowTransientDiff::default() });
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_gesture_step_counts_only_for_its_own_tool() {
+    let gesture = busy().gesture;
+    assert_eq!(gesture.of("wall"), 1);
+    assert_eq!(gesture.of("door"), 0);
 }

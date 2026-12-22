@@ -167,6 +167,9 @@ pub struct Wfc2dSlot {
     /// never written back by it.
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub pinned_tile_id: Option<String>,
+    /// 🚧️ The only tiles the solve may place here, ascending and unique; empty means every tile.
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub allowed_tile_ids: Vec<String>,
 }
 
 /// 🔗 One adjacency edge between two slots. `relation` names the adjacency CLASS (`"adjacent"`,

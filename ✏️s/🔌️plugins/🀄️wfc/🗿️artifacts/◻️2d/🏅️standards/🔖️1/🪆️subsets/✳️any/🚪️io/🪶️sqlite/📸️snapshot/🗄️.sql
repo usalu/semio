@@ -37,6 +37,9 @@ CREATE TABLE wfc2d_slot (
  x_ieee754_bits INTEGER NOT NULL, x_numeric_class TEXT NOT NULL, y_ieee754_bits INTEGER NOT NULL, y_numeric_class TEXT NOT NULL,
  width_ieee754_bits INTEGER NOT NULL, width_numeric_class TEXT NOT NULL, height_ieee754_bits INTEGER NOT NULL, height_numeric_class TEXT NOT NULL
 );
+CREATE TABLE wfc2d_slot_allowed_tile (
+ id INTEGER PRIMARY KEY, slot_id INTEGER NOT NULL REFERENCES wfc2d_slot(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), tile_id TEXT NOT NULL
+);
 CREATE TABLE wfc2d_slot_edge (
  id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES wfc2d_document(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), authored_id TEXT NOT NULL,
  from_slot_id TEXT NOT NULL, to_slot_id TEXT NOT NULL, relation TEXT NOT NULL

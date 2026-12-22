@@ -506,7 +506,6 @@ export async function compileNativeScientificRecordDomain(execution:PrintExecuti
     {const refusal=await inspectVizProbeDocumentRefusalV1({case:"scientific-record-domain",scenario:appearance,documentClass:"semio",documentClassOptions:"type=paper,language="+language+",theme="+appearance,packages:["semio-viz"],preamble:["\\title{Scientific Record Domain}","\\author{Semio}","\\date{}"],body:[...entries.map(entry=>({raw:"\\begin{VizFigure}[width=80,height=48]\\SemioVizRunFamily{"+entry.family+"}[axes=false,grid=false,"+entry.options+"]\\end{VizFigure}"})),{values:{key:"native/accepted",clist:"1"}}]},{execution,scenario:undefined});const log=refusal.log;if(!log.includes("Scientific record domain"))throw Error("Unexpected actual compiler diagnostic: "+log);}
     
   };
-  if(process.env.PRINT_NATIVE_RECORD_PHASE==="baseline"){await hard("light",control.hardCases,"baseline");return;}
   const ajv=new Ajv2020({strict:false}),row=(fields:unknown[])=>({type:"array",minItems:fields.length,maxItems:fields.length,prefixItems:fields,items:false}),id={type:"string",minLength:1},number={type:"number"},text={type:"string"};
   for(const entry of control.cases){
     const family=control.families.find(family=>family.name===entry.family)!;

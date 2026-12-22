@@ -25,6 +25,8 @@ use semio_os_mcp_server::stdio_transport::{McpTransport, StdioTransport};
 use semio_os_mcp_shell_channel::context_resolve::{mint_session_id, resolve_context};
 use semio_os_mcp_shell_channel::shell_channel::SessionChannelBinding;
 use semio_os_mcp_tools_gateway::artifact::register_artifact_tools;
+use semio_os_mcp_tools_gateway::view::register_view_tools;
+use semio_os_mcp_tools_gateway::history::register_history_tools;
 use semio_os_mcp_tools_gateway::discovery_tools::{capabilities_describe_handler, capabilities_search_handler};
 use semio_os_mcp_tools_gateway::context::WorkspaceResourceRegistry;
 use semio_os_mcp_tools_gateway::prompts::build_prompt_registry;
@@ -60,7 +62,7 @@ fn context_resolve_handler(catalog: &Catalog, counter: &std::sync::atomic::Atomi
 }
 
 /// 🎯️ The complete public gateway tool census in tools/list order.
-pub const GATEWAY_TOOL_NAMES: [&str; 29] = [
+pub const GATEWAY_TOOL_NAMES: [&str; 35] = [
     "capabilities_search",
     "capabilities_describe",
     "context_resolve",
@@ -77,6 +79,12 @@ pub const GATEWAY_TOOL_NAMES: [&str; 29] = [
     "artifact_validate",
     "artifact_snapshot",
     "artifact_export",
+    "view_get",
+    "view_apply",
+    "artifact_state",
+    "history_get",
+    "history_apply",
+    "conflict_resolve",
     "inference_list",
     "inference_get",
     "inference_run",
@@ -87,6 +95,8 @@ pub const GATEWAY_TOOL_NAMES: [&str; 29] = [
     "ui_focus",
     "ui_reveal",
     "ui_dialog_open",
+    "ui_state",
+    "ui_command",
     "conversation_reply",
     "job_get",
     "job_cancel",
@@ -335,10 +345,12 @@ pub fn build_tool_registry(
     registry.register(history_redo, move |arguments| history_redo_handler(&a, arguments)).expect("history_redo is a valid tool name");
 
     register_artifact_tools(&mut registry, workspace.clone(), principal.clone(), actions.handles().clone(), default_session());
+    register_view_tools(&mut registry, bridge.clone(), workspace.clone(), actions.clone(), principal.clone(), default_session());
+    register_history_tools(&mut registry, workspace.clone(), actions.clone(), principal.clone(), default_session(), now_ms);
     register_inference_tools(&mut registry, workspace.clone());
     register_inference_job_tools(&mut registry, catalog.clone(), workspace.clone(), actions.clone(), principal.clone(), default_session());
     register_conversation_tools(&mut registry, bridge.clone(), conversation_actions, conversation_principal);
-    register_ui_tools(&mut registry, bridge, workspace, principal, JobAccess::new(actions.handles().clone(), default_session()));
+    register_ui_tools(&mut registry, bridge, workspace, principal, JobAccess::new(actions.handles().clone(), default_session()), actions, default_session());
 
     registry
 }

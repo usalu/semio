@@ -7,7 +7,7 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as schema;
 
-use semio_s_artifact_raster_raster_editor_session::{config, raster_measure_action, raster_scene, terminology};
+use semio_s_artifact_raster_raster_editor_session::{config, raster_measure_action, raster_scene, selection, terminology};
 
 //#region 🪢️TaxonomyMounts
 #[path = "."]

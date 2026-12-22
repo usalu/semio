@@ -1,0 +1,50 @@
+[
+  {
+    "name": "fresh owner publication",
+    "file": "7.json",
+    "pid": 7,
+    "age": 10,
+    "utf8Padding": 0,
+    "expected": true
+  },
+  {
+    "name": "inclusive last heartbeat",
+    "file": "7.json",
+    "pid": 7,
+    "age": 3000,
+    "utf8Padding": 0,
+    "expected": true
+  },
+  {
+    "name": "expired heartbeat",
+    "file": "7.json",
+    "pid": 7,
+    "age": 3001,
+    "utf8Padding": 0,
+    "expected": false
+  },
+  {
+    "name": "future heartbeat",
+    "file": "7.json",
+    "pid": 7,
+    "age": -1,
+    "utf8Padding": 0,
+    "expected": false
+  },
+  {
+    "name": "wrong owner filename",
+    "file": "8.json",
+    "pid": 7,
+    "age": 10,
+    "utf8Padding": 0,
+    "expected": false
+  },
+  {
+    "name": "oversized encoded record",
+    "file": "7.json",
+    "pid": 7,
+    "age": 10,
+    "utf8Padding": 1366,
+    "expected": false
+  }
+]

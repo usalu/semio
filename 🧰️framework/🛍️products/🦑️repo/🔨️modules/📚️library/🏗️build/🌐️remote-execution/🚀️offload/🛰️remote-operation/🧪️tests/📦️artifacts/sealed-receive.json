@@ -1,0 +1,26 @@
+[
+  {
+    "name": "content-length exceeds exact envelope budget",
+    "declared": 1,
+    "encodedBound": 12288,
+    "chunk": 1024,
+    "count": 32,
+    "announced": true
+  },
+  {
+    "name": "chunked response reaches the bound before EOF",
+    "declared": 1,
+    "encodedBound": 12288,
+    "chunk": 1024,
+    "count": 32,
+    "announced": false
+  },
+  {
+    "name": "declared file allows more than the refusal budget",
+    "declared": 10240,
+    "encodedBound": 14336,
+    "chunk": 2048,
+    "count": 32,
+    "announced": false
+  }
+]

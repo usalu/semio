@@ -644,10 +644,10 @@ fn neutral_shadow_fixture_maps_to_world_draw_roles_and_exact_profiles() {
 #[test]
 fn svg_icon_profile_is_flat_lit_while_world_and_png_remain_raster_pbr() {
     let _gate = semio_os_infinite_world_model::world_test_gate();
-    assert_eq!(World3dShadowProfile::IconSvg.render_profile(), ui_scene::math::SceneRenderProfile3d::SvgFlatLit);
-    for profile in [World3dShadowProfile::World, World3dShadowProfile::IconPng, World3dShadowProfile::Unshadowed] {
-        assert_eq!(profile.render_profile(), ui_scene::math::SceneRenderProfile3d::RasterPbr);
+    for profile in [World3dShadowProfile::IconPng, World3dShadowProfile::IconSvg, World3dShadowProfile::Unshadowed] {
+        assert_eq!(profile.render_profile(), ui_scene::math::SceneRenderProfile3d::NeutralFlatLit);
     }
+    assert_eq!(World3dShadowProfile::World.render_profile(), ui_scene::math::SceneRenderProfile3d::RasterPbr);
 }
 
 #[test]

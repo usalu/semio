@@ -1,11 +1,11 @@
 //! 🖍️ STEP background traversal borrows one qualified Drawing graph and retains numeric cursors.
 use super::*;
+use semio_s_artifact_layout_layout_io_step_background_geometry as geometry;
 use geometry::{IDENTITY,apply,multiply};
 use semio_framework_io_ports::admission::vector::{VectorContentRef,VectorFillHead,VectorGraphSourceV1,VectorNodeSourceV1,VectorShapeRef};
 use semio_framework_value::paged::Utf8Text;
 use semio_s_artifact_stdio_contract::part21::Part21Instance;
 use semio_s_artifact_stdio_step_snapshot::standards::v_ap214::subsets::base::io::draughting::DraughtingWriter;
-#[path="📐️geometry/🦀️.rs"]mod geometry;
 
 #[derive(Clone,Copy,Debug)]
 struct Paint { fill:Option<[f64;3]>, stroke:Option<[f64;3]>, width:f64 }

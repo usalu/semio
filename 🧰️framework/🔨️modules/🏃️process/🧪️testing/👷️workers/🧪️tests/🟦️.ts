@@ -99,6 +99,6 @@ test("The authored command configuration plans its test threads and passes the c
 test("The stored vectors equal the live Python model",async()=>{
  const python=testPythonV1()??Bun.which("python3")??Bun.which("python");
  if(!python)throw Error("Independent Python oracle required");
- const answer=await captureOwnedCommandV1(python,[join(import.meta.dir,"🐍️oracle/🐍️.py"),"--check"],join(import.meta.dir,".."),{output:{maximumBytes:4096,maximumLines:8}});
+ const answer=await captureOwnedCommandV1(python,[join(import.meta.dir,"🐍️oracle/🐍️.py")],join(import.meta.dir,".."),{output:{maximumBytes:4096,maximumLines:8}});
  expect(answer).toContain("equal the model");
 });

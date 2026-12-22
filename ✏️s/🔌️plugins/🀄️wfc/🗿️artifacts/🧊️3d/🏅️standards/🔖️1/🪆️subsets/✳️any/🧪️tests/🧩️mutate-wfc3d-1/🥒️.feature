@@ -4,9 +4,9 @@
 @mutations-wfc3d-1-any
 Feature: Apply every typed wfc3d mutation twice — once in Rust, once in Python — and require the same answer
   This case is a CROSS-LANGUAGE DIFFERENTIAL. The reference is `🐍️.py` in this directory: a second
-  implementation of the `s.wfc.wfc3d` document and all twenty typed mutations, written in Python from
+  implementation of the `s.wfc.wfc3d` document and all twenty-two typed mutations, written in Python from
   `../../🧬️schema/📸️snapshot/🔣️.json`, `../../🧬️schema/🧬️mutations/🔣️.json` and each
-  `../../🧬️schema/🧬️mutations/<kind>/🧬️schema/🔣️.json`, plus the twenty-one committed quintets. It
+  `../../🧬️schema/🧬️mutations/<kind>/🧬️schema/🔣️.json`, plus the committed quintets. It
   imports nothing from this repository's Rust, so a bug that lives in the Rust diff builder cannot
   also live in the reference.
 
@@ -23,7 +23,7 @@ Feature: Apply every typed wfc3d mutation twice — once in Rust, once in Python
   followed by its inverse restore the row's position rather than append it. There are TWO cascades and
   they are asymmetric: `delete-slot` drops every edge incident to the slot and says so with an
   `info`-level `mutation.cascade`, while `delete-tile` drops every rule NAMING the tile AND
-  releases every pin ON it, under `mutation.cascade`. And a refusal produces an EMPTY
+  releases every pin ON it and narrows every slot restriction listing it, under `mutation.cascade`. And a refusal produces an EMPTY
   delta with a diagnostic rather than an error, so applying a refused mutation is a document no-op —
   which is why the reference asserts the outcome's messages, not an error type.
 
@@ -64,6 +64,7 @@ Feature: Apply every typed wfc3d mutation twice — once in Rust, once in Python
       | disconnect-slots   | ✂️disconnect-slots/✂️severs            |
       | pin-slot           | 📌️pin-slot/📌️pins-room-a-to-the-room-tile                  |
       | unpin-slot         | 📍️unpin-slot/📍️releases-the-pin-on-room-a                  |
+      | restrict-slot      | 🚧️restrict-slot/🚧️narrows-room-a-to-the-room-tile         |
       | create-tile        | 🀄️create-tile/🀄️adds         |
       | delete-tile        | 🗑️delete-tile/🗑️drops       |
       | change-tile-weight | ⚖️change-tile-weight/⚖️raises |
@@ -106,6 +107,7 @@ Feature: Apply every typed wfc3d mutation twice — once in Rust, once in Python
       | disconnect-slots   | ✂️disconnect-slots/✂️severs            |
       | pin-slot           | 📌️pin-slot/📌️pins-room-a-to-the-room-tile                  |
       | unpin-slot         | 📍️unpin-slot/📍️releases-the-pin-on-room-a                  |
+      | restrict-slot      | 🚧️restrict-slot/🚧️narrows-room-a-to-the-room-tile         |
       | create-tile        | 🀄️create-tile/🀄️adds         |
       | delete-tile        | 🗑️delete-tile/🗑️drops       |
       | change-tile-weight | ⚖️change-tile-weight/⚖️raises |

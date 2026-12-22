@@ -622,7 +622,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
                 Ok(None)=>{
                     if let Some(view)=session.checked_out_continuation(){
                         let failure=view.callback.or(view.qualification).or(view.receipt_qualification);
-                        let authored=failure.and_then(|failure|match &failure.primary{semio_framework_job::OriginalTurnPrimary::Fault(fault)=>Some(ArtifactBoundedToolFault::from_fault(fault)),_=>None});
+                        let authored=failure.and_then(|failure|match &failure.primary{semio_framework_job::OriginalTurnPrimary::Fault(fault)=>Some(ArtifactBoundedToolFault::from_fault(fault)),semio_framework_job::OriginalTurnPrimary::Domain(original)=>Some(ArtifactBoundedToolFault::from_fault(&Fault::new(FaultOrigin::App,FaultCode::new(original.code()),original.message()))),_=>None});
                         self.terminal_fault.get_or_insert_with(||authored.unwrap_or_else(||ArtifactBoundedToolFault::from_fault(&worker_continuation_fault(failure))));
                         self.terminal_seen=true;
                         if let Some(lease)=self.cancellation_lease.as_ref(){lease.cancel();}

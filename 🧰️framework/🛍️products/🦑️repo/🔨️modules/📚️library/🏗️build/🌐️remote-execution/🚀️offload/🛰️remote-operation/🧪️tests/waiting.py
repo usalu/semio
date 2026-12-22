@@ -1,7 +1,7 @@
 """Independent oracle of the waiting rule of `repo fleet run --on any`: from the closed scheduler refusals of waiting.json and the lists of the schema it prints, per scenario, whether the operation goes into the scheduler queue after the workers were asked."""
 import json, re, sys
 
-REFUSAL = re.compile(r"^No compatible worker can accept this action \(\d+ workers, \d+ compatible \(pinned to ([A-Za-z0-9._-]{1,64})\), \d+ with headroom, \d+ eligible(?:; \1 (excluded|refused) by ([a-z-]+)(?:: \d+ of \d+ MB)?)?\)$")
+REFUSAL = re.compile(r'^No compatible worker can accept this action \(\d+ workers, \d+ compatible \(pinned to ([A-Za-z0-9._-]{1,64})\), \d+ with headroom, \d+ eligible(?:; \1 (excluded|refused) by ([a-z-]+)(?:: \d+ of \d+ MB)?(?: saying "[^"\x00-\x1f\x7f-\x9f]{1,800}")?)?\)$')
 
 def queued(declines, waiting):
     seen = []

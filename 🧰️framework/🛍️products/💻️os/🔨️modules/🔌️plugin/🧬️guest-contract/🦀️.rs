@@ -15,6 +15,8 @@ pub mod original_actor_context;
 pub mod edge_source_context;
 #[path = "edge-query-metadata.rs"]
 pub mod edge_query_metadata;
+#[path = "edge-query-wire.rs"]
+pub mod edge_query_wire;
 #[path = "original-query-wire.rs"]
 pub mod original_query_wire;
 #[path = "original-query-result.rs"]

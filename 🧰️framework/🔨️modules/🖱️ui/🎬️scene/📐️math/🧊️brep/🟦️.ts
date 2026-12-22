@@ -91,7 +91,7 @@ export class Sampler {
   }
 }
 
-export interface Payload { version: 1; edges: { id: string; curve: TrimmedCurve }[] }
+export interface Payload { version: 1; edges: { id: string; curve: TrimmedCurve; layer?: string }[] }
 
 export function decodePayload(bytes: Uint8Array): Payload {
   if (bytes.length > 262144) throw Error("BRep payload exceeds byte limit");
@@ -114,7 +114,8 @@ export function decodePayload(bytes: Uint8Array): Payload {
   if (!record(value) || !exact(value, ["version", "edges"]) || value.version !== 1 || !Array.isArray(value.edges) || value.edges.length > 4096) throw Error("invalid BRep payload");
   const ids = new Set<string>();
   for (const edge of value.edges) {
-    if (!record(edge) || !exact(edge, ["id", "curve"]) || typeof edge.id !== "string" || !edge.id.length || Array.from(edge.id).length > 256 || ids.has(edge.id) || !curve(edge.curve)) throw Error("invalid BRep edge");
+    const layered = record(edge) && Object.hasOwn(edge, "layer");
+    if (!record(edge) || !exact(edge, layered ? ["id", "curve", "layer"] : ["id", "curve"]) || (layered && (typeof edge.layer !== "string" || !edge.layer.length || Array.from(edge.layer).length > 256)) || typeof edge.id !== "string" || !edge.id.length || Array.from(edge.id).length > 256 || ids.has(edge.id) || !curve(edge.curve)) throw Error("invalid BRep edge");
     ids.add(edge.id);
   }
   return value as unknown as Payload;

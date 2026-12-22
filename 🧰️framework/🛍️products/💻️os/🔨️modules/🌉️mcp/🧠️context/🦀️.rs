@@ -162,7 +162,7 @@ impl ResourceRegistry for WorkspaceResourceRegistry {
         if let Some(id) = uri.strip_prefix("semio://capability/") {
             return capability_resource_contents(&self.catalog, Some(id));
         }
-        if let Some(outcome) = read_inference_resource(uri, self.workspace.as_ref()) {
+        if let Some(outcome) = read_inference_resource(uri, self.workspace.as_ref(), self.jobs.as_ref().map(JobAccess::session)) {
             return outcome;
         }
         if let Some(outcome) = read_ui_resource(uri, self.bridge.as_ref(), self.workspace.as_ref(), self.jobs.as_ref()) {

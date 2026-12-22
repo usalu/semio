@@ -13,7 +13,7 @@ use semio_renderer_wgpu_scene_state::PENDING_RASTER_STATE;
 #[cfg(target_arch = "wasm32")]
 use semio_renderer_wgpu_scene_state::PENDING_RASTER_STATE;
 use semio_renderer_wgpu_scene_state::{
-    draw_ink_rect_outline, mutate_scene_state, render_placeholder, scene_host_retiring, scene_state, schedule_scene_camera_dispatch, CanvasFillJson, CanvasGradientStopJson, CanvasLayer, Viewport, RASTER_UPLOAD_BYTE_CAPACITY,
+    draw_ink_rect_outline, mutate_scene_state, render_placeholder, scene_host_retiring, scene_state, schedule_scene_camera_dispatch, CanvasFillJson, CanvasGradientStopJson, CanvasInkJson, CanvasLayer, Viewport, RASTER_UPLOAD_BYTE_CAPACITY,
     RASTER_UPLOAD_KEY_BYTE_CAPACITY,
 };
 use serde::Deserialize;
@@ -23,11 +23,15 @@ use semio_ui_wgpu_input::HitKind;
 use semio_ui_wgpu_input::HitTarget;
 use semio_ui_prepared::PreparedRasterRejected;
 use semio_ui_prepared::PreparedRasterReservation;
+use semio_ui_prepared::{RasterTileBatch, RasterTileLayout, RasterTileUploadError};
 use semio_ui_theme::geometry::Rect;
 use semio_ui_theme::Rgba;
 use semio_ui_declaration::ui::SurfaceKind;
 use semio_ui_theme::Theme;
 use semio_ui_declaration::ui::UiComponentSceneNode;
+
+#[path = "🖼️decode-worker.rs"]
+mod raster_decode_worker;
 
 #[path = "../../../🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs"]
 mod canvas2d;

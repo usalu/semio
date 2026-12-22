@@ -1,5 +1,5 @@
-//! 📤️ The native binary of a platform as the fleet receives it: an install publishes the binary it built below `<store>/v1/native/<target>/` (content addressed, with the digest of the sources it was built from), and a worker that runs another binary stages the newest one of its own target by itself.
-//! @see ../🧬️schema/🔣️.json `Publication` `Record` `Upgrade`
+//! 📤️ The native binary of a platform as the fleet receives it: an install publishes the binary it built below `<store>/v1/native/<target>/` (content addressed, with the digest of the sources it was built from and the members of its release), a worker that runs another binary stages the newest promoted one of its own target by itself, and a withdrawn record is never staged, promoted or kept as the promoted one.
+//! @see ../🧬️schema/🔣️.json `Publication` `Record` `Upgrade` `Withdrawal` `Prune`
 //! @see ../../🥾️entry/🟨️.mjs `nativeUpgradeV1`
 
 use semio_framework_hash::{hex_lower, sha256_hex, Sha256};
@@ -9,9 +9,13 @@ use std::{fs, io::{self, Read}, path::{Path, PathBuf}, sync::LazyLock, time::UNI
 
 use super::{binary_name, code, installed_digest, is_digest, policy_number, policy_text, stage, ROOT};
 
-/// 🧾️ One published binary: the members of `Record` and the directory that holds it.
+/// 🧾️ One published binary: the members of `Record`, the release members its `release.json` names, the directory that holds it, whether a promotion marker holds and the reason of a withdrawal marker that holds.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Record { pub target: String, pub sha256: String, pub bytes: u64, pub source_digest: Option<String>, pub generation: Option<String>, pub published_ms: u64, pub publisher: String, pub release: Option<Release>, pub directory: PathBuf, pub promoted: bool, pub withdrawn: Option<String> }
+
+/// 📎️ The members of the release a record holds beside its binary (`release.json`, `RecordRelease` of the schema): the sha256 of the receipt, of the dispatcher it names and of the native inputs.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Record { pub target: String, pub sha256: String, pub bytes: u64, pub source_digest: Option<String>, pub generation: Option<String>, pub published_ms: u64, pub publisher: String, pub directory: PathBuf, pub promoted: bool }
+pub struct Release { pub receipt: String, pub dispatcher: Option<String>, pub inputs: String }
 
 /// 🧮️ The verdict of the upgrade rule.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,6 +32,16 @@ fn policy_directory() -> Vec<String> { ROOT["definitions"]["Publication"]["const
 static RECORD: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
     let schema = json!({"definitions": ROOT["definitions"], "$ref": "#/definitions/Record"});
     OwnedJsonSchemaValidator::compile(&schema.to_string()).expect("native publication record schema")
+});
+
+static RELEASE: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
+    let schema = json!({"definitions": ROOT["definitions"], "$ref": "#/definitions/RecordRelease"});
+    OwnedJsonSchemaValidator::compile(&schema.to_string()).expect("native release schema")
+});
+
+static WITHDRAWAL: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
+    let schema = json!({"definitions": ROOT["definitions"], "$ref": "#/definitions/Withdrawal"});
+    OwnedJsonSchemaValidator::compile(&schema.to_string()).expect("native withdrawal schema")
 });
 
 static PROMOTION: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
@@ -51,21 +65,60 @@ pub fn promotion_holds(record: &Record, marker: &Value) -> bool {
         && marker["proof"].as_str() == Some(promotion_proof(&record.target, &record.sha256, source, marker["flight"].as_str().unwrap_or(""), marker["promotedAtMs"].as_u64().unwrap_or(0)).as_str())
 }
 
-fn marker_of(directory: &Path) -> Value {
-    let limit = ROOT["definitions"]["Publication"]["const"]["promotion"]["maximumBytes"].as_u64().unwrap_or(0);
+fn marker_of(directory: &Path, kind: &str) -> Value {
+    let policy = &ROOT["definitions"]["Publication"]["const"][kind];
+    let (name, limit) = (policy["file"].as_str().expect("marker file"), policy["maximumBytes"].as_u64().expect("marker limit"));
     let mut text = String::new();
-    let read = fs::File::open(directory.join(policy_promotion_file())).and_then(|file| file.take(limit.saturating_add(1)).read_to_string(&mut text));
+    let read = fs::File::open(directory.join(name)).and_then(|file| file.take(limit.saturating_add(1)).read_to_string(&mut text));
     if read.is_err() || text.len() as u64 > limit { return Value::Null; }
     serde_json::from_str(&text).unwrap_or(Value::Null)
 }
 
 fn policy_promotion_file() -> String { ROOT["definitions"]["Publication"]["const"]["promotion"]["file"].as_str().expect("promotion file").to_owned() }
 
+/// 🗣️ A text of `WithdrawalText` in both languages with `{sha}`, `{target}` and `{reason}` filled in.
+fn withdrawal_text(key: &str, sha: &str, target: &str, reason: &str) -> String {
+    let text = &ROOT["definitions"]["WithdrawalText"]["const"][key];
+    let fill = |language: &str| text[language].as_str().expect("withdrawal text").replace("{sha}", sha.get(..12).unwrap_or(sha)).replace("{target}", target).replace("{reason}", reason);
+    format!("{} / {}", fill("en"), fill("de"))
+}
+
+/// 🚮️ Whether `marker` withdraws `record` (`Withdrawal` of the schema, twin of `nativeWithdrawalHoldsV1`): a marker of the shape of `Withdrawal` (a reason of at most `maximumReasonCharacters` characters) that names the target and sha256 of the record.
+/// @see ../../🧪️tests/🧫️fixtures/🔣️.json `withdrawal`
+pub fn withdrawal_holds(record: &Record, marker: &Value) -> bool {
+    let limit = ROOT["definitions"]["Publication"]["const"]["withdrawal"]["maximumReasonCharacters"].as_u64().unwrap_or(0) as usize;
+    marker.is_object() && WITHDRAWAL.validate_json(&marker.to_string()).is_ok() && marker["reason"].as_str().is_some_and(|reason| reason.chars().count() <= limit)
+        && marker["target"] == record.target.as_str() && marker["sha256"] == record.sha256.as_str()
+}
+
+/// 🚮️ The verb `withdraw` (twin of `withdrawNativeV1`): writes the marker of the record `sha256` of `target` with its reason and who withdraws by a rename; `Ok(false)` when it was withdrawn already. A withdrawn record is never staged, promoted or adopted.
+pub fn withdraw(store: &Path, target: &str, sha256: &str, reason: &str, by: &str, now: u64) -> Result<bool, String> {
+    let limit = ROOT["definitions"]["Publication"]["const"]["withdrawal"]["maximumReasonCharacters"].as_u64().unwrap_or(0) as usize;
+    if reason.trim().is_empty() || reason.chars().count() > limit || by.is_empty() || by.len() > 128 { return Err(withdrawal_text("reason", sha256, target, "")); }
+    let record = records(store, target).into_iter().find(|record| record.sha256 == sha256).ok_or_else(|| withdrawal_text("missing", sha256, target, ""))?;
+    if record.withdrawn.is_some() { return Ok(false); }
+    let marker = json!({"version": 1, "target": target, "sha256": sha256, "reason": reason, "by": by, "withdrawnAtMs": now});
+    let file = ROOT["definitions"]["Publication"]["const"]["withdrawal"]["file"].as_str().expect("withdrawal file");
+    let (last, part) = (record.directory.join(file), record.directory.join(format!("{file}.{}.tmp", std::process::id())));
+    fs::write(&part, format!("{marker}\n")).and_then(|()| fs::rename(&part, &last)).map_err(|error| { let _ = fs::remove_file(&part); format!("the withdrawal cannot be written: {error}") })?;
+    Ok(true)
+}
+
+/// ✂️ The records a publication keeps (`Prune` of the schema, `PruneCase` of the fixture, twin of `nativeKeptV1`): the newest `keep` (publication time, then sha256 ascending) and the newest promoted record that is not withdrawn, newest first.
+pub fn kept(held: &[Record], keep: usize) -> Vec<&Record> {
+    let mut ordered: Vec<&Record> = held.iter().collect();
+    ordered.sort_by(|left, right| right.published_ms.cmp(&left.published_ms).then_with(|| left.sha256.cmp(&right.sha256)));
+    let mut stay: Vec<&Record> = ordered.iter().take(keep).copied().collect();
+    if let Some(promoted) = ordered.iter().find(|record| record.promoted && record.withdrawn.is_none()) { if !stay.iter().any(|record| record.sha256 == promoted.sha256) { stay.push(promoted); } }
+    stay
+}
+
 /// 🚀️ The verb of a landed flight (twin of `promoteNativeV1`): writes the marker of the binary `sha256` (default the newest record) of `target` into its record directory by a rename; `Ok(false)` when it was promoted already.
 pub fn promote(store: &Path, target: &str, sha256: Option<&str>, flight: &str, now: u64) -> Result<bool, String> {
     if flight.is_empty() || flight.len() > 128 { return Err("a promotion names its flight".to_owned()); }
     let held = records(store, target);
     let record = match sha256 { None => held.first(), Some(wanted) => held.iter().find(|record| record.sha256 == wanted) }.ok_or_else(|| format!("no published native binary of {target}"))?;
+    if record.withdrawn.is_some() { return Err(withdrawal_text("refusedPromotion", &record.sha256, target, "")); }
     if record.promoted { return Ok(false); }
     let proof = promotion_proof(target, &record.sha256, record.source_digest.as_deref(), flight, now);
     let marker = json!({"version": 1, "target": target, "sha256": record.sha256, "sourceDigest": record.source_digest, "flight": flight, "promotedAtMs": now, "proof": proof});
@@ -86,10 +139,21 @@ fn parse(value: &Value, directory: PathBuf) -> Option<Record> {
     let digest = |key: &str| value[key].as_str().filter(|text| is_digest(text)).map(str::to_owned);
     let optional = |key: &str| if value[key].is_null() { Some(None) } else { digest(key).map(Some) };
     (value["version"] == 1).then_some(())?;
-    Some(Record { target: value["target"].as_str()?.to_owned(), sha256: digest("sha256")?, bytes: value["bytes"].as_u64().filter(|bytes| *bytes > 0)?, source_digest: optional("sourceDigest")?, generation: optional("generation")?, published_ms: value["publishedAtMs"].as_u64().filter(|at| *at > 0)?, publisher: value["publisher"].as_str().filter(|text| !text.is_empty())?.to_owned(), directory, promoted: false })
+    let release = release_of(&directory);
+    Some(Record { target: value["target"].as_str()?.to_owned(), sha256: digest("sha256")?, bytes: value["bytes"].as_u64().filter(|bytes| *bytes > 0)?, source_digest: optional("sourceDigest")?, generation: optional("generation")?, published_ms: value["publishedAtMs"].as_u64().filter(|at| *at > 0)?, publisher: value["publisher"].as_str().filter(|text| !text.is_empty())?.to_owned(), release, directory, promoted: false, withdrawn: None })
 }
 
-/// 📖️ The records of `target` in the store, newest first (publication time, then sha256 ascending); a directory without a readable, oversized or malformed record is skipped, never trusted.
+/// 📎️ The release members named by `release.json` of a record directory (`RecordRelease` of the schema), `None` without one or for one that is oversized or not of the shape.
+fn release_of(directory: &Path) -> Option<Release> {
+    let limit = policy_number("maximumRecordBytes");
+    let mut text = String::new();
+    fs::File::open(directory.join(ROOT["definitions"]["Publication"]["const"]["release"]["file"].as_str()?)).ok()?.take(limit.saturating_add(1)).read_to_string(&mut text).ok()?;
+    if text.len() as u64 > limit || RELEASE.validate_json(&text).is_err() { return None; }
+    let value: Value = serde_json::from_str(&text).ok()?;
+    Some(Release { receipt: value["receipt"].as_str()?.to_owned(), dispatcher: value["dispatcher"].as_str().map(str::to_owned), inputs: value["inputs"].as_str()?.to_owned() })
+}
+
+/// 📖️ The records of `target` in the store, newest first (publication time, then sha256 ascending); a directory without a readable, oversized or malformed record is skipped, never trusted; a withdrawn record is never promoted.
 pub fn records(store: &Path, target: &str) -> Vec<Record> {
     if !valid_target(target) { return Vec::new(); }
     let base = parent(store, target);
@@ -103,20 +167,23 @@ pub fn records(store: &Path, target: &str) -> Vec<Record> {
         if text.len() as u64 > limit { return None; }
         RECORD.validate_json(&text).ok()?;
         let mut record = parse(&serde_json::from_str(&text).ok()?, base.join(&name))?;
-        record.promoted = promotion_holds(&record, &marker_of(&base.join(&name)));
+        let withdrawal = marker_of(&base.join(&name), "withdrawal");
+        record.withdrawn = withdrawal_holds(&record, &withdrawal).then(|| withdrawal["reason"].as_str().unwrap_or_default().to_owned());
+        record.promoted = record.withdrawn.is_none() && promotion_holds(&record, &marker_of(&base.join(&name), "promotion"));
         (record.target == target).then_some(record)
     }).collect();
     found.sort_by(|left, right| right.published_ms.cmp(&left.published_ms).then_with(|| left.sha256.cmp(&right.sha256)));
     found
 }
 
-/// 🧮️ The upgrade rule (`Upgrade` of the schema, `UpgradeCase` of the fixture): of the records not older than the maximum age the newest wins; the installed binary is current when it has that sha256 or that source digest; else the baseline is the publication time of the record that names the installed sha256, else the modification time of the installed file, and a newest record not after the baseline is current.
+/// 🧮️ The upgrade rule (`Upgrade` of the schema, `UpgradeCase` of the fixture): of the promoted records that are not withdrawn and not older than the maximum age the newest wins; the installed binary is current when it has that sha256, a binary that a withdrawn record names is staged over, else it is current when it has that source digest; else the baseline is the publication time of the record that names the installed sha256, else the modification time of the installed file, and a newest record not after the baseline is current.
 pub fn upgrade(records: &[Record], installed: &Installed, now: u64) -> Upgrade {
     let age = policy_number("maximumAgeMilliseconds");
-    let mut held: Vec<&Record> = records.iter().filter(|record| record.promoted && now.saturating_sub(record.published_ms) <= age).collect();
+    let mut held: Vec<&Record> = records.iter().filter(|record| record.promoted && record.withdrawn.is_none() && now.saturating_sub(record.published_ms) <= age).collect();
     held.sort_by(|left, right| right.published_ms.cmp(&left.published_ms).then_with(|| left.sha256.cmp(&right.sha256)));
     let Some(top) = held.first() else { return Upgrade::Absent };
     if installed.sha256.as_deref() == Some(&top.sha256) { return Upgrade::Current; }
+    if records.iter().any(|record| record.withdrawn.is_some() && installed.sha256.as_deref() == Some(&record.sha256)) { return Upgrade::Stage(top.sha256.clone()); }
     if top.source_digest.is_some() && installed.source_digest == top.source_digest {
         let named = records.iter().find(|record| installed.sha256.as_deref() == Some(&record.sha256));
         let superseded = named.is_some_and(|record| record.publisher == top.publisher && record.source_digest == top.source_digest && top.published_ms > record.published_ms);
@@ -158,7 +225,7 @@ pub fn promote_running(entry: &Path, store: &Path, target: &str, now: u64, hold:
     let current = installed(entry);
     let started = now.saturating_sub(hold.uptime_ms);
     let Some(sha) = current.sha256.filter(|_| current.mtime_ms.is_some_and(|mtime| mtime <= started)) else { return Ok(false) };
-    let Some(record) = records(store, target).into_iter().find(|record| record.sha256 == sha) else { return Ok(false) };
+    let Some(record) = records(store, target).into_iter().find(|record| record.sha256 == sha && record.withdrawn.is_none()) else { return Ok(false) };
     if let (Some(wanted), Some(built)) = (&record.source_digest, super::embedded_digest()) { if *wanted != built { return Ok(false); } }
     if !promotion_due(hold.uptime_ms, Some(&sha), &record.sha256, true, record.promoted, hold.rebaseline_age_ms) { return Ok(false); }
     promote(store, target, Some(&sha), flight, now)
@@ -225,7 +292,7 @@ pub fn source_digests(store: &Path) -> Vec<String> {
     targets.iter().flat_map(|target| records(store, target)).filter_map(|record| record.source_digest).collect()
 }
 
-/// 📤️ Publishes `file` as the binary of `target`: a directory with the record and the binary appears under its final name in one rename, so a reader never sees half of it; a binary the store already holds changes nothing; the oldest records beyond `keep` are removed. The entry of the shipped updaters (`publish_bootstrap`) is written after the record, also for a record that exists already (so a store published before this layout gains it). Resolves to whether a record was written.
+/// 📤️ Publishes `file` as the binary of `target` without release members (an install publishes them with `publishNativeV1`): a directory with the record and the binary appears under its final name in one rename, so a reader never sees half of it; a binary the store already holds changes nothing; every record that `kept` does not keep is removed. The entry of the shipped updaters (`publish_bootstrap`) is written after the record, also for a record that exists already (so a store published before this layout gains it). Resolves to whether a record was written.
 pub fn publish(store: &Path, target: &str, file: &Path, source_digest: Option<&str>, generation: Option<&str>, publisher: &str, now: u64) -> Result<bool, String> {
     if !valid_target(target) { return Err("invalid native publication target".to_owned()); }
     let bytes = fs::read(file).map_err(|error| format!("the binary cannot be read: {error}"))?;
@@ -249,9 +316,9 @@ pub fn publish(store: &Path, target: &str, file: &Path, source_digest: Option<&s
     })();
     if let Err(error) = written { let _ = fs::remove_dir_all(&temporary); return Err(error.to_string()); }
     let held = records(store, target);
-    let keep = policy_number("keep") as usize;
-    for old in held.iter().skip(keep) { let _ = fs::remove_dir_all(&old.directory); }
-    if let Some(fresh) = held.iter().take(keep).find(|record| record.sha256 == sha) { publish_bootstrap(store, fresh).map_err(|error| format!("bootstrap entry: {error}"))?; }
+    let stay: Vec<String> = kept(&held, policy_number("keep") as usize).into_iter().map(|record| record.sha256.clone()).collect();
+    for old in held.iter().filter(|record| !stay.contains(&record.sha256)) { let _ = fs::remove_dir_all(&old.directory); }
+    if let Some(fresh) = held.iter().find(|record| record.sha256 == sha && stay.contains(&record.sha256)) { publish_bootstrap(store, fresh).map_err(|error| format!("bootstrap entry: {error}"))?; }
     Ok(true)
 }
 

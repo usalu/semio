@@ -1,0 +1,12 @@
+{
+  "why": "A run that replaces the document is applied only after a human approved exactly this verb, artifact and arguments, whatever the capability declares and however the run is reached. headless: the preview reports the replacement; shell: the live run is refused at commit; liveShell: the live preview announces it, so one approval of the replacement is asked before anything runs, even for a verb declared destructive.",
+  "cases": [
+    { "name": "an undeclared headless replacement waits for a human", "route": "headless", "approved": null, "input": { "exampleId": "a" }, "outcome": "approvalRequired", "applied": false },
+    { "name": "the approval of these arguments applies it", "route": "headless", "approved": { "exampleId": "a" }, "input": { "exampleId": "a" }, "outcome": "succeeded", "applied": true },
+    { "name": "the approval of other arguments does not", "route": "headless", "approved": { "exampleId": "b" }, "input": { "exampleId": "a" }, "outcome": "approvalRequired", "applied": false },
+    { "name": "an undeclared shell replacement waits for a human", "route": "shell", "approved": null, "input": { "exampleId": "a" }, "outcome": "approvalRequired", "applied": false },
+    { "name": "the shell applies it once approved", "route": "shell", "approved": { "exampleId": "a" }, "input": { "exampleId": "a" }, "outcome": "succeeded", "applied": true },
+    { "name": "a previewed destructive shell replacement is asked about as such", "route": "liveShell", "destructive": true, "approved": null, "input": { "exampleId": "a" }, "outcome": "approvalRequired", "applied": false },
+    { "name": "one approval runs a previewed destructive shell replacement", "route": "liveShell", "destructive": true, "approved": { "exampleId": "a" }, "input": { "exampleId": "a" }, "outcome": "succeeded", "applied": true }
+  ]
+}

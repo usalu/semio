@@ -115,14 +115,16 @@ fn hit<'a>(ctx: &'a ToolContext<'_>, pointer: &Pointer) -> Option<Hit<'a>> {
             let along = ((end[0] - start[0]) / length, (end[1] - start[1]) / length);
             let offset_of = |p: P| (p[0] - start[0]) * along.0 + (p[1] - start[1]) * along.1;
             let apart = |p: P| ((p[0] - start[0]) * along.1 - (p[1] - start[1]) * along.0).abs();
-            ctx.snapshot.curtain_walls.iter().find_map(|(id, wall)| {
+            let shown = ctx.shown();
+            let found = ctx.snapshot.curtain_walls.iter().filter(|(id, _)| shown.element(id)).find_map(|(id, wall)| {
                 let (a, b) = axis_ends(&wall.axis);
                 let layout = ctx.inference.curtain_layout.get(id)?;
                 let parallel = apart(a) <= ALONG_REACH && apart(b) <= ALONG_REACH && (offset_of(a) - offset_of(b)).abs() > 1e-9;
                 let sign = if offset_of(b) >= offset_of(a) { 1.0 } else { -1.0 };
                 let (u, v) = ((pointer.at[0] - offset_of(a)) * sign, pointer.at[1] - layout.base_z);
                 (parallel && (0.0..=layout.length).contains(&u) && (0.0..=layout.height).contains(&v)).then(|| Hit { wall: id.clone(), layout, u, v: Some(v) })
-            })
+            });
+            found
         }
         Surface::Sheet { .. } => None,
     }

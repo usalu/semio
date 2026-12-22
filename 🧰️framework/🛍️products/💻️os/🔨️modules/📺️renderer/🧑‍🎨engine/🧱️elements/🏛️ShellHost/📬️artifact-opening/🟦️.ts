@@ -17,7 +17,7 @@ export type ShellCoreAfterArtifactOpening = ShellCoreAfterDirectoryLaneAndLayout
  * leaves the session's pluginId in place doesn't re-fire this on every unrelated roster change.
  */
 export function useArtifactOpening(core: ShellCoreAfterDirectoryLaneAndLayout) {
-  const { shellStateRef, captureEffectOwner, captureDialogOrigin, isCurrentEffectOwner, loadedPluginsRef, installPlugin, publishPreparedArtifactOpening, loadedPlugins, openResolvedArtifactRef, spaceArtifactCreationOwnersRef, openDocumentSessionsRef, setSpaceArtifactCreationUi, resolveArtifactOpeningWithActivationRef, openDocument, closeDocument, retireDocumentAttachment, openReadySpaceArtifactCreationRef, appRouter, knownDialects, pinnedAppFor, pluginLabelById, uiLocale, dispatchSetDefaultApp, dispatchClearDefaultApp, shellState, selectedConflictId, dispatch, dispatchResolveConflict, session, pluginSupervisorByIdRef, showTransientNoticeRef, applyRemoteMergeRef, routerFaultByPluginId, dispatchSetMergePolicy } = useCatalogState({ core });
+  const { openingPreferences, shellStateRef, captureEffectOwner, captureDialogOrigin, isCurrentEffectOwner, loadedPluginsRef, installPlugin, publishPreparedArtifactOpening, loadedPlugins, openResolvedArtifactRef, spaceArtifactCreationOwnersRef, openDocumentSessionsRef, setSpaceArtifactCreationUi, resolveArtifactOpeningWithActivationRef, openDocument, closeDocument, retireDocumentAttachment, openReadySpaceArtifactCreationRef, appRouter, knownDialects, pinnedAppFor, pluginLabelById, uiLocale, dispatchSetDefaultApp, dispatchClearDefaultApp, shellState, selectedConflictId, dispatch, dispatchResolveConflict, session, pluginSupervisorByIdRef, showTransientNoticeRef, applyRemoteMergeRef, routerFaultByPluginId, dispatchSetMergePolicy } = useCatalogState({ core });
   const { openArtifactWithAppRef, openReadySpaceArtifactCreation, defaultAppsHost: defaultAppsHostWithoutOpenWith, conflictsHost, conflictsHostRef } = useOpenArtifactAppState({ shellStateRef, captureEffectOwner, captureDialogOrigin, isCurrentEffectOwner, loadedPluginsRef, installPlugin, publishPreparedArtifactOpening, loadedPlugins, openResolvedArtifactRef, spaceArtifactCreationOwnersRef, openDocumentSessionsRef, setSpaceArtifactCreationUi, resolveArtifactOpeningWithActivationRef, openDocument, closeDocument, retireDocumentAttachment, openReadySpaceArtifactCreationRef, appRouter, knownDialects, pinnedAppFor, pluginLabelById, uiLocale, dispatchSetDefaultApp, dispatchClearDefaultApp, shellState, selectedConflictId, dispatch, dispatchResolveConflict });
   const { openWithEntries, hasOpenArtifactSurfaces } = useOpenEntriesState({ session, loadedPluginsRef, dispatch, pluginSupervisorByIdRef, appRouter, loadedPlugins, pinnedAppFor, pluginLabelById, core, showTransientNoticeRef, applyRemoteMergeRef });
   const defaultAppsHost = useMemo((): DefaultAppsHostApi => ({
@@ -29,7 +29,7 @@ export function useArtifactOpening(core: ShellCoreAfterDirectoryLaneAndLayout) {
   const defaultAppsHostRef = useRef(defaultAppsHost);
   defaultAppsHostRef.current = defaultAppsHost;
   return {
-    appRouter, routerFaultByPluginId, dispatchSetDefaultApp, dispatchClearDefaultApp, dispatchSetMergePolicy,
+    openingPreferences, appRouter, routerFaultByPluginId, dispatchSetDefaultApp, dispatchClearDefaultApp, dispatchSetMergePolicy,
     openArtifactWithAppRef, openReadySpaceArtifactCreation, defaultAppsHost, defaultAppsHostRef, conflictsHost,
     conflictsHostRef, openWithEntries, hasOpenArtifactSurfaces
   };

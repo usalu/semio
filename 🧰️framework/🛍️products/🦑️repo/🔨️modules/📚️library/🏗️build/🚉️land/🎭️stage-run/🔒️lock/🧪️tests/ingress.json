@@ -24,6 +24,7 @@
   {"name":"compiler refuses an escaping owner manifest","arguments":["stage","cargo","a stage","--","check","--frozen","--manifest-path=../Cargo.toml"],"selection":null},
   {"name":"compiler refuses a second owner manifest","arguments":["stage","cargo","a stage","--","check","--frozen","--manifest-path=Cargo.toml","--manifest-path=Cargo.toml"],"selection":null},
   {"name":"frozen metadata stays offline with its locked graph","arguments":["stage","cargo","a stage","--","metadata","--no-deps","--format-version=1","--frozen"],"selection":{"command":"cargo","stage":"a stage","json":false,"arguments":["metadata","--no-deps","--format-version=1","--frozen"]}},
+  {"name":"a stale lock repair stays with the script owner","arguments":["stage","lock","a stage","--stale","--json"],"selection":null},
   {"name":"direct English lock","arguments":["--language=en","stage","lock","a stage","--json"],"selection":{"command":"lock","stage":"a stage","json":true,"arguments":[]}},
   {"name":"wrapped German lock","arguments":["build","--tool","semio","stage","lock","a stage","--language","de","--json"],"selection":{"command":"lock","stage":"a stage","json":true,"arguments":[]}},
   {"name":"inline tool selects the same lock","arguments":["build","--tool=semio","stage","lock","a stage","--json"],"selection":{"command":"lock","stage":"a stage","json":true,"arguments":[]}},

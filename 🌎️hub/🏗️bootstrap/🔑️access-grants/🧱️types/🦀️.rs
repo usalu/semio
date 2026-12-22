@@ -1,12 +1,13 @@
 //! 🧱️ The `access_grants` vocabulary that carries no `HubState`: types, ledgers and helpers the state and the routes build on.
 
 use semio_hub_directory_contract::AUTH_TEXT_MAX_BYTES;
+use semio_hub_directory_contract::model::DirectoryPrincipalV1;
 use semio_hub_runtime::support::DirectoryJson;
 use directory::os_directory::{DocumentOpenCheckpointV1, DocumentOpenPlanErrorCodeV1, DocumentOpenPlanErrorV1, DocumentScope, PublishedArtifactCheckpoint};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
-use semio_framework_hash::Sha256;
+use semio_framework_hash::{Sha256, hmac_sha256};
 use semio_hub_auth::rate_limit::StreamPermitV1;
 use semio_hub_trusted_catalog_descriptor::TrustedCatalogAsset;
 use semio_hub_runtime::presence::{db_artifact_id, db_journal_artifact_id, document_scope_key_v1};
@@ -62,14 +63,59 @@ pub fn socket_issue_bearer(headers: &HeaderMap) -> Result<String, StatusCode> {
     Ok(capability.to_string())
 }
 
-/// 🙋️ The hub actor id bound to one credential: a session or a share token hashes to the same
-/// actor on every open-plan, socket grant and socket upgrade, so no caller ever names its actor.
-pub fn socket_actor_id(material: &[u8; 32], stable_session: bool) -> String {
+/// 🙋️ The hub actor id of one signed-in principal in one space: HMAC under the hub's own actor key over space, account,
+/// session kind and device instance (for an agent, the delegation it was minted from), the last three taken from the
+/// authenticated session record. Every session of the same principal is the same author across a space's documents, so a
+/// later one owns its earlier edits; another space names it differently, and nobody without the key can compute it.
+/// `space_id` is empty for the space-less directory socket.
+pub fn session_actor_id(key: &HubActorKey, space_id: &str, principal: DirectoryPrincipalV1<'_>) -> String {
+    let mut message = b"semio/hub/socket/actor/v1\0principal".to_vec();
+    for field in [space_id, principal.user_id, principal.session_kind.as_str(), principal.device_instance_id] {
+        message.extend_from_slice(&(field.len() as u64).to_be_bytes());
+        message.extend_from_slice(field.as_bytes());
+    }
+    hub_actor_id(hmac_sha256(&key.0, &message))
+}
+
+/// 🗝️ The hub's secret for actor ids; it never leaves the process or its data directory.
+pub struct HubActorKey(pub [u8; 32]);
+
+impl HubActorKey {
+    /// 🔐️ Reads `{data_dir}/actor-key`, minting it from operating-system entropy (owner-only) on a hub's first start.
+    pub fn load_or_create(data_dir: &std::path::Path) -> std::io::Result<Self> {
+        let path = data_dir.join("actor-key");
+        if !path.try_exists()? {
+            std::fs::create_dir_all(data_dir)?;
+            let mut key = [0u8; 32];
+            directory::os_identity::fill_entropy(&mut key).map_err(|_| std::io::Error::other("operating-system entropy unavailable"))?;
+            let mut options = std::fs::OpenOptions::new();
+            options.write(true).create_new(true);
+            #[cfg(unix)]
+            std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+            match options.open(&path) {
+                Ok(mut file) => {
+                    std::io::Write::write_all(&mut file, &key)?;
+                    file.sync_all()?;
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(error) => return Err(error),
+            }
+        }
+        let key = <[u8; 32]>::try_from(std::fs::read(&path)?).map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidData, "the hub actor key is not 32 bytes"))?;
+        Ok(Self(key))
+    }
+}
+
+/// 🎟️ The hub actor id of one share grant, from fresh entropy: two viewers of one link stay two presences.
+pub fn share_actor_id(material: &[u8; 32]) -> String {
     let mut digest = Sha256::new();
-    digest.update(b"semio/hub/socket/actor/v1\0");
-    digest.update(if stable_session { b"session".as_slice() } else { b"share".as_slice() });
+    digest.update(b"semio/hub/socket/actor/v1\0share");
     digest.update(material);
-    format!("hub.v1.{}", os_directory::io::binary::artifact_hash::hex_lower(&digest.finalize()))
+    hub_actor_id(digest.finalize())
+}
+
+fn hub_actor_id(digest: [u8; 32]) -> String {
+    format!("hub.v1.{}", os_directory::io::binary::artifact_hash::hex_lower(&digest))
 }
 
 pub fn socket_text_bounded(value: &str) -> bool {

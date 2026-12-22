@@ -1,25 +1,29 @@
 //! 🗂️ Guest document codec routes: print, apply, replay, compile and sqlite snapshot bridges.
 
 #[cfg(not(target_arch = "wasm32"))]
+extern crate semio_os_kernel as store;
+
+#[cfg(test)]
+use semio_framework_value_testing_allocator as _;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "../🪶️sqlite/🧪️tests/guest-input-slot.rs"]
+mod guest_sqlite_original;
+
+#[cfg(not(target_arch = "wasm32"))]
 use semio_plugin_host::GuestRuntimes;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::Mutex;
 #[cfg(not(target_arch = "wasm32"))]
-use crate::compiled_components::shared_plugin_runtime;
-#[cfg(not(target_arch = "wasm32"))]
-use crate::plugin_artifact_channel::shared_compiled_component;
+use semio_os_mcp_compiled_components::{shared_compiled_component, shared_plugin_runtime};
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 #[cfg(not(target_arch = "wasm32"))]
 use semio_framework_value::{native_decoding::NativeCallFailure, native_encoding::NativeEncodingReceiverFrame, RetainedWorkOutcome, ValueError, ValueRefusalKind};
 
 //#region 🗂️GuestDocumentCodec
-
-/// ⛽️ The ceiling one pure `codec` call runs under. The WIT states the contract these functions [Design notes](README.md#source-notes-18).
-#[cfg(not(target_arch = "wasm32"))]
-pub(crate) const DOCUMENT_BACKBONE_BINDING_GENERATION: u64 = 1;
 
 /// 🎚️ The ceiling of one pure codec call on the owned interpreter, issued now from the `interpreted` class of `codec-budget-classes.json`: the wall is `now + deadlineMicroseconds + deadlineMicrosecondsPerInputByte * input_bytes`, because the interpreter's deadline is an absolute reading of the process clock and a relative constant would already be past in a process older than it.
 #[cfg(not(target_arch = "wasm32"))]
@@ -45,7 +49,7 @@ pub fn print_mirror_verdict(runtime: &GuestRuntimes, compiled: &semio_plugin_hos
     use semio_plugin_guest_contract::{GuestCallCancellation, TurnFault};
     let cancellation = GuestCallCancellation::default();
     let outcome = semio_framework_async::block_on(runtime.codec_print_mirror_observed(compiled, schema, pack, spr, headless_codec_budget(pack.len() + spr.len()), |_, _| { if scope.checkpoint().is_err() { cancellation.cancel(); } }, &cancellation));
-    scope.checkpoint().map_err(crate::compiled_components::activation_fault)?;
+    scope.checkpoint().map_err(semio_os_mcp_compiled_components::activation_fault)?;
     match outcome {
         Ok(_) => Ok(Ok(())),
         Err(TurnFault::DeadlineExceeded | TurnFault::FuelExhausted | TurnFault::Cancelled) => Err(GatewayError::new(GatewayErrorCode::BudgetExceeded, format!("printing the `{schema}` document reached its codec budget before it settled; this is a budget fault, not a verdict on the document")).retryable()),
@@ -53,44 +57,17 @@ pub fn print_mirror_verdict(runtime: &GuestRuntimes, compiled: &semio_plugin_hos
     }
 }
 
-/// 🌐️ The process's document-socket I/O reactor, for the hub DOCUMENT SOCKET and nothing else: the one [`store::sync::DocumentSocketReactor`] the native artifact actors poll their own socket against, so this gateway owns no runtime of its own.
-///
-/// 🐛️ A hub document opened here dials its socket on a `WorkerPool` thread that no Tokio runtime owns (`semio_os_services::TokioHostRuntime` carries no reactor despite the name), so the first dial panicked with "there is no reactor running" until the caller entered a reactor around `ArtifactHost::open` and the guest codec calls (measured live on hub 7681, 2026-09-22). The same reactor drives the event pump of [`store::sync::ArtifactHost::pump_events_key`].
+/// 📝️ `(pack, spr)` printed by one compiled component as `(dsl, ops)`, or the component's own refusal; budget and cancellation faults are typed like [`print_mirror_verdict`]'s.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn hub_socket_reactor() -> Result<&'static store::sync::DocumentSocketReactor, GatewayError> {
-    store::sync::DocumentSocketReactor::shared().map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("starting the hub document-socket reactor: {error}")))
-}
-
-/// 💓️ Whether a hub document event is a moment an agent session owes the hub a presence beat: a
-/// new connection (`Session`) or a live status on it. Everything else leaves the roster as it is.
-#[cfg(not(target_arch = "wasm32"))]
-pub fn agent_presence_moment(event: &store::sync::ArtifactEvent) -> bool {
-    matches!(event, store::sync::ArtifactEvent::Session { .. } | store::sync::ArtifactEvent::Status(store::sync::ArtifactSyncStatus { remote: store::sync::RemoteState::Live { .. }, .. }))
-}
-
-/// 🤖️ The identity-only peer an agent session beats: every app-owned ephemeral absent, and no
-/// admitted field claimed, since the hub overwrites label, user, role, color, surface and principal
-/// kind with what it authenticated for the socket.
-#[cfg(not(target_arch = "wasm32"))]
-pub fn agent_presence_peer(actor: &str) -> store::os_spr::PresencePeer {
-    store::os_spr::PresencePeer {
-        actor: actor.to_string(),
-        connected_at_ms: 0,
-        label: None,
-        presence_pack: None,
-        user_id: None,
-        role: None,
-        drag_ghost_json: None,
-        interaction: None,
-        color: None,
-        surface: None,
-        views: Vec::new(),
-        ui: None,
-        tool_run: None,
-        principal_kind: None,
-        active_tool: None,
-        history_edit: None,
-        typing: Vec::new(),
+pub fn print_mirror_text(runtime: &GuestRuntimes, compiled: &semio_plugin_host::CompiledHandle, schema: &str, pack: &[u8], spr: &[u8], scope: &semio_os_mcp_port::channel_port::ActivationScope) -> Result<Result<(String, String), String>, GatewayError> {
+    use semio_plugin_guest_contract::{GuestCallCancellation, TurnFault};
+    let cancellation = GuestCallCancellation::default();
+    let outcome = semio_framework_async::block_on(runtime.codec_print_mirror_observed(compiled, schema, pack, spr, headless_codec_budget(pack.len() + spr.len()), |_, _| { if scope.checkpoint().is_err() { cancellation.cancel(); } }, &cancellation));
+    scope.checkpoint().map_err(semio_os_mcp_compiled_components::activation_fault)?;
+    match outcome {
+        Ok(mirror) => Ok(Ok((mirror.dsl, mirror.ops))),
+        Err(TurnFault::DeadlineExceeded | TurnFault::FuelExhausted | TurnFault::Cancelled) => Err(GatewayError::new(GatewayErrorCode::BudgetExceeded, format!("printing the `{schema}` document reached its codec budget before it settled")).retryable()),
+        Err(fault) => Ok(Err(fault.to_string())),
     }
 }
 

@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.repo.launcher.fleet-entry/1",
+  "title": "Fleet entry directory of the repo launcher",
+  "description": "The per-account directory of the installed fleet boot program. Scripts lying directly in it run although the dependency namespace of the checkout is unusable. The runtime registry stays untouched, so launchers installed earlier never read this document.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "version", "name", "description", "environment", "directories"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "name": { "$ref": "#/definitions/Text" },
+    "description": { "$ref": "#/definitions/Text" },
+    "environment": { "type": "string", "pattern": "^SEMIO_[A-Z0-9_]+$" },
+    "directories": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["darwin", "linux", "win32"],
+      "properties": { "darwin": { "$ref": "#/definitions/UserDirectory" }, "linux": { "$ref": "#/definitions/UserDirectory" }, "win32": { "$ref": "#/definitions/UserDirectory" } }
+    }
+  },
+  "definitions": {
+    "Text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "de"],
+      "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } }
+    },
+    "UserDirectory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fallback", "path"],
+      "properties": {
+        "environment": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+        "fallback": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/DirectoryName" } },
+        "path": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/DirectoryName" } }
+      }
+    },
+    "DirectoryName": { "type": "string", "pattern": "^\\.?[^./\\\\:*?\"<>|\\u0000-\\u001f][^/\\\\:*?\"<>|\\u0000-\\u001f]*$" }
+  }
+}

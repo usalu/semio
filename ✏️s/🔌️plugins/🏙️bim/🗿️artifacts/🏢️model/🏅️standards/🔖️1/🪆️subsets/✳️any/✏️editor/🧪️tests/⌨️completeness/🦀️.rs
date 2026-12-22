@@ -3,7 +3,8 @@
 
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::{BimLabels, bim_labels};
-use semio_plugin::{ConfigView, Emit, Fault, NoConfig, NoConfigMutation, ViewModel, WindowMeasure};
+use semio_plugin::{ConfigView, Emit, Fault, ViewModel, WindowMeasure};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_s_artifact_bim_model_coordination::editor::bim::commands::{create_entity, flip_walls, set_field};
@@ -17,11 +18,11 @@ use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{applied, ctx
 use semio_ui_locale::{LabelText, Locale};
 use semio_s_artifact_bim_model_bim::editor::bim::{BIM_TOOL_IDS, BimCommand, BimModelApp, all_keybindings, bim_fault_notices, create_bim_app};
 
-fn code(result: Result<Emit<ModelMutation, NoConfigMutation>, Fault>) -> Option<String> {
+fn code(result: Result<Emit<ModelMutation, BimConfigMutation>, Fault>) -> Option<String> {
     result.err().map(|fault| fault.code.0)
 }
 
-fn set(snapshot: &ModelSnapshot, ids: &[&str], field: &str, value: &str) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+fn set(snapshot: &ModelSnapshot, ids: &[&str], field: &str, value: &str) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let mut ctx = ctx(&[]);
     run(snapshot, |doc, cfg| semio_s_artifact_bim_model_coordination::editor::bim::commands::set_field::handle(&semio_s_artifact_bim_model_coordination::editor::bim::commands::set_field::SetField { ids: ids.iter().map(|id| id.to_string()).collect(), field: field.into(), value: value.into() }, doc, cfg, &mut ctx))
 }
@@ -218,7 +219,7 @@ fn panel(snapshot: &ModelSnapshot, elements: &[&str], library: &[&str], locale: 
     let own = |ids: &[&str]| ids.iter().map(|id| id.to_string()).collect::<Vec<_>>();
     let inference = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, snapshot, Clone::clone);
     let view = ViewModel::new(locale, semio_ui_locale::Terminology::Native);
-    let node = semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::render(snapshot, &inference, &own(elements), &own(library), bim_labels(&view), &semio_plugin::TreeWindows::unhosted()).expect("the properties panel renders");
+    let node = semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::render(snapshot, &inference, &own(elements), &own(library), bim_labels(&view), &semio_plugin::TreeWindows::unhosted(), false).expect("the properties panel renders");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("projects")
 }
 
@@ -313,7 +314,7 @@ async fn every_modify_utility_is_armed_by_its_own_key_in_the_plan_and_the_3d_win
     use semio_s_artifact_bim_model_kit::editor::bim::utilities::{UTILITIES, for_window};
     let bindings = all_keybindings();
     let json = serde_json::to_string(&create_bim_app()).expect("app definition json");
-    for id in ["copy", "mirror", "array", "array-radial", "offset", "trim", "extend", "align", "split"] {
+    for id in ["copy", "mirror", "array", "array-radial", "offset", "trim", "extend", "align", "split", "corner", "match"] {
         let row = UTILITIES.iter().find(|row| row.id == id).unwrap_or_else(|| panic!("no utility {id}"));
         let (keys, arm) = row.keys.zip(row.arm).unwrap_or_else(|| panic!("{id} has no hotkey"));
         assert!(bindings.contains(&(keys, arm)), "{id}: {keys} is registered");
@@ -490,7 +491,7 @@ async fn the_projection_of_the_3d_window_must_be_one_of_its_five_kinds_and_the_c
             assert_eq!(code(result), Some("bim.view.value-invalid".to_string()));
         }
     }
-    let cfg = ConfigView { snapshot: &NoConfig::default(), window: None };
+    let cfg = ConfigView { snapshot: &BimConfig::default(), window: None };
     let measures = semio_s_artifact_bim_model_dispatch_context::editor::bim::chrome::measures(&demo(), &cfg, &view).remove("bim-world").expect("the world measures");
     let Some(WindowMeasure::Select { items, .. }) = measures.iter().find(|measure| matches!(measure, WindowMeasure::Select { id, .. } if id == "bim.measure.world.projection")) else { panic!("the projection select") };
     assert_eq!(items.iter().map(|item| item.value.as_str()).collect::<Vec<_>>(), world::PROJECTION_KINDS);
@@ -500,6 +501,7 @@ async fn the_projection_of_the_3d_window_must_be_one_of_its_five_kinds_and_the_c
 #[semio_framework_async_macros::async_test]
 async fn the_diagnostics_panel_of_the_mounted_app_names_a_clean_model_in_both_languages() {
     let mut app = bim_app().await;
+    dispatch(&mut app, BimCommand::AnalyseModel(semio_s_artifact_bim_model_bim::editor::bim::commands::analyse_model::AnalyseModel { pressed: None })).await;
     assert!(render_text(&mut app, diagnostics_panel::BODY_KEY, &view(Locale::En, &[], None)).await.contains("No problems found"));
     assert!(render_text(&mut app, diagnostics_panel::BODY_KEY, &view(Locale::De, &[], None)).await.contains("Keine Probleme gefunden"));
 }
@@ -590,5 +592,122 @@ async fn the_mounted_editor_creates_a_sheet_and_exports_svg_and_pdf() {
             assert!(svg.contains("<svg") && svg.contains("Details"));
         }
         assert!(!result.edited_document());
+    }
+}
+
+#[test]
+fn no_argument_asks_for_a_typed_id() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../📋️manifest/🗂️picks/🧫️fixtures/🔣️.json")).expect("pick fixtures");
+    let named: Vec<&str> = fixture["idArguments"].as_array().expect("names").iter().filter_map(serde_json::Value::as_str).collect();
+    let app: serde_json::Value = serde_json::to_value(create_bim_app()).expect("app definition json");
+    let mut declared = Vec::new();
+    let mut pending = vec![&app];
+    while let Some(value) = pending.pop() {
+        match value {
+            serde_json::Value::Array(items) => pending.extend(items),
+            serde_json::Value::Object(members) => {
+                pending.extend(members.values());
+                let (Some(action), Some(args)) = (members.get("id").and_then(serde_json::Value::as_str), members.get("args").and_then(serde_json::Value::as_array)) else { continue };
+                if BIM_TOOL_IDS.contains(&action) {
+                    declared.extend(args.iter().filter(|arg| named.contains(&arg["id"].as_str().unwrap_or_default())).map(|arg| (action.to_string(), arg["id"].as_str().unwrap_or_default().to_string(), arg["schema"].clone())));
+                }
+            }
+            _ => {}
+        }
+    }
+    for (action, arg, schema) in &declared {
+        assert_eq!(schema["kind"], "reference", "{action}.{arg} asks for a typed id");
+    }
+    for case in fixture["declared"].as_array().expect("declared") {
+        let found = declared.iter().find(|(action, arg, _)| case["action"] == action.as_str() && case["arg"] == arg.as_str()).unwrap_or_else(|| panic!("{case} is declared"));
+        assert_eq!(found.2["kinds"], case["kinds"], "{case}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_pick_list_holds_the_entities_of_its_kinds_by_name() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../📋️manifest/🗂️picks/🧫️fixtures/🔣️.json")).expect("pick fixtures");
+    let snapshot = semio_s_artifact_bim_model_bim::editor::bim::fixture::room();
+    for case in fixture["options"].as_array().expect("cases") {
+        let mut output = vec![0; 65_536];
+        let request = serde_json::to_vec(&serde_json::json!({ "kinds": case["kinds"], "language": case["language"] })).expect("request");
+        let written = semio_s_artifact_bim_model_bim::editor::bim::picks::answer(&snapshot, semio_s_artifact_bim_model_bim::editor::bim::picks::ARGUMENT_OPTIONS_CAPABILITY, &request, &mut output, &mut |_| true).expect("answered");
+        let page: serde_json::Value = serde_json::from_slice(&output[..written]).expect("serde_json reads the reply");
+        let rows = page["rows"].as_array().expect("rows");
+        assert!(page["next"].is_null(), "{case}");
+        let ids: Vec<&str> = rows.iter().filter_map(|row| row["id"].as_str()).collect();
+        assert!(rows.iter().all(|row| row["name"].as_str().is_some_and(|name| !name.is_empty())), "{case}");
+        assert!(case["has"].as_array().expect("has").iter().all(|id| ids.contains(&id.as_str().unwrap_or_default())), "{case}: {ids:?}");
+        assert!(!case["lacks"].as_array().expect("lacks").iter().any(|id| ids.contains(&id.as_str().unwrap_or_default())), "{case}: {ids:?}");
+        let mut paged = Vec::new();
+        let mut from = Some(0);
+        while let Some(start) = from {
+            let request = serde_json::to_vec(&serde_json::json!({ "kinds": case["kinds"], "language": case["language"], "from": start, "limit": 256 })).expect("request");
+            let written = semio_s_artifact_bim_model_bim::editor::bim::picks::answer(&snapshot, semio_s_artifact_bim_model_bim::editor::bim::picks::ARGUMENT_OPTIONS_CAPABILITY, &request, &mut output, &mut |_| true).expect("answered");
+            assert!(written <= 256, "{case}");
+            let page: serde_json::Value = serde_json::from_slice(&output[..written]).expect("a page");
+            paged.extend(page["rows"].as_array().expect("rows").iter().filter_map(|row| row["id"].as_str().map(str::to_string)));
+            from = page["next"].as_u64().filter(|next| *next > start);
+        }
+        assert_eq!(paged, ids, "{case}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn imported_issues_arrive_as_one_edit_and_are_not_taken_over_twice() {
+    use semio_s_artifact_bim_model_move_storey::editor::bim::commands::import_issues::{handle, ImportIssues};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🎮️commands/📥️import-issues/🧫️fixtures/🔣️.json")).expect("import fixture");
+    let text = |key: &str| fixture[key].as_str().expect("text").to_string();
+    let mut source = demo();
+    source.issues.cold_insert("9f2b6c1a-0000-4000-8000-000000000001".into(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Issue { title: text("title"), description: String::new(), status: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::IssueStatus::Open, priority: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::IssuePriority::Normal, assignee: String::new(), author: "ada".into(), created: "2026-12-22".into(), labels: Vec::new(), elements: Vec::new(), clash: None, viewpoint: None });
+    source.issue_comments.cold_insert("9f2b6c1a-0000-4000-8000-000000000002".into(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::IssueComment { issue: "9f2b6c1a-0000-4000-8000-000000000001".into(), author: "ada".into(), date: "2026-12-22".into(), text: text("comment") });
+    let bytes = semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::export_bcf(&source).expect("exports");
+    let payload = ImportIssues { payload: format!("data:application/octet-stream;base64,{}", semio_framework_io_base64::base64_standard_encode(&bytes)) };
+    let taken = |snapshot: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot| {
+        let mut context = semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx::default();
+        run(snapshot, |doc, cfg| handle(&payload, doc, cfg, &mut context)).expect("imports")
+    };
+    let empty = demo();
+    for (case, snapshot) in [("first", &empty), ("again", &source)] {
+        let emit = taken(snapshot);
+        let want = &fixture[case];
+        assert_eq!(emit.artifact_mutations.len() as u64, want["mutations"].as_u64().expect("mutations"), "{case}");
+        let message = emit.effects.iter().find_map(|effect| match effect { semio_plugin::Effect::Notify { message } => Some(message.clone()), _ => None }).expect("a notice");
+        assert_eq!(message, format!("{} issues and {} viewpoints imported, {} skipped.", want["issues"], want["viewpoints"], want["skipped"]), "{case}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn no_edit_of_a_window_reaches_a_selected_element_it_hides() {
+    use semio_plugin::ArtifactToolPublicationLane;
+    use semio_s_artifact_bim_model_bim::editor::bim::{dispatch_on_shown, BIM_PUBLICATION_CONTRACTS};
+
+    let model = demo();
+    let walls: Vec<String> = model.walls.keys().cloned().collect();
+    let placed: Vec<String> = model.walls.keys().chain(model.openings.keys()).chain(model.slabs.keys()).chain(model.columns.keys()).chain(model.beams.keys()).chain(model.roofs.keys()).chain(model.ceilings.keys()).chain(model.spaces.keys()).cloned().collect();
+    let edits: Vec<&str> = BIM_PUBLICATION_CONTRACTS.iter().filter(|contract| contract.lanes.iter().any(|lane| matches!(lane, ArtifactToolPublicationLane::Artifact))).map(|contract| contract.tool_id).collect();
+    let attempt = |id: &str, listed: &[String], hidden: &[String]| {
+        let arguments = (!listed.is_empty()).then(|| semio_plugin::DslValue::object([("ids".to_string(), semio_plugin::DslValue::Array(listed.iter().map(|id| semio_plugin::DslValue::String(id.clone())).collect()))]));
+        let command = BimModelApp::command_from_action(id, &mut arguments.clone(), &mut None).ok()?;
+        let mut context = ctx(&[]);
+        context.selected = placed.clone();
+        context.window_kind = plan::WINDOW_KIND_ID.into();
+        context.plan.hidden_elements = hidden.to_vec();
+        Some(run(&model, |doc, cfg| dispatch_on_shown(&command, doc, cfg, &mut context)))
+    };
+    let kept = [walls.first().cloned().expect("a wall")];
+    let all_but_one: Vec<String> = placed.iter().filter(|id| !kept.contains(id)).cloned().collect();
+    for id in edits {
+        for (hidden, listed) in [(&placed, &Vec::new()), (&placed, &placed), (&all_but_one, &Vec::new()), (&all_but_one, &placed)] {
+            let Some(Ok(emit)) = attempt(id, listed, hidden) else { continue };
+            let written = format!("{:?}", emit.artifact_mutations);
+            for concealed in hidden {
+                assert!(!written.contains(&format!("{concealed:?}")), "{id} reaches the hidden {concealed}: {written}");
+            }
+        }
+    }
+    for id in ["deleteSelection", "flipWalls", "splitWall", "storeyUp", "storeyDown", "duplicateSelection"] {
+        let result = attempt(id, &[], &placed).expect("a command without arguments");
+        assert_eq!(code(result), Some("bim.selection.hidden".to_string()), "{id}");
     }
 }

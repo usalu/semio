@@ -1,107 +1,181 @@
 //! 🖊️ Flow draw module: 2D vector-graphics operators backed by [`flow_extension_sdk::DrawingStore`].
 
-use flow_extension_sdk::with_drawing_kernel as with_kernel;
-use flow_extension_sdk::{DrawingFontFamily, DrawingHandle, DrawingKernel, DrawingStore, FillStyle, GradientStop, LineCap, LineJoin, StrokeStyle};
-use neural_engine::{channel_output, Atom, ChannelSpec, Dictionary, EvalError, FieldSpec, Operator, OperatorImpl, OperatorInfo, Registry, Schema, Value};
+use neural_engine::{Atom, Cardinality, ChannelSpec, Dictionary, FieldSpec, Operator, OperatorImpl, OperatorInfo, Registry, Schema, Value};
 use semio_framework_value::ValueType;
-use semio_framework_2d::{DrawingError, Vec2};
+use std::f64::consts::{FRAC_PI_2, TAU};
 
-// #region 🔖️Helpers
+#[path = "📐️geometry/🦀️.rs"]
+mod geometry;
+#[path = "🧰️values/🦀️.rs"]
+mod values;
+#[path = "🔷️shapes/🦀️.rs"]
+mod shapes;
+#[path = "🛤️paths/🦀️.rs"]
+mod paths;
+#[path = "🎨️style/🦀️.rs"]
+mod style;
+#[path = "🔀️arrange/🦀️.rs"]
+mod arrange;
+#[path = "🔤️label/🦀️.rs"]
+mod label;
+#[path = "🔍️inspect/🦀️.rs"]
+mod inspect;
 
-fn map_kernel_error(error: &DrawingError) -> EvalError {
-    EvalError::InvalidInput(error.to_string())
+use arrange::*;
+use inspect::*;
+use label::*;
+use paths::*;
+use shapes::*;
+use style::*;
+
+// #region 🔖️Channels
+fn channel(name: &str) -> ChannelSpec {
+    let (code, abbreviation, full_name) = match name {
+        "x" => ("X", "X", "PositionX"),
+        "y" => ("Y", "Y", "PositionY"),
+        "width" => ("W", "Wid", "Width"),
+        "height" => ("H", "Hgt", "Height"),
+        "cx" => ("CX", "CX", "CenterX"),
+        "cy" => ("CY", "CY", "CenterY"),
+        "rx" => ("RX", "RX", "RadiusX"),
+        "ry" => ("RY", "RY", "RadiusY"),
+        "r" => ("R", "Rad", "Radius"),
+        "x1" => ("X1", "X1", "StartX"),
+        "y1" => ("Y1", "Y1", "StartY"),
+        "x2" => ("X2", "X2", "EndX"),
+        "y2" => ("Y2", "Y2", "EndY"),
+        "c1x" => ("AX", "C1X", "FirstControlX"),
+        "c1y" => ("AY", "C1Y", "FirstControlY"),
+        "c2x" => ("BX", "C2X", "SecondControlX"),
+        "c2y" => ("BY", "C2Y", "SecondControlY"),
+        "points" => ("PS", "Pts", "Points"),
+        "data" => ("DA", "Data", "PathData"),
+        "closed" => ("CL", "Clsd", "Closed"),
+        "drawing" => ("D", "Drw", "Drawing"),
+        "drawings" => ("DS", "Drws", "Drawings"),
+        "a" => ("A", "A", "FirstDrawing"),
+        "b" => ("B", "B", "SecondDrawing"),
+        "target" => ("T", "Tgt", "Target"),
+        "clip" => ("C", "Clip", "ClipShape"),
+        "distance" => ("DI", "Dist", "Distance"),
+        "tolerance" => ("TL", "Tol", "Tolerance"),
+        "t" => ("T", "T", "Parameter"),
+        "count" => ("N", "Cnt", "Count"),
+        "start" => ("S0", "Strt", "StartAngle"),
+        "sweep" => ("SW", "Swp", "SweepAngle"),
+        "outer" => ("RO", "Out", "OuterRadius"),
+        "inner" => ("RI", "Inn", "InnerRadius"),
+        "radius" => ("CR", "Rnd", "CornerRadius"),
+        "sides" => ("SD", "Sds", "Sides"),
+        "columns" => ("CN", "Cols", "Columns"),
+        "rows" => ("RN", "Rows", "Rows"),
+        "head" => ("HD", "Head", "HeadLength"),
+        "offset" => ("OF", "Off", "LineOffset"),
+        "size" => ("SZ", "Size", "Size"),
+        "text" => ("TX", "Text", "Text"),
+        "label" => ("LB", "Lbl", "Label"),
+        "decimals" => ("DC", "Dec", "Decimals"),
+        "family" => ("FF", "Font", "FontFamily"),
+        "align" => ("AL", "Algn", "Alignment"),
+        "angle" => ("AN", "Ang", "Angle"),
+        "color" => ("CO", "Col", "Color"),
+        "colorR" => ("Re", "Red", "Red"),
+        "colorG" => ("Gr", "Grn", "Green"),
+        "colorB" => ("Bl", "Blu", "Blue"),
+        "colorA" => ("Al", "Alph", "Alpha"),
+        "startColor" => ("C1", "Col1", "StartColor"),
+        "endColor" => ("C2", "Col2", "EndColor"),
+        "startR" => ("R1", "Red1", "StartRed"),
+        "startG" => ("G1", "Grn1", "StartGreen"),
+        "startB" => ("B1", "Blu1", "StartBlue"),
+        "startA" => ("A1", "Alp1", "StartAlpha"),
+        "endR" => ("R2", "Red2", "EndRed"),
+        "endG" => ("G2", "Grn2", "EndGreen"),
+        "endB" => ("B2", "Blu2", "EndBlue"),
+        "endA" => ("A2", "Alp2", "EndAlpha"),
+        "cap" => ("CP", "Cap", "LineCap"),
+        "join" => ("JN", "Join", "LineJoin"),
+        "dash" => ("DH", "Dash", "DashPattern"),
+        "opacity" => ("OP", "Opac", "Opacity"),
+        "dx" => ("DX", "DX", "DeltaX"),
+        "dy" => ("DY", "DY", "DeltaY"),
+        "sx" => ("SX", "SX", "ScaleX"),
+        "sy" => ("SY", "SY", "ScaleY"),
+        "ax" => ("KX", "SkwX", "SkewX"),
+        "ay" => ("KY", "SkwY", "SkewY"),
+        "xx" => ("XX", "XX", "MatrixXX"),
+        "yx" => ("YX", "YX", "MatrixYX"),
+        "xy" => ("XY", "XY", "MatrixXY"),
+        "yy" => ("YY", "YY", "MatrixYY"),
+        "horizontal" => ("HZ", "Horz", "Horizontal"),
+        "vertical" => ("VT", "Vert", "Vertical"),
+        "axis" => ("AX", "Axis", "Axis"),
+        "proportional" => ("PR", "Prop", "Proportional"),
+        "turn" => ("TU", "Turn", "TurnCopies"),
+        "layers" => ("LY", "Lyrs", "LayerNumbers"),
+        "name" => ("NM", "Name", "GroupName"),
+        "point" => ("PT", "Pnt", "Point"),
+        "direction" => ("AN", "Ang", "TangentAngle"),
+        "tangent" => ("TG", "Tan", "Tangent"),
+        "length" => ("L", "Len", "Length"),
+        "tangents" => ("TS", "Tans", "Tangents"),
+        "spacing" => ("SP", "Spc", "Spacing"),
+        "center" => ("C", "Ctr", "Center"),
+        "area" => ("A", "Area", "Area"),
+        "perimeter" => ("U", "Perm", "Perimeter"),
+        "inside" => ("IN", "In", "Inside"),
+        "shapes" => ("SH", "Shps", "ShapeCount"),
+        "contours" => ("CT", "Ctrs", "ContourCount"),
+        "svg" => ("SV", "SVG", "SvgText"),
+        "pdf" => ("PF", "PDF", "PdfBase64"),
+        "lines" => ("LN", "Lns", "LineCount"),
+        other => unreachable!("undeclared draw channel {other}"),
+    };
+    ChannelSpec::named(code, abbreviation, name, full_name)
 }
 
-fn kind_label(kind: flow_extension_sdk::DrawingKind) -> &'static str {
-    match kind {
-        flow_extension_sdk::DrawingKind::Rect => "rect",
-        flow_extension_sdk::DrawingKind::Ellipse => "ellipse",
-        flow_extension_sdk::DrawingKind::Circle => "circle",
-        flow_extension_sdk::DrawingKind::Line => "line",
-        flow_extension_sdk::DrawingKind::Polygon => "polygon",
-        flow_extension_sdk::DrawingKind::Path => "path",
-        flow_extension_sdk::DrawingKind::Text => "text",
-        flow_extension_sdk::DrawingKind::Group => "group",
-    }
+fn atom(schema: &str, value: Atom) -> Value {
+    Value::Dictionary(Dictionary::with_schema(schema).insert("value", Value::Atom(value)))
 }
 
-fn drawing_dict(kernel: &DrawingStore, handle: &DrawingHandle) -> Result<Dictionary, EvalError> {
-    let kind = kernel.kind(handle).map_err(|error| map_kernel_error(&error))?;
-    let projection = flow_extension_sdk::encode_rectangle_projection(kernel.rectangle_projection(handle));
-    Ok(Dictionary::with_schema("draw.drawing").insert("handle", Value::Atom(Atom::String(handle.as_str().to_string()))).insert("kind", Value::Atom(Atom::String(kind_label(kind).into()))).insert("projection", Value::Atom(Atom::String(projection))))
+fn number(name: &str, default: f64) -> ChannelSpec {
+    channel(name).with_value_types(&["number"]).with_default(atom("number", Atom::Decimal(default)))
 }
 
-fn read_channel_number(input: &Dictionary, key: &str) -> Result<f64, EvalError> {
-    let dict = input.get(key).and_then(|value| value.as_dictionary()).ok_or_else(|| EvalError::MissingInput(key.into()))?;
-    dict.get("value").and_then(|value| value.as_atom()).and_then(|atom| atom.as_f64()).ok_or_else(|| EvalError::MissingInput(key.into()))
+fn word(name: &str, default: &str) -> ChannelSpec {
+    channel(name).with_value_types(&["text"]).with_default(atom("text", Atom::String(default.into())))
 }
 
-fn read_drawing(input: &Dictionary, key: &str) -> Result<DrawingHandle, EvalError> {
-    let dict = input.get(key).and_then(|value| value.as_dictionary()).ok_or_else(|| EvalError::MissingInput(key.into()))?;
-    let handle = dict.get("handle").and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()).ok_or_else(|| EvalError::MissingInput(format!("{key}.handle")))?;
-    Ok(DrawingHandle(handle.to_string()))
+fn flag(name: &str, default: bool) -> ChannelSpec {
+    channel(name).with_value_types(&["boolean"]).with_default(atom("boolean", Atom::Boolean(default)))
 }
 
-fn read_point_list(input: &Dictionary, key: &str) -> Result<Vec<Vec2>, EvalError> {
-    let list = input.get(key).and_then(|value| value.as_dictionary()).filter(|dict| dict.schema() == Some("list")).ok_or_else(|| EvalError::MissingInput(key.into()))?;
-    let mut indices: Vec<usize> = list.keys().filter_map(|key| key.parse().ok()).collect();
-    indices.sort_unstable();
-    indices
-        .into_iter()
-        .map(|index| {
-            let dict = list.get(&index.to_string()).and_then(|value| value.as_dictionary()).ok_or_else(|| EvalError::InvalidInput(format!("{key}[{index}] must be a point")))?;
-            Ok([dict.get("x").and_then(|v| v.as_atom()).and_then(|a| a.as_f64()).unwrap_or(0.0), dict.get("y").and_then(|v| v.as_atom()).and_then(|a| a.as_f64()).unwrap_or(0.0)])
-        })
-        .collect()
+fn typed(name: &str, types: &[&str]) -> ChannelSpec {
+    channel(name).with_value_types(types)
 }
 
-fn read_rgba(input: &Dictionary, key: &str) -> [f64; 4] {
-    [
-        read_channel_number(input, &format!("{key}R")).unwrap_or(0.0),
-        read_channel_number(input, &format!("{key}G")).unwrap_or(0.0),
-        read_channel_number(input, &format!("{key}B")).unwrap_or(0.0),
-        read_channel_number(input, &format!("{key}A")).unwrap_or(1.0),
-    ]
+fn drawing(name: &str) -> ChannelSpec {
+    typed(name, &["draw.drawing"])
 }
 
-fn number_channel(id: &str, operator_id: &str, default: f64) -> ChannelSpec {
-    ChannelSpec::number_default(id, default, &[operator_id])
+fn color_value(name: &str) -> ChannelSpec {
+    typed(name, &["color"])
 }
 
-fn drawing_channel(id: &str, operator_id: &str) -> ChannelSpec {
-    ChannelSpec::requires(id, &[operator_id])
+fn items(name: &str, types: &[&str]) -> ChannelSpec {
+    typed(name, &["list"]).with_item_types(types).with_cardinality(Cardinality::ZeroOrMore)
 }
 
-fn list_channel(id: &str, operator_id: &str) -> ChannelSpec {
-    ChannelSpec::list(id, &[operator_id])
+fn corners(default: &[[f64; 2]]) -> ChannelSpec {
+    let list = default.iter().enumerate().fold(Dictionary::with_schema("list"), |list, (index, point)| list.insert(index.to_string(), values::coordinates("point", *point)));
+    items("points", &["point", "vector"]).with_default(Value::Dictionary(list))
 }
 
-fn text_channel(id: &str, operator_id: &str) -> ChannelSpec {
-    ChannelSpec::text_default(id, "", &[operator_id])
+fn rgba(prefix: &str, default: [f64; 4]) -> [ChannelSpec; 4] {
+    let mut parts = default.into_iter();
+    ["R", "G", "B", "A"].map(|part| number(&format!("{prefix}{part}"), parts.next().unwrap_or(1.0)))
 }
-
-fn out_drawing(full_name: &str) -> ChannelSpec {
-    ChannelSpec::named("D", "Drw", "draw.drawing", full_name)
-}
-
-#[allow(
-    clippy::too_many_arguments,
-    reason = "positional operator-metadata builder mirroring this file's registration table shape (id/name/abbr/icon/summary/inputs/outputs/group columns); restructuring into a params struct would only churn call sites with no behavior change"
-)]
-fn operator_info(id: &str, name: &str, abbr: &str, icon: &str, summary: &str, inputs: Vec<ChannelSpec>, outputs: Vec<ChannelSpec>, group: &[&str]) -> OperatorInfo {
-    OperatorInfo {
-        id: id.into(),
-        extension: "draw".into(),
-        name: name.into(),
-        abbreviation: abbr.into(),
-        icon: icon.into(),
-        summary: summary.into(),
-        inputs,
-        outputs,
-        group: group.iter().map(|entry| (*entry).to_string()).collect(),
-        ..Default::default()
-    }
-}
+// #endregion 🔖️Channels
 
 fn drawing_schema() -> Schema {
     Schema {
@@ -110,614 +184,117 @@ fn drawing_schema() -> Schema {
         name: "Drawing".into(),
         icon: "emoji:🖊️".into(),
         summary: "Opaque 2D drawing handle".into(),
-        fields: vec![FieldSpec::new("handle", ValueType::Text), FieldSpec::new("kind", ValueType::Text), FieldSpec::new("projection", ValueType::Text)],
+        fields: ["handle", "kind", "projection", "name"].into_iter().map(|field| FieldSpec::new(field, ValueType::Text)).collect(),
     }
 }
 
-// #endregion 🔖️Helpers
-
-// #region 🔖️ShapeMutations
-struct ShapeRect;
-impl Operator for ShapeRect {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let x = read_channel_number(input, "x")?;
-            let y = read_channel_number(input, "y")?;
-            let width = read_channel_number(input, "width")?;
-            let height = read_channel_number(input, "height")?;
-            let handle = k.rect(x, y, width, height).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
+/// 🧾️ One row of the operator table: identity, palette path, channels and implementation.
+struct Row {
+    id: &'static str,
+    name: &'static str,
+    abbreviation: &'static str,
+    icon: &'static str,
+    group: &'static str,
+    summary: &'static str,
+    inputs: Vec<ChannelSpec>,
+    outputs: Vec<ChannelSpec>,
+    operator: Box<dyn Operator>,
 }
 
-struct ShapeEllipse;
-impl Operator for ShapeEllipse {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let cx = read_channel_number(input, "cx")?;
-            let cy = read_channel_number(input, "cy")?;
-            let rx = read_channel_number(input, "rx")?;
-            let ry = read_channel_number(input, "ry")?;
-            let handle = k.ellipse(cx, cy, rx, ry).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
+fn row(operator: impl Operator + 'static, [id, name, abbreviation, icon, group, summary]: [&'static str; 6], inputs: Vec<ChannelSpec>, outputs: Vec<ChannelSpec>) -> Row {
+    Row { id, name, abbreviation, icon, group, summary, inputs, outputs, operator: Box::new(operator) }
 }
 
-struct ShapeCircle;
-impl Operator for ShapeCircle {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let cx = read_channel_number(input, "cx")?;
-            let cy = read_channel_number(input, "cy")?;
-            let r = read_channel_number(input, "r")?;
-            let handle = k.circle(cx, cy, r).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
+fn made(full_name: &str) -> Vec<ChannelSpec> {
+    vec![ChannelSpec::named("D", "Drw", "draw.drawing", full_name).with_value_types(&["draw.drawing"])]
 }
 
-struct ShapeLine;
-impl Operator for ShapeLine {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let x1 = read_channel_number(input, "x1")?;
-            let y1 = read_channel_number(input, "y1")?;
-            let x2 = read_channel_number(input, "x2")?;
-            let y2 = read_channel_number(input, "y2")?;
-            let handle = k.line(x1, y1, x2, y2).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
+fn result(name: &str, types: &[&str]) -> ChannelSpec {
+    typed(name, types)
 }
 
-struct ShapePolygon;
-impl Operator for ShapePolygon {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let points = read_point_list(input, "points")?;
-            let handle = k.polygon(&points).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
-}
-// #endregion 🔖️ShapeMutations
-
-// #region 🔖️PathMutations
-struct PathPolyline;
-impl Operator for PathPolyline {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let points = read_point_list(input, "points")?;
-            let handle = k.polyline_path(&points).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
+fn list_result(name: &str, item: &str) -> ChannelSpec {
+    items(name, &[item])
 }
 
-struct PathRect;
-impl Operator for PathRect {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let x = read_channel_number(input, "x")?;
-            let y = read_channel_number(input, "y")?;
-            let width = read_channel_number(input, "width")?;
-            let height = read_channel_number(input, "height")?;
-            let handle = k.rect_path(x, y, width, height).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
+/// 📇️ Every draw operator.
+fn table() -> Vec<Row> {
+    vec![
+        row(ShapeRect, ["draw.shape.rect", "Rect", "Rct", "emoji:▭️", "Shapes", "Axis-aligned rectangle"], vec![number("x", 0.0), number("y", 0.0), number("width", 10.0), number("height", 10.0)], made("Rectangle")),
+        row(ShapeEllipse, ["draw.shape.ellipse", "Ellipse", "Ell", "emoji:⬭️", "Shapes", "Ellipse around a center"], vec![number("cx", 0.0), number("cy", 0.0), number("rx", 10.0), number("ry", 5.0)], made("Ellipse")),
+        row(ShapeCircle, ["draw.shape.circle", "Circle", "Cir", "emoji:⚪️", "Shapes", "Circle around a center"], vec![number("cx", 0.0), number("cy", 0.0), number("r", 5.0)], made("Circle")),
+        row(ShapeLine, ["draw.shape.line", "Line", "Lin", "emoji:╱️", "Shapes", "Line between two points"], vec![number("x1", 0.0), number("y1", 0.0), number("x2", 10.0), number("y2", 10.0)], made("Line")),
+        row(ShapePolygon, ["draw.shape.polygon", "Polygon", "Pol", "emoji:🔶️", "Shapes", "Closed polygon through points"], vec![corners(&[[0.0, 0.0], [10.0, 0.0], [5.0, 8.0]])], made("Polygon")),
+        row(ShapeStar, ["draw.shape.star", "Star", "Star", "emoji:⭐️", "Shapes", "Star with a chosen number of tips"], vec![number("cx", 0.0), number("cy", 0.0), number("outer", 10.0), number("inner", 4.0), number("count", 5.0)], made("Star")),
+        row(ShapeRoundedRect, ["draw.shape.roundedRect", "Rounded Rect", "RRct", "emoji:▢️", "Shapes", "Rectangle with rounded corners"], vec![number("x", 0.0), number("y", 0.0), number("width", 10.0), number("height", 10.0), number("radius", 2.0)], made("RoundedRectangle")),
+        row(ShapeSector, ["draw.shape.sector", "Sector", "Sect", "emoji:🍕️", "Shapes", "Pie slice of a circle"], vec![number("cx", 0.0), number("cy", 0.0), number("r", 10.0), number("start", 0.0), number("sweep", FRAC_PI_2)], made("Sector")),
+        row(ShapeRing, ["draw.shape.ring", "Ring", "Ring", "emoji:🍩️", "Shapes", "Ring between two circles"], vec![number("cx", 0.0), number("cy", 0.0), number("outer", 10.0), number("inner", 6.0)], made("Ring")),
+        row(ShapeRegularPolygon, ["draw.shape.regularPolygon", "Regular Polygon", "NGon", "emoji:⬡️", "Shapes", "Polygon with equal sides"], vec![number("cx", 0.0), number("cy", 0.0), number("r", 10.0), number("sides", 6.0)], made("RegularPolygon")),
+        row(ShapeGrid, ["draw.shape.grid", "Grid", "Grid", "emoji:🌐️", "Shapes", "Lines dividing a box into columns and rows"], vec![number("x", 0.0), number("y", 0.0), number("width", 10.0), number("height", 10.0), number("columns", 4.0), number("rows", 4.0)], made("Grid")),
+        row(ShapeArrow, ["draw.shape.arrow", "Arrow", "Arw", "emoji:➡️", "Shapes", "Arrow from a start to a tip"], vec![number("x1", 0.0), number("y1", 0.0), number("x2", 20.0), number("y2", 0.0), number("head", 4.0)], made("Arrow")),
+        row(ShapeDimension, ["draw.shape.dimension", "Dimension", "Dim", "emoji:📏️", "Shapes", "Dimension line with arrows and the measured value"], vec![number("x1", 0.0), number("y1", 0.0), number("x2", 100.0), number("y2", 0.0), number("offset", 15.0), number("size", 8.0), word("label", ""), number("decimals", 2.0), word("family", "Anta")], made("Dimension")),
+        row(PathPolyline, ["draw.path.polyline", "Polyline", "Pln", "emoji:📈️", "Paths", "Open path through points"], vec![corners(&[[0.0, 0.0], [5.0, 8.0], [10.0, 0.0]])], made("PolylinePath")),
+        row(PathRect, ["draw.path.rect", "Rect Path", "Rph", "emoji:🟦️", "Paths", "Rectangle as a path"], vec![number("x", 0.0), number("y", 0.0), number("width", 10.0), number("height", 10.0)], made("RectPath")),
+        row(PathArc, ["draw.path.arc", "Arc", "Arc", "emoji:🌙️", "Paths", "Circular arc from a start angle"], vec![number("cx", 0.0), number("cy", 0.0), number("r", 10.0), number("start", 0.0), number("sweep", FRAC_PI_2)], made("ArcPath")),
+        row(PathQuadratic, ["draw.path.quadratic", "Quadratic Curve", "Quad", "emoji:⤴️", "Paths", "Curve with one control point"], vec![number("x1", 0.0), number("y1", 0.0), number("cx", 5.0), number("cy", 10.0), number("x2", 10.0), number("y2", 0.0)], made("QuadraticPath")),
+        row(PathCubic, ["draw.path.cubic", "Cubic Curve", "Cub", "emoji:🪢️", "Paths", "Curve with two control points"], vec![number("x1", 0.0), number("y1", 0.0), number("c1x", 0.0), number("c1y", 10.0), number("c2x", 10.0), number("c2y", 10.0), number("x2", 10.0), number("y2", 0.0)], made("CubicPath")),
+        row(PathSpline, ["draw.path.spline", "Spline", "Spl", "emoji:〰️", "Paths", "Smooth curve through every point"], vec![corners(&[[0.0, 0.0], [5.0, 8.0], [10.0, 0.0], [15.0, 8.0]]), flag("closed", false)], made("SplinePath")),
+        row(PathSvg, ["draw.path.svg", "SVG Path", "SvgP", "emoji:📜️", "Paths", "Path from SVG path data"], vec![word("data", "M 0 0 C 0 10 10 10 10 0 Z")], made("SvgPath")),
+        row(PathClose, ["draw.path.close", "Close Path", "Clos", "emoji:🔒️", "Paths", "Closes every open contour"], vec![drawing("drawing")], made("ClosedPath")),
+        row(PathReverse, ["draw.path.reverse", "Reverse Path", "Rev", "emoji:↩️", "Paths", "Reverses the direction of a path"], vec![drawing("drawing")], made("ReversedPath")),
+        row(PathOffset, ["draw.path.offset", "Offset Path", "Ofs", "emoji:🪄️", "Paths", "Parallel outline; positive grows a closed shape"], vec![drawing("drawing"), number("distance", 2.0)], made("OffsetPath")),
+        row(PathSimplify, ["draw.path.simplify", "Simplify Path", "Simp", "emoji:🪶️", "Paths", "Removes points that barely change the outline"], vec![drawing("drawing"), number("tolerance", 0.5)], made("SimplifiedPath")),
+        row(PathAt, ["draw.path.at", "Point At", "At", "emoji:📍️", "Paths", "Point, tangent and length at a fraction of a path"], vec![drawing("drawing"), number("t", 0.5)], vec![result("point", &["point"]), result("tangent", &["vector"]), result("direction", &["number"]), result("length", &["number"])]),
+        row(PathDivide, ["draw.path.divide", "Divide Path", "Div", "emoji:➗️", "Paths", "Points that divide a path into equal parts"], vec![drawing("drawing"), number("count", 4.0)], vec![list_result("points", "point"), list_result("tangents", "vector"), result("spacing", &["number"])]),
+        row(StyleFill, ["draw.style.fill", "Fill", "Fil", "emoji:🪣️", "Style", "Solid fill"], [vec![drawing("drawing"), color_value("color")], rgba("color", [1.0, 1.0, 1.0, 1.0]).into()].concat(), made("FilledDrawing")),
+        row(StyleStroke, ["draw.style.stroke", "Stroke", "Str", "emoji:🖌️", "Style", "Outline with width, dash, cap and join"], [vec![drawing("drawing"), number("width", 1.0), color_value("color")], rgba("color", [0.0, 0.0, 0.0, 1.0]).into(), vec![word("cap", "butt"), word("join", "miter"), items("dash", &["number"])]].concat(), made("StrokedDrawing")),
+        row(StyleOpacity, ["draw.style.opacity", "Opacity", "Opa", "emoji:🫥️", "Style", "Makes a drawing see-through"], vec![drawing("drawing"), number("opacity", 0.5)], made("FadedDrawing")),
+        row(GradientLinear, ["draw.gradient.linear", "Linear Gradient", "Lgr", "emoji:🌈️", "Gradient", "Fill blending along a line"], [vec![drawing("drawing"), number("x1", 0.0), number("y1", 0.0), number("x2", 10.0), number("y2", 0.0), color_value("startColor"), color_value("endColor")], rgba("start", [1.0, 0.0, 0.0, 1.0]).into(), rgba("end", [0.0, 0.0, 1.0, 1.0]).into()].concat(), made("GradientDrawing")),
+        row(GradientRadial, ["draw.gradient.radial", "Radial Gradient", "Rgr", "emoji:🎯️", "Gradient", "Fill blending outwards from a center"], [vec![drawing("drawing"), number("cx", 0.0), number("cy", 0.0), number("r", 10.0), color_value("startColor"), color_value("endColor")], rgba("start", [1.0, 0.0, 0.0, 1.0]).into(), rgba("end", [0.0, 0.0, 1.0, 1.0]).into()].concat(), made("RadialDrawing")),
+        row(XformTranslate, ["draw.xform.translate", "Translate", "Trn", "emoji:↔️", "Transform", "Moves a drawing"], vec![drawing("drawing"), number("dx", 0.0), number("dy", 0.0)], made("TranslatedDrawing")),
+        row(XformRotate, ["draw.xform.rotate", "Rotate", "Rot", "emoji:🔄️", "Transform", "Rotates a drawing around the origin"], vec![drawing("drawing"), number("angle", 0.0)], made("RotatedDrawing")),
+        row(XformScale, ["draw.xform.scale", "Scale", "Scl", "emoji:↕️", "Transform", "Scales a drawing from the origin"], vec![drawing("drawing"), number("sx", 1.0), number("sy", 1.0)], made("ScaledDrawing")),
+        row(XformSkew, ["draw.xform.skew", "Skew", "Skw", "emoji:▱️", "Transform", "Slants a drawing by two angles"], vec![drawing("drawing"), number("ax", 0.0), number("ay", 0.0)], made("SkewedDrawing")),
+        row(XformMirror, ["draw.xform.mirror", "Mirror", "Mir", "emoji:🪞️", "Transform", "Mirrors at a line through a point"], vec![drawing("drawing"), number("x", 0.0), number("y", 0.0), number("angle", FRAC_PI_2)], made("MirroredDrawing")),
+        row(XformMatrix, ["draw.xform.matrix", "Matrix", "Mat", "emoji:🧮️", "Transform", "Applies an affine matrix"], vec![drawing("drawing"), number("xx", 1.0), number("yx", 0.0), number("xy", 0.0), number("yy", 1.0), number("dx", 0.0), number("dy", 0.0)], made("MatrixDrawing")),
+        row(XformFit, ["draw.xform.fit", "Fit Into Box", "Fit", "emoji:🔲️", "Transform", "Moves and scales a drawing into a box"], vec![drawing("drawing"), number("x", 0.0), number("y", 0.0), number("width", 10.0), number("height", 10.0), flag("proportional", true)], made("FittedDrawing")),
+        row(ArrangeAlign, ["draw.arrange.align", "Align", "Aln", "emoji:📌️", "Arrange", "Aligns drawings to their common box"], vec![items("drawings", &["draw.drawing"]), word("horizontal", "left"), word("vertical", "none")], made("AlignedGroup")),
+        row(ArrangeDistribute, ["draw.arrange.distribute", "Distribute", "Dist", "emoji:↹️", "Arrange", "Spaces drawings with equal gaps"], vec![items("drawings", &["draw.drawing"]), word("axis", "x")], made("DistributedGroup")),
+        row(ArrayLinear, ["draw.array.linear", "Linear Array", "LArr", "emoji:🚃️", "Arrange", "Copies in a row with a constant step"], vec![drawing("drawing"), number("count", 3.0), number("dx", 20.0), number("dy", 0.0)], made("LinearArray")),
+        row(ArrayPolar, ["draw.array.polar", "Polar Array", "PArr", "emoji:🎡️", "Arrange", "Copies around a center"], vec![drawing("drawing"), number("count", 6.0), number("cx", 0.0), number("cy", 0.0), number("sweep", TAU), flag("turn", true)], made("PolarArray")),
+        row(ArrayGrid, ["draw.array.grid", "Grid Array", "GArr", "emoji:🔢️", "Arrange", "Copies in columns and rows"], vec![drawing("drawing"), number("columns", 3.0), number("rows", 2.0), number("dx", 20.0), number("dy", 20.0)], made("GridArray")),
+        row(GroupMerge, ["draw.group.merge", "Merge", "Mrg", "emoji:🗂️", "Group", "Merge drawings into a group"], vec![drawing("a"), drawing("b")], made("MergedGroup")),
+        row(GroupNamed, ["draw.group.named", "Named Group", "NGrp", "emoji:🏷️", "Group", "Groups drawings under a name"], vec![items("drawings", &["draw.drawing"]), word("name", "Group")], made("NamedGroup")),
+        row(GroupLayers, ["draw.group.layers", "Layer Order", "Layr", "emoji:📚️", "Group", "Paints drawings in the order of layer numbers"], vec![items("drawings", &["draw.drawing"]), items("layers", &["number"])], made("LayeredGroup")),
+        row(BoolUnion, ["draw.bool.union", "Union", "Uni", "emoji:∪️", "Boolean", "Area covered by either drawing"], vec![drawing("a"), drawing("b")], made("UnionDrawing")),
+        row(BoolDifference, ["draw.bool.difference", "Difference", "Dif", "emoji:➖️", "Boolean", "First drawing without the second"], vec![drawing("a"), drawing("b")], made("DifferenceDrawing")),
+        row(BoolIntersection, ["draw.bool.intersection", "Intersection", "Int", "emoji:∩️", "Boolean", "Area covered by both drawings"], vec![drawing("a"), drawing("b")], made("IntersectionDrawing")),
+        row(BoolXor, ["draw.bool.xor", "Exclusive Or", "Xor", "emoji:⊕️", "Boolean", "Area covered by exactly one drawing"], vec![drawing("a"), drawing("b")], made("XorDrawing")),
+        row(ClipApply, ["draw.clip.apply", "Clip", "Clp", "emoji:✂️", "Clip", "Shows only what lies inside the clip shape"], vec![drawing("target"), drawing("clip")], made("ClippedDrawing")),
+        row(DrawText, ["draw.text", "Text", "Txt", "emoji:🔤️", "Text", "Text label, also on several lines"], vec![number("x", 0.0), number("y", 0.0), word("text", "Text"), number("size", 16.0), word("family", "Anta"), word("align", "left"), number("angle", 0.0)], made("TextDrawing")),
+        row(TextSize, ["draw.text.size", "Text Size", "TSiz", "emoji:📐️", "Text", "Measured width and height of a text"], vec![word("text", "Text"), number("size", 16.0)], vec![result("width", &["number"]), result("height", &["number"]), result("lines", &["number"])]),
+        row(InspectBounds, ["draw.inspect.bounds", "Bounding Box", "BBox", "emoji:📦️", "Inspect", "Smallest box around a drawing"], vec![drawing("drawing")], vec![result("x", &["number"]), result("y", &["number"]), result("width", &["number"]), result("height", &["number"]), result("center", &["point"])]),
+        row(InspectArea, ["draw.inspect.area", "Area", "Area", "emoji:⬛️", "Inspect", "Area enclosed by the shapes"], vec![drawing("drawing")], vec![result("area", &["number"])]),
+        row(InspectPerimeter, ["draw.inspect.perimeter", "Perimeter", "Peri", "emoji:⭕️", "Inspect", "Length of all outlines"], vec![drawing("drawing")], vec![result("perimeter", &["number"])]),
+        row(InspectContains, ["draw.inspect.contains", "Contains Point", "Has", "emoji:🧿️", "Inspect", "Whether a point lies in a drawing"], vec![drawing("drawing"), typed("point", &["point", "vector"]).with_default(values::coordinates("point", [0.0, 0.0]))], vec![result("inside", &["boolean"])]),
+        row(InspectPoints, ["draw.inspect.points", "Path Points", "Pts", "emoji:⚬️", "Inspect", "Corner and end points of the outlines"], vec![drawing("drawing")], vec![list_result("points", "point"), result("count", &["number"])]),
+        row(InspectCount, ["draw.inspect.count", "Shape Count", "Num", "emoji:🧾️", "Inspect", "Number of shapes and contours"], vec![drawing("drawing")], vec![result("shapes", &["number"]), result("contours", &["number"])]),
+        row(InspectName, ["draw.inspect.name", "Group Name", "GNam", "emoji:🪪️", "Inspect", "Name of a named group"], vec![drawing("drawing")], vec![result("name", &["text"])]),
+        row(ExportSvg, ["draw.export.svg", "Export SVG", "Svg", "emoji:📄️", "Export", "Drawing as SVG text"], vec![drawing("drawing")], vec![result("svg", &["text"])]),
+        row(ExportPdf, ["draw.export.pdf", "Export PDF", "Pdf", "emoji:📑️", "Export", "Drawing as a PDF file in base64"], vec![drawing("drawing")], vec![result("pdf", &["text"])]),
+    ]
 }
-// #endregion 🔖️PathMutations
-
-// #region 🔖️StyleMutations
-struct StyleFill;
-impl Operator for StyleFill {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let drawing = read_drawing(input, "drawing")?;
-            let color = read_rgba(input, "color");
-            let handle = k.set_fill(&drawing, FillStyle::Solid { color }).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
-}
-
-struct StyleStroke;
-impl Operator for StyleStroke {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let drawing = read_drawing(input, "drawing")?;
-            let color = read_rgba(input, "color");
-            let width = read_channel_number(input, "width").unwrap_or(1.0);
-            let stroke = StrokeStyle { color, width, cap: LineCap::Butt, join: LineJoin::Miter, dash: Vec::new() };
-            let handle = k.set_stroke(&drawing, stroke).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
-}
-// #endregion 🔖️StyleMutations
-
-// #region 🔖️XformMutations
-struct XformTranslate;
-impl Operator for XformTranslate {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let drawing = read_drawing(input, "drawing")?;
-            let dx = read_channel_number(input, "dx")?;
-            let dy = read_channel_number(input, "dy")?;
-            let handle = k.translate(&drawing, dx, dy).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
-}
-
-struct XformRotate;
-impl Operator for XformRotate {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let drawing = read_drawing(input, "drawing")?;
-            let angle = read_channel_number(input, "angle")?;
-            let handle = k.rotate(&drawing, angle).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
-}
-
-struct XformScale;
-impl Operator for XformScale {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let drawing = read_drawing(input, "drawing")?;
-            let sx = read_channel_number(input, "sx")?;
-            let sy = read_channel_number(input, "sy").unwrap_or(sx);
-            let handle = k.scale(&drawing, sx, sy).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
-}
-// #endregion 🔖️XformMutations
-
-// #region 🔖️GroupMutations
-struct GroupMerge;
-impl Operator for GroupMerge {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let a = read_drawing(input, "a")?;
-            let b = read_drawing(input, "b")?;
-            let handle = k.group(&[a, b]).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
-}
-// #endregion 🔖️GroupMutations
-
-// #region 🔖️BoolMutations
-struct BoolUnion;
-impl Operator for BoolUnion {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let a = read_drawing(input, "a")?;
-            let b = read_drawing(input, "b")?;
-            let handle = k.bool_union(&a, &b).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
-}
-
-struct BoolDifference;
-impl Operator for BoolDifference {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let a = read_drawing(input, "a")?;
-            let b = read_drawing(input, "b")?;
-            let handle = k.bool_difference(&a, &b).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
-}
-
-struct BoolIntersection;
-impl Operator for BoolIntersection {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let a = read_drawing(input, "a")?;
-            let b = read_drawing(input, "b")?;
-            let handle = k.bool_intersection(&a, &b).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
-}
-// #endregion 🔖️BoolMutations
-
-// #region 🔖️TextMutations
-struct DrawText;
-impl Operator for DrawText {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let x = read_channel_number(input, "x")?;
-            let y = read_channel_number(input, "y")?;
-            let content = input.get("text").and_then(|value| value.as_dictionary()).and_then(|dict| dict.get("value")).and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()).ok_or_else(|| EvalError::MissingInput("text".into()))?;
-            let size = read_channel_number(input, "size").unwrap_or(16.0);
-            let family = input.get("family").and_then(|value| value.as_dictionary()).and_then(|dict| dict.get("value")).and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()).and_then(DrawingFontFamily::parse).ok_or_else(|| EvalError::InvalidInput("Missing or unsupported authored font family".into()))?;
-            let handle = k.text(x, y, content, size, family).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
-}
-// #endregion 🔖️TextMutations
-
-// #region 🔖️GradientMutations
-struct GradientLinear;
-impl Operator for GradientLinear {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let drawing = read_drawing(input, "drawing")?;
-            let x1 = read_channel_number(input, "x1")?;
-            let y1 = read_channel_number(input, "y1")?;
-            let x2 = read_channel_number(input, "x2")?;
-            let y2 = read_channel_number(input, "y2")?;
-            let stops = vec![GradientStop { offset: 0.0, color: read_rgba(input, "start") }, GradientStop { offset: 1.0, color: read_rgba(input, "end") }];
-            let handle = k.linear_gradient_fill(&drawing, x1, y1, x2, y2, &stops).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
-}
-// #endregion 🔖️GradientMutations
-
-// #region 🔖️ClipMutations
-struct ClipApply;
-impl Operator for ClipApply {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        with_kernel(|k| {
-            let target = read_drawing(input, "target")?;
-            let clip = read_drawing(input, "clip")?;
-            let handle = k.apply_clip(&target, &clip).map_err(|error| map_kernel_error(&error))?;
-            Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
-        })
-    }
-}
-// #endregion 🔖️ClipMutations
 
 /// 📦️ Registers all draw operators.
 pub fn register(registry: &mut Registry) {
     registry.register_schema(drawing_schema());
-    let shape = &["Shapes"];
-    let paths = &["Paths"];
-    let style = &["Style"];
-    let xform = &["Transform"];
-    let group = &["Group"];
-    let boolean = &["Boolean"];
-    let text = &["Text"];
-    let gradient = &["Gradient"];
-    let clip = &["Clip"];
-
-    registry.register_operator(
-        operator_info(
-            "draw.shape.rect",
-            "Rect",
-            "Rct",
-            "emoji:▭️",
-            "Axis-aligned rectangle",
-            vec![number_channel("x", "draw.shape.rect", 0.0), number_channel("y", "draw.shape.rect", 0.0), number_channel("width", "draw.shape.rect", 10.0), number_channel("height", "draw.shape.rect", 10.0)],
-            vec![out_drawing("Rectangle")],
-            shape,
-        ),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(ShapeRect) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info(
-            "draw.shape.ellipse",
-            "Ellipse",
-            "Ell",
-            "emoji:⬭️",
-            "Ellipse",
-            vec![number_channel("cx", "draw.shape.ellipse", 0.0), number_channel("cy", "draw.shape.ellipse", 0.0), number_channel("rx", "draw.shape.ellipse", 10.0), number_channel("ry", "draw.shape.ellipse", 5.0)],
-            vec![out_drawing("Ellipse")],
-            shape,
-        ),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(ShapeEllipse) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info(
-            "draw.shape.circle",
-            "Circle",
-            "Cir",
-            "emoji:⚪️",
-            "Circle",
-            vec![number_channel("cx", "draw.shape.circle", 0.0), number_channel("cy", "draw.shape.circle", 0.0), number_channel("r", "draw.shape.circle", 5.0)],
-            vec![out_drawing("Circle")],
-            shape,
-        ),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(ShapeCircle) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info(
-            "draw.shape.line",
-            "Line",
-            "Lin",
-            "emoji:╱️",
-            "Line segment",
-            vec![number_channel("x1", "draw.shape.line", 0.0), number_channel("y1", "draw.shape.line", 0.0), number_channel("x2", "draw.shape.line", 10.0), number_channel("y2", "draw.shape.line", 10.0)],
-            vec![out_drawing("Line")],
-            shape,
-        ),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(ShapeLine) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info("draw.shape.polygon", "Polygon", "Pol", "emoji:⬡️", "Closed polygon", vec![list_channel("points", "draw.shape.polygon")], vec![out_drawing("Polygon")], shape),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(ShapePolygon) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info("draw.path.polyline", "Polyline", "Pln", "emoji:〰", "Open polyline path", vec![list_channel("points", "draw.path.polyline")], vec![out_drawing("PolylinePath")], paths),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(PathPolyline) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info(
-            "draw.path.rect",
-            "Rect Path",
-            "Rph",
-            "emoji:▭️",
-            "Rectangle path",
-            vec![number_channel("x", "draw.path.rect", 0.0), number_channel("y", "draw.path.rect", 0.0), number_channel("width", "draw.path.rect", 10.0), number_channel("height", "draw.path.rect", 10.0)],
-            vec![out_drawing("RectPath")],
-            paths,
-        ),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(PathRect) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info(
-            "draw.style.fill",
-            "Fill",
-            "Fil",
-            "emoji:🪣️",
-            "Solid fill",
-            vec![
-                drawing_channel("drawing", "draw.style.fill"),
-                number_channel("colorR", "draw.style.fill", 1.0),
-                number_channel("colorG", "draw.style.fill", 1.0),
-                number_channel("colorB", "draw.style.fill", 1.0),
-                number_channel("colorA", "draw.style.fill", 1.0),
-            ],
-            vec![out_drawing("FilledDrawing")],
-            style,
-        ),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(StyleFill) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info(
-            "draw.style.stroke",
-            "Stroke",
-            "Str",
-            "emoji:🖌️",
-            "Stroke outline",
-            vec![
-                drawing_channel("drawing", "draw.style.stroke"),
-                number_channel("width", "draw.style.stroke", 1.0),
-                number_channel("colorR", "draw.style.stroke", 0.0),
-                number_channel("colorG", "draw.style.stroke", 0.0),
-                number_channel("colorB", "draw.style.stroke", 0.0),
-                number_channel("colorA", "draw.style.stroke", 1.0),
-            ],
-            vec![out_drawing("StrokedDrawing")],
-            style,
-        ),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(StyleStroke) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info(
-            "draw.xform.translate",
-            "Translate",
-            "Trn",
-            "emoji:↔",
-            "Translate drawing",
-            vec![drawing_channel("drawing", "draw.xform.translate"), number_channel("dx", "draw.xform.translate", 0.0), number_channel("dy", "draw.xform.translate", 0.0)],
-            vec![out_drawing("TranslatedDrawing")],
-            xform,
-        ),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(XformTranslate) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info("draw.xform.rotate", "Rotate", "Rot", "emoji:🔄️", "Rotate drawing", vec![drawing_channel("drawing", "draw.xform.rotate"), number_channel("angle", "draw.xform.rotate", 0.0)], vec![out_drawing("RotatedDrawing")], xform),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(XformRotate) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info(
-            "draw.xform.scale",
-            "Scale",
-            "Scl",
-            "emoji:↕️",
-            "Scale drawing",
-            vec![drawing_channel("drawing", "draw.xform.scale"), number_channel("sx", "draw.xform.scale", 1.0), number_channel("sy", "draw.xform.scale", 1.0)],
-            vec![out_drawing("ScaledDrawing")],
-            xform,
-        ),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(XformScale) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info("draw.group.merge", "Merge", "Mrg", "emoji:🗂️", "Merge drawings into a group", vec![drawing_channel("a", "draw.group.merge"), drawing_channel("b", "draw.group.merge")], vec![out_drawing("MergedGroup")], group),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(GroupMerge) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info("draw.bool.union", "Union", "Uni", "emoji:∪", "Boolean union", vec![drawing_channel("a", "draw.bool.union"), drawing_channel("b", "draw.bool.union")], vec![out_drawing("UnionDrawing")], boolean),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(BoolUnion) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info("draw.bool.difference", "Difference", "Dif", "emoji:−", "Boolean difference", vec![drawing_channel("a", "draw.bool.difference"), drawing_channel("b", "draw.bool.difference")], vec![out_drawing("DifferenceDrawing")], boolean),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(BoolDifference) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info(
-            "draw.bool.intersection",
-            "Intersection",
-            "Int",
-            "emoji:∩",
-            "Boolean intersection",
-            vec![drawing_channel("a", "draw.bool.intersection"), drawing_channel("b", "draw.bool.intersection")],
-            vec![out_drawing("IntersectionDrawing")],
-            boolean,
-        ),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(BoolIntersection) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info(
-            "draw.text",
-            "Text",
-            "Txt",
-            "emoji:🔤️",
-            "Text label",
-            vec![number_channel("x", "draw.text", 0.0), number_channel("y", "draw.text", 0.0), text_channel("text", "draw.text"), number_channel("size", "draw.text", 16.0), text_channel("family", "draw.text")],
-            vec![out_drawing("TextDrawing")],
-            text,
-        ),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(DrawText) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info(
-            "draw.gradient.linear",
-            "Linear Gradient",
-            "Lgr",
-            "emoji:🌈️",
-            "Linear gradient fill",
-            vec![
-                drawing_channel("drawing", "draw.gradient.linear"),
-                number_channel("x1", "draw.gradient.linear", 0.0),
-                number_channel("y1", "draw.gradient.linear", 0.0),
-                number_channel("x2", "draw.gradient.linear", 10.0),
-                number_channel("y2", "draw.gradient.linear", 0.0),
-                number_channel("startR", "draw.gradient.linear", 1.0),
-                number_channel("startG", "draw.gradient.linear", 0.0),
-                number_channel("startB", "draw.gradient.linear", 0.0),
-                number_channel("startA", "draw.gradient.linear", 1.0),
-                number_channel("endR", "draw.gradient.linear", 0.0),
-                number_channel("endG", "draw.gradient.linear", 0.0),
-                number_channel("endB", "draw.gradient.linear", 1.0),
-                number_channel("endA", "draw.gradient.linear", 1.0),
-            ],
-            vec![out_drawing("GradientDrawing")],
-            gradient,
-        ),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(GradientLinear) }],
-        &["draw.drawing"],
-    );
-    registry.register_operator(
-        operator_info("draw.clip.apply", "Clip", "Clp", "emoji:✂️", "Apply clip path", vec![drawing_channel("target", "draw.clip.apply"), drawing_channel("clip", "draw.clip.apply")], vec![out_drawing("ClippedDrawing")], clip),
-        vec![OperatorImpl { schemas: vec![], operator: Box::new(ClipApply) }],
-        &["draw.drawing"],
-    );
+    for row in table() {
+        let mut produces: Vec<String> = row.outputs.iter().flat_map(|output| output.value_types.clone()).collect();
+        produces.dedup();
+        let info = OperatorInfo { id: row.id.into(), extension: "draw".into(), name: row.name.into(), abbreviation: row.abbreviation.into(), icon: row.icon.into(), summary: row.summary.into(), inputs: row.inputs, outputs: row.outputs, group: vec![row.group.into()], ..Default::default() };
+        let produces: Vec<&str> = produces.iter().map(String::as_str).collect();
+        registry.register_operator(info, vec![OperatorImpl { schemas: vec![], operator: row.operator }], &produces);
+    }
     registry.finalize();
 }
 
@@ -737,6 +314,10 @@ pub fn module_registry() -> Registry {
 // #endregion 🔖️Manifest
 
 // #region 🔖️Tests
+/// 🚦️ The drawing kernel is one process-wide store: tests that create handles share the lock, tests that purge handles own it.
+#[cfg(test)]
+static KERNEL_TEST_LOCK: std::sync::RwLock<()> = std::sync::RwLock::new(());
+
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;

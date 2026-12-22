@@ -1,0 +1,445 @@
+{
+ "description": "Language-agnostic vectors of the serve verdict: every row names its input and the wanted serves, reason and detail; the sentences come from the texts of the schema, computed alike by the TypeScript module and the Python oracle. `retry` are the self-retry moments of a failed promotion. `job` names the operation and its remote capability as the catalogue gives it; a recovery capability is one the remote-operation policy lists in `recovery.capabilities`.",
+ "verdicts": [
+  {
+   "name": "a sealed implementation serves",
+   "input": {
+    "implementation": {
+     "state": "sealed"
+    },
+    "previous": null,
+    "readiness": {
+     "ready": true,
+     "detail": "ready"
+    },
+    "nowMs": 1000,
+    "job": null
+   },
+   "want": {
+    "serves": true,
+    "reason": "sealed",
+    "detail": ""
+   }
+  },
+  {
+   "name": "a sealed implementation serves without readiness facts (the checkout begin judges readiness per request)",
+   "input": {
+    "implementation": {
+     "state": "sealed"
+    },
+    "previous": null,
+    "readiness": null,
+    "nowMs": 1000,
+    "job": null
+   },
+   "want": {
+    "serves": true,
+    "reason": "sealed",
+    "detail": ""
+   }
+  },
+  {
+   "name": "a setup that is not ready serves nothing, even when sealed",
+   "input": {
+    "implementation": {
+     "state": "sealed"
+    },
+    "previous": null,
+    "readiness": {
+     "ready": false,
+     "detail": "stage-failed\n  in  repo-mcp"
+    },
+    "nowMs": 1000,
+    "job": null
+   },
+   "want": {
+    "serves": false,
+    "reason": "not-ready",
+    "detail": "stage-failed in repo-mcp"
+   }
+  },
+  {
+   "name": "the defect of 12-21: ready, refreshing, promoting and no complete state serves: not serving until promoted",
+   "input": {
+    "implementation": {
+     "state": "promoting",
+     "sinceMs": 1000
+    },
+    "previous": null,
+    "readiness": {
+     "ready": true,
+     "detail": "ready, refreshing repo-mcp"
+    },
+    "nowMs": 43999,
+    "job": null
+   },
+   "want": {
+    "serves": false,
+    "reason": "promoting",
+    "detail": "42"
+   }
+  },
+  {
+   "name": "a promotion whose clock is behind counts zero seconds",
+   "input": {
+    "implementation": {
+     "state": "promoting",
+     "sinceMs": 5000
+    },
+    "previous": null,
+    "readiness": null,
+    "nowMs": 1000,
+    "job": null
+   },
+   "want": {
+    "serves": false,
+    "reason": "promoting",
+    "detail": "0"
+   }
+  },
+  {
+   "name": "while promoting, the last complete state serves when its own sources are unaffected",
+   "input": {
+    "implementation": {
+     "state": "promoting",
+     "sinceMs": 1000
+    },
+    "previous": {
+     "state": "0123456789abcccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "serves": true
+    },
+    "readiness": {
+     "ready": true,
+     "detail": "ready"
+    },
+    "nowMs": 9000,
+    "job": null
+   },
+   "want": {
+    "serves": true,
+    "reason": "previous",
+    "detail": "0123456789abcccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   }
+  },
+  {
+   "name": "a failed promotion still serves with the last complete state and names the failure",
+   "input": {
+    "implementation": {
+     "state": "failed",
+     "atMs": 2000,
+     "detail": "blocked: a.ts:1:1 broken"
+    },
+    "previous": {
+     "state": "0123456789abcccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "serves": true
+    },
+    "readiness": null,
+    "nowMs": 9000,
+    "job": null
+   },
+   "want": {
+    "serves": true,
+    "reason": "previous",
+    "detail": "0123456789abcccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   }
+  },
+  {
+   "name": "a complete state whose own sources are affected does not serve",
+   "input": {
+    "implementation": {
+     "state": "promoting",
+     "sinceMs": 1000
+    },
+    "previous": {
+     "state": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "serves": false
+    },
+    "readiness": null,
+    "nowMs": 3500,
+    "job": null
+   },
+   "want": {
+    "serves": false,
+    "reason": "promoting",
+    "detail": "2"
+   }
+  },
+  {
+   "name": "a failed promotion without a serving state names the bounded cause (its last characters)",
+   "input": {
+    "implementation": {
+     "state": "failed",
+     "atMs": 2000,
+     "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail: a.ts:1:1 broken"
+    },
+    "previous": {
+     "state": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "serves": false
+    },
+    "readiness": {
+     "ready": true,
+     "detail": "ready"
+    },
+    "nowMs": 9000,
+    "job": null
+   },
+   "want": {
+    "serves": false,
+    "reason": "promotion-failed",
+    "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail: a.ts:1:1 broken"
+   }
+  },
+  {
+   "name": "a failed promotion with an empty detail drops the parenthesis",
+   "input": {
+    "implementation": {
+     "state": "failed",
+     "atMs": 2000,
+     "detail": "  "
+    },
+    "previous": null,
+    "readiness": null,
+    "nowMs": 9000,
+    "job": null
+   },
+   "want": {
+    "serves": false,
+    "reason": "promotion-failed",
+    "detail": ""
+   }
+  },
+  {
+   "name": "a setup that is not ready wins over a serving complete state",
+   "input": {
+    "implementation": {
+     "state": "promoting",
+     "sinceMs": 1000
+    },
+    "previous": {
+     "state": "0123456789abcccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "serves": true
+    },
+    "readiness": {
+     "ready": false,
+     "detail": "replica-stalled"
+    },
+    "nowMs": 9000,
+    "job": null
+   },
+   "want": {
+    "serves": false,
+    "reason": "not-ready",
+    "detail": "replica-stalled"
+   }
+  },
+  {
+   "name": "a promoting worker refuses test-file",
+   "input": {
+    "implementation": {
+     "state": "promoting",
+     "sinceMs": 1000
+    },
+    "previous": null,
+    "readiness": null,
+    "job": {
+     "operation": "test-file",
+     "capability": "test"
+    },
+    "nowMs": 9000
+   },
+   "want": {
+    "serves": false,
+    "reason": "promoting",
+    "detail": "8"
+   }
+  },
+  {
+   "name": "a promoting worker admits tools setup, which repairs it",
+   "input": {
+    "implementation": {
+     "state": "promoting",
+     "sinceMs": 1000
+    },
+    "previous": null,
+    "readiness": null,
+    "job": {
+     "operation": "tools setup",
+     "capability": "tools"
+    },
+    "nowMs": 9000
+   },
+   "want": {
+    "serves": true,
+    "reason": "recovery",
+    "detail": "promoting"
+   }
+  },
+  {
+   "name": "a worker whose promotion failed refuses test-file",
+   "input": {
+    "implementation": {
+     "state": "failed",
+     "atMs": 2000,
+     "detail": "blocked: a.ts:1:1 broken"
+    },
+    "previous": null,
+    "readiness": null,
+    "job": {
+     "operation": "test-file",
+     "capability": "test"
+    },
+    "nowMs": 9000
+   },
+   "want": {
+    "serves": false,
+    "reason": "promotion-failed",
+    "detail": "blocked: a.ts:1:1 broken"
+   }
+  },
+  {
+   "name": "a worker whose promotion failed admits tools setup",
+   "input": {
+    "implementation": {
+     "state": "failed",
+     "atMs": 2000,
+     "detail": "blocked: a.ts:1:1 broken"
+    },
+    "previous": null,
+    "readiness": null,
+    "job": {
+     "operation": "tools setup",
+     "capability": "tools"
+    },
+    "nowMs": 9000
+   },
+   "want": {
+    "serves": true,
+    "reason": "recovery",
+    "detail": "promotion-failed"
+   }
+  },
+  {
+   "name": "a worker whose promotion failed admits doctor",
+   "input": {
+    "implementation": {
+     "state": "failed",
+     "atMs": 2000,
+     "detail": "blocked: a.ts:1:1 broken"
+    },
+    "previous": null,
+    "readiness": null,
+    "job": {
+     "operation": "doctor",
+     "capability": "doctor"
+    },
+    "nowMs": 9000
+   },
+   "want": {
+    "serves": true,
+    "reason": "recovery",
+    "detail": "promotion-failed"
+   }
+  },
+  {
+   "name": "a worker whose setup is not ready admits tools verify",
+   "input": {
+    "implementation": {
+     "state": "sealed"
+    },
+    "previous": null,
+    "readiness": {
+     "ready": false,
+     "detail": "stage-failed"
+    },
+    "job": {
+     "operation": "tools verify",
+     "capability": "tools"
+    },
+    "nowMs": 9000
+   },
+   "want": {
+    "serves": true,
+    "reason": "recovery",
+    "detail": "not-ready"
+   }
+  },
+  {
+   "name": "a promoting worker refuses a checkout test file, which is no operation",
+   "input": {
+    "implementation": {
+     "state": "promoting",
+     "sinceMs": 1000
+    },
+    "previous": null,
+    "readiness": null,
+    "job": {
+     "operation": "checkout test file",
+     "capability": null
+    },
+    "nowMs": 9000
+   },
+   "want": {
+    "serves": false,
+    "reason": "promoting",
+    "detail": "8"
+   }
+  },
+  {
+   "name": "a serving worker admits test-file",
+   "input": {
+    "implementation": {
+     "state": "sealed"
+    },
+    "previous": null,
+    "readiness": null,
+    "job": {
+     "operation": "test-file",
+     "capability": "test"
+    },
+    "nowMs": 9000
+   },
+   "want": {
+    "serves": true,
+    "reason": "sealed",
+    "detail": ""
+   }
+  },
+  {
+   "name": "a serving worker admits tools setup as any other job",
+   "input": {
+    "implementation": {
+     "state": "sealed"
+    },
+    "previous": null,
+    "readiness": null,
+    "job": {
+     "operation": "tools setup",
+     "capability": "tools"
+    },
+    "nowMs": 9000
+   },
+   "want": {
+    "serves": true,
+    "reason": "sealed",
+    "detail": ""
+   }
+  }
+ ],
+ "retry": [
+  {
+   "atMs": 1000,
+   "nowMs": 60999,
+   "want": false
+  },
+  {
+   "atMs": 1000,
+   "nowMs": 61000,
+   "want": true
+  },
+  {
+   "atMs": 1000,
+   "nowMs": 500,
+   "want": false
+  }
+ ]
+}

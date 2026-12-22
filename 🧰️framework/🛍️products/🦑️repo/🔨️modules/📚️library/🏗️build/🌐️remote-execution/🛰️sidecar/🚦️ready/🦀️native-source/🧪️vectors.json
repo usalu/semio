@@ -1,0 +1,2414 @@
+{
+ "description": "EN: Language-agnostic vectors of the native inputs. `cases` are trees (root-relative path to UTF-8 text) with the expected state and inputs (see `inputs` of the model) and the digest over those inputs; `comparisons` say which cases must have the same state and digest; `digests` are digests over explicit inputs (`refused` when an input is not a root-relative path), `digestComparisons` which of them agree; `depInfo` are the root-relative inputs a release records from the paths its dep-info names. DE: Sprachunabhängige Vektoren der nativen Eingaben. `cases` sind Bäume (wurzelrelativer Pfad zu UTF-8-Text) mit dem erwarteten Zustand, den Eingaben und dem Digest über sie; `comparisons` sagen, welche Fälle gleichen Zustand und Digest haben müssen; `digests` sind Digests über ausdrückliche Eingaben (`refused`, wenn eine Eingabe kein wurzelrelativer Pfad ist), `digestComparisons`, welche übereinstimmen; `depInfo` sind die wurzelrelativen Eingaben, die ein Release aus den Pfaden seiner Dep-Info verzeichnet.",
+ "cases": [
+  {
+   "name": "base",
+   "why": "the release record names the Rust source, the schema it embeds and a data file outside the roots",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework/🌐️elsewhere/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/🦀️.rs\", \"🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "digest": "0a3ec279a8785e8c80d6e8f8fc81b1c4cf92e0f10c95efdb779e1b624a67e772"
+   }
+  },
+  {
+   "name": "unread-schema-changed",
+   "why": "a JSON file in a schema folder that no crate reads changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":2}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework/🌐️elsewhere/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/🦀️.rs\", \"🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "digest": "0a3ec279a8785e8c80d6e8f8fc81b1c4cf92e0f10c95efdb779e1b624a67e772"
+   }
+  },
+  {
+   "name": "read-schema-changed",
+   "why": "the JSON file a crate includes with include_str! changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":2}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework/🌐️elsewhere/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/🦀️.rs\", \"🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "digest": "280a89fe6b82bc77a139f371cc5122f6b663e030dae9cd5c2d960ffd6c38294c"
+   }
+  },
+  {
+   "name": "rust-changed",
+   "why": "a Rust source changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "fn two(){}",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework/🌐️elsewhere/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/🦀️.rs\", \"🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "digest": "668781844c1d00f000b8c603e74074e3239b4fea7b8008d5cc49265731ef558a"
+   }
+  },
+  {
+   "name": "embedded-elsewhere-changed",
+   "why": "an embedded data file outside the declared roots changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":2}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework/🌐️elsewhere/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/🦀️.rs\", \"🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "digest": "e9c966eb7ed5887dcc37c8ce57d7703ce66cf5e490ce791d87cccdc69645ba00"
+   }
+  },
+  {
+   "name": "lock-changed",
+   "why": "the workspace lock changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock two",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework/🌐️elsewhere/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/🦀️.rs\", \"🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "digest": "e798701d80259409943761462bd01cf118e72ebb40a05d1c701b405dc72108ec"
+   }
+  },
+  {
+   "name": "typescript-changed",
+   "why": "a TypeScript file changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export const x=1",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework/🌐️elsewhere/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/🦀️.rs\", \"🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "digest": "0a3ec279a8785e8c80d6e8f8fc81b1c4cf92e0f10c95efdb779e1b624a67e772"
+   }
+  },
+  {
+   "name": "new-include-before-rebuild",
+   "why": "a Rust source adds an include_str! target; the record of the old release does not name it yet, the Rust change is the input",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");const TEXT:&str=include_str!(\"📖️texts/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework/🌐️elsewhere/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/🦀️.rs\", \"🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "digest": "22c7c92d3d082af31cfcf1fb8fe9ed62299cb6fe63b41566d80966ef131f5133"
+   }
+  },
+  {
+   "name": "new-include-after-rebuild",
+   "why": "the rebuilt release records the new include_str! target",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");const TEXT:&str=include_str!(\"📖️texts/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework/🌐️elsewhere/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/🦀️.rs\", \"🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "digest": "5cf08d6b4f3a5e1dd85afc997ca78dc93c4a79d47e5f873410b51e1f753e46e2"
+   }
+  },
+  {
+   "name": "new-include-target-changed",
+   "why": "the newly included target changed after the rebuild",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");const TEXT:&str=include_str!(\"📖️texts/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":2}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework/🌐️elsewhere/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/🦀️.rs\", \"🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "digest": "69ef8cd4baa021fb37d46ad2064516bacb7d46266ebf481a9b64d0763dac3845"
+   }
+  },
+  {
+   "name": "record-deleted-input",
+   "why": "an input the record names was deleted from the tree",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework/🌐️elsewhere/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/🦀️.rs\", \"🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "digest": "9b78df0310e907cf9fe8a0b33dc62883af3aba89c861d4fcb76802197c3b0039"
+   }
+  },
+  {
+   "name": "record-emptied-input",
+   "why": "an input the record names is now empty",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework/🌐️elsewhere/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/🦀️.rs\", \"🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "digest": "a0e4cfb8a590daf5288677a3c7aa671ef87d21521906d9dc38a39ee5fdd5d903"
+   }
+  },
+  {
+   "name": "unknown-absent",
+   "why": "no input record: the inputs are unknown, the Rust sources and their literal include_str! targets",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "absent",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "unfollowed": [],
+    "digest": "0a3ec279a8785e8c80d6e8f8fc81b1c4cf92e0f10c95efdb779e1b624a67e772"
+   }
+  },
+  {
+   "name": "unknown-absent-read-schema-changed",
+   "why": "no input record and a schema a crate embeds by literal path changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":2}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "absent",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "unfollowed": [],
+    "digest": "280a89fe6b82bc77a139f371cc5122f6b663e030dae9cd5c2d960ffd6c38294c"
+   }
+  },
+  {
+   "name": "unknown-absent-unread-schema-changed",
+   "why": "no input record and a schema no crate embeds changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":2}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "absent",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "unfollowed": [],
+    "digest": "0a3ec279a8785e8c80d6e8f8fc81b1c4cf92e0f10c95efdb779e1b624a67e772"
+   }
+  },
+  {
+   "name": "unknown-absent-embedded-elsewhere-changed",
+   "why": "no input record and an embedded data file outside the roots changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":2}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "absent",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "unfollowed": [],
+    "digest": "e9c966eb7ed5887dcc37c8ce57d7703ce66cf5e490ce791d87cccdc69645ba00"
+   }
+  },
+  {
+   "name": "record-without-read",
+   "why": "the record does not name a file the Rust source embeds: the record decides",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework/🌐️elsewhere/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/🦀️.rs\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "digest": "0bd60968850f498528284f3badf88e83272eec47ad72ae2e8fc2706dc1262729"
+   }
+  },
+  {
+   "name": "record-without-read-read-changed",
+   "why": "the record decides: a file it does not name changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":2}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework/🌐️elsewhere/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/🦀️.rs\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "digest": "0bd60968850f498528284f3badf88e83272eec47ad72ae2e8fc2706dc1262729"
+   }
+  },
+  {
+   "name": "unknown-non-literal",
+   "why": "no input record and a Rust source with an OUT_DIR embedding (covered by the build scripts), a macro-argument embedding and a CARGO_MANIFEST_DIR path no package resolves (both named), an escaping, an absolute and a missing literal target, a lookalike macro, and embeddings inside a string, a raw string, comments and a quote! template (no embedding site)",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const A:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/gen.json\"));\nmacro_rules! m{($path:expr)=>{include_bytes!($path)}}\nconst B:&str=include_str!(\"🧬️schema/🔣️.json\");const C:&str=include_str!(\"../../../../../outside.json\");const D:&str=include_str!(\"/abs.json\");const E:&str=include_str!(\"🧬️schema/missing.json\");const F:&str=my_include_str!(\"lookalike.json\");\nconst G:&str=\"include_str!(\\\"in-a-string.json\\\")\";// include_str!(\"in-a-comment.json\")\n/* include_bytes!(concat!(env!(\"OUT_DIR\"),\"/x\")) */const H:&str=r#\"include_str!(\"in-a-raw-string.json\")\"#;\nfn t(path:&str)->TokenStream{quote!{include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/\",#path))}}\nconst I:&str=include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/nowhere.json\"));",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "absent",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/missing.json",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "unfollowed": [
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs:2",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs:7"
+    ],
+    "digest": "3b71c91100b1f71b6878a5df1fe65c9177e7af31a3bde722fea1e1e9488bc89f"
+   }
+  },
+  {
+   "name": "known-non-literal",
+   "why": "the same Rust source with a valid record: the record decides and nothing is reported",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const A:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/gen.json\"));\nmacro_rules! m{($path:expr)=>{include_bytes!($path)}}\nconst B:&str=include_str!(\"🧬️schema/🔣️.json\");const C:&str=include_str!(\"../../../../../outside.json\");const D:&str=include_str!(\"/abs.json\");const E:&str=include_str!(\"🧬️schema/missing.json\");const F:&str=my_include_str!(\"lookalike.json\");\nconst G:&str=\"include_str!(\\\"in-a-string.json\\\")\";// include_str!(\"in-a-comment.json\")\n/* include_bytes!(concat!(env!(\"OUT_DIR\"),\"/x\")) */const H:&str=r#\"include_str!(\"in-a-raw-string.json\")\"#;\nfn t(path:&str)->TokenStream{quote!{include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/\",#path))}}\nconst I:&str=include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/nowhere.json\"));",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework/🌐️elsewhere/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/🦀️.rs\", \"🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "digest": "ee73b7a54fee1d0693b5349e89eb0b5c30034331e9acaf17896043176c650cac"
+   }
+  },
+  {
+   "name": "unknown-invalid-json",
+   "why": "the input record is no JSON",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "not json"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "invalid",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "unfollowed": [],
+    "digest": "0a3ec279a8785e8c80d6e8f8fc81b1c4cf92e0f10c95efdb779e1b624a67e772"
+   }
+  },
+  {
+   "name": "unknown-invalid-escape",
+   "why": "the input record names a path that leaves the tree",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"../outside.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "invalid",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "unfollowed": [],
+    "digest": "0a3ec279a8785e8c80d6e8f8fc81b1c4cf92e0f10c95efdb779e1b624a67e772"
+   }
+  },
+  {
+   "name": "unknown-invalid-separator",
+   "why": "the input record names a path with a backslash",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework\\\\x.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "invalid",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "unfollowed": [],
+    "digest": "0a3ec279a8785e8c80d6e8f8fc81b1c4cf92e0f10c95efdb779e1b624a67e772"
+   }
+  },
+  {
+   "name": "unknown-invalid-utf16-order",
+   "why": "the input record is ordered by UTF-16 code units, not by UTF-8 bytes",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"z/🧬.json\", \"z/️.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "invalid",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "unfollowed": [],
+    "digest": "0a3ec279a8785e8c80d6e8f8fc81b1c4cf92e0f10c95efdb779e1b624a67e772"
+   }
+  },
+  {
+   "name": "unknown-invalid-source",
+   "why": "the input record has no source digest",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"inputs\": [], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "invalid",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "unfollowed": [],
+    "digest": "0a3ec279a8785e8c80d6e8f8fc81b1c4cf92e0f10c95efdb779e1b624a67e772"
+   }
+  },
+  {
+   "name": "unknown-invalid-digest",
+   "why": "the input record has no input digest",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": []}"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "invalid",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "unfollowed": [],
+    "digest": "0a3ec279a8785e8c80d6e8f8fc81b1c4cf92e0f10c95efdb779e1b624a67e772"
+   }
+  },
+  {
+   "name": "known-utf8-order",
+   "why": "a record ordered by UTF-8 bytes is valid: U+FE0F sorts before an emoji",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"z/️.json\", \"z/🧬.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "z/️.json",
+     "z/🧬.json",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs"
+    ],
+    "digest": "bd98c2d3f10f07563c175b60ee40cf74b851a80a14ff362187fe308e46427c0d"
+   }
+  },
+  {
+   "name": "build",
+   "why": "no input record, with build scripts that declare literal paths and a folder, compute a declaration (in the script and in a module it declares with #[path]), declare nothing, and a test that embeds a CARGO_MANIFEST_DIR path",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"mcp\"\n[lib]\npath = \"../../🦀️.rs\"\n[dependencies.x]\npath = \"../../../elsewhere\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs": "fn main(){println!(\"cargo:rerun-if-changed=../../🖼️assets/build-surface.json\");println!(\"cargo::rerun-if-changed=../../🖼️data\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs": "const T:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/table.rs\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json": "{\"a\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️other.json": "{}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"hc\"\nbuild = \"../../🏗️compile/build.rs\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs": "fn main(){let path=PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").unwrap()).join(\"../../🔣️.json\");println!(\"cargo:rerun-if-changed={}\",path.display());}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json": "{\"hc\":1}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs": "const P:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/Policy.json\"));",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md": "n",
+    "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"pack\"\nbuild = false\n[[test]]\nname = \"hash\"\npath = \"../../🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs": "mod storage;",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs": "const F:&str=include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/../../🌱️value/🧪️tests/🧫️fixtures/hash.json\"));const G:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/none.rs\"));",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json": "{\"h\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"cli2\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs": "#[path = \"../../../🗂️queries/🏭️catalogues/🦀️.rs\"]\nmod catalogues;\nfn main(){catalogues::write();}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs": "fn read(path:&str){println!(\"cargo:rerun-if-changed={path}\");}\npub fn write(){read(\"../../../🗂️queries/📋️catalog.json\");read(ROOTED);}\nconst ROOTED:&str=\"🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json\";",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json": "{\"c\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json": "{\"p\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs": "const ROUTES:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/routes.json\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"quiet\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs": "fn main(){std::fs::write(std::env::var(\"OUT_DIR\").unwrap()+\"/x\",\"\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt": "help",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/help.txt": "outside the package"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "absent",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json",
+     "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt"
+    ],
+    "unfollowed": [
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs:1",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs:1"
+    ],
+    "digest": "93470cb5b5bceb97aac6937d00b9e8fc8e66e14b2437114e4e28a75b510b288c"
+   }
+  },
+  {
+   "name": "build-declared-changed",
+   "why": "a data file a build script declares with cargo:rerun-if-changed changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"mcp\"\n[lib]\npath = \"../../🦀️.rs\"\n[dependencies.x]\npath = \"../../../elsewhere\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs": "fn main(){println!(\"cargo:rerun-if-changed=../../🖼️assets/build-surface.json\");println!(\"cargo::rerun-if-changed=../../🖼️data\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs": "const T:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/table.rs\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json": "{\"a\":2}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️other.json": "{}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"hc\"\nbuild = \"../../🏗️compile/build.rs\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs": "fn main(){let path=PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").unwrap()).join(\"../../🔣️.json\");println!(\"cargo:rerun-if-changed={}\",path.display());}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json": "{\"hc\":1}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs": "const P:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/Policy.json\"));",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md": "n",
+    "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"pack\"\nbuild = false\n[[test]]\nname = \"hash\"\npath = \"../../🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs": "mod storage;",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs": "const F:&str=include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/../../🌱️value/🧪️tests/🧫️fixtures/hash.json\"));const G:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/none.rs\"));",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json": "{\"h\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"cli2\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs": "#[path = \"../../../🗂️queries/🏭️catalogues/🦀️.rs\"]\nmod catalogues;\nfn main(){catalogues::write();}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs": "fn read(path:&str){println!(\"cargo:rerun-if-changed={path}\");}\npub fn write(){read(\"../../../🗂️queries/📋️catalog.json\");read(ROOTED);}\nconst ROOTED:&str=\"🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json\";",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json": "{\"c\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json": "{\"p\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs": "const ROUTES:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/routes.json\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"quiet\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs": "fn main(){std::fs::write(std::env::var(\"OUT_DIR\").unwrap()+\"/x\",\"\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt": "help",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/help.txt": "outside the package"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "absent",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json",
+     "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt"
+    ],
+    "unfollowed": [
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs:1",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs:1"
+    ],
+    "digest": "e26a1cd483f4a7d15f29ee0481d3c50b25451c09e635a512811ca21ceb491fca"
+   }
+  },
+  {
+   "name": "build-declared-folder-changed",
+   "why": "a file below a folder a build script declares changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"mcp\"\n[lib]\npath = \"../../🦀️.rs\"\n[dependencies.x]\npath = \"../../../elsewhere\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs": "fn main(){println!(\"cargo:rerun-if-changed=../../🖼️assets/build-surface.json\");println!(\"cargo::rerun-if-changed=../../🖼️data\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs": "const T:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/table.rs\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json": "{\"a\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json": "{\"b\":2}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️other.json": "{}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"hc\"\nbuild = \"../../🏗️compile/build.rs\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs": "fn main(){let path=PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").unwrap()).join(\"../../🔣️.json\");println!(\"cargo:rerun-if-changed={}\",path.display());}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json": "{\"hc\":1}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs": "const P:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/Policy.json\"));",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md": "n",
+    "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"pack\"\nbuild = false\n[[test]]\nname = \"hash\"\npath = \"../../🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs": "mod storage;",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs": "const F:&str=include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/../../🌱️value/🧪️tests/🧫️fixtures/hash.json\"));const G:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/none.rs\"));",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json": "{\"h\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"cli2\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs": "#[path = \"../../../🗂️queries/🏭️catalogues/🦀️.rs\"]\nmod catalogues;\nfn main(){catalogues::write();}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs": "fn read(path:&str){println!(\"cargo:rerun-if-changed={path}\");}\npub fn write(){read(\"../../../🗂️queries/📋️catalog.json\");read(ROOTED);}\nconst ROOTED:&str=\"🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json\";",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json": "{\"c\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json": "{\"p\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs": "const ROUTES:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/routes.json\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"quiet\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs": "fn main(){std::fs::write(std::env::var(\"OUT_DIR\").unwrap()+\"/x\",\"\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt": "help",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/help.txt": "outside the package"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "absent",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json",
+     "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt"
+    ],
+    "unfollowed": [
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs:1",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs:1"
+    ],
+    "digest": "ab6fad3f9ae50ea7729fb34cdeb03bcf07255504c7473bee76c800d40b32c221"
+   }
+  },
+  {
+   "name": "build-undeclared-changed",
+   "why": "a file of the crate that its build script does not declare changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"mcp\"\n[lib]\npath = \"../../🦀️.rs\"\n[dependencies.x]\npath = \"../../../elsewhere\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs": "fn main(){println!(\"cargo:rerun-if-changed=../../🖼️assets/build-surface.json\");println!(\"cargo::rerun-if-changed=../../🖼️data\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs": "const T:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/table.rs\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json": "{\"a\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️other.json": "{\"o\":2}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"hc\"\nbuild = \"../../🏗️compile/build.rs\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs": "fn main(){let path=PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").unwrap()).join(\"../../🔣️.json\");println!(\"cargo:rerun-if-changed={}\",path.display());}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json": "{\"hc\":1}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs": "const P:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/Policy.json\"));",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md": "n",
+    "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"pack\"\nbuild = false\n[[test]]\nname = \"hash\"\npath = \"../../🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs": "mod storage;",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs": "const F:&str=include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/../../🌱️value/🧪️tests/🧫️fixtures/hash.json\"));const G:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/none.rs\"));",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json": "{\"h\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"cli2\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs": "#[path = \"../../../🗂️queries/🏭️catalogues/🦀️.rs\"]\nmod catalogues;\nfn main(){catalogues::write();}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs": "fn read(path:&str){println!(\"cargo:rerun-if-changed={path}\");}\npub fn write(){read(\"../../../🗂️queries/📋️catalog.json\");read(ROOTED);}\nconst ROOTED:&str=\"🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json\";",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json": "{\"c\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json": "{\"p\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs": "const ROUTES:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/routes.json\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"quiet\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs": "fn main(){std::fs::write(std::env::var(\"OUT_DIR\").unwrap()+\"/x\",\"\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt": "help",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/help.txt": "outside the package"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "absent",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json",
+     "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt"
+    ],
+    "unfollowed": [
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs:1",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs:1"
+    ],
+    "digest": "93470cb5b5bceb97aac6937d00b9e8fc8e66e14b2437114e4e28a75b510b288c"
+   }
+  },
+  {
+   "name": "build-computed-literal-changed",
+   "why": "the file a computed declaration names by a string literal changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"mcp\"\n[lib]\npath = \"../../🦀️.rs\"\n[dependencies.x]\npath = \"../../../elsewhere\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs": "fn main(){println!(\"cargo:rerun-if-changed=../../🖼️assets/build-surface.json\");println!(\"cargo::rerun-if-changed=../../🖼️data\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs": "const T:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/table.rs\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json": "{\"a\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️other.json": "{}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"hc\"\nbuild = \"../../🏗️compile/build.rs\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs": "fn main(){let path=PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").unwrap()).join(\"../../🔣️.json\");println!(\"cargo:rerun-if-changed={}\",path.display());}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json": "{\"hc\":2}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs": "const P:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/Policy.json\"));",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md": "n",
+    "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"pack\"\nbuild = false\n[[test]]\nname = \"hash\"\npath = \"../../🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs": "mod storage;",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs": "const F:&str=include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/../../🌱️value/🧪️tests/🧫️fixtures/hash.json\"));const G:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/none.rs\"));",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json": "{\"h\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"cli2\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs": "#[path = \"../../../🗂️queries/🏭️catalogues/🦀️.rs\"]\nmod catalogues;\nfn main(){catalogues::write();}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs": "fn read(path:&str){println!(\"cargo:rerun-if-changed={path}\");}\npub fn write(){read(\"../../../🗂️queries/📋️catalog.json\");read(ROOTED);}\nconst ROOTED:&str=\"🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json\";",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json": "{\"c\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json": "{\"p\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs": "const ROUTES:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/routes.json\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"quiet\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs": "fn main(){std::fs::write(std::env::var(\"OUT_DIR\").unwrap()+\"/x\",\"\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt": "help",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/help.txt": "outside the package"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "absent",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json",
+     "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt"
+    ],
+    "unfollowed": [
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs:1",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs:1"
+    ],
+    "digest": "3cbe17d56eb98252d85dca1149253809eed736f9d9d2f278b5adb68bd77a73e7"
+   }
+  },
+  {
+   "name": "build-computed-package-changed",
+   "why": "a file of a package whose build script computes its declaration changed: the package counts whole",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"mcp\"\n[lib]\npath = \"../../🦀️.rs\"\n[dependencies.x]\npath = \"../../../elsewhere\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs": "fn main(){println!(\"cargo:rerun-if-changed=../../🖼️assets/build-surface.json\");println!(\"cargo::rerun-if-changed=../../🖼️data\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs": "const T:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/table.rs\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json": "{\"a\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️other.json": "{}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"hc\"\nbuild = \"../../🏗️compile/build.rs\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs": "fn main(){let path=PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").unwrap()).join(\"../../🔣️.json\");println!(\"cargo:rerun-if-changed={}\",path.display());}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json": "{\"hc\":1}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs": "const P:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/Policy.json\"));",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md": "m",
+    "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"pack\"\nbuild = false\n[[test]]\nname = \"hash\"\npath = \"../../🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs": "mod storage;",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs": "const F:&str=include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/../../🌱️value/🧪️tests/🧫️fixtures/hash.json\"));const G:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/none.rs\"));",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json": "{\"h\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"cli2\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs": "#[path = \"../../../🗂️queries/🏭️catalogues/🦀️.rs\"]\nmod catalogues;\nfn main(){catalogues::write();}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs": "fn read(path:&str){println!(\"cargo:rerun-if-changed={path}\");}\npub fn write(){read(\"../../../🗂️queries/📋️catalog.json\");read(ROOTED);}\nconst ROOTED:&str=\"🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json\";",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json": "{\"c\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json": "{\"p\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs": "const ROUTES:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/routes.json\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"quiet\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs": "fn main(){std::fs::write(std::env::var(\"OUT_DIR\").unwrap()+\"/x\",\"\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt": "help",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/help.txt": "outside the package"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "absent",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json",
+     "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt"
+    ],
+    "unfollowed": [
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs:1",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs:1"
+    ],
+    "digest": "2bbf06916e810c94796b54061f7de36a21793e8f459ca36d1f92e74f1efc4fa9"
+   }
+  },
+  {
+   "name": "build-silent-package-changed",
+   "why": "a file of a package whose build script declares nothing changed: Cargo reruns it, the package counts whole",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"mcp\"\n[lib]\npath = \"../../🦀️.rs\"\n[dependencies.x]\npath = \"../../../elsewhere\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs": "fn main(){println!(\"cargo:rerun-if-changed=../../🖼️assets/build-surface.json\");println!(\"cargo::rerun-if-changed=../../🖼️data\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs": "const T:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/table.rs\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json": "{\"a\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️other.json": "{}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"hc\"\nbuild = \"../../🏗️compile/build.rs\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs": "fn main(){let path=PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").unwrap()).join(\"../../🔣️.json\");println!(\"cargo:rerun-if-changed={}\",path.display());}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json": "{\"hc\":1}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs": "const P:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/Policy.json\"));",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md": "n",
+    "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"pack\"\nbuild = false\n[[test]]\nname = \"hash\"\npath = \"../../🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs": "mod storage;",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs": "const F:&str=include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/../../🌱️value/🧪️tests/🧫️fixtures/hash.json\"));const G:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/none.rs\"));",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json": "{\"h\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"cli2\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs": "#[path = \"../../../🗂️queries/🏭️catalogues/🦀️.rs\"]\nmod catalogues;\nfn main(){catalogues::write();}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs": "fn read(path:&str){println!(\"cargo:rerun-if-changed={path}\");}\npub fn write(){read(\"../../../🗂️queries/📋️catalog.json\");read(ROOTED);}\nconst ROOTED:&str=\"🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json\";",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json": "{\"c\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json": "{\"p\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs": "const ROUTES:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/routes.json\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"quiet\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs": "fn main(){std::fs::write(std::env::var(\"OUT_DIR\").unwrap()+\"/x\",\"\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt": "help two",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/help.txt": "outside the package"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "absent",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json",
+     "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt"
+    ],
+    "unfollowed": [
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs:1",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs:1"
+    ],
+    "digest": "18fb4910411591033723fc5d659aca52c6d1276da456d2d830686aafc36372b2"
+   }
+  },
+  {
+   "name": "build-silent-beside-changed",
+   "why": "a file beside, not inside, the package whose build script declares nothing changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"mcp\"\n[lib]\npath = \"../../🦀️.rs\"\n[dependencies.x]\npath = \"../../../elsewhere\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs": "fn main(){println!(\"cargo:rerun-if-changed=../../🖼️assets/build-surface.json\");println!(\"cargo::rerun-if-changed=../../🖼️data\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs": "const T:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/table.rs\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json": "{\"a\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️other.json": "{}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"hc\"\nbuild = \"../../🏗️compile/build.rs\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs": "fn main(){let path=PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").unwrap()).join(\"../../🔣️.json\");println!(\"cargo:rerun-if-changed={}\",path.display());}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json": "{\"hc\":1}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs": "const P:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/Policy.json\"));",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md": "n",
+    "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"pack\"\nbuild = false\n[[test]]\nname = \"hash\"\npath = \"../../🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs": "mod storage;",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs": "const F:&str=include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/../../🌱️value/🧪️tests/🧫️fixtures/hash.json\"));const G:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/none.rs\"));",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json": "{\"h\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"cli2\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs": "#[path = \"../../../🗂️queries/🏭️catalogues/🦀️.rs\"]\nmod catalogues;\nfn main(){catalogues::write();}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs": "fn read(path:&str){println!(\"cargo:rerun-if-changed={path}\");}\npub fn write(){read(\"../../../🗂️queries/📋️catalog.json\");read(ROOTED);}\nconst ROOTED:&str=\"🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json\";",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json": "{\"c\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json": "{\"p\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs": "const ROUTES:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/routes.json\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"quiet\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs": "fn main(){std::fs::write(std::env::var(\"OUT_DIR\").unwrap()+\"/x\",\"\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt": "help",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/help.txt": "two"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "absent",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json",
+     "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt"
+    ],
+    "unfollowed": [
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs:1",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs:1"
+    ],
+    "digest": "93470cb5b5bceb97aac6937d00b9e8fc8e66e14b2437114e4e28a75b510b288c"
+   }
+  },
+  {
+   "name": "build-module-literal-changed",
+   "why": "a catalogue that a module of a build script reads through a computed declaration, named by a string literal, changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"mcp\"\n[lib]\npath = \"../../🦀️.rs\"\n[dependencies.x]\npath = \"../../../elsewhere\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs": "fn main(){println!(\"cargo:rerun-if-changed=../../🖼️assets/build-surface.json\");println!(\"cargo::rerun-if-changed=../../🖼️data\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs": "const T:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/table.rs\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json": "{\"a\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️other.json": "{}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"hc\"\nbuild = \"../../🏗️compile/build.rs\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs": "fn main(){let path=PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").unwrap()).join(\"../../🔣️.json\");println!(\"cargo:rerun-if-changed={}\",path.display());}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json": "{\"hc\":1}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs": "const P:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/Policy.json\"));",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md": "n",
+    "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"pack\"\nbuild = false\n[[test]]\nname = \"hash\"\npath = \"../../🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs": "mod storage;",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs": "const F:&str=include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/../../🌱️value/🧪️tests/🧫️fixtures/hash.json\"));const G:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/none.rs\"));",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json": "{\"h\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"cli2\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs": "#[path = \"../../../🗂️queries/🏭️catalogues/🦀️.rs\"]\nmod catalogues;\nfn main(){catalogues::write();}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs": "fn read(path:&str){println!(\"cargo:rerun-if-changed={path}\");}\npub fn write(){read(\"../../../🗂️queries/📋️catalog.json\");read(ROOTED);}\nconst ROOTED:&str=\"🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json\";",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json": "{\"c\":2}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json": "{\"p\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs": "const ROUTES:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/routes.json\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"quiet\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs": "fn main(){std::fs::write(std::env::var(\"OUT_DIR\").unwrap()+\"/x\",\"\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt": "help",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/help.txt": "outside the package"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "absent",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json",
+     "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt"
+    ],
+    "unfollowed": [
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs:1",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs:1"
+    ],
+    "digest": "b1ff2428d1dd83aef2ee220e8f11b4b3e27dbd4ecba96fcdb32200b82c763ae1"
+   }
+  },
+  {
+   "name": "build-module-rooted-changed",
+   "why": "a file a module of a build script names by a root-relative string literal, read through a computed declaration, changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"mcp\"\n[lib]\npath = \"../../🦀️.rs\"\n[dependencies.x]\npath = \"../../../elsewhere\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs": "fn main(){println!(\"cargo:rerun-if-changed=../../🖼️assets/build-surface.json\");println!(\"cargo::rerun-if-changed=../../🖼️data\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs": "const T:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/table.rs\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json": "{\"a\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️other.json": "{}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"hc\"\nbuild = \"../../🏗️compile/build.rs\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs": "fn main(){let path=PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").unwrap()).join(\"../../🔣️.json\");println!(\"cargo:rerun-if-changed={}\",path.display());}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json": "{\"hc\":1}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs": "const P:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/Policy.json\"));",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md": "n",
+    "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"pack\"\nbuild = false\n[[test]]\nname = \"hash\"\npath = \"../../🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs": "mod storage;",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs": "const F:&str=include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/../../🌱️value/🧪️tests/🧫️fixtures/hash.json\"));const G:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/none.rs\"));",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json": "{\"h\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"cli2\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs": "#[path = \"../../../🗂️queries/🏭️catalogues/🦀️.rs\"]\nmod catalogues;\nfn main(){catalogues::write();}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs": "fn read(path:&str){println!(\"cargo:rerun-if-changed={path}\");}\npub fn write(){read(\"../../../🗂️queries/📋️catalog.json\");read(ROOTED);}\nconst ROOTED:&str=\"🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json\";",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json": "{\"c\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json": "{\"p\":2}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs": "const ROUTES:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/routes.json\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"quiet\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs": "fn main(){std::fs::write(std::env::var(\"OUT_DIR\").unwrap()+\"/x\",\"\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt": "help",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/help.txt": "outside the package"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "absent",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json",
+     "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt"
+    ],
+    "unfollowed": [
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs:1",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs:1"
+    ],
+    "digest": "5849acb7b822fd51a1236f4c5054a48e4fce45416466040b8d348fe9001a38a8"
+   }
+  },
+  {
+   "name": "manifest-dir-embedded-changed",
+   "why": "the file a test embeds through concat!(env!(\"CARGO_MANIFEST_DIR\"), …) changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"mcp\"\n[lib]\npath = \"../../🦀️.rs\"\n[dependencies.x]\npath = \"../../../elsewhere\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs": "fn main(){println!(\"cargo:rerun-if-changed=../../🖼️assets/build-surface.json\");println!(\"cargo::rerun-if-changed=../../🖼️data\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs": "const T:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/table.rs\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json": "{\"a\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️other.json": "{}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"hc\"\nbuild = \"../../🏗️compile/build.rs\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs": "fn main(){let path=PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").unwrap()).join(\"../../🔣️.json\");println!(\"cargo:rerun-if-changed={}\",path.display());}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json": "{\"hc\":1}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs": "const P:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/Policy.json\"));",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md": "n",
+    "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"pack\"\nbuild = false\n[[test]]\nname = \"hash\"\npath = \"../../🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs": "mod storage;",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs": "const F:&str=include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/../../🌱️value/🧪️tests/🧫️fixtures/hash.json\"));const G:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/none.rs\"));",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json": "{\"h\":2}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"cli2\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs": "#[path = \"../../../🗂️queries/🏭️catalogues/🦀️.rs\"]\nmod catalogues;\nfn main(){catalogues::write();}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs": "fn read(path:&str){println!(\"cargo:rerun-if-changed={path}\");}\npub fn write(){read(\"../../../🗂️queries/📋️catalog.json\");read(ROOTED);}\nconst ROOTED:&str=\"🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json\";",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json": "{\"c\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json": "{\"p\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs": "const ROUTES:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/routes.json\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"quiet\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs": "fn main(){std::fs::write(std::env::var(\"OUT_DIR\").unwrap()+\"/x\",\"\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt": "help",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/help.txt": "outside the package"
+   },
+   "expect": {
+    "state": "unknown",
+    "reason": "absent",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json",
+     "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt"
+    ],
+    "unfollowed": [
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs:1",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs:1"
+    ],
+    "digest": "96f592a054bfd070b7c93cf190dc07a180304864dce5aa4c869af4e19490a6b4"
+   }
+  },
+  {
+   "name": "build-with-record",
+   "why": "the same tree with a valid record: the record decides and no build script counts",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"mcp\"\n[lib]\npath = \"../../🦀️.rs\"\n[dependencies.x]\npath = \"../../../elsewhere\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs": "fn main(){println!(\"cargo:rerun-if-changed=../../🖼️assets/build-surface.json\");println!(\"cargo::rerun-if-changed=../../🖼️data\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs": "const T:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/table.rs\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json": "{\"a\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️other.json": "{}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"hc\"\nbuild = \"../../🏗️compile/build.rs\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs": "fn main(){let path=PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").unwrap()).join(\"../../🔣️.json\");println!(\"cargo:rerun-if-changed={}\",path.display());}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json": "{\"hc\":1}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs": "const P:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/Policy.json\"));",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md": "n",
+    "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"pack\"\nbuild = false\n[[test]]\nname = \"hash\"\npath = \"../../🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs": "mod storage;",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs": "const F:&str=include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/../../🌱️value/🧪️tests/🧫️fixtures/hash.json\"));const G:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/none.rs\"));",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json": "{\"h\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"cli2\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs": "#[path = \"../../../🗂️queries/🏭️catalogues/🦀️.rs\"]\nmod catalogues;\nfn main(){catalogues::write();}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs": "fn read(path:&str){println!(\"cargo:rerun-if-changed={path}\");}\npub fn write(){read(\"../../../🗂️queries/📋️catalog.json\");read(ROOTED);}\nconst ROOTED:&str=\"🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json\";",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json": "{\"c\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json": "{\"p\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs": "const ROUTES:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/routes.json\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"quiet\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs": "fn main(){std::fs::write(std::env::var(\"OUT_DIR\").unwrap()+\"/x\",\"\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt": "help",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/help.txt": "outside the package",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework/🌐️elsewhere/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/🦀️.rs\", \"🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs"
+    ],
+    "digest": "15c18ccea8fc197d8220f49cd5947e130c51ab555b5dbbdaa1771b3fd37a87ba"
+   }
+  },
+  {
+   "name": "build-with-record-declared-changed",
+   "why": "the record decides: a declared file it does not name changed",
+   "tree": {
+    "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const POLICY:&str=include_str!(\"🧬️schema/🔣️.json\");const OTHER:&str=include_str!(\"../../🌐️elsewhere/🔣️.json\");",
+    "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"x-contract\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🧬️schema/🔣️.json": "{\"unread\":1}",
+    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json": "{\"text\":1}",
+    "🧰️framework/🌐️elsewhere/🔣️.json": "{\"elsewhere\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🛰️sidecar/🟦️.ts": "export {}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs": "fn main(){}",
+    "🧰️framework/🔨️modules/🏃️process/target/debug/gen.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/node_modules/x/🦀️.rs": "",
+    "🧰️framework/🔨️modules/🏃️process/🧪️tests/🔣️fixture.json": "{}",
+    "Cargo.toml": "[workspace]",
+    "Cargo.lock": "lock",
+    "rust-toolchain.toml": "[toolchain]",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"mcp\"\n[lib]\npath = \"../../🦀️.rs\"\n[dependencies.x]\npath = \"../../../elsewhere\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs": "fn main(){println!(\"cargo:rerun-if-changed=../../🖼️assets/build-surface.json\");println!(\"cargo::rerun-if-changed=../../🖼️data\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs": "const T:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/table.rs\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/build-surface.json": "{\"a\":2}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/a.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️data/sub/b.json": "{}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️other.json": "{}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"hc\"\nbuild = \"../../🏗️compile/build.rs\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs": "fn main(){let path=PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").unwrap()).join(\"../../🔣️.json\");println!(\"cargo:rerun-if-changed={}\",path.display());}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🔣️.json": "{\"hc\":1}",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs": "const P:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/Policy.json\"));",
+    "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/notes.md": "n",
+    "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"pack\"\nbuild = false\n[[test]]\nname = \"hash\"\npath = \"../../🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs\"\n",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs": "mod storage;",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs": "const F:&str=include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/../../🌱️value/🧪️tests/🧫️fixtures/hash.json\"));const G:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/none.rs\"));",
+    "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🧫️fixtures/hash.json": "{\"h\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"cli2\"\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs": "#[path = \"../../../🗂️queries/🏭️catalogues/🦀️.rs\"]\nmod catalogues;\nfn main(){catalogues::write();}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs": "fn read(path:&str){println!(\"cargo:rerun-if-changed={path}\");}\npub fn write(){read(\"../../../🗂️queries/📋️catalog.json\");read(ROOTED);}\nconst ROOTED:&str=\"🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json\";",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/📋️catalog.json": "{\"c\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🧬️policy.json": "{\"p\":1}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs": "const ROUTES:&str=include_str!(concat!(env!(\"OUT_DIR\"),\"/routes.json\"));",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"quiet\"\n",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs": "fn main(){std::fs::write(std::env::var(\"OUT_DIR\").unwrap()+\"/x\",\"\");}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/help.txt": "help",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/help.txt": "outside the package",
+    ".🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/native-inputs.json": "{\"version\": 1, \"source\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"inputs\": [\"🧰️framework/🌐️elsewhere/🔣️.json\", \"🧰️framework/🔨️modules/🏃️process/🦀️.rs\", \"🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json\"], \"digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+   },
+   "expect": {
+    "state": "known",
+    "paths": [
+     "Cargo.lock",
+     "Cargo.toml",
+     "rust-toolchain.toml",
+     "🧰️framework/🌐️elsewhere/🔣️.json",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🏗️compile/build.rs",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🌡️host-capacity/🧬️schema/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/💰️storage/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧪️tests/🔬️schema-hash/🦀️.rs",
+     "🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🔨️modules/🏃️process/🦀️.rs",
+     "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli2/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/build.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🏭️catalogues/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️queries/🦀️.rs",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚢️report/📦️packages/🦀️rust/build.rs"
+    ],
+    "digest": "15c18ccea8fc197d8220f49cd5947e130c51ab555b5dbbdaa1771b3fd37a87ba"
+   }
+  }
+ ],
+ "comparisons": [
+  {
+   "a": "build",
+   "b": "build-declared-changed",
+   "same": false
+  },
+  {
+   "a": "build",
+   "b": "build-declared-folder-changed",
+   "same": false
+  },
+  {
+   "a": "build",
+   "b": "build-undeclared-changed",
+   "same": true
+  },
+  {
+   "a": "build",
+   "b": "build-computed-literal-changed",
+   "same": false
+  },
+  {
+   "a": "build",
+   "b": "build-computed-package-changed",
+   "same": false
+  },
+  {
+   "a": "build",
+   "b": "build-silent-package-changed",
+   "same": false
+  },
+  {
+   "a": "build",
+   "b": "build-silent-beside-changed",
+   "same": true
+  },
+  {
+   "a": "build",
+   "b": "manifest-dir-embedded-changed",
+   "same": false
+  },
+  {
+   "a": "build",
+   "b": "build-module-literal-changed",
+   "same": false
+  },
+  {
+   "a": "build",
+   "b": "build-module-rooted-changed",
+   "same": false
+  },
+  {
+   "a": "build-with-record",
+   "b": "build-with-record-declared-changed",
+   "same": true
+  },
+  {
+   "a": "base",
+   "b": "unread-schema-changed",
+   "same": true
+  },
+  {
+   "a": "base",
+   "b": "typescript-changed",
+   "same": true
+  },
+  {
+   "a": "base",
+   "b": "read-schema-changed",
+   "same": false
+  },
+  {
+   "a": "base",
+   "b": "rust-changed",
+   "same": false
+  },
+  {
+   "a": "base",
+   "b": "embedded-elsewhere-changed",
+   "same": false
+  },
+  {
+   "a": "base",
+   "b": "lock-changed",
+   "same": false
+  },
+  {
+   "a": "base",
+   "b": "new-include-before-rebuild",
+   "same": false
+  },
+  {
+   "a": "new-include-after-rebuild",
+   "b": "new-include-target-changed",
+   "same": false
+  },
+  {
+   "a": "base",
+   "b": "record-deleted-input",
+   "same": false
+  },
+  {
+   "a": "record-deleted-input",
+   "b": "record-emptied-input",
+   "same": false
+  },
+  {
+   "a": "unknown-absent",
+   "b": "unknown-absent-read-schema-changed",
+   "same": false
+  },
+  {
+   "a": "unknown-absent",
+   "b": "unknown-absent-unread-schema-changed",
+   "same": true
+  },
+  {
+   "a": "unknown-absent",
+   "b": "unknown-absent-embedded-elsewhere-changed",
+   "same": false
+  },
+  {
+   "a": "base",
+   "b": "unknown-absent",
+   "same": false
+  },
+  {
+   "a": "record-without-read",
+   "b": "record-without-read-read-changed",
+   "same": true
+  },
+  {
+   "a": "base",
+   "b": "read-schema-changed",
+   "same": false
+  }
+ ],
+ "digests": [
+  {
+   "name": "posix",
+   "why": "macOS-style separators",
+   "files": {
+    "🧰️framework/a/🧬️schema/🔣️.json": "{}",
+    "🧰️framework/a/🦀️.rs": "fn"
+   },
+   "inputs": [
+    "🧰️framework/a/🧬️schema/🔣️.json",
+    "🧰️framework/a/🦀️.rs"
+   ],
+   "expect": {
+    "digest": "6e039dede71bb52a0ce892f0c4ad6422d2f90f8461216306679ff078cf5f2dd9"
+   }
+  },
+  {
+   "name": "windows",
+   "why": "Windows-style separators name the same inputs",
+   "files": {
+    "🧰️framework/a/🧬️schema/🔣️.json": "{}",
+    "🧰️framework/a/🦀️.rs": "fn"
+   },
+   "inputs": [
+    "🧰️framework\\a\\🧬️schema\\🔣️.json",
+    "🧰️framework\\a\\🦀️.rs"
+   ],
+   "expect": {
+    "digest": "6e039dede71bb52a0ce892f0c4ad6422d2f90f8461216306679ff078cf5f2dd9"
+   }
+  },
+  {
+   "name": "mixed-reordered",
+   "why": "mixed separators, `.` segments, doubled separators, repeats and another order name the same inputs",
+   "files": {
+    "🧰️framework/a/🧬️schema/🔣️.json": "{}",
+    "🧰️framework/a/🦀️.rs": "fn"
+   },
+   "inputs": [
+    ".\\🧰️framework\\a\\🦀️.rs",
+    "🧰️framework//a/./🧬️schema/🔣️.json",
+    "🧰️framework/a/🦀️.rs"
+   ],
+   "expect": {
+    "digest": "6e039dede71bb52a0ce892f0c4ad6422d2f90f8461216306679ff078cf5f2dd9"
+   }
+  },
+  {
+   "name": "missing",
+   "why": "an input that is no file",
+   "files": {},
+   "inputs": [
+    "a/e.json"
+   ],
+   "expect": {
+    "digest": "371f25dcf080232cb2cff42740d3bf03ad783ac74f5915cce4fe7aa8134d85ed"
+   }
+  },
+  {
+   "name": "empty",
+   "why": "an input that is an empty file",
+   "files": {
+    "a/e.json": ""
+   },
+   "inputs": [
+    "a/e.json"
+   ],
+   "expect": {
+    "digest": "1880b79d8a3e830245effc75b27f9a60da6cca35cbdd7218054f762ace8a4a81"
+   }
+  },
+  {
+   "name": "none",
+   "why": "no inputs",
+   "files": {},
+   "inputs": [],
+   "expect": {
+    "digest": "e412b9629020ac18c1253c9d6d3cc870739b2afdf40d2d53352d2aa13eaaec38"
+   }
+  },
+  {
+   "name": "refused-parent",
+   "why": "a path that leaves the tree is refused",
+   "files": {},
+   "inputs": [
+    "../x.json"
+   ],
+   "expect": {
+    "refused": true
+   }
+  },
+  {
+   "name": "refused-absolute",
+   "why": "an absolute path is refused",
+   "files": {},
+   "inputs": [
+    "/x.rs"
+   ],
+   "expect": {
+    "refused": true
+   }
+  },
+  {
+   "name": "refused-drive",
+   "why": "a drive path is refused",
+   "files": {},
+   "inputs": [
+    "C:\\x.rs"
+   ],
+   "expect": {
+    "refused": true
+   }
+  }
+ ],
+ "digestComparisons": [
+  {
+   "a": "posix",
+   "b": "windows",
+   "same": true
+  },
+  {
+   "a": "posix",
+   "b": "mixed-reordered",
+   "same": true
+  },
+  {
+   "a": "missing",
+   "b": "empty",
+   "same": false
+  },
+  {
+   "a": "missing",
+   "b": "none",
+   "same": false
+  }
+ ],
+ "depInfo": [
+  {
+   "name": "posix",
+   "why": "the dep-info of a build on macOS or Linux: absolute and relative paths, build output, toolchain sources, a sibling folder and repeats",
+   "root": "/w/cut",
+   "sources": [
+    "/w/cut/🧰️framework/🔨️modules/a/🦀️.rs",
+    "/w/cut/🧰️framework/🔨️modules/a/🧬️schema/🔣️.json",
+    "🧰️framework/🔨️modules/a/rel.rs",
+    "/w/cut/.cache/b/out/gen.rs",
+    "/w/cut/🧰️framework/🔨️modules/a/target/x.rs",
+    "/home/u/.rustup/toolchains/lib.rs",
+    "/w/cutter/x.rs",
+    "/w/cut/🧰️framework/🔨️modules/a/🦀️.rs",
+    "/w/cut/../cut/Cargo.lock"
+   ],
+   "expect": [
+    "Cargo.lock",
+    "🧰️framework/🔨️modules/a/rel.rs",
+    "🧰️framework/🔨️modules/a/🦀️.rs",
+    "🧰️framework/🔨️modules/a/🧬️schema/🔣️.json"
+   ]
+  },
+  {
+   "name": "windows",
+   "why": "the dep-info of a build on Windows: another drive, another case of the root, build output",
+   "root": "C:\\w\\cut",
+   "sources": [
+    "C:\\w\\cut\\🧰️framework\\🔨️modules\\a\\🦀️.rs",
+    "c:\\W\\CUT\\Cargo.lock",
+    "D:\\other\\x.rs",
+    "C:\\w\\cut\\target\\x.rs",
+    "C:\\w\\cut\\🧰️framework\\🔨️modules\\a\\🧬️schema\\🔣️.json"
+   ],
+   "expect": [
+    "Cargo.lock",
+    "🧰️framework/🔨️modules/a/🦀️.rs",
+    "🧰️framework/🔨️modules/a/🧬️schema/🔣️.json"
+   ]
+  }
+ ]
+}

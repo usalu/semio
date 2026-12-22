@@ -23,13 +23,33 @@ impl Drop for GuestRelayDriverTreasury{fn drop(&mut self){assert!(std::thread::p
 pub fn intersect(a:RetainedCloneGrant,b:RetainedCloneGrant)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:a.maximum_items.min(b.maximum_items),maximum_copy_bytes:a.maximum_copy_bytes.min(b.maximum_copy_bytes),maximum_capacity_bytes:a.maximum_capacity_bytes.min(b.maximum_capacity_bytes),maximum_release_bytes:a.maximum_release_bytes.min(b.maximum_release_bytes),maximum_depth:a.maximum_depth.min(b.maximum_depth)}}
 fn refusal(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,message)}
 
+/// 🧱️ The most a chunked job output may grow to; pieces beyond it are not kept, so the framed result fails its declared length.
+pub const CHUNKED_OUTPUT_MAXIMUM_BYTES:usize=1<<30;
+
 /// 🏦️ Supplies wake turns from one genuine finite driver treasury and acknowledges their exact original return.
-pub struct GuestRelayWakeDriver{pub original:semio_framework_value::retirement::controlled::RetainedOwnerGate<WakeDriverState>,execution:semio_framework_value::retirement::controlled::RetainedOwnerGate<Option<operation::ExecutionCredit>>,abandoned:std::sync::atomic::AtomicBool}
+pub struct GuestRelayWakeDriver{pub original:semio_framework_value::retirement::controlled::RetainedOwnerGate<WakeDriverState>,execution:semio_framework_value::retirement::controlled::RetainedOwnerGate<Option<operation::ExecutionCredit>>,abandoned:std::sync::atomic::AtomicBool,chunks:std::sync::Mutex<Vec<u8>>,partials:Option<Box<dyn Fn(&[u8])+Send+Sync>>}
 enum DriverCheckout{Context{slot:usize,generation:u64,turn:GuestRelayDriverTurnGrant},Wake{slot:usize,generation:u64,turn:GuestRelayDriverTurnGrant},Actor{input:semio_framework_actor::RetainedTurnInput,turn:GuestRelayDriverTurnGrant,budget:semio_framework::kernel::Budget}}
 struct WakeDriverState{treasury:GuestRelayDriverTreasury,checkout:Option<DriverCheckout>,root:GuestRelayOriginalRoot,actor_returned:Option<semio_framework_actor::RetainedTurnReceipt>,cancelled:Box<dyn Fn()->bool+Send+Sync>,operation:Option<operation::OperationBudget>,retirement_context:bool,guest_ledger:Option<([u64;20],fn(&[u64;20])->String)>,outside:[(u64,u64);16]}
 impl GuestRelayWakeDriver{
- pub fn new(policy:GuestRelayDriverPolicy,original_clock:fn()->Option<u64>,original_cancelled:Box<dyn Fn()->bool+Send+Sync>)->Result<Self,ValueError>{let root=GuestRelayOriginalRoot::new(policy.root,original_clock,policy.operation)?;Ok(Self{original:semio_framework_value::retirement::controlled::RetainedOwnerGate::new(WakeDriverState{treasury:GuestRelayDriverTreasury::new(policy),checkout:None,root,actor_returned:None,cancelled:original_cancelled,operation:None,retirement_context:false,guest_ledger:None,outside:[(0,0);16]}),execution:semio_framework_value::retirement::controlled::RetainedOwnerGate::new(None),abandoned:std::sync::atomic::AtomicBool::new(false)})}
+ pub fn new(policy:GuestRelayDriverPolicy,original_clock:fn()->Option<u64>,original_cancelled:Box<dyn Fn()->bool+Send+Sync>)->Result<Self,ValueError>{let root=GuestRelayOriginalRoot::new(policy.root,original_clock,policy.operation)?;Ok(Self{original:semio_framework_value::retirement::controlled::RetainedOwnerGate::new(WakeDriverState{treasury:GuestRelayDriverTreasury::new(policy),checkout:None,root,actor_returned:None,cancelled:original_cancelled,operation:None,retirement_context:false,guest_ledger:None,outside:[(0,0);16]}),execution:semio_framework_value::retirement::controlled::RetainedOwnerGate::new(None),chunks:Default::default(),abandoned:std::sync::atomic::AtomicBool::new(false),partials:None})}
  fn admit_original_step(original:&mut WakeDriverState)->Result<bool,GuestRelayAdmissionFailure>{if original.root.ready(){return Ok(true)}if original.checkout.is_some(){return Ok(false)}let policy=operation::physical_policy(original,original.treasury.policy().admission,false)?;let Some(turn)=original.treasury.begin_policy_turn(policy)?else{return Ok(false)};let input=original.root.issued_input(turn.epoch)?;let budget=match original.root.issued_budget(input,turn.grant).and_then(|budget|operation::scope_budget(original,budget,false)){Ok(budget)=>budget,Err(error)=>{let settlement=original.treasury.return_turn(turn,Default::default()).err();return Err(GuestRelayAdmissionFailure{closure:None,primary:Some(error.into()),settlement:settlement.map(Into::into)})}};if budget.fuel==0{return original.treasury.return_turn(turn,Default::default()).map(|_|false).map_err(Into::into)}let result=original.root.admit_step(input,budget);let progress=match &result{Ok((_,progress,_))=>*progress,Err(error)=>error.retained_progress()};let settlement=original.treasury.return_turn(turn,progress);match(result,settlement){(Ok((ready,_,_)),Ok(()))=>Ok(ready),(Err(error),Ok(()))=>Err(error),(result,Err(post))=>{let mut error=match result{Err(error)=>error,Ok(_)=>GuestRelayAdmissionFailure{closure:None,primary:None,settlement:None}};let post=post.with_retained_progress(progress);if let Some(original)=error.settlement.as_mut(){original.receipt_refusal=Some(post)}else{error.settlement=Some(post.into())}Err(error)}}}
+
+ /// 📶️ Hands every complete intermediate output of this operation's job to `receive`, which must return at once: it runs inside a paid host turn.
+ pub fn observe_partials(mut self,receive:Box<dyn Fn(&[u8])+Send+Sync>)->Self{self.partials=Some(receive);self}
+ pub fn publish_partial(&self,bytes:&[u8]){
+  if let Some(piece)=bytes.strip_prefix(&semio_framework::INFERENCE_CHUNK_MAGIC){
+   let mut chunks=self.chunks.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+   if chunks.len()+piece.len()<=CHUNKED_OUTPUT_MAXIMUM_BYTES&&chunks.try_reserve(piece.len()).is_ok(){chunks.extend_from_slice(piece)}
+   return
+  }
+  if let Some(receive)=&self.partials{receive(bytes)}
+ }
+ /// 🧵️ The whole output of a job that handed it over in [`semio_framework::INFERENCE_CHUNK_MAGIC`] pieces: the collected pieces, then `last`.
+ pub fn reassemble(&self,last:Vec<u8>)->Vec<u8>{
+  let mut whole=std::mem::take(&mut*self.chunks.lock().unwrap_or_else(std::sync::PoisonError::into_inner));
+  if whole.is_empty(){return last}
+  whole.extend_from_slice(&last);whole
+ }
 
  /// 🛑️ Signals abandonment without allocating; the same finite Source may only retire afterward.
  pub fn abandon_operation(&self){self.abandoned.store(true,std::sync::atomic::Ordering::Release)}

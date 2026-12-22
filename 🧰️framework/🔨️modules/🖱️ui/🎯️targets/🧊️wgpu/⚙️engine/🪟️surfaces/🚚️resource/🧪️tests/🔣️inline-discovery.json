@@ -11,6 +11,16 @@
       "key": "framework.scene.world3d.meshes"
     },
     {
+      "kind": "IconRender",
+      "name": "request",
+      "key": "framework.scene.icon-render.request"
+    },
+    {
+      "kind": "IconRender",
+      "name": "meshes",
+      "key": null
+    },
+    {
       "kind": "Canvas2d",
       "name": "meshes",
       "key": null

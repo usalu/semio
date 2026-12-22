@@ -128,6 +128,8 @@ members = [
     "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🎛️shell-channel/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🎯️server/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧊️compiled-components/📦️packages/🦀️rust",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🗂️guest-document-codec/📦️packages/🦀️rust",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/📖️folder-pair/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧩️artifact-app-frames/🔎️projection/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📐️schema-contract/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📚️catalog-compiler/📦️packages/🦀️rust",

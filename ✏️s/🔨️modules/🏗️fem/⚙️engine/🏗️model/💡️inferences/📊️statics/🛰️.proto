@@ -1,0 +1,11 @@
+// 📊️ The linear statics inference of a finite element document.
+syntax = "proto3";
+package semio.fem.statics;
+message FemStaticsInference { repeated StaticCase cases = 1; }
+message StaticCase { string source_id = 1; repeated Displacement displacements = 2; repeated Reaction reactions = 3; repeated Element elements = 4; double residual_norm = 5; repeated double reaction_sum = 6; }
+message Displacement { string node_id = 1; repeated double values = 2; }
+message Reaction { string node_id = 1; string dof = 2; double value = 3; }
+message Element { string element_id = 1; ElementResult result = 2; }
+message ElementResult { string kind = 1; double n = 2; repeated Station stations = 3; repeated Gauss gauss = 4; }
+message Station { double x = 1; double n = 2; double v = 3; double m = 4; }
+message Gauss { double sxx = 1; double syy = 2; double szz = 3; double sxy = 4; double syz = 5; double sxz = 6; double von_mises = 7; double mx = 8; double my = 9; double mxy = 10; double nxx = 11; double nyy = 12; double nxy = 13; double mxx = 14; double myy = 15; double von_mises_top = 16; double von_mises_bottom = 17; }

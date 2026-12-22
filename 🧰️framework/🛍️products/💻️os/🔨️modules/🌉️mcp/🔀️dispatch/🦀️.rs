@@ -11,8 +11,8 @@ use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_foundation::handles::{Attachment, HandleKind, HandleTable, IdempotencyStore, SessionHandle, mint_id};
 use semio_os_mcp_foundation::reports::{InvocationReport, InvocationStatus, PreparedActionReport, RevisionStamp};
 use semio_os_mcp_inference_hub::hub_wire::is_hub_inference_route;
-use semio_os_mcp_port::channel_port::{exchange_blocking, exchange_scoped_blocking, FrameworkHistoryAction, ActivationPhase, ActivationScope, AppCommand, AppFrame, ArtifactChannel, DeferredAction, ExecutionClass, HistoryUndoPort, HubInferenceApprovalUndoMemberV1, InferCommand, InferenceOutcome, InvokeRequest, MutationOrigin, NO_CHANGE_WARNING, PreparedActionRecord, PreparedOps, PreviewMode, SagaMember, SagaMemberResult, SagaRecord, SagaReport, UndoMember, UndoRecord, UndoRedoReport, declared_effective_input, map_fault, omitted_revision_arguments, revision_guard_required, unacknowledged_relay_error};
-use semio_os_mcp_port::policy::{AgentPrincipal, ApprovalGate, AutoApprovePolicy, PolicyEngine};
+use semio_os_mcp_port::channel_port::{NOTICE_WARNING_PREFIX, VIEW_SESSION_WARNING, ViewModel, ViewReply, ViewRequest, exchange_blocking, exchange_scoped_blocking, FrameworkHistoryAction, ActivationPhase, ActivationScope, AppCommand, AppFrame, ArtifactChannel, DeferredAction, ExecutionClass, HistoryUndoPort, HubInferenceApprovalUndoMemberV1, InferCommand, InferenceOutcome, InvokeRequest, MutationOrigin, NO_CHANGE_WARNING, PreparedActionRecord, PreparedOps, PreviewMode, DocumentReplacement, SagaMember, SagaMemberResult, SagaRecord, SagaReport, SagaViewRun, UndoMember, UndoRecord, UndoRedoReport, declared_effective_input, map_fault, LIVE_REPLACEMENT_WARNING, omitted_revision_arguments, revision_guard_required, unacknowledged_relay_error};
+use semio_os_mcp_port::policy::{AgentPrincipal, ApprovalGate, AutoApprovePolicy, PolicyEngine, replacing_capability};
 use semio_os_mcp_routing::routing_and_shell_routed::ArtifactChannels;
 use semio_os_mcp_schema::schema::{compile_validator, untrusted_capability_output, validate};
 use semio_os_mcp_wire::notify::{active_request_cancel_requested, publish_call_progress};
@@ -67,11 +67,19 @@ fn require_artifact_routable(capability: &CapabilityDefinition) -> Result<(), Ga
     })
 }
 
+/// 📄️ What a human is asked for before a document is replaced, and the handle the caller presented.
+struct ReplacementApproval {
+    summary: serde_json::Value,
+    handle: Option<String>,
+}
+
 /// 🎬️ The mutation protocol's home — `📋️master.md` §3.3's Observe→Prepare→Preview→Approve→
 /// Commit→Verify→Undo/Redo lifecycle, over an [`ArtifactChannel`]. One adapter is shared (behind
 /// `Arc`) across every tool call in a process, matching P1b's own "one shared `McpServer`" model
 /// (`📓️terra-P1b-report.md` §7.2) — nothing here is per-connection-session-aware yet either.
 pub struct ActionAdapter {
+    /// 🪟️ The headless view session of each guest instance.
+    views: Mutex<std::collections::HashMap<u32, ViewModel>>,
     pub channel: Mutex<Box<ArtifactChannels>>,
     inference_lane: Mutex<Option<InferenceLaneOpener>>,
     pub handles: Arc<HandleTable>,
@@ -105,7 +113,7 @@ pub(crate) const INSTANCE_BUSY_MAX_ATTEMPTS: u32 = 3;
 impl ActionAdapter {
     pub fn new(channel: Box<ArtifactChannels>, handles: Arc<HandleTable>, idempotency: Arc<IdempotencyStore>, audit: Arc<AuditSinks>, auto_approve: AutoApprovePolicy, client: ClientInfo) -> Self {
         let policy = PolicyEngine::new(handles.clone(), auto_approve);
-        Self { channel: Mutex::new(channel), inference_lane: Mutex::new(None), handles, idempotency, audit, policy, client, invocation_counter: AtomicU64::new(0), targets: Mutex::new(std::collections::BTreeMap::new()), history_undo_port: Mutex::new(None), approvals: Mutex::new(None) }
+        Self { views: Mutex::default(), channel: Mutex::new(channel), inference_lane: Mutex::new(None), handles, idempotency, audit, policy, client, invocation_counter: AtomicU64::new(0), targets: Mutex::new(std::collections::BTreeMap::new()), history_undo_port: Mutex::new(None), approvals: Mutex::new(None) }
     }
 
     //#region 💡️Inference
@@ -156,6 +164,14 @@ impl ActionAdapter {
         match self.exchange_one(instance, AppCommand::ReadArtifact)? {
             AppFrame::Artifact { pack, spr } => Ok((pack, spr)),
             other => Err(GatewayError::new(GatewayErrorCode::Internal, format!("instance {instance} answered ReadArtifact with {other:?}"))),
+        }
+    }
+
+    /// 🪆️ The owned members of the composed document the guest session `instance` addresses holds, as inference dependencies.
+    pub fn read_session_child_heads(&self, instance: u32) -> Result<Vec<(String, Vec<u8>)>, GatewayError> {
+        match self.exchange_one(instance, AppCommand::ReadChildHeads)? {
+            AppFrame::ChildHeads(members) => Ok(members),
+            other => Err(GatewayError::new(GatewayErrorCode::Internal, format!("instance {instance} answered ReadChildHeads with {other:?}"))),
         }
     }
 
@@ -219,6 +235,53 @@ impl ActionAdapter {
             },
             Err(fault) => Err(map_fault(&fault)),
         }
+    }
+
+    /// 🎥️ The view context a stateful run needs: the caller's, else the guest's session view.
+    fn required_view(&self, instance: u32, context: Option<ViewModel>) -> Result<ViewModel, GatewayError> {
+        context.or_else(|| self.view_session(instance)).ok_or_else(|| GatewayError::new(GatewayErrorCode::InputInvalid, "a view-state action needs the caller's `context` (locale, terminology) or a view session opened with view_get"))
+    }
+
+    /// 🪟️ The headless view session of one guest instance.
+    pub fn view_session(&self, instance: u32) -> Option<ViewModel> {
+        self.views.lock().expect("view session lock poisoned").get(&instance).cloned()
+    }
+
+    /// 💾️ Replaces the headless view session of one guest instance.
+    pub fn store_view_session(&self, instance: u32, view: ViewModel) {
+        self.views.lock().expect("view session lock poisoned").insert(instance, view);
+    }
+
+    /// 📖️ One read or run against a guest instance outside the document transaction path.
+    pub fn view_exchange(&self, instance: u32, command: AppCommand, scope: &ActivationScope) -> Result<AppFrame, GatewayError> {
+        self.exchange_one_scoped(instance, command, scope)
+    }
+
+    fn run_in_view_session(&self, invocation_id: &str, record: &PreparedActionRecord, view: ViewModel, before: RevisionStamp, artifact_kind: Option<&str>, scope: &ActivationScope) -> Result<InvocationReport, GatewayError> {
+        let request = ViewRequest::Run { capability_id: record.capability_id.clone(), input: record.input.clone(), view_state: view };
+        let (output, mutations, diagnostics) = match self.exchange_one_scoped(record.instance, AppCommand::View(request), scope)? {
+            AppFrame::View(ViewReply::Ran { output, mutations, diagnostics }) => (output, mutations, diagnostics),
+            other => return Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected frame from the view session: {other:?}"))),
+        };
+        let after = match self.exchange_one_scoped(record.instance, AppCommand::ReadHistory, scope)? {
+            AppFrame::HistorySnapshot(revision) => revision,
+            other => return Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected frame from ReadHistory: {other:?}"))),
+        };
+        let untrusted = untrusted_capability_output(serde_json::json!({ "output": output, "diagnostics": diagnostics }), Some(&after), artifact_kind);
+        Ok(InvocationReport {
+            invocation_id: invocation_id.to_string(),
+            capability_id: record.capability_id.clone(),
+            status: InvocationStatus::Succeeded,
+            affected_resources: Vec::new(),
+            revision_before: Some(before),
+            revision_after: Some(after),
+            diff_uri: None,
+            warnings: vec![VIEW_SESSION_WARNING.to_string()],
+            undo_token: None,
+            postconditions: (mutations > 0).then(|| format!("mutations:{mutations}")).into_iter().collect(),
+            replayed: false,
+            untrusted,
+        })
     }
 
     fn record_audit(&self, ctx: AuditContext<'_>, decision: AuditDecision, revision_before: Option<RevisionStamp>, revision_after: Option<RevisionStamp>, outcome: &str, error: Option<GatewayError>, undo_token: Option<String>, now_ms: u64) {
@@ -294,6 +357,38 @@ impl ActionAdapter {
         Ok(instance)
     }
 
+    /// 📨️ One history or state command on the guest that holds `artifact_id`, selecting that guest when no action has named it
+    /// yet. A command that writes is audited like an action.
+    pub fn artifact_exchange(&self, principal: &AgentPrincipal, session: &SessionHandle, artifact_id: &str, command: AppCommand, scope: &ActivationScope, now_ms: u64) -> Result<AppFrame, GatewayError> {
+        let target = semio_os_mcp_port::channel_port::ActionTarget { artifact_ref: Some(artifact_id.to_string()), ..Default::default() };
+        let known = self.targets.lock().expect("target directory lock poisoned").values().find(|(_, existing)| existing.artifact_ref.as_deref() == Some(artifact_id)).map(|(instance, _)| *instance);
+        let instance = match known {
+            Some(instance) => instance,
+            None => {
+                let key = serde_json::to_string(&target).map_err(|error| GatewayError::new(GatewayErrorCode::InputInvalid, error.to_string()))?;
+                let mut targets = self.targets.lock().expect("target directory lock poisoned");
+                let fresh = 0x8000_0000 + targets.len() as u32;
+                let resolved = self.channel.lock().expect("artifact channel lock poisoned").select_target_scoped(fresh, "framework.undo", &target, scope).map_err(|fault| map_fault(&fault))?;
+                targets.insert(key, (fresh, resolved));
+                fresh
+            }
+        };
+        let audited = match &command {
+            AppCommand::HistoryVerb { verb, args } => Some((format!("framework.{verb}"), args.clone())),
+            AppCommand::ResolveConflict { conflict_id, resolution } => Some(("framework.resolveConflict".to_string(), serde_json::json!({ "conflictId": conflict_id, "resolution": resolution }))),
+            AppCommand::SetMergePolicy { policy } => Some(("framework.setMergePolicy".to_string(), serde_json::json!({ "policy": policy }))),
+            AppCommand::TransactionCommit { txn_id } => Some(("framework.restore".to_string(), serde_json::json!({ "txnId": txn_id }))),
+            _ => None,
+        };
+        let result = self.exchange_one_scoped(instance, command, scope);
+        if let Some((capability_id, input)) = audited {
+            let invocation_id = self.next_invocation_id();
+            let (outcome, error) = match &result { Ok(_) => ("committed", None), Err(error) => ("failed", Some(error.clone())) };
+            self.record_audit(AuditContext { invocation_id: &invocation_id, principal, session, capability_id: &capability_id, raw_input: &input }, AuditDecision::Allowed, None, None, outcome, error, None, now_ms);
+        }
+        result
+    }
+
     /// 🗿️ Resolves a registered artifact to its exact selected guest, refusing ambiguous aliases.
     pub fn artifact_instance(&self, artifact_id: &str, plugin_id: &str, app_id: &str) -> Result<Option<u32>, GatewayError> {
         let targets = self.targets.lock().expect("target directory lock poisoned");
@@ -359,18 +454,24 @@ impl ActionAdapter {
         checkpoint()?;
         let history = FrameworkHistoryAction::from_request(capability_id, &input)?;
         let deferred = history.is_none() && capability.execution.preview == PreviewMode::None;
+        let mut replacement = None;
         let (ops, warnings, output) = if history.is_some() || deferred {
             (Default::default(), Vec::new(), None)
         } else {
             match self.exchange_one_scoped(instance, AppCommand::PureCommand { capability_id: capability_id.to_string(), input: input.clone(), view_state: context.clone() }, &scope)? {
                 AppFrame::Emit { ops, warnings, output } => (ops, warnings, output),
+                AppFrame::Replacement { ops, replacement: previewed, warnings, output } => {
+                    replacement = Some(previewed);
+                    (ops, warnings, output)
+                }
                 other => return Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected frame from PureCommand: {other:?}"))),
             }
         };
 
         checkpoint()?;
+        let session_run = if warnings.iter().any(|warning| warning == VIEW_SESSION_WARNING) { Some(self.required_view(instance, context.clone())?) } else { None };
         let untrusted = untrusted_capability_output(output.unwrap_or(serde_json::Value::Null), Some(&baseline), capability.artifact_kind.as_deref());
-        let record = PreparedActionRecord { capability_id: capability_id.to_string(), input: input.clone(), instance, baseline: baseline.clone(), ops: ops.clone(), deferred: deferred.then_some(DeferredAction { context }), principal_id: principal.id.clone(), untrusted: untrusted.clone() };
+        let record = PreparedActionRecord { capability_id: capability_id.to_string(), approval_gated: self.policy.requires_approval(capability) || replacement.is_some() || warnings.iter().any(|warning| warning == LIVE_REPLACEMENT_WARNING), replacement, notices: warnings.iter().filter(|warning| warning.starts_with(NOTICE_WARNING_PREFIX)).cloned().collect(), input: input.clone(), instance, baseline: baseline.clone(), ops: ops.clone(), deferred: deferred.then_some(DeferredAction { context }), principal_id: principal.id.clone(), untrusted: untrusted.clone(), session_run };
         let payload = serde_json::to_value(&record).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?;
         let prepared_handle = self.handles.mint(HandleKind::Prepared, session.clone(), Attachment::Capability { capability_id: capability_id.to_string() }, payload, now_ms);
 
@@ -480,55 +581,22 @@ impl ActionAdapter {
         }
         self.policy.authorize_scopes(principal, capability)?;
         let history = FrameworkHistoryAction::from_request(&record.capability_id, &record.input)?;
+        let target = self.target_of(record.instance);
         let diff_summary = match &history {
-            Some(action) => serde_json::json!({ "capabilityId": record.capability_id, "history": action }),
-            None => serde_json::json!({ "capabilityId": record.capability_id, "opsCount": record.ops.op_counts() }),
+            Some(action) => serde_json::json!({ "capabilityId": record.capability_id, "target": target, "input": record.input, "history": action }),
+            None => serde_json::json!({ "capabilityId": record.capability_id, "target": target, "input": record.input, "opsCount": record.ops.op_counts() }),
         };
-        if let ApprovalGate::Required { approval_handle } = self.policy.gate_approval(principal, capability, diff_summary.clone(), request.approval_handle.as_deref(), session, now_ms) {
-            let (error, outcome) = match self.settle_approval(principal, capability, session, &approval_handle, &diff_summary, now_ms) {
-                SettledApproval::Approved => (None, "approved"),
-                SettledApproval::Denied { channel, note } => (
-                    Some(
-                        GatewayError::new(GatewayErrorCode::PermissionDenied, format!("a human denied approval for capability {} over the {channel} channel", capability.id))
-                            .with_details(serde_json::json!({ "approvalHandle": approval_handle, "channel": channel, "note": note })),
-                    ),
-                    "approval_denied",
-                ),
-                SettledApproval::Unreachable { details } => (
-                    Some(
-                        GatewayError::new(GatewayErrorCode::ApprovalRequired, format!("capability {} requires a human approval that nothing attached to this gateway can give", capability.id))
-                            .with_details(details),
-                    ),
-                    "approval_required",
-                ),
-                SettledApproval::Cancelled => (
-                    Some(GatewayError::new(GatewayErrorCode::Cancelled, format!("the call to capability {} was cancelled while it awaited a human approval", capability.id)).with_details(serde_json::json!({ "approvalHandle": approval_handle }))),
-                    "cancelled",
-                ),
-            };
+        let replacing = ReplacementApproval { summary: serde_json::json!({ "capabilityId": record.capability_id, "target": target, "input": record.input, "replacesDocument": true }), handle: request.approval_handle.clone() };
+        let replacement_handle = replacing.handle.as_deref().is_some_and(|handle| self.policy.approval_summary(session, handle, now_ms).as_ref() == Some(&replacing.summary));
+        let bound = request.approval_handle.as_deref().filter(|handle| self.policy.approval_summary(session, handle, now_ms).as_ref() == Some(&diff_summary));
+        let replaces_live = record.notices.iter().any(|notice| notice == LIVE_REPLACEMENT_WARNING);
+        let gate = if record.replacement.is_some() || replaces_live || replacement_handle { None } else { self.pass_approval_gate(principal, capability, session, &diff_summary, bound, now_ms) };
+        if let Some((outcome, error)) = gate {
+            let decision = error.as_ref().map_or(AuditDecision::Allowed, |error| AuditDecision::Denied { code: error.code });
+            self.record_audit(AuditContext { invocation_id: &invocation_id, principal, session, capability_id: &record.capability_id, raw_input: &record.input }, decision, Some(record.baseline.clone()), None, outcome, error.clone(), None, now_ms);
             if let Some(error) = error {
-                self.record_audit(
-                    AuditContext { invocation_id: &invocation_id, principal, session, capability_id: &record.capability_id, raw_input: &record.input },
-                    AuditDecision::Denied { code: error.code },
-                    Some(record.baseline.clone()),
-                    None,
-                    outcome,
-                    Some(error.clone()),
-                    None,
-                    now_ms,
-                );
                 return Err(error);
             }
-            self.record_audit(
-                AuditContext { invocation_id: &invocation_id, principal, session, capability_id: &record.capability_id, raw_input: &record.input },
-                AuditDecision::Allowed,
-                Some(record.baseline.clone()),
-                None,
-                outcome,
-                None,
-                None,
-                now_ms,
-            );
         }
 
         let expected = request.expected_revision.clone().unwrap_or_else(|| record.baseline.clone());
@@ -557,7 +625,7 @@ impl ActionAdapter {
         let was_deferred = deferred.is_some();
         let scope = action_activation_scope(0.2, 0.8);
         let scope = if was_deferred && capability.execution.class == ExecutionClass::Interactive && capability.execution.cancellable { scope.with_interactive_command_budget() } else { scope };
-        let mut execution_warnings = Vec::new();
+        let mut execution_warnings = record.notices.clone();
         if let Some(deferred) = deferred {
             if active_request_cancel_requested() { return Err(GatewayError::new(GatewayErrorCode::Cancelled, "the action invocation was cancelled")); }
             if let Some(handle) = prep_handle_id.take() {
@@ -565,8 +633,17 @@ impl ActionAdapter {
                     return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "the prepared action was already consumed or cancelled"));
                 }
             }
-            match self.exchange_one_scoped(record.instance, AppCommand::PureCommand { capability_id: record.capability_id.clone(), input: record.input.clone(), view_state: deferred.context }, &scope)? {
+            match self.exchange_one_scoped(record.instance, AppCommand::PureCommand { capability_id: record.capability_id.clone(), input: record.input.clone(), view_state: deferred.context.clone() }, &scope)? {
+                AppFrame::Replacement { ops, replacement, warnings, output } => {
+                    record.ops = ops;
+                    record.replacement = Some(replacement);
+                    execution_warnings = warnings;
+                    record.untrusted = untrusted_capability_output(output.unwrap_or(serde_json::Value::Null), Some(&current), capability.artifact_kind.as_deref());
+                }
                 AppFrame::Emit { ops, warnings, output } => {
+                    if warnings.iter().any(|warning| warning == VIEW_SESSION_WARNING) {
+                        record.session_run = Some(self.required_view(record.instance, deferred.context)?);
+                    }
                     record.ops = ops;
                     execution_warnings = warnings;
                     record.untrusted = untrusted_capability_output(output.unwrap_or(serde_json::Value::Null), Some(&current), capability.artifact_kind.as_deref());
@@ -575,7 +652,24 @@ impl ActionAdapter {
             }
         }
 
-        if history.is_none() && record.ops.is_empty() {
+        if record.replacement.is_some() || replaces_live {
+            self.require_human_approval(principal, session, &replacing_capability(capability), replacing.summary.clone(), replacing.handle.as_deref(), now_ms)?;
+        }
+
+        if let Some(view) = record.session_run.take() {
+            if let Some(handle) = prep_handle_id.take() {
+                self.handles.revoke(&handle);
+            }
+            let report = self.run_in_view_session(&invocation_id, &record, view, current.clone(), capability.artifact_kind.as_deref(), &scope);
+            let (decision, after, outcome, error) = match &report {
+                Ok(report) => (AuditDecision::Allowed, report.revision_after.clone(), "succeeded", None),
+                Err(error) => (AuditDecision::Denied { code: error.code }, None, "failed", Some(error.clone())),
+            };
+            self.record_audit(AuditContext { invocation_id: &invocation_id, principal, session, capability_id: &record.capability_id, raw_input: &record.input }, decision, Some(current), after, outcome, error, None, now_ms);
+            return report;
+        }
+
+        if history.is_none() && record.ops.is_empty() && record.replacement.is_none() {
             let report = InvocationReport {
                 invocation_id: invocation_id.clone(),
                 capability_id: record.capability_id.clone(),
@@ -626,9 +720,27 @@ impl ActionAdapter {
                 }),
                 other => Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected framework history frame {other:?}"))),
             })
+        } else if let Some(replacement) = record.replacement.clone() {
+            self.commit_replacement(&record, replacement, origin, &scope, now_ms).map(|()| InvocationReport {
+                invocation_id: invocation_id.clone(),
+                capability_id: record.capability_id.clone(),
+                status: InvocationStatus::Succeeded,
+                affected_resources: effects_writes,
+                revision_before: Some(current.clone()),
+                revision_after: match self.exchange_one(record.instance, AppCommand::ReadHistory) {
+                    Ok(AppFrame::HistorySnapshot(revision)) => Some(revision),
+                    _ => None,
+                },
+                diff_uri: None,
+                warnings: execution_warnings.clone(),
+                undo_token: None,
+                postconditions: vec!["document:replaced".to_string()],
+                replayed: false,
+                untrusted: record.untrusted.clone(),
+            })
         } else {
             match self.transaction_prepare_with_retry(record.instance, record.ops.clone(), origin, now_ms) {
-                Ok(txn_id) => match if was_deferred { self.exchange_one_scoped(record.instance, AppCommand::TransactionCommit { txn_id: txn_id.clone() }, &scope) } else { self.exchange_one(record.instance, AppCommand::TransactionCommit { txn_id: txn_id.clone() }) } {
+                Ok(txn_id) => match self.commit_approving_replacement(principal, session, capability, record.instance, &txn_id, was_deferred.then_some(&scope), &replacing, replaces_live, now_ms) {
                     Ok(AppFrame::TransactionCommitted { edit_id, relay: Some(relay), .. }) if !relay.acknowledged => {
                         let _ = self.exchange_one(record.instance, AppCommand::TransactionUndo { group_id: txn_id.clone() });
                         Err(unacknowledged_relay_error(&edit_id, &relay))
@@ -701,8 +813,116 @@ impl ActionAdapter {
     //#endregion 🔖️Invoke
 
     //#region 🔖️ApprovalResolution
+    /// 🎯️ The target the session selected `instance` by, which binds an approval to exactly that artifact.
+    fn target_of(&self, instance: u32) -> serde_json::Value {
+        let targets = self.targets.lock().expect("target directory lock poisoned");
+        let selected = targets.values().find(|(known, _)| *known == instance).and_then(|(_, target)| serde_json::to_value(target).ok());
+        serde_json::json!({ "instance": instance, "selector": selected.unwrap_or(serde_json::Value::Null) })
+    }
+
+    /// 📄️ Loads an approved replacement, then commits whatever operations the same run published beside it.
+    fn commit_replacement(&self, record: &PreparedActionRecord, replacement: DocumentReplacement, origin: MutationOrigin, scope: &ActivationScope, now_ms: u64) -> Result<(), GatewayError> {
+        match self.exchange_one_scoped(record.instance, AppCommand::ReplaceDocument { pack: replacement.pack, spr: replacement.spr }, scope)? {
+            AppFrame::DocumentReplaced => {}
+            other => return Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected frame from ReplaceDocument: {other:?}"))),
+        }
+        if record.ops.is_empty() {
+            return Ok(());
+        }
+        let txn_id = self.transaction_prepare_with_retry(record.instance, record.ops.clone(), origin, now_ms)?;
+        self.exchange_one(record.instance, AppCommand::TransactionCommit { txn_id: txn_id.clone() }).map(|_| ()).inspect_err(|_| {
+            let _ = self.exchange_one(record.instance, AppCommand::TransactionRollback { txn_id });
+        })
+    }
+
+    /// ⛩️ Commits, and when the live run turns out to replace the document, asks for exactly that before it runs again.
+    #[allow(clippy::too_many_arguments)]
+    fn commit_approving_replacement(&self, principal: &AgentPrincipal, session: &SessionHandle, capability: &CapabilityDefinition, instance: u32, txn_id: &str, scope: Option<&ActivationScope>, replacing: &ReplacementApproval, approved: bool, now_ms: u64) -> Result<AppFrame, GatewayError> {
+        let commit = || {
+            let command = AppCommand::TransactionCommit { txn_id: txn_id.to_string() };
+            match scope {
+                Some(scope) => self.exchange_one_scoped(instance, command, scope),
+                None => self.exchange_one(instance, command),
+            }
+        };
+        if approved {
+            self.exchange_one(instance, AppCommand::ApproveReplacement { txn_id: txn_id.to_string() })?;
+        }
+        match commit() {
+            Err(error) if !approved && error.code == GatewayErrorCode::ApprovalRequired => {
+                self.require_human_approval(principal, session, &replacing_capability(capability), replacing.summary.clone(), replacing.handle.as_deref(), now_ms)?;
+                self.exchange_one(instance, AppCommand::ApproveReplacement { txn_id: txn_id.to_string() })?;
+                commit()
+            }
+            committed => committed,
+        }
+    }
+
+    /// ⛩️ The one approval path: `None` when no human approval is due, otherwise the audit outcome and,
+    /// unless a human said yes, the typed refusal carrying the approval handle.
+    fn pass_approval_gate(&self, principal: &AgentPrincipal, capability: &CapabilityDefinition, session: &SessionHandle, diff_summary: &serde_json::Value, existing_handle: Option<&str>, now_ms: u64) -> Option<(&'static str, Option<GatewayError>)> {
+        let ApprovalGate::Required { approval_handle } = self.policy.gate_approval(principal, capability, diff_summary.clone(), existing_handle, session, now_ms) else {
+            return None;
+        };
+        Some(match self.settle_approval(principal, capability, session, &approval_handle, diff_summary, now_ms) {
+            SettledApproval::Approved => ("approved", None),
+            SettledApproval::Denied { channel, note } => (
+                "approval_denied",
+                Some(
+                    GatewayError::new(GatewayErrorCode::PermissionDenied, format!("a human denied approval for capability {} over the {channel} channel", capability.id))
+                        .with_details(serde_json::json!({ "approvalHandle": approval_handle, "channel": channel, "note": note })),
+                ),
+            ),
+            SettledApproval::Unreachable { details } => (
+                "approval_required",
+                Some(GatewayError::new(GatewayErrorCode::ApprovalRequired, format!("capability {} requires a human approval that nothing attached to this gateway can give", capability.id)).with_details(details)),
+            ),
+            SettledApproval::Cancelled => (
+                "cancelled",
+                Some(GatewayError::new(GatewayErrorCode::Cancelled, format!("the call to capability {} was cancelled while it awaited a human approval", capability.id)).with_details(serde_json::json!({ "approvalHandle": approval_handle }))),
+            ),
+        })
+    }
+
+    /// 🔏️ Gates a gateway-run capability without an artifact channel on the same human approval as
+    /// `action_invoke`. An approval handle counts only for the exact capability and input it was asked for.
+    pub fn approve_input(&self, principal: &AgentPrincipal, capability: &CapabilityDefinition, session: &SessionHandle, input: &serde_json::Value, approval_handle: Option<&str>, now_ms: u64) -> Result<(), GatewayError> {
+        let capability_id = capability.id.to_string();
+        let diff_summary = serde_json::json!({ "capabilityId": capability_id, "input": input });
+        let bound = approval_handle.filter(|handle| self.policy.approval_summary(session, handle, now_ms).as_ref() == Some(&diff_summary));
+        let Some((outcome, error)) = self.pass_approval_gate(principal, capability, session, &diff_summary, bound, now_ms) else {
+            return Ok(());
+        };
+        let invocation_id = self.next_invocation_id();
+        let decision = error.as_ref().map_or(AuditDecision::Allowed, |error| AuditDecision::Denied { code: error.code });
+        self.record_audit(AuditContext { invocation_id: &invocation_id, principal, session, capability_id: &capability_id, raw_input: input }, decision, None, None, outcome, error.clone(), None, now_ms);
+        error.map_or(Ok(()), Err)
+    }
+
     pub fn resolve_approval(&self, session: &SessionHandle, approval_handle: &str, approve: bool, now_ms: u64) -> Result<String, GatewayError> {
         self.policy.resolve_approval(session, approval_handle, approve, now_ms)
+    }
+
+    /// ⛩️ Holds a destructive call of a gateway tool behind the same human approval `invoke` uses. An `approval_handle`
+    /// only counts when it was decided for this principal and exactly this `diff_summary`.
+    pub fn require_human_approval(&self, principal: &AgentPrincipal, session: &SessionHandle, capability: &CapabilityDefinition, diff_summary: serde_json::Value, approval_handle: Option<&str>, now_ms: u64) -> Result<(), GatewayError> {
+        let capability_id = capability.id.to_string();
+        let bound = approval_handle.filter(|handle| {
+            self.handles.resolve(handle, session, now_ms).is_ok_and(|record| record.payload["principalId"] == principal.id.as_str() && record.payload["diffSummary"] == diff_summary)
+        });
+        let ApprovalGate::Required { approval_handle } = self.policy.gate_approval(principal, capability, diff_summary.clone(), bound, session, now_ms) else {
+            return Ok(());
+        };
+        let (error, outcome) = match self.settle_approval(principal, capability, session, &approval_handle, &diff_summary, now_ms) {
+            SettledApproval::Approved => (None, "approved"),
+            SettledApproval::Denied { channel, note } => (Some(GatewayError::new(GatewayErrorCode::PermissionDenied, format!("a human denied approval for capability {capability_id} over the {channel} channel")).with_details(serde_json::json!({ "approvalHandle": approval_handle, "channel": channel, "note": note }))), "approval_denied"),
+            SettledApproval::Unreachable { details } => (Some(GatewayError::new(GatewayErrorCode::ApprovalRequired, format!("capability {capability_id} requires a human approval that nothing attached to this gateway can give")).with_details(details)), "approval_required"),
+            SettledApproval::Cancelled => (Some(GatewayError::new(GatewayErrorCode::Cancelled, format!("the call to capability {capability_id} was cancelled while it awaited a human approval")).with_details(serde_json::json!({ "approvalHandle": approval_handle }))), "cancelled"),
+        };
+        let invocation_id = self.next_invocation_id();
+        let decision = error.as_ref().map_or(AuditDecision::Allowed, |error| AuditDecision::Denied { code: error.code });
+        self.record_audit(AuditContext { invocation_id: &invocation_id, principal, session, capability_id: &capability_id, raw_input: &diff_summary }, decision, None, None, outcome, error.clone(), None, now_ms);
+        error.map_or(Ok(()), Err)
     }
 
     /// ⛩️ Offers the freshly-parked `approval_handle` to the bound [`ApprovalCoordinator`] and, on a
@@ -773,7 +993,14 @@ impl ActionAdapter {
             if FrameworkHistoryAction::from_request(&record.capability_id, &record.input)?.is_some() {
                 return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "history actions cannot be compensated by transaction undo. Invoke the prepared action directly."));
             }
-            members.push(SagaMember { prepared_handle: handle.clone(), capability_id: record.capability_id, instance: record.instance, ops: record.ops });
+            if record.approval_gated {
+                return Err(GatewayError::new(GatewayErrorCode::ApprovalRequired, format!("{} needs a human approval, which a saga cannot ask for; invoke the prepared action with action_invoke", record.capability_id)));
+            }
+            if record.session_run.is_some() && members.iter().any(|member: &SagaMember| member.view_run.is_some()) {
+                return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "a saga takes one view-only member, because a view run cannot be undone; invoke the others with action_invoke after the commit"));
+            }
+            let view_run = record.session_run.map(|view_state| SagaViewRun { input: record.input, view_state });
+            members.push(SagaMember { prepared_handle: handle.clone(), capability_id: record.capability_id, instance: record.instance, ops: record.ops, view_run });
         }
         let payload = serde_json::to_value(&SagaRecord { members }).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?;
         Ok(self.handles.mint(HandleKind::Transaction, session.clone(), Attachment::Other { label: "saga".into() }, payload, now_ms))
@@ -835,6 +1062,15 @@ impl ActionAdapter {
             }
         }
 
+        if let Some((member, run)) = saga.members.iter().find_map(|member| member.view_run.as_ref().map(|run| (member, run))).filter(|_| commit_error.is_none()) {
+            let request = ViewRequest::Run { capability_id: member.capability_id.clone(), input: run.input.clone(), view_state: run.view_state.clone() };
+            commit_error = match self.exchange_one(member.instance, AppCommand::View(request)) {
+                Ok(AppFrame::View(ViewReply::Ran { .. })) => None,
+                Ok(other) => Some(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected frame from the view session: {other:?}"))),
+                Err(error) => Some(error),
+            };
+        }
+
         if let Some(error) = commit_error {
             let mut compensation_failed = false;
             for (index, txn_id, _edit_id) in &committed {
@@ -866,10 +1102,11 @@ impl ActionAdapter {
         };
         let undo_token = self.handles.mint(HandleKind::Undo, session.clone(), Attachment::Other { label: "saga".into() }, serde_json::to_value(&undo_record).unwrap_or_default(), now_ms);
 
-        let mut ordered = committed;
-        ordered.sort_by_key(|(index, ..)| *index);
+        let mut ordered: Vec<(usize, String)> = committed.into_iter().map(|(index, _, edit_id)| (index, edit_id)).collect();
+        ordered.extend(saga.members.iter().enumerate().filter(|(_, member)| member.view_run.is_some() && member.ops.is_empty()).map(|(index, _)| (index, String::new())));
+        ordered.sort_by_key(|(index, _)| *index);
         let members: Vec<SagaMemberResult> =
-            ordered.into_iter().map(|(index, _, edit_id)| SagaMemberResult { prepared_handle: saga.members[index].prepared_handle.clone(), capability_id: saga.members[index].capability_id.clone(), edit_id }).collect();
+            ordered.into_iter().map(|(index, edit_id)| SagaMemberResult { prepared_handle: saga.members[index].prepared_handle.clone(), capability_id: saga.members[index].capability_id.clone(), edit_id }).collect();
         Ok(SagaReport { transaction_handle: saga_handle.to_string(), members, undo_token })
     }
     //#endregion 🔖️Saga

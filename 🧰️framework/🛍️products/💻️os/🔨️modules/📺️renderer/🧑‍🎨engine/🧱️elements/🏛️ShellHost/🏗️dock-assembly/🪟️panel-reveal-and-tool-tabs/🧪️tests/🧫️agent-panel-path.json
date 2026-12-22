@@ -1,10 +1,9 @@
 [
-  {"side":"left","anchor":"top-left","path":["root","tab"],"resolved":["root","tab"],"valid":true},
-  {"side":"top","anchor":"top-left","path":["root","tab"],"resolved":["root","tab"],"valid":true},
-  {"side":"right","anchor":"top-left","path":["root","tab"],"resolved":["root","tab"],"valid":false},
-  {"side":"bottom","anchor":"bottom-middle","path":["root"],"resolved":["root"],"valid":true},
-  {"side":"left","anchor":"left-middle","path":[],"resolved":[],"valid":false},
-  {"side":"left","anchor":"top-left","path":["wrong","tab"],"resolved":["root","tab"],"valid":false},
-  {"side":"left","anchor":"top-left","path":["tab"],"resolved":["root","tab"],"valid":false},
-  {"side":"left","anchor":"top-left","path":["missing"],"resolved":null,"valid":false}
+  {"requestedAnchor":"top-left","anchor":"top-left","path":["root","tab"],"resolved":["root","tab"],"valid":true},
+  {"requestedAnchor":"top-middle","anchor":"top-left","path":["root","tab"],"resolved":["root","tab"],"valid":false},
+  {"requestedAnchor":"bottom-middle","anchor":"bottom-middle","path":["root"],"resolved":["root"],"valid":true},
+  {"requestedAnchor":"left-middle","anchor":"left-middle","path":[],"resolved":[],"valid":false},
+  {"requestedAnchor":"top-left","anchor":"top-left","path":["wrong","tab"],"resolved":["root","tab"],"valid":false},
+  {"requestedAnchor":"top-left","anchor":"top-left","path":["tab"],"resolved":["root","tab"],"valid":false},
+  {"requestedAnchor":"top-left","anchor":"top-left","path":["missing"],"resolved":null,"valid":false}
 ]

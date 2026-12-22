@@ -1,10 +1,16 @@
 """🫳️ Independent Python oracle of the holder lending rule: when the holder of a capacity grant lends its reservation (its whole process tree waits in declared waits) and when it takes it back. The rule is stated here as a table over the facts (never as the nested conditions of the implementations) and the tree walk is an iterative post-order over the child table. Run `python3 -I 🐍️.py --write` to regenerate the stored vectors that the TypeScript and the Rust implementations are compared with, `--check` to see whether they are current.
 @see ../../../🎫️gate/🟦️.ts
 @see ../../../🎫️gate/🫳️holder-lend/🦀️.rs"""
+import importlib.util
+from pathlib import Path
 import itertools,json,os,random,sys
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 TARGET=os.path.join(HERE,"..","🧫️fixtures","🔣️.json")
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 LEND_AFTER=30000
 
 def episode(own,tree_since,at):
@@ -86,8 +92,4 @@ def dump(value):return json.dumps(value,separators=(",",":"),ensure_ascii=False)
 
 if __name__=="__main__":
     value=generate();text=dump(value)
-    if sys.argv[1:]==["--check"]:
-        stored=open(TARGET,encoding="utf8").read()
-        print("vectors equal the oracle" if stored==text else "STALE vectors");sys.exit(0 if stored==text else 1)
-    with open(TARGET,"w",encoding="utf8") as handle:handle.write(text)
-    print("wrote",value["coverage"])
+    print(fixture_update.expect_fixture(TARGET,text),value["coverage"])

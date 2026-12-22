@@ -8,7 +8,7 @@ use super::*;
 /// the same constant the guest SDK publishes as `ARTIFACT_INFERENCE_WIRE_VERSION`. The router
 /// rejects a result whose `wireVersion` does not echo the request's, so a bump on either side is a
 /// loud failure rather than a silent reinterpretation.
-pub const ARTIFACT_INFERENCE_WIRE_VERSION: u32 = 2;
+pub const ARTIFACT_INFERENCE_WIRE_VERSION: u32 = 3;
 
 /// ⏱️ Finite host-enforced inference work limits — field-for-field the guest's own
 /// `artifact-inference-budget`.
@@ -55,15 +55,16 @@ pub struct ArtifactInferenceRequestV1 {
     pub revision: u64,
     pub generation: u64,
     pub source_dialect: String,
-    pub policy: Vec<u8>,
+    /// 📏️ The byte length of the frame segment; so are the other byte fields.
+    pub policy: u64,
     pub budgets: ArtifactInferenceBudgetV1,
     #[schemars(schema_with = "retained_clone_grant_schema")]
     pub retained: semio_framework_value::retained_clone::RetainedCloneGrant,
     pub cancellation_id: String,
-    pub previous_state: Option<Vec<u8>>,
+    pub previous_state: Option<u64>,
     pub requested_cache_mode: ArtifactInferenceCacheModeV1,
-    pub canonical_payload: Vec<u8>,
-    pub dependencies: Vec<(String, Vec<u8>)>,
+    pub canonical_payload: u64,
+    pub dependencies: Vec<(String, u64)>,
 }
 
 /// 💡️ The subset of the guest's `artifact-inference-result` this gateway reads back. The guest wire
@@ -85,7 +86,7 @@ pub struct ArtifactInferenceResultV1 {
     pub complete: bool,
     pub actual_cache_mode: ArtifactInferenceCacheModeV1,
     #[value(default)]
-    pub canonical_payload: Option<Vec<u8>>,
+    pub canonical_payload: Option<u64>,
 }
 //#endregion 🔖️ArtifactInferenceWire
 

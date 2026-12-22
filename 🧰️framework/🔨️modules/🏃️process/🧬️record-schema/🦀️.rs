@@ -21,6 +21,19 @@ pub(crate) fn pattern(value: &str, pattern: &str) -> bool {
             && bytes.iter().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'-'),
         "^[^\\p{Cc}]{1,120}$" => (1..=120).contains(&value.chars().count()) && !value.chars().any(char::is_control),
         "^[0-9a-f]{12}\\.[a-z][a-z0-9]{0,11}$" => address_parts(value).is_some(),
+        "^(?:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|native-[0-9a-f]{12}-[1-9][0-9]{0,15}-[1-9][0-9]{0,15})$" => broker_id(value),
+        _ => false,
+    }
+}
+
+/// 📮️ A compile broker's identity: a version 4 UUID, or a native broker's digest, birth and ordinal.
+fn broker_id(value: &str) -> bool {
+    let hex = |part: &str, length: usize| part.len() == length && part.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'));
+    let number = |part: &str| (1..=16).contains(&part.len()) && !part.starts_with('0') && part.bytes().all(|byte| byte.is_ascii_digit());
+    let parts: Vec<&str> = value.split('-').collect();
+    match parts.as_slice() {
+        ["native", digest, birth, ordinal] => hex(digest, 12) && number(birth) && number(ordinal),
+        [a, b, c, d, e] => hex(a, 8) && hex(b, 4) && hex(c, 4) && c.starts_with('4') && hex(d, 4) && d.starts_with(['8', '9', 'a', 'b']) && hex(e, 12),
         _ => false,
     }
 }

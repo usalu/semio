@@ -1,0 +1,47 @@
+{
+  "pid": 42,
+  "startedAtMs": 1700000000100,
+  "bootAtMs": 1699999999000,
+  "cases": [
+    {
+      "name": "same held process",
+      "frame": "{\"version\":1,\"id\":\"20261220T213500000Z-42-a1b2c3\",\"pid\":42,\"startedAtMs\":1700000000100,\"bootAtMs\":1699999999000}\n",
+      "expected": true
+    },
+    {
+      "name": "different process ID",
+      "frame": "{\"version\":1,\"id\":\"20261220T213500000Z-42-a1b2c3\",\"pid\":43,\"startedAtMs\":1700000000100,\"bootAtMs\":1699999999000}\n",
+      "expected": false
+    },
+    {
+      "name": "PID reused after launch",
+      "frame": "{\"version\":1,\"id\":\"20261220T213500000Z-42-a1b2c3\",\"pid\":42,\"startedAtMs\":1700000000200,\"bootAtMs\":1699999999000}\n",
+      "expected": false
+    },
+    {
+      "name": "different boot",
+      "frame": "{\"version\":1,\"id\":\"20261220T213500000Z-42-a1b2c3\",\"pid\":42,\"startedAtMs\":1700000000100,\"bootAtMs\":1699999999001}\n",
+      "expected": false
+    },
+    {
+      "name": "second reply on a one-frame channel",
+      "frame": "{\"version\":1,\"id\":\"20261220T213500000Z-42-a1b2c3\",\"pid\":42,\"startedAtMs\":1700000000100,\"bootAtMs\":1699999999000}\n{\"version\":1,\"id\":\"20261220T213500000Z-42-a1b2c3\",\"pid\":42,\"startedAtMs\":1700000000100,\"bootAtMs\":1699999999000}\n",
+      "expected": false
+    },
+    {
+      "name": "missing final delimiter",
+      "frame": "{\"version\":1,\"id\":\"20261220T213500000Z-42-a1b2c3\",\"pid\":42,\"startedAtMs\":1700000000100,\"bootAtMs\":1699999999000}",
+      "expected": false
+    },
+    {
+      "name": "unknown field",
+      "frame": "{\"version\":1,\"id\":\"20261220T213500000Z-42-a1b2c3\",\"pid\":42,\"startedAtMs\":1700000000100,\"bootAtMs\":1699999999000,\"ambient\":\"x\"}\n",
+      "expected": false
+    },
+    {
+      "name": "frame exceeds bound",
+      "frame": "{\"version\":1,\"id\":\"20261220T213500000Z-42-a1b2c3\",\"pid\":42,\"startedAtMs\":1700000000100,\"bootAtMs\":1699999999000}\n                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ",
+      "expected": false
+    }
+  ]
+}

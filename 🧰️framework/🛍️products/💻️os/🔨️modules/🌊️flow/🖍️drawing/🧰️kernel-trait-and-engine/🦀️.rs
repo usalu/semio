@@ -17,18 +17,22 @@ pub trait DrawingKernel {
     // #region Paths
     fn polyline_path(&mut self, points: &[semio_framework_2d::Vec2]) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
     fn rect_path(&mut self, x: f64, y: f64, width: f64, height: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
+    fn path(&mut self, segments: &[semio_framework_2d::PathSegment]) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
     // #endregion Paths
 
     // #region Style
     fn set_fill(&mut self, handle: &DrawingHandle, fill: FillStyle) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
     fn set_stroke(&mut self, handle: &DrawingHandle, stroke: StrokeStyle) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
     fn linear_gradient_fill(&mut self, handle: &DrawingHandle, x1: f64, y1: f64, x2: f64, y2: f64, stops: &[GradientStop]) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
+    fn set_opacity(&mut self, handle: &DrawingHandle, opacity: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
     // #endregion Style
 
     // #region Transforms
     fn translate(&mut self, handle: &DrawingHandle, dx: f64, dy: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
     fn rotate(&mut self, handle: &DrawingHandle, angle: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
     fn scale(&mut self, handle: &DrawingHandle, sx: f64, sy: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
+    /// 🌍️ Applies `transform` in world space, after every transform the drawing already carries.
+    fn transform(&mut self, handle: &DrawingHandle, transform: Affine2D) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
     // #endregion Transforms
 
     // #region Group

@@ -15,6 +15,8 @@ import{buildSourceClosureNodeArgumentsV1}from"../../🟢️node/🟨️.mjs";
 import policyContract from"../../🧬️schema/🔣️.json";
 import fixture from"./🔣️.json";
 import mountFixture from"./📦️mount.json";
+import{contentsVariableV1}from"../🗃️contents/🟦️.ts";
+import{ContentStoreV1,manifestTextV1}from"../../../../🏛️sealed/🌳️state/🟦️.ts";
 
 type Outcome={status:"ok";value:unknown}|{status:"refused";message:string};
 const fixtureSchema={type:"object",additionalProperties:false,required:["version","entry","roots","files","late","cases","drift"],properties:{version:{const:1},entry:{type:"string"},roots:{type:"object",additionalProperties:{type:"array",items:{type:"string"}}},files:{type:"object",additionalProperties:{type:"string"}},late:{type:"object",additionalProperties:{type:"string"}},drift:{type:"object",additionalProperties:false,required:["file","text","code"],properties:{file:{type:"string"},text:{type:"string"},code:{enum:Object.keys(closureRefusalMessagesV1)}}},cases:{type:"array",minItems:1,items:{type:"object",additionalProperties:false,required:["name","expression","outcome"],properties:{name:{type:"string",minLength:1},expression:{type:"string",minLength:1},outcome:{enum:["ok","refused"]},value:{},code:{enum:Object.keys(closureRefusalMessagesV1)}}}}}};
@@ -52,10 +54,11 @@ test("captures explicitly attached packages by version and refuses unattached an
 });
 
 /** ▶️ Runs the captured entry of the fixture workspace through the real stream loader. */
+let contents="";
 async function runLoaderV1(workspace:string,text:string,sha:string,language:string):Promise<Record<string,Outcome>|string>{
  const hook="build.onResolve({filter:/.*/},item=>{if(item.path.startsWith('semio-capture/')",trace="build.onResolve({filter:/.*/},item=>{console.error('OBS',JSON.stringify(item));if(item.path.startsWith('semio-capture/')";
  const selected=process.env.SEMIO_CAPTURED_ROUTE_DEBUG==="1"?buildSourceClosureStreamLoaderV1.replace(hook,trace):buildSourceClosureStreamLoaderV1;
- const child=spawn(process.execPath,capturedLoaderArgumentsV1(selected,[sha]),{cwd:workspace,stdio:["ignore","pipe","pipe","pipe"],env:{...process.env,SEMIO_LANGUAGE:language}});let out="",err="";child.stdout!.on("data",data=>out+=data);child.stderr!.on("data",data=>err+=data);(child.stdio[3] as NodeJS.WritableStream).end(text);
+ const child=spawn(process.execPath,capturedLoaderArgumentsV1(selected,[sha]),{cwd:workspace,stdio:["ignore","pipe","pipe","pipe"],env:{...process.env,[contentsVariableV1]:contents,SEMIO_LANGUAGE:language}});let out="",err="";child.stdout!.on("data",data=>out+=data);child.stderr!.on("data",data=>err+=data);(child.stdio[3] as NodeJS.WritableStream).end(text);
  await new Promise(resolve=>child.on("close",resolve));if(process.env.SEMIO_CAPTURED_ROUTE_DEBUG==="1")console.error(err);const line=out.split("\n").find(row=>row.startsWith("RESULT "));return line?JSON.parse(line.slice(7)):err;
 }
 
@@ -72,7 +75,7 @@ ${fixture.cases.map(row=>` await t(${JSON.stringify(row.name)},async()=>(${row.e
  console.log("RESULT "+JSON.stringify(out));}`;
   put(fixture.entry,entry);
   const source=await captureNxAuthorizerSourcesV1(area,fixture.entry,new AbortController().signal,{installed:true,roots:new Map(Object.entries(fixture.roots))}),bytes=new Map(nxAuthorizerCapturedBytesV1(source)),imports=new Map(nxAuthorizerCapturedImportsV1(area,source));bytes.set(closureRefusalCatalogPathV1,Buffer.from(JSON.stringify(sitesCatalog)));imports.set(closureRefusalCatalogPathV1,{});
-  const files=[...bytes].sort(([a],[b])=>Buffer.compare(Buffer.from(a),Buffer.from(b))).map(([path,value])=>({path,sha256:createHash("sha256").update(value).digest("hex"),base64:Buffer.from(value).toString("base64"),imports:imports.get(path)!})),snapshot={version:1 as const,root:area,entry:fixture.entry,files},text=JSON.stringify(snapshot),sha=buildSourceClosureIdentityV1(snapshot),bare={...snapshot,files:files.filter(file=>file.path!==closureRefusalCatalogPathV1)},bareText=JSON.stringify(bare),bareSha=buildSourceClosureIdentityV1(bare);
+  const store=new ContentStoreV1(area),files=[...bytes].sort(([a],[b])=>Buffer.compare(Buffer.from(a),Buffer.from(b))).map(([path,value])=>{const sha256=createHash("sha256").update(value).digest("hex");store.put(sha256,Buffer.from(value));return{path,sha256,size:value.byteLength,imports:imports.get(path)!};}),snapshot={version:1 as const,root:area,entry:fixture.entry,files},text=manifestTextV1(snapshot),sha=buildSourceClosureIdentityV1(snapshot),bare={...snapshot,files:files.filter(file=>file.path!==closureRefusalCatalogPathV1)},bareText=manifestTextV1(bare),bareSha=buildSourceClosureIdentityV1(bare);contents=area;
   expect(imports.get(fixture.entry)!["fake-pkg"]).toBe("installed:fake-pkg@1.2.3");expect(imports.get(fixture.entry)!["@scoped/lib/main.js"]).toBe("installed:@scoped/lib@0.0.1");expect(imports.get(fixture.entry)!["semio-root:computed/a.mjs"]).toBe("computed/a.mjs");expect(files.map(file=>file.path)).not.toContain("computed/b.mjs");
   for(const[path,value]of Object.entries(fixture.late))put(path,value);
   const native=createRequire(join(area,fixture.entry));expect(native("fake-pkg").value).toBe("fake-1.2.3");
@@ -110,8 +113,8 @@ test("the Node loader serves installed package targets",async()=>{
   for(const[path,text]of Object.entries(fixture.files))put(path,text);
   put("node-entry.mjs",`import fake from"fake-pkg";import{createRequire}from"node:module";export async function runCapturedBuildSourceV1(){console.log("NODE "+JSON.stringify({fake:fake.value}));}`);
   const source=await captureNxAuthorizerSourcesV1(area,"node-entry.mjs",new AbortController().signal,{installed:true}),bytes=nxAuthorizerCapturedBytesV1(source),imports=nxAuthorizerCapturedImportsV1(area,source);
-  const files=[...bytes].sort(([a],[b])=>Buffer.compare(Buffer.from(a),Buffer.from(b))).map(([path,value])=>({path,sha256:createHash("sha256").update(value).digest("hex"),base64:Buffer.from(value).toString("base64"),imports:imports.get(path)!})),snapshot={version:1 as const,root:area,entry:"node-entry.mjs",files},policy=policyContract.definitions.Policy.const,launch=buildSourceClosureNodeArgumentsV1(snapshot,policy,512,node);
-  const child=spawn(node,[...launch.argv],{cwd:area,stdio:["pipe","pipe","pipe"]});let out="",err="";child.stdout.on("data",data=>out+=data);child.stderr.on("data",data=>err+=data);child.stdin.end(launch.bootstrap);await new Promise(resolve=>child.on("close",resolve));
+  const store=new ContentStoreV1(area),files=[...bytes].sort(([a],[b])=>Buffer.compare(Buffer.from(a),Buffer.from(b))).map(([path,value])=>{const sha256=createHash("sha256").update(value).digest("hex");store.put(sha256,Buffer.from(value));return{path,sha256,size:value.byteLength,imports:imports.get(path)!};}),snapshot={version:1 as const,root:area,entry:"node-entry.mjs",files},policy=policyContract.definitions.Policy.const,launch=buildSourceClosureNodeArgumentsV1(snapshot,policy,512,node);
+  const child=spawn(node,[...launch.argv],{cwd:area,env:{...process.env,[contentsVariableV1]:area},stdio:["pipe","pipe","pipe"]});let out="",err="";child.stdout.on("data",data=>out+=data);child.stderr.on("data",data=>err+=data);child.stdin.end(launch.bootstrap);await new Promise(resolve=>child.on("close",resolve));
   expect(out.split("\n").find(line=>line.startsWith("NODE ")),err).toBe('NODE {"fake":"fake-1.2.3"}');
  }finally{rmSync(area,{recursive:true,force:true});}
 },60000);

@@ -134,7 +134,7 @@ impl ExtensionBundle {
 
     /// 💡️ Public named inference transport shares the registered service wire gateway and owner.
     pub fn artifact_infer(&self,request:&[u8],cx:&mut semio_framework_job::StepContext<'_>)->crate::inference_gateway::ArtifactInferenceGatewayStep {
-        let empty=|refusal|crate::inference_gateway::ArtifactInferenceGatewayStep{payload:None,retained_progress:Default::default(),refusal};
+        let empty=|refusal|crate::inference_gateway::ArtifactInferenceGatewayStep{payload:None,partial:None,retained_progress:Default::default(),refusal};
         if self.closing{return empty(Some(crate::artifact_inference::ArtifactInferenceGatewayFailure::Literal("extension inference owner is closing").into()))}
         let grant=cx.retained_grant();if grant.maximum_items==0||grant.maximum_depth==0||cx.should_yield(){return empty(None)}
         let context=self.resource_owner.as_ref().and_then(|owner|owner.inference_context());

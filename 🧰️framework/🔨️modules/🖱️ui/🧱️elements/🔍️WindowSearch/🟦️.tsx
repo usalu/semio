@@ -302,6 +302,9 @@ export function routeWindowSearchEscape(search: SearchSpec | undefined, event: P
   return true;
 }
 
+/** 🧹️ The DOM event a host sends to the typed line once it has taken its value, so the line empties and keeps the focus. */
+export const SEARCH_LINE_RELEASE_EVENT_V1 = "ui-search-line-release";
+
 /** 🔝️ Floating top-middle window search payload: typed action input and autocomplete possibles. */
 export interface SearchSpec {
   /** 🎯️ Ongoing engagement: chrome stays visible; action input accepts step values. */
@@ -370,6 +373,12 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
     setControlledEdit(null);
     setUncontrolledDraft("");
   }, []);
+
+  reactHostPort.useEffect(() => {
+    const root = searchRef.current;
+    root?.addEventListener(SEARCH_LINE_RELEASE_EVENT_V1, releaseDraft);
+    return () => root?.removeEventListener(SEARCH_LINE_RELEASE_EVENT_V1, releaseDraft);
+  }, [releaseDraft, hasInput]);
 
   const pickingPossibleIdRef = reactHostPort.useRef<string | null>(null);
   const selectPossible = reactHostPort.useCallback(

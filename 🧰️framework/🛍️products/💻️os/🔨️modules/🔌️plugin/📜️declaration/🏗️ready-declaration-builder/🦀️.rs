@@ -65,6 +65,16 @@ impl ArtifactDeclarationBuilder<DeclarationReady> {
         self
     }
 
+    /// 📸️ Declares one inference of this artifact and its executable together: `I` over the artifact's canonical pack. Repeatable.
+    pub fn snapshot_inference<I, S>(self, descriptor: ::semio_framework_schema_registry::ArtifactInferenceDescriptor) -> Self
+    where
+        S: ArtifactPack + ::semio_framework_schema_composition::ArtifactCompositionFields + ::semio_framework_value::FromValue,
+        I: protocol::InferenceSpec<S>,
+    {
+        let service = crate::artifact_inference::snapshot_inference_service::<I, S>(interned_artifact_kind(&self.kind), &descriptor);
+        self.inferences([descriptor]).inference_services([service])
+    }
+
     /// 🎹️ Appends this artifact's composer table for transactional registration.
     pub fn composers(self, entries: &'static [ComposerEntry]) -> Self {
         ::semio_framework_async::poll::resolve_ready(self.composers_async(entries))
@@ -313,4 +323,16 @@ impl ArtifactDeclarationBuilder<DeclarationReady> {
             definition_error: None,
         })
     }
+}
+
+/// 🧷️ Service metadata is `'static`: each declared artifact kind is retained once per process.
+fn interned_artifact_kind(kind: &str) -> &'static str {
+    static KINDS: std::sync::Mutex<BTreeSet<&'static str>> = std::sync::Mutex::new(BTreeSet::new());
+    let mut kinds = KINDS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(existing) = kinds.get(kind) {
+        return existing;
+    }
+    let retained: &'static str = String::leak(kind.to_owned());
+    kinds.insert(retained);
+    retained
 }

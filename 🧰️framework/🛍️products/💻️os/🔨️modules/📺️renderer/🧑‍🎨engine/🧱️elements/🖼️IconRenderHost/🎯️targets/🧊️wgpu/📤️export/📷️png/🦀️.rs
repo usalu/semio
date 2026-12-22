@@ -30,6 +30,17 @@ impl IconPngExport {
         Ok(Self { phase: Phase::Normalize { image, pixel: 0 } })
     }
 
+    /// 🎨️ Encodes pixels that already carry straight alpha.
+    pub(super) fn straight(width: u32, height: u32, rgba: Vec<u8>) -> Result<Self, String> {
+        Ok(Self { phase: Self::encode(RasterImage { width, height, pixels: rgba })? })
+    }
+
+    fn encode(image: RasterImage) -> Result<Phase, String> {
+        let total = image.pixels.len() + image.height as usize;
+        let encoder = PngEncodeJob::new(image).map_err(|error| error.to_string())?.with_srgb();
+        Ok(Phase::Encode { encoder, completed: 0, total })
+    }
+
     pub(super) fn advance(&mut self) -> Result<bool, String> {
         match &mut self.phase {
             Phase::Normalize { image, pixel } => {
@@ -37,9 +48,7 @@ impl IconPngExport {
                 unpremultiply_rgba(&mut image.pixels[*pixel * 4..end * 4]);
                 *pixel = end;
                 if end == image.pixels.len() / 4 {
-                    let total = image.pixels.len() + image.height as usize;
-                    let encoder = PngEncodeJob::new(std::mem::take(image)).map_err(|error| error.to_string())?;
-                    self.phase = Phase::Encode { encoder, completed: 0, total };
+                    self.phase = Self::encode(std::mem::take(image))?;
                 }
             }
             Phase::Encode { encoder, completed, .. } => {

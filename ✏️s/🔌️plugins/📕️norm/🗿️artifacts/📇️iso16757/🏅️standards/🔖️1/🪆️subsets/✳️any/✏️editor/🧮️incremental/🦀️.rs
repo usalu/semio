@@ -25,6 +25,10 @@ impl UnitSource for Iso16757Family {
 
 impl semio_s_plugin_norm_compliance::IncrementalNormFamily for Iso16757Family {}
 
+impl semio_s_plugin_norm_compliance::NormReportFamily for Iso16757Family {
+    const REPORT_INFERENCE_ID: &'static str = "s.norm.iso16757.report";
+}
+
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;

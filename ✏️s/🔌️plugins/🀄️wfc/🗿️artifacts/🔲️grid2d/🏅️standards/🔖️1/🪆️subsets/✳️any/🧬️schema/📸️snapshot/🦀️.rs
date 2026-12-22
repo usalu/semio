@@ -223,6 +223,28 @@ pub struct WfcPinnedCell2d {
     pub tile_id: String,
 }
 
+/// 🧺️ A cell the author narrowed to a set of candidate tiles (ascending, duplicate free); a pinned cell carries none.
+#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[value(rename_all = "camelCase")]
+pub struct WfcRestrictedCell2d {
+    pub x: u32,
+    pub y: u32,
+    pub tile_ids: Vec<String>,
+}
+
+/// 🖐️ The whole hand state one cell receives: a pin, else the allowed tiles, else (both empty) free.
+#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct WfcCellAssignment2d {
+    pub x: u32,
+    pub y: u32,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub pinned: Option<String>,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub allowed: Vec<String>,
+}
+
 /// 🕳️ A cell that is not part of the problem at all (a hole in the grid).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[value(rename_all = "camelCase")]
@@ -400,6 +422,9 @@ pub struct Grid2dSnapshot {
     #[state(artifact)]
     #[value(default)]
     pub masked: Vec<WfcCell2d>,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub restricted: Vec<WfcRestrictedCell2d>,
 }
 
 impl Default for Grid2dSnapshot {
@@ -418,6 +443,7 @@ impl Default for Grid2dSnapshot {
             rules: Vec::new(),
             pinned: Vec::new(),
             masked: Vec::new(),
+            restricted: Vec::new(),
         }
     }
 }
@@ -466,6 +492,10 @@ pub fn masked_index(snapshot: &Grid2dSnapshot, x: u32, y: u32) -> Option<usize> 
     snapshot.masked.iter().position(|cell| cell.x == x && cell.y == y)
 }
 
+pub fn restricted_index(snapshot: &Grid2dSnapshot, x: u32, y: u32) -> Option<usize> {
+    snapshot.restricted.iter().position(|cell| cell.x == x && cell.y == y)
+}
+
 /// 🧭️ Whether `(x, y)` is inside the authored grid extent.
 pub fn in_bounds(snapshot: &Grid2dSnapshot, x: u32, y: u32) -> bool {
     x < snapshot.width && y < snapshot.height
@@ -511,6 +541,14 @@ impl semio_os_kernel::list_delta::Keyed for WfcAdjacencyRule2d {
 
 /// 🔑️ The identity of a `WfcPinnedCell2d` inside its list delta.
 impl semio_os_kernel::list_delta::Keyed for WfcPinnedCell2d {
+    type Key = String;
+    fn key(&self) -> String {
+        format!("{},{}", self.x, self.y)
+    }
+}
+
+/// 🔑️ The identity of a `WfcRestrictedCell2d` inside its list delta.
+impl semio_os_kernel::list_delta::Keyed for WfcRestrictedCell2d {
     type Key = String;
     fn key(&self) -> String {
         format!("{},{}", self.x, self.y)

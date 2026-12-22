@@ -143,10 +143,12 @@ fn read_stdout(output: impl Read, id: String, frames: Sender<Frame>, revoked: Se
 }
 
 /// 🌱️ How growth bookings are made: the worker to start, the proof of its booking, the parent grant it books beside and the pause between two attempts.
-pub struct Client { launch: Launch, attest: Attest, parent: Option<String>, retry_pause: Duration, reap: Duration, session: Option<(String, u64)> }
+pub struct Client { launch: Launch, attest: Attest, parent: Option<String>, retry_pause: Duration, reap: Duration, session: Option<(String, u64)>, ledger: Option<PathBuf> }
+
+fn grant_path(directory: &Path, id: &str) -> Option<PathBuf> { Some(directory.join(LEDGER["const"]["grantsDirectory"].as_str()?).join(format!("{id}.json"))) }
 
 fn read_grant_row(directory: &Path, id: &str) -> Option<Value> {
-    let path = directory.join(LEDGER["const"]["grantsDirectory"].as_str()?).join(format!("{id}.json"));
+    let path = grant_path(directory, id)?;
     let maximum = DOCUMENT["definitions"]["Protocol"]["const"]["maximumFileBytes"].as_u64()?;
     let mut bytes = Vec::new();
     std::fs::File::open(path).ok()?.take(maximum + 1).read_to_end(&mut bytes).ok()?;
@@ -174,11 +176,20 @@ pub fn launch_worker(executable: PathBuf, directory: PathBuf, environment: Vec<(
 impl Client {
     /// 🆕 A client over a launch and an attestation; `parent` is the grant of the invoking build, `retry_pause` the pause between attempts.
     pub fn new(launch: Launch, attest: Attest, parent: Option<String>, retry_pause: Duration) -> Self {
-        Self { launch, attest, parent: parent.filter(|id| valid_id(id)), retry_pause, reap: Duration::from_millis(limit("commandTimeoutMilliseconds")), session: None }
+        Self { launch, attest, parent: parent.filter(|id| valid_id(id)), retry_pause, reap: Duration::from_millis(limit("commandTimeoutMilliseconds")), session: None, ledger: None }
     }
 
     /// 🧭️ Books beside the session of the asker in the fair queue.
     pub fn with_session(mut self, address: String, weight: u64) -> Self { self.session = Some((address, weight)); self }
+
+    /// 🕳️ Reads the ledger `directory` after a failed worker: once the parent grant has no row there, no further worker can book beside it.
+    pub fn with_parent_ledger(mut self, directory: PathBuf) -> Self { self.ledger = Some(directory); self }
+
+    fn lost_parent(&self) -> Option<&str> {
+        let parent = self.parent.as_deref()?;
+        let row = grant_path(self.ledger.as_deref()?, parent)?;
+        matches!(std::fs::metadata(row), Err(error) if error.kind() == std::io::ErrorKind::NotFound).then_some(parent)
+    }
 
     /// 🌱️ One attempt: starts a worker for `id`, waits at most `wait` for its booking and verifies it against the ledger.
     pub fn hold(&self, ask: &Ask, id: &str, wait: Duration) -> Result<Held, Failure> {
@@ -226,7 +237,7 @@ impl Client {
         }
     }
 
-    /// 🌱️ Books `ask.extra_megabytes` for at most `ask.wait`, trying again after `retry_pause` while the worker fails to book; a failing worker beside a parent grant reads as an unverifiable parent.
+    /// 🌱️ Books `ask.extra_megabytes` for at most `ask.wait`, trying again after `retry_pause` while the worker fails to book; a worker that answers wrongly beside a parent grant, or ends after that grant left the ledger, reads as an unverifiable parent and is not retried.
     pub fn acquire(&self, ask: &Ask) -> Result<Held, Refusal> {
         let end = Instant::now() + ask.wait;
         (ask.write)(&format!("[capacity] growth request {unit}: {extra} MB / [capacity] Wachstumsanfrage {unit}: {extra} MB", unit = ask.unit, extra = ask.extra_megabytes));
@@ -239,6 +250,10 @@ impl Client {
                 Err(Failure::Refused(refusal)) => return Err(refusal),
                 Err(Failure::Exited(text)) => {
                     (ask.write)(&text);
+                    if let Some(parent) = self.lost_parent() {
+                        (ask.write)(&format!("[capacity] unit {unit} cannot grow: its parent grant {parent} is no longer in the ledger, so no further attempt can succeed / [capacity] Einheit {unit} kann nicht wachsen: ihre übergeordnete Zusage {parent} steht nicht mehr im Register, ein weiterer Versuch kann nicht gelingen", unit = ask.unit));
+                        return Err(Refusal::Authentication);
+                    }
                     let until = Instant::now() + self.retry_pause.min(end.saturating_duration_since(Instant::now()));
                     while Instant::now() < until && !(ask.cancelled)() { std::thread::sleep(pause()); }
                 }

@@ -219,9 +219,10 @@ impl IconExportBatch {
             }
         }
         let (width, height) = scene.dimensions();
+        let raster = scene.take_raster();
         let Some(packet) = scene.take_packet() else { return self.fail("icon export packet was already transferred") };
         match IconGpuPngExport::new(self.source.as_deref().expect("accepted device"), width, height, packet) {
-            Ok(rendering) => { self.rendering = Some(Box::new(rendering)); self.phase = Phase::Render; }
+            Ok(rendering) => { self.rendering = Some(Box::new(rendering.with_raster(raster))); self.phase = Phase::Render; }
             Err(rejected) => { self.fail(rejected.fault.clone()); self.gpu_rejected = Some(rejected); }
         }
     }

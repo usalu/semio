@@ -31,10 +31,11 @@ pub struct SemioDrawingInference {
 
 impl protocol::Inference<SemioDrawingSnapshot> for SemioDrawingInference {
     fn infer(snapshot: &SemioDrawingSnapshot) -> Result<Self, semio_framework_value::ValueError> {
-        Ok({
-        Self { flattened_scene: store::infer_field::<SemioDrawingSnapshot, DrawFlattenedScene>(snapshot, None).into_iter().collect() }
-    
-        })
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &SemioDrawingSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        Ok(Self { flattened_scene: store::infer_field_checkpointed::<SemioDrawingSnapshot, DrawFlattenedScene>(snapshot, checkpoint)?.into_iter().collect() })
     }
 }
 

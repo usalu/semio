@@ -74,7 +74,8 @@
     "stallMilliseconds": 1200000,
     "stallPollMilliseconds": 5000,
     "resumeGapMilliseconds": 120000,
-    "earlyActivityMilliseconds": 5000
+    "earlyActivityMilliseconds": 5000,
+    "sealRecheckMilliseconds": 60000
    }
   },
   "RetirementGate": {
@@ -101,6 +102,21 @@
       "gapMs": {"type": "integer", "minimum": 0},
       "gapLimitMs": {"type": "integer", "minimum": 0},
       "resumed": {"type": "boolean"}
+    }
+  },
+  "SealRecheck": {
+    "description": "EN: Whether a daemon started with `sealed_only` that found no seal of its binary in the store (`unsealed`, receive-only: for instance the store was unreadable during a disk shortage) asks the store again in this turn: it is still unsealed, the store answers and the recheck is due (`nowMs` at or after `dueMs`, every `sealRecheckMilliseconds` of the pace, each look on a thread of its own so a store that hangs never holds the loop). As soon as a sealed snapshot of the store holds the binary the daemon leaves receive-only and says `daemon.sealed`. DE: Ob ein mit `sealed_only` gestarteter Daemon, der im Store kein Siegel seiner Binärdatei fand (`unsealed`, nur empfangend, etwa weil der Store bei Speichermangel unlesbar war), den Store in diesem Durchlauf erneut fragt: er ist noch unversiegelt, der Store antwortet und die Nachprüfung ist fällig. Sobald ein versiegelter Schnappschuss des Stores die Binärdatei enthält, verlässt der Daemon den Nur-Empfangen-Zustand und meldet `daemon.sealed`.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["name", "sealedOnly", "unsealed", "reachable", "nowMs", "dueMs", "due"],
+    "properties": {
+      "name": {"type": "string", "minLength": 1},
+      "sealedOnly": {"type": "boolean"},
+      "unsealed": {"type": "boolean"},
+      "reachable": {"type": "boolean"},
+      "nowMs": {"type": "integer", "minimum": 0},
+      "dueMs": {"type": "integer", "minimum": 0},
+      "due": {"type": "boolean"}
     }
   },
   "Notice": {
@@ -131,7 +147,8 @@
       "paused",
       "retired",
       "repaired",
-      "slow-turn"
+      "slow-turn",
+      "sealed"
      ]
     },
     "en": {

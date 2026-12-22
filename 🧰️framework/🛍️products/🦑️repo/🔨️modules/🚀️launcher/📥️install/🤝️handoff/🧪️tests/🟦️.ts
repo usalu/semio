@@ -14,7 +14,7 @@ const sha=(value:string|Buffer)=>createHash("sha256").update(value).digest("hex"
 const real=readFileSync(join(import.meta.dir,"../../../../../../../..",registryPath),"utf8");
 
 test("the authority vectors are exactly what the independent Python oracle computes",()=>{
- const run=spawnSync("python3",["-I",join(authority,"🧪️tests","🐍️oracle.py"),"--check"],{encoding:"utf8"});
+ const run=spawnSync("python3",["-I",join(authority,"🧪️tests","🐍️oracle.py")],{encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
 });
 

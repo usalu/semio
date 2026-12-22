@@ -73,6 +73,16 @@ message UnmaskCell {
   uint32 z = 3;
 }
 
+message RestrictCell {
+  Grid3dRestrictedCell restricted = 1;
+}
+
+message UnrestrictCell {
+  uint32 x = 1;
+  uint32 y = 2;
+  uint32 z = 3;
+}
+
 message ChangeRule {
   string id = 1;
   string tile_a_id = 2;
@@ -118,5 +128,7 @@ message Grid3dMutation {
     ChangeTileLabel change_tile_label = 16;
     RenameTile rename_tile = 17;
     ChangeSolver change_solver = 18;
+    RestrictCell restrict_cell = 19;
+    UnrestrictCell unrestrict_cell = 20;
   }
 }

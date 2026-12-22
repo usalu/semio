@@ -452,3 +452,15 @@ test("an install of the source adopt takes a green generation or refuses and nev
  expect(()=>requireGreenAdoptionV1(P.sourceAdopt,none,{environment:{SEMIO_LANGUAGE:"en"},host})).toThrow(/no green generation of darwin-arm64 could be adopted \(incompatible\)/u);
  expect(()=>requireGreenAdoptionV1(P.sourceAdopt,none,{environment:{SEMIO_LANGUAGE:"de"},host})).toThrow(/keine grüne Generation von darwin-arm64 ließ sich übernehmen \(incompatible\)/u);
 });
+
+test("a cancelled adoption throws instead of falling back to a build, and an expired generation is never adopted",async()=>{
+ const store=directory("cancel"),publisher=machine(store);
+ expect((await publish(publisher,"cancel",closure,Date.now())).result.published).toBe(true);
+ const receiver=machine(mirror(store));
+ await expect(adoptGreenRepoReleaseV1({binary:receiver.binary,publication:receiver.publication,context:receiver.context,home:receiver.home,environment,host,say:()=>{},smoke:()=>true,check:()=>{throw Error("cancelled");}})).rejects.toThrow("cancelled");
+ expect(existsSync(receiver.binary)).toBe(false);
+ const late=machine(mirror(store)),said:string[]=[];
+ const expired=await adoptGreenRepoReleaseV1({binary:late.binary,publication:late.publication,context:late.context,home:late.home,environment,host,say:line=>said.push(line),smoke:()=>true,nowMs:Date.now()+P.maximumAgeMilliseconds+60_000});
+ expect([expired.state,expired.reason],said.join("\n")).toEqual(["build","tooOld"]);
+ expect(existsSync(late.binary)).toBe(false);
+});

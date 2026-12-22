@@ -2,6 +2,7 @@
 
 use super::*;
 use semio_os_mcp_probe_document::probe_document::{close_probe_store_to_terminal, probe_authoring_identity};
+use crate::artifact_history::REPLAY_CHUNK;
 use store::os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority, Observer};
 use store::ReferenceSpaceMember as _;
 
@@ -128,7 +129,7 @@ impl HeadlessWorkspace {
     }
 
     /// 🔁️ Loads the authoritative probe, commits a command and projects its result.
-    async fn change_probe<T>(&self, artifact_id: &str, command: ProbeCommand, project: impl FnOnce(&ProbeStore) -> Result<T, GatewayError>) -> Result<T, GatewayError> {
+    pub(crate) async fn change_probe<T>(&self, artifact_id: &str, command: ProbeCommand, project: impl FnOnce(&ProbeStore) -> Result<T, GatewayError>) -> Result<T, GatewayError> {
         let folder = self.probe_folder();
         let mut probe = self.open_probes.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(artifact_id)
             .ok_or_else(|| GatewayError::new(GatewayErrorCode::NotFound, format!("`{artifact_id}` has no open probe store")))?;
@@ -150,6 +151,55 @@ impl HeadlessWorkspace {
             }
         }
         result
+    }
+
+    /// 🔬️ The open probe's current value as JSON.
+    pub(crate) fn probe_document_value(&self, artifact_id: &str) -> Result<serde_json::Value, GatewayError> {
+        let probes = self.open_probes.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let probe = probes.get(artifact_id).ok_or_else(|| GatewayError::new(GatewayErrorCode::NotFound, format!("`{artifact_id}` has no open probe store")))?;
+        probe_value(artifact_id, probe).map(Into::into)
+    }
+
+    /// ⏮️ The probe value at a past checkpoint or edit ordinal, replayed in chunks of [`REPLAY_CHUNK`] edits; `step` hears how many
+    /// are folded between two chunks and stops the replay by failing.
+    pub(crate) fn probe_document_at(&self, artifact_id: &str, at: &serde_json::Value, mut step: impl FnMut(usize, usize) -> Result<(), GatewayError>) -> Result<serde_json::Value, GatewayError> {
+        let invalid = |detail: String| GatewayError::new(GatewayErrorCode::InputInvalid, detail);
+        let mut probes = self.open_probes.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let probe = probes.get_mut(artifact_id).ok_or_else(|| GatewayError::new(GatewayErrorCode::NotFound, format!("`{artifact_id}` has no open probe store")))?;
+        let value = |snapshot: &ProbeSnapshot| serde_json::Value::from(snapshot.0.clone());
+        let chunk = REPLAY_CHUNK as usize;
+        let total = if let Some(checkpoint_id) = at.get("checkpointId").and_then(serde_json::Value::as_str) {
+            let envelope = probe.envelope();
+            let checkpoint = envelope.vcs.checkpoints.iter().find(|checkpoint| checkpoint.id == checkpoint_id).ok_or_else(|| invalid(format!("unknown checkpoint {checkpoint_id}")))?;
+            let edit_ids = semio_framework_async::block_on(store::os_store::document_materialize::edit_ids_for_changes(envelope, &checkpoint.change_ids));
+            let on_line = edit_ids.len() <= probe.applied_edit_ids().len() && probe.applied_edit_ids().iter().zip(&edit_ids).all(|(applied, edit)| applied == edit);
+            if !on_line {
+                let (mut done, mut state) = (0, None);
+                loop {
+                    let end = edit_ids.len().min(done + chunk);
+                    let next = semio_framework_async::block_on(store::os_store::document_materialize::advance_document_snapshot(probe.envelope(), state, &edit_ids[done..end])).map_err(|error| probe_error(artifact_id, "replaying", error))?;
+                    done = end;
+                    if done == edit_ids.len() {
+                        return Ok(value(&next));
+                    }
+                    state = Some(next);
+                    step(done, edit_ids.len())?;
+                }
+            }
+            edit_ids.len()
+        } else {
+            let length = at.get("editOrdinal").and_then(serde_json::Value::as_u64).ok_or_else(|| invalid("at names neither checkpointId nor editOrdinal".to_string()))? as usize;
+            let applied = probe.applied_edit_ids().len();
+            if length > applied {
+                return Err(invalid(format!("editOrdinal {length} exceeds the {applied} applied edits")));
+            }
+            length
+        };
+        for done in (chunk..total).step_by(chunk) {
+            probe.read_prefix_state(done, |_| ()).map_err(|error| probe_error(artifact_id, "replaying", error))?;
+            step(done, total)?;
+        }
+        probe.read_prefix_state(total, value).map_err(|error| probe_error(artifact_id, "replaying", error))
     }
 
     /// ✍️ Commits the next probe value.

@@ -100,7 +100,7 @@ pub mod derived_composition {
             .schemas([semio_s_artifact_stdio_semio_text_descriptor::schema::descriptor::semio_text_artifact_schema_descriptor()])
             .document_codec_bare::<SemioTextSnapshot, semio_s_artifact_stdio_semio_text_mutations::schema::mutations::SemioTextMutation>(semio_s_artifact_stdio_semio_text_model::schema::snapshot::STDIO_SEMIOTEXT_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.semio", standard: StandardId("v1"), subset: SubsetId("text") })
             .subset_validators(std::slice::from_ref(validator_entry()))
-            .inferences([semio_s_artifact_stdio_semio_text_inferences::schema::inferences::semio_text_artifact_inference_descriptor()])
+            .snapshot_inference::<semio_s_artifact_stdio_semio_text_inferences::schema::inferences::SemioTextInference, _>(semio_s_artifact_stdio_semio_text_inferences::schema::inferences::semio_text_artifact_inference_descriptor())
             .composers(semio_s_artifact_stdio_semio_base::semio_written(io_entries(), &COMPOSERS))
     }
 

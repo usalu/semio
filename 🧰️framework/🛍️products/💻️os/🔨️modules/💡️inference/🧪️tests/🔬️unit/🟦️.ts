@@ -47,3 +47,21 @@ test("original inference identity admits the same source and refuses every forei
   for(const row of law.sourceIdentity.cases){const input=row.identity;const found=db.query("SELECT count(*) AS matched FROM source WHERE parent=? AND recipient=? AND clock=? AND binding=? AND deadline=?").get(input.parent,input.recipient,input.clock,input.clockBinding,input.deadlineUs)as{matched:number};expect(found.matched===1).toBe(row.accepted);}
  }finally{db.close()}
 });
+
+test("demanded entities and their ancestors agree with a recursive SQLite closure",()=>{
+ const law=JSON.parse(readFileSync(join(import.meta.dir,"../🧫️fixtures/🔄️diff-update/🔣️.json"),"utf8"));
+ const db=new Database(":memory:");try{
+  db.exec("CREATE TABLE nodes(id TEXT PRIMARY KEY,weight INTEGER);CREATE TABLE edges(parent TEXT,child TEXT);CREATE TABLE ran(id TEXT PRIMARY KEY)");
+  for(const node of law.nodes){db.run("INSERT INTO nodes VALUES(?,?)",node.key,node.weight);for(const parent of node.parents)db.run("INSERT INTO edges VALUES(?,?)",parent,node.key);}
+  const value=(id:string):number=>(db.query("SELECT weight FROM nodes WHERE id=?").get(id)as{weight:number}).weight+(db.query("SELECT parent FROM edges WHERE child=?").all(id)as{parent:string}[]).reduce((sum,row)=>sum+value(row.parent),0);
+  for(const phase of law.demand){
+   const before=(db.query("SELECT count(*) AS count FROM ran").get()as{count:number}).count;
+   for(const wanted of phase.wanted)db.run("INSERT OR IGNORE INTO ran WITH RECURSIVE needed(id) AS (SELECT ? UNION SELECT edges.parent FROM edges JOIN needed ON edges.child=needed.id) SELECT id FROM needed",wanted);
+   const ran=(db.query("SELECT id FROM ran ORDER BY id").all()as{id:string}[]).map(row=>row.id);
+   expect(ran.length-before).toBe(phase.computed);
+   expect(Object.fromEntries(ran.map(id=>[id,value(id)]))).toEqual(phase.values);
+  }
+  for(const step of [law.resume.first,law.resume.then])for(const [id,weight]of Object.entries(step.setWeights))db.run("UPDATE nodes SET weight=? WHERE id=?",weight as number,id);
+  expect(Object.fromEntries(law.nodes.map((node:{key:string})=>[node.key,value(node.key)]))).toEqual(law.resume.then.values);
+ }finally{db.close()}
+});

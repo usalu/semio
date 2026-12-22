@@ -57,7 +57,7 @@ pub mod original_storeys;
 #[path = "🧰️standalone/🦀️.rs"]
 pub mod standalone;
 
-pub use session::{ModelInferenceSession, RunProgress, SessionRun, SnapshotStamp, UpdateReport};
+pub use session::{Demand, ModelInferenceSession, RunProgress, SessionRun, SnapshotStamp, UpdateReport};
 
 //#region 🔖️Kinds
 /// 🧩️ The kind of a node; the selections of [`kinds`] are sets of kinds.
@@ -609,6 +609,11 @@ impl<const WANT: u64> protocol::InferredField<ModelSnapshot> for ModelGraph<WANT
 /// 🕸️ Runs the graph restricted to `WANT` without a cache and projects the values into a `ModelInference` (the fields of unwanted kinds stay empty): the reference every session run is tested against. A fault of the engine is a value.
 pub fn try_infer_selected<const WANT: u64>(snapshot: &ModelSnapshot) -> Result<ModelInference, protocol::InferenceError> {
     protocol::try_infer_field::<ModelSnapshot, ModelGraph<WANT>>(snapshot, None).map(projection::project)
+}
+
+/// ⏸️ [`try_infer_selected`] with a checkpoint before each graph node, so a caller can cancel between them.
+pub fn try_infer_selected_checkpointed<const WANT: u64>(snapshot: &ModelSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<ModelInference, semio_framework_value::ValueError> {
+    protocol::infer_field_checkpointed::<ModelSnapshot, ModelGraph<WANT>>(snapshot, checkpoint).map(projection::project)
 }
 
 /// 🕸️ [`try_infer_selected`] for the test helpers that read one projection of a model.

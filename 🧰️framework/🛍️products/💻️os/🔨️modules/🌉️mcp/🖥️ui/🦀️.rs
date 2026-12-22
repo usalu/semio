@@ -6,17 +6,23 @@ use std::sync::atomic::Ordering;
 use semio_os_mcp_bridge::session::{BridgeHandle, ShellConnectionId};
 use semio_os_mcp_bridge::shell_command_dispatch::{BridgeSlot, active_shell_connection, bridge_not_running_error, dispatch_shell_command, no_shell_attached_error, resolve_bridge};
 use semio_os_mcp_bridge_codec::bridge::{GatewayToShell, ShellToGateway, truncate_conversation_text};
-use semio_os_mcp_catalog::catalog::ui_dialog_open_capability;
-use semio_os_mcp_capabilities::capability_declarations::{conversation_reply_capability, ui_focus_capability, ui_reveal_capability};
+use semio_os_mcp_catalog::catalog::{CapabilityRef, ui_dialog_open_capability};
+use semio_os_shell::shell_capabilities;
+use semio_os_mcp_capabilities::capability_declarations::{conversation_reply_capability, ui_command_capability, ui_focus_capability, ui_reveal_capability};
 use semio_os_mcp_dispatch::actions::ActionAdapter;
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_foundation::handles::{Attachment, HandleTable, SessionHandle};
 use semio_os_mcp_tools_inference::inference::{InferenceExecutionSiteV1, InferenceJobHandlePayloadV1};
 use semio_os_mcp_port::policy::{AgentPrincipal, PolicyEngine, authorize_capability_scopes};
-use semio_os_mcp_schema::schema::{conversation_reply_input_schema, conversation_reply_output_schema, job_cancel_input_schema, capability_generic_output_schema, job_get_input_schema, job_snapshot_output_schema, ui_dialog_open_tool_input_schema, ui_focus_input_schema, ui_focus_output_schema, ui_reveal_input_schema, ui_reveal_output_schema};
+use semio_os_mcp_schema::schema::{conversation_reply_input_schema, conversation_reply_output_schema, job_cancel_input_schema, capability_generic_output_schema, job_get_input_schema, job_snapshot_output_schema, ui_command_input_schema, ui_command_output_schema, ui_dialog_open_tool_input_schema, ui_focus_input_schema, ui_focus_output_schema, ui_reveal_input_schema, ui_reveal_output_schema, ui_state_input_schema, ui_state_output_schema, untrusted_capability_output};
 use semio_os_mcp_wire::job_registry::{job_registry, no_such_job_error};
 use semio_os_mcp_wire::protocol::{CallToolResult, ContentBlock, InMemoryToolRegistry, Resource, ResourceContent, ResourceTemplate, Tool};
 use semio_os_mcp_workspace::headless_workspace_state::HeadlessWorkspace;
+
+#[path = "🪞️shell-state/🦀️.rs"]
+pub mod shell_state;
+
+use shell_state::{ShellOrigin, command_catalog, current_shell_state, decode_shell_command, execute_shell_command, published_shell_state};
 
 //#region 🔖️ToolHandlers
 
@@ -42,8 +48,8 @@ fn ui_focus_handler(bridge: Option<&Arc<BridgeHandle>>, arguments: serde_json::V
 
 fn ui_reveal_handler(bridge: Option<&Arc<BridgeHandle>>, arguments: serde_json::Value) -> CallToolResult {
     let anchor = match arguments.get("anchor").and_then(serde_json::Value::as_str) {
-        Some(anchor) if ["left", "right", "top", "bottom"].contains(&anchor) => anchor.to_string(),
-        _ => return input_invalid("anchor must be one of left|right|top|bottom"),
+        Some(anchor) if ["top-left", "top-middle", "top-right", "right-middle", "bottom-right", "bottom-middle", "bottom-left", "left-middle"].contains(&anchor) => anchor.to_string(),
+        _ => return input_invalid("anchor must be one of the eight dock anchors (top-left … left-middle)"),
     };
     let path: Vec<String> = match arguments.get("path").and_then(serde_json::Value::as_array) {
         Some(items) => match items.iter().map(|item| item.as_str().map(str::to_string)).collect::<Option<Vec<_>>>() {
@@ -107,6 +113,71 @@ fn ui_dialog_open_handler(bridge: Option<&Arc<BridgeHandle>>, arguments: serde_j
     }
 }
 
+fn ui_state_handler(bridge: Option<&Arc<BridgeHandle>>, arguments: serde_json::Value) -> CallToolResult {
+    let include_commands = match arguments.get("includeCommands") {
+        None => false,
+        Some(serde_json::Value::Bool(include)) => *include,
+        Some(_) => return input_invalid("includeCommands must be a boolean when present"),
+    };
+    let (state, origin) = match current_shell_state(bridge) {
+        Ok(current) => current,
+        Err(error) => return CallToolResult::tool_error(&error),
+    };
+    let revision = state["revision"].clone();
+    let mut payload = serde_json::json!({ "shell": origin.as_str(), "revision": revision, "untrusted": untrusted_capability_output(state, None, None) });
+    if include_commands {
+        payload["catalog"] = command_catalog();
+    }
+    CallToolResult::ok(vec![ContentBlock::Text { text: format!("{} shell state at revision {revision}", origin.as_str()) }], Some(payload))
+}
+
+/// ⛩️ The human-approval gate of `ui_command`, derived from the `destructive` mark of the shell capability.
+struct ShellApprovals {
+    actions: Arc<ActionAdapter>,
+    principal: AgentPrincipal,
+    session: SessionHandle,
+}
+
+impl ShellApprovals {
+    fn require(&self, id: &str, arguments: &serde_json::Value) -> Result<(), GatewayError> {
+        let Some(command) = shell_capabilities().into_iter().find(|capability| capability.id == id && capability.destructive) else {
+            return Ok(());
+        };
+        let mut capability = ui_command_capability();
+        capability.id = CapabilityRef(command.id.clone());
+        capability.title = format!("{} — {}", command.title.en, command.title.de);
+        capability.description = format!("{} — {}", command.description.en, command.description.de);
+        capability.effects.destructive = true;
+        capability.policy.approval = semio_framework::manifest::ApprovalMode::WhenDestructive;
+        let input = serde_json::json!({ "command": command.id, "arguments": arguments.get("arguments").cloned().unwrap_or_else(|| serde_json::json!({})) });
+        let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX));
+        self.actions.approve_input(&self.principal, &capability, &self.session, &input, arguments.get("approvalHandle").and_then(serde_json::Value::as_str), now_ms)
+    }
+}
+
+fn ui_command_handler(bridge: Option<&Arc<BridgeHandle>>, gate: &ShellApprovals, arguments: serde_json::Value) -> CallToolResult {
+    let Some(id) = arguments.get("command").and_then(serde_json::Value::as_str) else {
+        return input_invalid("command is required");
+    };
+    let command = match decode_shell_command(id, arguments.get("arguments").unwrap_or(&serde_json::Value::Null)) {
+        Ok(command) => command,
+        Err(error) => return CallToolResult::tool_error(&error),
+    };
+    if let Err(error) = gate.require(id, &arguments) {
+        return CallToolResult::tool_error(&error);
+    }
+    match execute_shell_command(bridge, &command) {
+        Ok(outcome) => {
+            let revision = outcome.state["revision"].clone();
+            CallToolResult::ok(
+                vec![ContentBlock::Text { text: format!("{id} applied on the {} shell", outcome.origin.as_str()) }],
+                Some(serde_json::json!({ "ok": true, "shell": outcome.origin.as_str(), "command": id, "revision": revision, "events": outcome.events, "untrusted": untrusted_capability_output(outcome.state, None, None) })),
+            )
+        }
+        Err(error) => CallToolResult::tool_error(&dialog_refusal(error, arguments["arguments"]["dialogId"].as_str().unwrap_or_default())),
+    }
+}
+
 #[derive(Clone)]
 pub struct JobAccess {
     handles: Arc<HandleTable>,
@@ -116,6 +187,21 @@ pub struct JobAccess {
 impl JobAccess {
     /// 🎫️ Binds public job operations to the installed gateway handle table and session.
     pub fn new(handles: Arc<HandleTable>, session: SessionHandle) -> Self { Self { handles, session } }
+
+    /// 🪪️ The session the public job handles belong to.
+    pub fn session(&self) -> &SessionHandle { &self.session }
+
+    /// 📄️ A job answer with every oversized member moved to pages this session can read.
+    fn paged(&self, mut answer: serde_json::Value) -> serde_json::Value {
+        semio_os_mcp_wire::paged_result::paged_results().page_members(&self.session.0, &mut answer);
+        answer
+    }
+
+    /// 📖️ One page of a paged result this session was handed.
+    fn read_result_page(&self, rest: &str) -> Result<Vec<ResourceContent>, GatewayError> {
+        let text = semio_os_mcp_wire::paged_result::paged_results().read(&self.session.0, rest)?;
+        Ok(vec![ResourceContent { uri: format!("{}{rest}", semio_os_mcp_wire::paged_result::RESULT_RESOURCE_PREFIX), mime_type: Some("text/plain".to_string()), text: Some(text), blob: None }])
+    }
 
     fn local_job_id(&self, handle: &str, now: u64) -> Result<String, GatewayError> {
         let record = self.handles.resolve_job(handle, &self.session, now)?;
@@ -153,7 +239,7 @@ fn job_get_handler(access: &JobAccess, arguments: serde_json::Value) -> CallTool
     let Some(handle) = arguments.get("jobHandle").and_then(serde_json::Value::as_str) else { return input_invalid("jobHandle is required") };
     let job_id = match access.local_job_id(handle, job_now_ms()) { Ok(id) => id, Err(error) => return CallToolResult::tool_error(&error) };
     match job_registry().snapshot(&job_id) {
-        Some(snapshot) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("job {handle} is {:?}", snapshot.status) }], Some(snapshot.to_json())),
+        Some(snapshot) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("job {handle} is {:?}", snapshot.status) }], Some(access.paged(snapshot.to_json()))),
         None => CallToolResult::tool_error(&no_such_job_error(&job_id)),
     }
 }
@@ -162,13 +248,13 @@ fn job_cancel_handler(access: &JobAccess, arguments: serde_json::Value) -> CallT
     let Some(handle) = arguments.get("jobHandle").and_then(serde_json::Value::as_str) else { return input_invalid("jobHandle is required") };
     let job_id = match access.local_job_id(handle, job_now_ms()) { Ok(id) => id, Err(error) => return CallToolResult::tool_error(&error) };
     match job_registry().request_cancel(&job_id) {
-        Ok(snapshot) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("job {handle} cancellation requested ({:?})", snapshot.status) }], Some(snapshot.to_json())),
+        Ok(snapshot) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("job {handle} cancellation requested ({:?})", snapshot.status) }], Some(access.paged(snapshot.to_json()))),
         Err(error) => CallToolResult::tool_error(&error),
     }
 }
 
 /// 🖥️ Registers UI actions and job tools, using the gateway-owned handle table for job access.
-pub fn register_ui_tools(registry: &mut InMemoryToolRegistry, bridge: Option<BridgeSlot>, _workspace: Option<Arc<HeadlessWorkspace>>, principal: AgentPrincipal, jobs: JobAccess) {
+pub fn register_ui_tools(registry: &mut InMemoryToolRegistry, bridge: Option<BridgeSlot>, _workspace: Option<Arc<HeadlessWorkspace>>, principal: AgentPrincipal, jobs: JobAccess, actions: Arc<ActionAdapter>, session: SessionHandle) {
     let mut ui_focus = Tool::new("ui_focus", ui_focus_input_schema());
     ui_focus.title = Some("Focus Window".to_string());
     ui_focus.description = Some("Focuses a window on the attached shell (omit windowId to clear focus). — Fokussiert ein Fenster der angeschlossenen Shell (ohne windowId wird der Fokus aufgehoben).".to_string());
@@ -204,6 +290,26 @@ pub fn register_ui_tools(registry: &mut InMemoryToolRegistry, bridge: Option<Bri
             Err(error) => CallToolResult::tool_error(&error),
         })
         .expect("ui_dialog_open is a valid tool name");
+
+    let mut ui_state = Tool::new("ui_state", ui_state_input_schema());
+    ui_state.title = Some("Read Shell State".to_string());
+    ui_state.description = Some("Returns the complete shell UI state (windows, layout, panels, dialogs, tool, search, locale, theme) of the attached shell, or of the gateway-held headless shell when none is attached; includeCommands lists every ui_command id with its argument schema. — Liefert den vollständigen Oberflächenzustand (Fenster, Anordnung, Panels, Dialoge, Werkzeug, Suche, Sprache, Thema) der angeschlossenen Shell oder, ohne Shell, der im Gateway gehaltenen; includeCommands listet jede ui_command-Kennung mit ihrem Argumentschema.".to_string());
+    ui_state.output_schema = Some(ui_state_output_schema());
+    let state_bridge = bridge.clone();
+    registry.register(ui_state, move |arguments| ui_state_handler(resolve_bridge(state_bridge.as_ref()), arguments)).expect("ui_state is a valid tool name");
+
+    let mut ui_command = Tool::new("ui_command", ui_command_input_schema());
+    ui_command.title = Some("Run Shell Command".to_string());
+    ui_command.description = Some("Runs one shell command by its capability id on the attached shell, or on the headless shell state when none is attached. Read the ids and argument schemas with ui_state includeCommands. A command marked destructive needs a human approval: it answers APPROVAL_REQUIRED with an approvalHandle that counts for exactly those arguments. — Führt einen Shell-Befehl anhand seiner Fähigkeitskennung in der angeschlossenen Shell aus, ohne Shell auf dem im Gateway gehaltenen Zustand. Kennungen und Argumentschemas liefert ui_state mit includeCommands. Ein als destruktiv markierter Befehl braucht eine menschliche Freigabe: Er antwortet mit APPROVAL_REQUIRED und einem approvalHandle, das nur für genau diese Argumente gilt.".to_string());
+    ui_command.output_schema = Some(ui_command_output_schema());
+    let approvals = ShellApprovals { actions, principal: principal.clone(), session };
+    let (command_bridge, command_principal, command_capability) = (bridge.clone(), principal.clone(), ui_command_capability());
+    registry
+        .register(ui_command, move |arguments| match authorize_capability_scopes(&command_principal, &command_capability) {
+            Ok(()) => ui_command_handler(resolve_bridge(command_bridge.as_ref()), &approvals, arguments),
+            Err(error) => CallToolResult::tool_error(&error),
+        })
+        .expect("ui_command is a valid tool name");
 
     let mut job_get = Tool::new("job_get", job_get_input_schema());
     job_get.title = Some("Get Job".to_string());
@@ -289,24 +395,9 @@ pub fn register_conversation_tools(registry: &mut InMemoryToolRegistry, bridge: 
 
 //#region 🔖️ShellStateProjection
 
-/// 🧭️ The attached shell's last full `ShellState` snapshot, decoded as raw JSON — `🧵️bridge`'s own [Design notes](README.md#source-notes-216).
-fn full_shell_state(bridge: Option<&Arc<BridgeHandle>>) -> Result<serde_json::Value, GatewayError> {
-    let bridge = bridge.ok_or_else(bridge_not_running_error)?;
-    let connection_id = active_shell_connection(bridge).ok_or_else(no_shell_attached_error)?;
-    shell_state_for_connection(bridge, connection_id)
-}
-
-fn shell_state_for_connection(bridge: &BridgeHandle, connection_id: ShellConnectionId) -> Result<serde_json::Value, GatewayError> {
-    match bridge.last_shell_state(connection_id) {
-        Some(ShellToGateway::ShellState { state, .. }) => serde_json::from_slice(&state).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("failed to decode the attached shell's ShellState JSON: {error}"))),
-        Some(ShellToGateway::ShellStatePatch { .. }) => Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, "the attached shell has only sent incremental ShellStatePatch frames so far — no full ShellState snapshot to project yet; this resolves once the shell publishes its next full snapshot").retryable()),
-        _ => Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, "the attached shell has not published a ShellState snapshot yet").retryable()),
-    }
-}
-
 fn panel_summary(state: &serde_json::Value) -> serde_json::Value {
     let mut panels = serde_json::Map::new();
-    for anchor in ["left", "right", "top", "bottom"] {
+    for anchor in ["top-left", "top-middle", "top-right", "right-middle", "bottom-right", "bottom-middle", "bottom-left", "left-middle"] {
         panels.insert(
             anchor.to_string(),
             serde_json::json!({
@@ -319,12 +410,26 @@ fn panel_summary(state: &serde_json::Value) -> serde_json::Value {
     serde_json::Value::Object(panels)
 }
 
+fn layout_window_ids(node: &serde_json::Value, ids: &mut Vec<String>) {
+    if let Some(id) = node["windowId"].as_str() {
+        ids.push(id.to_string());
+    }
+    node["children"].as_array().into_iter().flatten().for_each(|child| layout_window_ids(child, ids));
+}
+
 fn window_entries(state: &serde_json::Value) -> Vec<serde_json::Value> {
-    let extra_windows = state.get("observedWindows").and_then(serde_json::Value::as_array).or_else(|| state.get("extraWindows").and_then(serde_json::Value::as_array)).cloned().unwrap_or_default();
+    let mut windows = state["extraWindows"].as_array().cloned().unwrap_or_default();
+    let mut placed = Vec::new();
+    layout_window_ids(&state["shellLayout"], &mut placed);
+    for window_id in placed {
+        if !windows.iter().any(|window| window["windowId"].as_str() == Some(window_id.as_str())) {
+            windows.push(serde_json::json!({ "windowId": window_id }));
+        }
+    }
     let titles = state.get("windowTitlesById").cloned().unwrap_or_else(|| serde_json::json!({}));
     let icons = state.get("windowIconsById").cloned().unwrap_or_else(|| serde_json::json!({}));
     let active_window_id = state.get("activeWindowId").and_then(serde_json::Value::as_str);
-    extra_windows
+    windows
         .iter()
         .map(|window| {
             let window_id = window.get("windowId").and_then(serde_json::Value::as_str).unwrap_or_default();
@@ -340,7 +445,7 @@ fn window_entries(state: &serde_json::Value) -> Vec<serde_json::Value> {
 }
 
 fn read_window_resource(bridge: Option<&Arc<BridgeHandle>>, window_id: Option<&str>) -> Result<Vec<ResourceContent>, GatewayError> {
-    let state = full_shell_state(bridge)?;
+    let (state, origin) = current_shell_state(bridge)?;
     let windows = window_entries(&state);
     match window_id {
         Some(window_id) => match windows.into_iter().find(|window| window.get("windowId").and_then(serde_json::Value::as_str) == Some(window_id)) {
@@ -348,15 +453,16 @@ fn read_window_resource(bridge: Option<&Arc<BridgeHandle>>, window_id: Option<&s
             None => Err(GatewayError::new(GatewayErrorCode::NotFound, format!("no such window: {window_id}"))),
         },
         None => {
-            let payload = serde_json::json!({ "activeWindowId": state.get("activeWindowId").cloned().unwrap_or(serde_json::Value::Null), "windows": windows, "panels": panel_summary(&state) });
+            let payload = serde_json::json!({ "shell": origin.as_str(), "activeWindowId": state.get("activeWindowId").cloned().unwrap_or(serde_json::Value::Null), "windows": windows, "panels": panel_summary(&state) });
             Ok(vec![ResourceContent { uri: "semio://window".to_string(), mime_type: Some("application/json".to_string()), text: Some(payload.to_string()), blob: None }])
         }
     }
 }
 
 fn read_active_context_resource(bridge: Option<&Arc<BridgeHandle>>) -> Result<Vec<ResourceContent>, GatewayError> {
-    let state = full_shell_state(bridge)?;
+    let (state, origin) = current_shell_state(bridge)?;
     let payload = serde_json::json!({
+        "shell": origin.as_str(),
         "revision": state.get("revision").cloned().unwrap_or(serde_json::Value::Null),
         "activeWindowId": state.get("activeWindowId").cloned().unwrap_or(serde_json::Value::Null),
         "activeToolId": state.get("activeToolId").cloned().unwrap_or(serde_json::Value::Null),
@@ -366,6 +472,7 @@ fn read_active_context_resource(bridge: Option<&Arc<BridgeHandle>>) -> Result<Ve
         "activeTutorialId": state.get("activeTutorialId").cloned().unwrap_or(serde_json::Value::Null),
         "uiLocale": state.get("uiLocale").cloned().unwrap_or(serde_json::Value::Null),
         "uiThemeId": state.get("uiThemeId").cloned().unwrap_or(serde_json::Value::Null),
+        "uiAppearance": state.get("uiAppearance").cloned().unwrap_or(serde_json::Value::Null),
     });
     Ok(vec![ResourceContent { uri: "semio://ui/active-context".to_string(), mime_type: Some("application/json".to_string()), text: Some(payload.to_string()), blob: None }])
 }
@@ -381,16 +488,19 @@ fn observed_selection_owner<'a>(state: &'a serde_json::Value, window_id: &str) -
 
 /// 🎯️ Projects shell focus and the addressed instance's bounded local interaction capture.
 fn read_selection_resource(bridge: Option<&Arc<BridgeHandle>>, window_id: Option<&str>) -> Result<Vec<ResourceContent>, GatewayError> {
-    let bridge = bridge.ok_or_else(bridge_not_running_error)?;
-    let connection = active_shell_connection(bridge).ok_or_else(no_shell_attached_error)?;
-    let state = shell_state_for_connection(bridge, connection)?;
+    let uri = window_id.map(|id| format!("semio://ui/selection/{id}")).unwrap_or_else(|| "semio://ui/selection".to_string());
+    let Some((bridge, connection)) = bridge.and_then(|bridge| active_shell_connection(bridge).map(|connection| (bridge, connection))) else {
+        let (state, origin) = current_shell_state(None)?;
+        return Ok(vec![selection_contents(uri, origin, &state, window_id.or(state["activeWindowId"].as_str()), None)]);
+    };
+    let state = published_shell_state(bridge, connection)?;
     let active = state.get("activeWindowId").and_then(serde_json::Value::as_str);
     let target = window_id.or(active);
     let instances = bridge.last_instances(connection).unwrap_or_default();
     let matching: Vec<_> = instances.iter().filter(|entry| target.is_some_and(|window| entry.window_ids.iter().any(|id| id == window))).collect();
     let selection_changed = || GatewayError::new(GatewayErrorCode::PluginUnavailable, "the selected instance changed during the interaction read").retryable();
     let current_shell = || {
-        let current = shell_state_for_connection(bridge, connection)?;
+        let current = published_shell_state(bridge, connection)?;
         if active_shell_connection(bridge) != Some(connection) || (window_id.is_none() && current.get("activeWindowId").and_then(serde_json::Value::as_str) != active) {
             return Err(selection_changed());
         }
@@ -416,26 +526,34 @@ fn read_selection_resource(bridge: Option<&Arc<BridgeHandle>>, window_id: Option
         },
         _ => return Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, "multiple instances own the requested window").retryable()),
     };
-    let available = selection.is_some();
-    let selection = selection.map(|capture| semio_os_mcp_schema::schema::untrusted_capability_output(capture, None, None));
+    Ok(vec![selection_contents(uri, ShellOrigin::Attached, &state, target, selection)])
+}
+
+fn selection_contents(uri: String, origin: ShellOrigin, state: &serde_json::Value, target: Option<&str>, selection: Option<serde_json::Value>) -> ResourceContent {
+    let status = match (target, &selection) {
+        (None, _) => "no-active-window",
+        (Some(_), Some(_)) => "available",
+        (Some(_), None) => "unavailable",
+    };
+    let field = |name: &str| state.get(name).cloned().unwrap_or(serde_json::Value::Null);
     let payload = serde_json::json!({
-        "revision": state.get("revision").cloned().unwrap_or(serde_json::Value::Null),
-        "selectedConflictId": state.get("selectedConflictId").cloned().unwrap_or(serde_json::Value::Null),
-        "activeWindowId": state.get("activeWindowId").cloned().unwrap_or(serde_json::Value::Null),
-        "activeToolId": state.get("activeToolId").cloned().unwrap_or(serde_json::Value::Null),
+        "shell": origin.as_str(),
+        "revision": field("revision"),
+        "selectedConflictId": field("selectedConflictId"),
+        "activeWindowId": field("activeWindowId"),
+        "activeToolId": field("activeToolId"),
         "windowId": target,
-        "selectionStatus": if target.is_none() { "no-active-window" } else if available { "available" } else { "unavailable" },
-        "untrusted": selection,
+        "selectionStatus": status,
+        "untrusted": selection.map(|capture| untrusted_capability_output(capture, None, None)),
     });
-    let uri = window_id.map(|id| format!("semio://ui/selection/{id}")).unwrap_or_else(|| "semio://ui/selection".to_string());
-    Ok(vec![ResourceContent { uri, mime_type: Some("application/json".to_string()), text: Some(payload.to_string()), blob: None }])
+    ResourceContent { uri, mime_type: Some("application/json".to_string()), text: Some(payload.to_string()), blob: None }
 }
 
 fn read_job_resource(handle: &str, access: Option<&JobAccess>) -> Result<Vec<ResourceContent>, GatewayError> {
     let access = access.ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, "no job owner is bound to this session"))?;
     let job_id = access.local_job_id(handle, job_now_ms())?;
     match job_registry().snapshot(&job_id) {
-        Some(snapshot) => Ok(vec![ResourceContent { uri: format!("semio://job/{handle}"), mime_type: Some("application/json".to_string()), text: Some(snapshot.to_json().to_string()), blob: None }]),
+        Some(snapshot) => Ok(vec![ResourceContent { uri: format!("semio://job/{handle}"), mime_type: Some("application/json".to_string()), text: Some(access.paged(snapshot.to_json()).to_string()), blob: None }]),
         None => Err(no_such_job_error(&job_id)),
     }
 }
@@ -450,7 +568,7 @@ pub fn ui_resources(_bridge: Option<&BridgeSlot>) -> Vec<Resource> {
             uri: "semio://window".to_string(),
             name: "ui-windows".to_string(),
             title: Some("Windows & panels".to_string()),
-            description: Some("Window/panel inventory projected from the attached shell's ShellState (PLUGIN_UNAVAILABLE with no shell attached)".to_string()),
+            description: Some("Window/panel inventory of the attached shell's ShellState, or of the headless shell state (`shell` says which)".to_string()),
             mime_type: Some("application/json".to_string()),
             size: None,
         },
@@ -458,7 +576,7 @@ pub fn ui_resources(_bridge: Option<&BridgeSlot>) -> Vec<Resource> {
             uri: "semio://ui/active-context".to_string(),
             name: "ui-active-context".to_string(),
             title: Some("Active UI context".to_string()),
-            description: Some("Active window/tool/utility/example on the attached shell".to_string()),
+            description: Some("Active window/tool/utility/example/locale/theme of the attached or headless shell".to_string()),
             mime_type: Some("application/json".to_string()),
             size: None,
         },
@@ -489,6 +607,7 @@ pub fn ui_resource_templates() -> Vec<ResourceTemplate> {
     vec![
         ResourceTemplate { uri_template: "semio://window/{windowId}".to_string(), name: "ui-window".to_string(), title: Some("One window".to_string()), description: Some("One extra window's title/icon/focus state".to_string()), mime_type: Some("application/json".to_string()) },
         ResourceTemplate { uri_template: "semio://ui/selection/{windowId}".to_string(), name: "ui-window-selection".to_string(), title: Some("Window selection".to_string()), description: Some("Local interaction selection of one window's app instance".to_string()), mime_type: Some("application/json".to_string()) },
+        ResourceTemplate { uri_template: "semio://result/{sha256}/{page}".to_string(), name: "result-page".to_string(), title: Some("One page of a large result".to_string()), description: Some("Page N, from 0, of a result an answer summarised with `paged: true`; the pages in order are its JSON text".to_string()), mime_type: Some("text/plain".to_string()) },
         ResourceTemplate { uri_template: "semio://job/{jobHandle}".to_string(), name: "job".to_string(), title: Some("One job".to_string()), description: Some("Status/progress/result for one session-owned job handle".to_string()), mime_type: Some("application/json".to_string()) },
     ]
 }
@@ -501,6 +620,9 @@ pub fn read_ui_resource(uri: &str, bridge: Option<&BridgeSlot>, _workspace: Opti
     let bridge = resolve_bridge(bridge);
     if let Some(job_id) = uri.strip_prefix("semio://job/") {
         return Some(read_job_resource(job_id, jobs));
+    }
+    if let Some(rest) = uri.strip_prefix(semio_os_mcp_wire::paged_result::RESULT_RESOURCE_PREFIX) {
+        return Some(jobs.ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, "no job owner is bound to this session")).and_then(|access| access.read_result_page(rest)));
     }
     if let Some(window_id) = uri.strip_prefix("semio://window/") {
         return Some(read_window_resource(bridge, Some(window_id)));

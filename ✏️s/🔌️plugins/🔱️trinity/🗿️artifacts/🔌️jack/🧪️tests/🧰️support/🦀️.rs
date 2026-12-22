@@ -47,6 +47,7 @@ impl JackContentFactory for FixtureComposition{
   let graph=crate::standards::v1::subsets::any::schema::ast::JackQueryGraphSnapshot{schema:JackSnapshot::SCHEMA.into(),name:String::new(),manifest_id:crate::standards::v1::subsets::any::schema::graph::TRINITY_JACK_DEFAULT_MANIFEST_ID.into(),camera:Camera::default(),nodes,edges,root_node_id:None,query:String::new()};
   let bytes=semio_framework_pack_json::to_json_string(&graph);let child_id=store::content_id("jack-intrinsic-fixture",bytes.as_bytes());let target=semio_framework_artifact_reference::ArtifactRef{artifact_id:child_id.clone(),dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.fixture.graph".into(),standard:"exact".into(),subset:"query".into()}};let handle=JackContentChild::new(child_id,target);let identity=JackContentChild::new(handle.child_id.clone(),handle.target.clone());jack_content_with_owner(handle,Box::new(FixtureContent{identity,graph})).unwrap()
  }
+ fn materialize_child(_handle:&mut JackContentChild,_head_pack:&[u8])->Result<(),semio_framework_value::ValueError>{Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"the fixture composition holds no head packs"))}
 }
 impl JackComposition for FixtureComposition{
  type Members=store::NoMembers;

@@ -122,7 +122,7 @@ fn authored_engagement_projects_and_publishes_bounded_pointer_commands() {
             } else {
                 WorldInteractionIntent::pointer_move(200.0, 200.0, 0.0, 0.0, false, 0, &modifiers)
             };
-            let plan = plan_world3d_engagement_pointer(&session, &camera, &intent).expect("declared engagement command");
+            let plan = plan_world3d_engagement_pointer(&session, &camera, &selection, &intent).expect("declared engagement command");
             let action = plan.actions[0].unwrap();
             let kind = if press { WorldFlatActionKind::EngagementPointerDown } else { WorldFlatActionKind::EngagementPointerMove };
             assert_eq!(action.kind, kind);
@@ -142,6 +142,7 @@ fn authored_engagement_projects_and_publishes_bounded_pointer_commands() {
                 for (value, expected) in point.iter().zip(law["position"].as_array().unwrap()) {
                     assert!((value.as_f64().unwrap() - expected.as_f64().unwrap()).abs() < unproject_budget, "ground pick {point:?} strays beyond {unproject_budget} from {:?}", law["position"]);
                 }
+                assert!(args.get("unitsPerPixel").and_then(semio_framework::DslValue::as_f64).is_some_and(|span| span > 0.0));
                 for key in ["shiftKey", "ctrlKey", "metaKey"] {
                     assert_eq!(args.get(key).and_then(semio_framework::DslValue::as_bool), command["modifiers"][key].as_bool());
                 }

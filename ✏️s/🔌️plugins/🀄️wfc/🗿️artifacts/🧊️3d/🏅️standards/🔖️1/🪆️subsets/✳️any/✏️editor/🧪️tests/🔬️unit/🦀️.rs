@@ -656,6 +656,7 @@ fn tile_media_is_authored_from_a_primitive_a_size_and_a_colour() {
 fn the_example_picker_is_one_undoable_edit_and_never_a_silent_reload() {
     use protocol::ColdMutation;
     let mut authored = crate::examples::two_room_corridor::snapshot();
+    authored.solver.max_attempts += 6;
     authored.seed = 99;
     authored.slots.truncate(1);
     let config = Wfc3dConfig::default();
@@ -695,4 +696,17 @@ fn the_orbit_pose_drives_the_preview_camera_and_a_pick_selects_a_slot() {
     assert_eq!(picked, vec!["room-a".to_string()], "only slots the document declares can be picked");
     let emit = dispatch(&Wfc3dEditorCommand::ChangeOrbit { target_x: 1.0, target_y: 2.0, target_z: 3.0, yaw: 0.5, pitch: 0.4, distance: 9.0 }, &document, &Wfc3dConfig::default()).expect("dispatches");
     assert!(matches!(emit.config_mutations.as_slice(), [Wfc3dConfigMutation::ChangeOrbit(_)]));
+}
+
+/// 📢️ The published notice table keeps every framework rule, so the component's `describe` never refuses it.
+#[test]
+fn the_fault_notice_table_is_publishable() {
+    let table = semio_framework::fault_notice_definitions(<Wfc3dEditor as semio_plugin::ArtifactEditor>::fault_notices());
+    assert_eq!(semio_framework::validate_fault_notices(&table), []);
+}
+
+/// 🪪️ The component's own registration of this editor accepts its notices and every tool's cancellation proof, so `describe` never refuses it.
+#[test]
+fn the_editor_registers_like_the_component_does() {
+    assert!(semio_plugin::plugin_app_close_prelude::editor_registration::<crate::editor::wfc3d::Wfc3dEditor>(crate::editor::wfc3d::create_wfc3d_editor()).writable);
 }

@@ -62,7 +62,7 @@ impl Wfc3dRow for Slot3d {
 }
 
 wfc_patch!(/// 📍 Field patch over a slot (its id is the row identity).
-    Wfc3dSlotPatch for Slot3d { plain { x: f64, y: f64, z: f64, width: f64, height: f64, depth: f64 } optional { pinned_tile_id: Wfc3dOptionalText } });
+    Wfc3dSlotPatch for Slot3d { plain { x: f64, y: f64, z: f64, width: f64, height: f64, depth: f64, restricted_tile_ids: Vec<String> } optional { pinned_tile_id: Wfc3dOptionalText } });
 
 protocol::list_delta! {
     /// 📂 Row delta over the slots.

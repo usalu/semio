@@ -314,7 +314,7 @@ pub fn run(root:&Path,source:&Path,inventory:Vec<String>,options:RunOptions<'_>,
 
     if dotnet {
         for (name,input) in &captured {
-            dotnet::validate_configuration(name,&input.bytes,cancelled)?;
+            dotnet::validate_configuration(name,&input.bytes,cancelled).map_err(|code|if code==CANCELLED{CANCELLED}else{DEFERRED})?;
         }
     }
     progress(None);

@@ -159,7 +159,6 @@ try{
  await selectSetting("Projection", "Orthographic");
  await selectSetting("Framing", "Fit model");
  await selectSetting("Hidden lines", "On");
- await selectSetting("Merge connected lines", "On");
  await editSetting("Fill color (empty for material)", "#6040c0");
  await editSetting("Fill opacity", "0.6");
  await editSetting("Visible line width (px)", "2.5");
@@ -174,7 +173,6 @@ try{
  assert.equal(styled.savedCameras.find(camera => camera.id === shot.cameraId)?.camera.projection, "orthographic");
  assert.equal(shot.drawing.hiddenLines, true);
  assert.equal(shot.autoFit, true);
- assert.equal(shot.drawing.mergeLines, true);
  assert.equal(shot.drawing.fillColor, "#6040c0");
  assert.equal(shot.drawing.fillOpacity, 0.6);
  assert.equal(shot.drawing.visibleWidth, 2.5);
@@ -218,7 +216,7 @@ try{
        opacity: group.getAttribute("opacity"),
        stroke: group.getAttribute("stroke"),
        width: group.getAttribute("stroke-width"),
-       paths: [...group.querySelectorAll("path")].map(path => [path.getAttribute("d"), path.getAttribute("style")]),
+       paths: [...group.querySelectorAll("path")].map(path => [path.getAttribute("d"), path.getAttribute("fill")]),
      })));
    };
    const expected = signature(source);

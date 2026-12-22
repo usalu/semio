@@ -17,7 +17,7 @@ import{acquirePartitionGroupV1,partitionGroupDigestV1,partitionGroupV1,releasePa
 import{Database}from"bun:sqlite";
 import memoryPolicy from"../../../🧠️memory/🧬️schema/🔣️.json";
 import hostPolicy from"../../../🏡️resident/🧬️schema/🔣️.json";
-import{fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1}from"../🧫️fixtures/🟦️.ts";
+import{fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1,writeFixtureManifestV1}from"../🧫️fixtures/🟦️.ts";
 import loaderFixture from "../../../📥️source/🔏️closure/🍞️bun/🚚️launch/🧪️tests/🔣️.json" with {type:"json"};
 import refreshAdmission from "./refresh-admission.json" with {type:"json"};
 import busyPromotionCases from "./busy-promotion.json" with {type:"json"};
@@ -397,8 +397,8 @@ test("a cold named fleet run launches once with only its pinned runtime and cann
      })+"\\n");
      process.exitCode=23;
     }`;
-   const text=JSON.stringify({version:1,root,entry,files:[{path:entry,sha256:sealedHashV1(code),base64:Buffer.from(code).toString("base64"),imports:{}}]});
-   const store=sealedEntryOfV1(root,entry,testPolicyV1),digest=sealedHashV1(text),loader=sealedHashV1(fixtureLoaderV1),now=Date.now();
+   const store=sealedEntryOfV1(root,entry,testPolicyV1),{text,digest}=writeFixtureManifestV1(store,root,entry,[{path:entry,content:code}]);
+   const loader=sealedHashV1(fixtureLoaderV1),now=Date.now();
    const pointer={version:1 as const,entry,digest,loader,promotedAtMs:now,bytes:Buffer.byteLength(text),files:1,previous:[]};
    writeSealedFileV1(store.snapshot(digest),text);
    writeSealedFileV1(store.loader(loader),fixtureLoaderV1);
@@ -426,6 +426,105 @@ test("a cold named fleet run launches once with only its pinned runtime and cann
   }finally{releasePartitionPinV1(root,admission.token,testPolicyV1);}
  }finally{process.exitCode=exit??0;}
 },30_000);
+
+test("the recovery commands of a worker run from the last complete state when the live tree cannot be promoted, and without any state they refuse without promoting",async()=>{
+ const {startImplementationV1,trampolineKernelEntriesV1,diagnosticStoredOnlyV1}=await import("../../🚦️trampoline/🟦️.ts");
+ const {join}=await import("node:path"),root=await fresh(),exit=process.exitCode;
+ const door=repositoryCommandKernelKeyV1(fileURLToPath(new URL("../../🚪️entry/🟦️.ts",import.meta.url)));
+ const recovery=[["tools","setup"],["tools","verify"],["doctor"]],other=[["tools","exec"],["build"],["test-file","a.ts"]];
+ for(const words of recovery)expect(diagnosticStoredOnlyV1(["repo",...words],"sealed")).toBe(true);
+ for(const words of other)expect(diagnosticStoredOnlyV1(["repo",...words],"sealed")).toBe(false);
+ for(const words of recovery)expect(diagnosticStoredOnlyV1(["repo",...words],"sealed",{SEMIO_READY_STAGE:"1"})).toBe(false);
+ const args=["--language=en","tools","setup"],kernels=trampolineKernelEntriesV1(args,{}),entries=[door,...kernels];
+ const observed=join(root,"launch.jsonl"),calls:string[]=[];
+ const environment={SEMIO_REPO_SEAL:"sealed",NAMED_FLEET_OBSERVATION:observed};
+ const primed:import("../../🚦️trampoline/🟦️.ts").TrampolineOptionsV1={
+  policy:testPolicyV1,promotionCapacity:(env,_say,signal,work)=>work(env,signal??new AbortController().signal),
+  promote:async(_root,entry)=>{
+   calls.push(entry);
+   if(!entries.includes(entry))throw Error("unexpected kernel promotion");
+   const code=entry!==door?"export const fixture=true;":`
+    import {appendFileSync,writeSync} from "node:fs";
+    export async function runCapturedBuildSourceV1(args) {
+     writeSync(4,"ready\\n");
+     appendFileSync(process.env.NAMED_FLEET_OBSERVATION,JSON.stringify({
+      args:args.slice(1),fallback:process.env.SEMIO_FLEET_RUN_FALLBACK,
+      pinned:Boolean(process.env.SEMIO_SEALED_PARTITION_PIN)
+     })+"\\n");
+     process.exitCode=23;
+    }`;
+   const store=sealedEntryOfV1(root,entry,testPolicyV1),{text,digest}=writeFixtureManifestV1(store,root,entry,[{path:entry,content:code}]);
+   const loader=sealedHashV1(fixtureLoaderV1),now=Date.now();
+   const pointer={version:1 as const,entry,digest,loader,promotedAtMs:now,bytes:Buffer.byteLength(text),files:1,previous:[]};
+   writeSealedFileV1(store.snapshot(digest),text);
+   writeSealedFileV1(store.loader(loader),fixtureLoaderV1);
+   writeSealedFileV1(store.receipt(digest),JSON.stringify({version:2,entry,digest,loader,createdAtMs:now,capturedAtMs:now,
+    changes:{previous:null,added:1,removed:0,changed:0,paths:[]},validation:{syntaxFiles:1,syntaxMilliseconds:0,loadMilliseconds:0},
+    tree:{files:[],directories:[],listings:[],absent:[]}}));
+   writeSealedFileV1(store.pointer,JSON.stringify(pointer));
+   return{status:"promoted",pointer};
+  },
+ };
+ const broken:import("../../🚦️trampoline/🟦️.ts").TrampolineOptionsV1={...primed,promote:async(_root,entry)=>{calls.push(entry);throw Error("the live tree cannot be promoted");}};
+ try{
+  await startImplementationV1(root,["repo",...args],environment,{...broken,promote:async()=>{throw Error("the live tree cannot be promoted");}});
+  expect(process.exitCode).toBe(75);expect(calls).toEqual([]);process.exitCode=0;
+  await startImplementationV1(root,["repo","build"],environment,primed);
+  const first=calls.length;expect(first).toBeGreaterThan(0);
+  const launches=()=>readFileSync(observed,"utf8").trim().split("\n").map(line=>JSON.parse(line));
+  expect(launches()).toHaveLength(1);
+  calls.length=0;process.exitCode=0;
+  await startImplementationV1(root,["repo",...args],environment,broken);
+  expect(calls).toEqual([]);expect(process.exitCode).toBe(23);expect(launches()).toHaveLength(2);
+ }finally{process.exitCode=exit??0;}
+},30_000);
+
+test("a store the old format left is never read: the loader refuses its text, the start withdraws the pointers, promotes the new format once and runs",async()=>{
+ const {startImplementationV1,trampolineKernelEntriesV1}=await import("../../🚦️trampoline/🟦️.ts");
+ const {join}=await import("node:path"),root=await fresh(),exit=process.exitCode;
+ const door=repositoryCommandKernelKeyV1(fileURLToPath(new URL("../../🚪️entry/🟦️.ts",import.meta.url)));
+ const args=["--language=en","build"],kernels=trampolineKernelEntriesV1(args,{}),entries=[door,...kernels];
+ const observed=join(root,"launch.jsonl"),calls:string[]=[];
+ const environment={SEMIO_REPO_SEAL:"sealed",NAMED_FLEET_OBSERVATION:observed};
+ const primed:import("../../🚦️trampoline/🟦️.ts").TrampolineOptionsV1={
+  policy:testPolicyV1,promotionCapacity:(env,_say,signal,work)=>work(env,signal??new AbortController().signal),
+  promote:async(_root,entry)=>{
+   calls.push(entry);
+   if(!entries.includes(entry))throw Error("unexpected kernel promotion");
+   const code=entry!==door?"export const fixture=true;":`
+    import {appendFileSync,writeSync} from "node:fs";
+    export async function runCapturedBuildSourceV1(args) {
+     writeSync(4,"ready\\n");
+     appendFileSync(process.env.NAMED_FLEET_OBSERVATION,JSON.stringify({
+      args:args.slice(1),fallback:process.env.SEMIO_FLEET_RUN_FALLBACK,
+      pinned:Boolean(process.env.SEMIO_SEALED_PARTITION_PIN)
+     })+"\\n");
+     process.exitCode=23;
+    }`;
+   const store=sealedEntryOfV1(root,entry,testPolicyV1),old=calls.filter(name=>name===entry).length===1,made=old?undefined:writeFixtureManifestV1(store,root,entry,[{path:entry,content:code}]),text=made?.text??JSON.stringify({version:1,root,entry,files:[{path:entry,sha256:sealedHashV1(code),base64:Buffer.from(code).toString("base64"),imports:{}}]}),digest=made?.digest??sealedHashV1(text);
+   const loader=sealedHashV1(fixtureLoaderV1),now=Date.now();
+   const pointer={version:1 as const,entry,digest,loader,promotedAtMs:now,bytes:Buffer.byteLength(text),files:1,previous:[]};
+   writeSealedFileV1(store.snapshot(digest),text);
+   writeSealedFileV1(store.loader(loader),fixtureLoaderV1);
+   writeSealedFileV1(store.receipt(digest),JSON.stringify({version:2,entry,digest,loader,createdAtMs:now,capturedAtMs:now,
+    changes:{previous:null,added:1,removed:0,changed:0,paths:[]},validation:{syntaxFiles:1,syntaxMilliseconds:0,loadMilliseconds:0},
+    tree:{files:[],directories:[],listings:[],absent:[]}}));
+   writeSealedFileV1(store.pointer,JSON.stringify(pointer));
+   return{status:"promoted",pointer};
+  },
+ };
+ try{
+  await startImplementationV1(root,["repo",...args],environment,primed);
+  expect(process.exitCode).toBe(23);
+  const doorStore=sealedEntryOfV1(root,door,testPolicyV1),pointer=readSealedPointerV1(doorStore)!;
+  expect(calls.filter(entry=>entry===door)).toHaveLength(2);
+  const manifest=JSON.parse(readFileSync(doorStore.snapshot(pointer.digest),"utf8")) as{files:{base64?:string;size?:number}[]};
+  expect(manifest.files.every(row=>row.base64===undefined&&typeof row.size==="number")).toBe(true);
+  expect(readFileSync(observed,"utf8").trim().split("\n")).toHaveLength(1);
+ }finally{process.exitCode=exit??0;}
+},60_000);
+
+
 
 test("a current command never adopts the stale partition pin of the process that started it: it promotes first, an ordinary command still keeps the strict inherited admission",async()=>{
  const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),exit=process.exitCode,demands:unknown[]=[],{ownedPinEnvironmentV1}=await import("../../🪪️pin-scope/🟦️.ts"),pinned=ownedPinEnvironmentV1({SEMIO_REPO_SEAL:"sealed",SEMIO_SEALED_PARTITION_PIN:"pin-of-a-stale-parent",SEMIO_SEALED_PARTITION_ROOT:root,SEMIO_SEALED_PARTITION_DIGEST:"a".repeat(64),SEMIO_SEALED_DOOR_DIGEST:"b".repeat(64)});

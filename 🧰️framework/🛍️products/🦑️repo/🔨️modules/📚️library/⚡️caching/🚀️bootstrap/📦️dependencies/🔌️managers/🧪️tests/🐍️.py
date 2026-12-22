@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """🐍️ Independent oracle of the package manager seam (standard library only, Python 3.8+): re-derives every vector of the contract from the descriptors and fixtures with its own code.
 
-usage: 🐍️.py mint [OUT]     writes the vectors (default: the sibling 🔣️.json)
-       🐍️.py check [FILE]   recomputes and compares; exit 1 on any difference
+usage: 🐍️.py [FILE]   recomputes the vectors (default: the sibling 🔣️.json) and compares; exit 1 with the diff on any difference, `SEMIO_FIXTURES_UPDATE=1` rewrites them
 Only this oracle writes expected values; the TypeScript suite and any other implementation only compare against them.
 """
 import hashlib, json, os, re, sys
+import importlib.util, pathlib
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixture_update = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixture_update)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MANAGERS = os.path.dirname(HERE)
@@ -438,21 +443,11 @@ def mint():
 
 
 def main():
-    args = sys.argv[1:]
-    default = os.path.join(HERE, "🔣️.json")
-    if not args or args[0] not in ("mint", "check"):
-        raise SystemExit(__doc__)
-    path = args[1] if len(args) > 1 else default
-    minted = mint()
-    if args[0] == "mint":
-        with open(path, "w", encoding="utf-8") as handle:
-            json.dump(minted, handle, ensure_ascii=False, indent=1)
-            handle.write("\n")
-        print("minted", path, os.path.getsize(path))
-        return
-    if load(path) != minted:
-        print("MISMATCH between vectors and oracle")
-        sys.exit(1)
+    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "🔣️.json")
+    try:
+        fixture_update.expect_fixture(path, json.dumps(mint(), ensure_ascii=False, indent=1) + "\n")
+    except fixture_update.FixtureMismatch as mismatch:
+        sys.exit(str(mismatch))
     print("vectors equal the oracle")
 
 

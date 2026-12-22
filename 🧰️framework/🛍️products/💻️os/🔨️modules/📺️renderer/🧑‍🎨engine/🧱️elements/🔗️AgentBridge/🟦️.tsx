@@ -1,5 +1,5 @@
 import { registerUiTranslationBundles } from "@semio-tech/ui-react";
-import { defaultShellState, type ReduceResult, type ShellCommand, type ShellState } from "@semio-tech/framework/shell";
+import { defaultShellState } from "@semio-tech/framework/shell";
 import { type ApprovalDecision } from "@semio-tech/framework/mcp/bridge";
 import { useDiscoveredState } from "./🔶️discovered/🟦️.tsx";
 import { usePart2 } from "./🔸️part2/🟦️.tsx";
@@ -157,8 +157,7 @@ export const agentUiLabel = registerUiTranslationBundles({
 //#endregion 🔖️DiscoverConfig
 
 //#region 🔖️DefaultState
-/** 🌱️ A fresh, empty `ShellState` — the mirror `AgentBridge` reduces `ShellCommand`s against before
- * a real `ShellHost`-derived snapshot is ever supplied via `initialState`. It is the SSOT twin's own
+/** 🌱️ A fresh, empty `ShellState`. It is the SSOT twin's own
  * {@link defaultShellState}, re-exported under the name this module's callers already use: the
  * hand-written copy that used to live here drifted nine `ui*` rows wide (they belong to `🐚️Shell`'s
  * renderer preference state, not to the shell SSOT), which is exactly the failure a second spelling
@@ -167,14 +166,14 @@ export { defaultShellState as createDefaultShellState };
 
 export type UseAgentBridgeResult = {
   readonly status: AgentBridgeStatus;
-  readonly shellState: ShellState;
+  /** 📤️ Publishes the host's current `ShellState` if it changed since the last frame. */
+  readonly publishShellState: () => void;
   readonly presence: AgentBridgePresence;
   readonly pendingApprovals: readonly PendingAgentApproval[];
   readonly conversation: readonly AgentConversationEntry[];
   readonly lastError: string | null;
   /** 🤝️ Both bridge versions while `status` is `incompatible`, otherwise `null`. */
   readonly versionMismatch: AgentBridgeVersionMismatch | null;
-  readonly dispatch: (command: ShellCommand) => ReduceResult;
   readonly resolveApproval: (approvalId: string, decision: ApprovalDecision, note?: string) => void;
   /** 💬️ Sends one human turn to the connected agent as a `ShellToGateway.agentMessage` frame and
    * echoes it into {@link UseAgentBridgeResult.conversation}. Returns `false` (and records nothing)
@@ -187,8 +186,8 @@ export type UseAgentBridgeResult = {
   readonly cancelToolCall: (invocationId: string) => boolean;
 };
 /** 🌉️ Dials the ShellBridge WebSocket (the `config` given, or the live gateway offer
- * {@link useDiscoveredAgentBridgeConfig} keeps asking the local supervisor for), keeps a `ShellState`
- * mirror in sync via `reduce()`, and surfaces connection status, agent presence, the live
+ * {@link useDiscoveredAgentBridgeConfig} keeps asking the local supervisor for), publishes the host's
+ * `ShellState` and runs the gateway's `ShellCommand`s on it, and surfaces connection status, agent presence, the live
  * conversation and pending approvals for `AgentPresence`/`💬️AgentChatPanel`/`🤖️AgentApprovals` to
  * render. Never blocks the UI thread: every socket call is fire-and-forget or scheduled on a timer,
  * and no standing offer simply keeps `status: "disabled"` rather than throwing. A gateway that
@@ -196,8 +195,8 @@ export type UseAgentBridgeResult = {
  * effect redials it, while an unchanged offer keeps the exact same object identity and redials
  * nothing. */
 export function useAgentBridge(options: UseAgentBridgeOptions = {}): UseAgentBridgeResult {
-  const { setVersionMismatch, reconnectAttemptRef, config, setStatus, socketRef, reconnectTimerRef, pingTimerRef, setLastError, send, shellStateRef, instancesRef, setShellState, onCommandAppliedRef, admitShellCommandRef, setPendingApprovals, setConversation, setPresence, onAppCommandRef, shellKind, shellSessionId, principalActor, flags, status, instances, shellState, presence, pendingApprovals, conversation, lastError, versionMismatch, dispatch, resolveApproval, sendAgentMessage, cancelToolCall } = useDiscoveredState({ options });
-  usePart2({ setVersionMismatch, reconnectAttemptRef, config, setStatus, socketRef, reconnectTimerRef, pingTimerRef, setLastError, send, shellStateRef, instancesRef, setShellState, onCommandAppliedRef, admitShellCommandRef, setPendingApprovals, setConversation, setPresence, onAppCommandRef, shellKind, shellSessionId, principalActor, flags });
+  const { setVersionMismatch, reconnectAttemptRef, config, setStatus, socketRef, reconnectTimerRef, pingTimerRef, setLastError, send, shellPortRef, publishShellState, instancesRef, setPendingApprovals, setConversation, setPresence, onAppCommandRef, shellKind, shellSessionId, principalActor, flags, status, instances, presence, pendingApprovals, conversation, lastError, versionMismatch, resolveApproval, sendAgentMessage, cancelToolCall } = useDiscoveredState({ options });
+  usePart2({ setVersionMismatch, reconnectAttemptRef, config, setStatus, socketRef, reconnectTimerRef, pingTimerRef, setLastError, send, shellPortRef, publishShellState, instancesRef, setPendingApprovals, setConversation, setPresence, onAppCommandRef, shellKind, shellSessionId, principalActor, flags });
   usePart3({ status, send, instances });
-  return { status, shellState, presence, pendingApprovals, conversation, lastError, versionMismatch, dispatch, resolveApproval, sendAgentMessage, cancelToolCall };
+  return { status, publishShellState, presence, pendingApprovals, conversation, lastError, versionMismatch, resolveApproval, sendAgentMessage, cancelToolCall };
 }

@@ -1,89 +1,87 @@
-import {createHash} from "node:crypto";
-/** 🧓️ Contract: a local write whose file was last written long before the fleet content it builds on (a stale copy kept by a snapshot jump, a half-applied tree or an old checkout) is never published: the replica keeps the stale bytes under `lost/`, raises a `stale-base-write` finding and applies the fleet content over the disk; a write after the base and a stale-looking write of a path without a base publish as before.
+/** 🧓️ Contract: a local write whose file was last written long before the fleet content it builds on is judged by the continuity of the replica. In a running replica that applied the head in this run the content decides, not the stamp: the write goes out with the head as its base and the replaced head is recorded in the conflict ledger with its bytes retrievable from the store (twin of the running-replica tests of `⚙️engine/🧪️tests/🦀️.rs`). After a resume (a restart, a snapshot jump, a half-applied tree or an old checkout) the same write is a stale copy and never published: the replica keeps the stale bytes under `lost/`, raises a `stale-base-write` finding and applies the fleet content over the disk; a write after the base and a stale-looking write of a path without a base publish as before.
  * @see ../../🎣️tiers/🧬️schema/🔣️.json `StaleBasePolicy` */
 import {afterAll,expect,test} from "bun:test";
-import {mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,type ReplicaEventV1,type ReplicaV1,publishedBeforeV1} from "../🟦️.ts";
+import {blobPathV1} from "../../📒️journal/🟦️.ts";
+import {closeReplicaV1,followOnceV1,markResumedV1,openReplicaV1,publishOnceV1,type ReplicaEventV1,type ReplicaV1,publishedBeforeV1} from "../🟦️.ts";
 
 const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-stale-base-${label}-`));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 
-const path="🎣️tiers/notes.txt",committed="committed version\n",applied="applied version\n";
+const path="🎣️tiers/notes.txt",committed="committed version\n",applied="applied version\n",evening="work of the evening before, never published\n";
+const sha=(text:string):string=>createHash("sha256").update(text).digest("hex");
+const ledgerOf=(tree:string):{path:string;loserSha256:string;retrievable:boolean}[]=>{const file=join(tree,".cache","f","conflicts.json");return existsSync(file)?(JSON.parse(readFileSync(file,"utf8")) as {conflicts:{path:string;loserSha256:string;retrievable:boolean}[]}).conflicts:[];};
+const putsOf=(store:string,origin:string):{sha256:string;base:string|null}[]=>{const dir=join(store,"v1","origins",origin);return readdirSync(dir,{recursive:true}).filter(name=>String(name).endsWith(".jsonl")).flatMap(name=>readFileSync(join(dir,String(name)),"utf8").split("\n")).filter(line=>line!=="").map(line=>JSON.parse(line) as {hlc:string;path:string;operation:string;sha256:string;base?:string|null}).filter(row=>row.path===path&&row.operation==="put").sort((left,right)=>left.hlc<right.hlc?-1:1).map(row=>({sha256:row.sha256,base:row.base??null}));};
 
 async function world(){
  const store=temp("store"),first=temp("a"),second=temp("b"),clock={now:Date.now()},events:ReplicaEventV1[]=[];
  mkdirSync(join(second,".git"),{recursive:true});
  writeFileSync(join(second,".git","HEAD"),"0123456789abcdef0123\n");
  const open=(worktree:string,originId:string,sink:(event:ReplicaEventV1)=>void=()=>{}):Promise<ReplicaV1>=>openReplicaV1({worktree,storeRoot:store,originId,groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>clock.now},sink);
- const a=await open(first,"a"),b=await open(second,"b",event=>events.push(event));
+ const replicas={a:await open(first,"a"),b:await open(second,"b",event=>events.push(event))};
  const write=(worktree:string,text:string):void=>{mkdirSync(join(worktree,"🎣️tiers"),{recursive:true});writeFileSync(join(worktree,path),text);clock.now+=1;};
- const settle=async():Promise<void>=>{for(let round=0;round<3;round++){await publishOnceV1(a);await followOnceV1(b);await publishOnceV1(b);await followOnceV1(a);}};
- return {a,b,first,second,clock,events,write,settle};
+ const settle=async():Promise<void>=>{for(let round=0;round<3;round++){await publishOnceV1(replicas.a);await followOnceV1(replicas.b);await publishOnceV1(replicas.b);await followOnceV1(replicas.a);}};
+ const resume=async():Promise<void>=>{await closeReplicaV1(replicas.b);replicas.b=await open(second,"b",event=>events.push(event));markResumedV1(replicas.b);};
+ const stale=(text:string,ageMs:number):void=>{clock.now+=600_000;writeFileSync(join(second,path),text);const long=new Date(Date.now()-ageMs);utimesSync(join(second,path),long,long);};
+ const close=async():Promise<void>=>{await closeReplicaV1(replicas.a);await closeReplicaV1(replicas.b);};
+ write(first,committed);await settle();
+ write(first,applied);await settle();
+ expect(readFileSync(join(second,path),"utf8")).toBe(applied);
+ return {store,replicas,first,second,events,settle,resume,stale,close};
 }
 
-test("a file written long before its base is not published, is kept in lost and is overwritten by the fleet content",async()=>{
- const {a,b,second,first,clock,events,write,settle}=await world();
- try{
-  write(first,committed);await settle();
-  write(first,applied);await settle();
-  expect(readFileSync(join(second,path),"utf8")).toBe(applied);
-  const head=b.files.get(path)?.sha256,before=b.files.get(path)?.hlc;
-  clock.now+=600_000;
-  writeFileSync(join(second,path),committed);
-  const long=new Date(Date.now()-3_600_000);utimesSync(join(second,path),long,long);
-  const result=await publishOnceV1(b);
-  expect(result.published).toBe(0);
-  expect(b.files.get(path)?.sha256).toBe(head);
-  const finding=events.find(event=>event.event==="stale-base-write");
-  expect(finding?.path).toBe(path);
-  expect(finding?.hlc).toBe(before);
-  expect(finding?.loser).not.toBe(head);
-  await followOnceV1(b);
-  expect(readFileSync(join(second,path),"utf8")).toBe(applied);
-  await settle();
-  expect(readFileSync(join(first,path),"utf8")).toBe(applied);
-  expect(a.files.get(path)?.sha256).toBe(head);
- }finally{await closeReplicaV1(a);await closeReplicaV1(b);}
-},120_000);
+for(const [label,text,age] of [["the previous fleet version, an hour",committed,3_600_000],["new work, an hour",evening,3_600_000],["new work, forty days",evening,3_456_000_000]] as const){
+ test(`${label} before its base, written in a running replica, goes out with the head as its base and the replaced head is recorded and retrievable`,async()=>{
+  const w=await world();
+  try{
+   w.stale(text,age);
+   expect((await publishOnceV1(w.replicas.b)).published).toBe(1);
+   expect(putsOf(w.store,"b").at(-1)).toEqual({sha256:sha(text),base:sha(applied)});
+   expect(ledgerOf(w.second).filter(row=>row.path===path&&row.loserSha256===sha(applied)&&row.retrievable).length).toBe(1);
+   expect(readFileSync(blobPathV1(w.store,sha(applied)),"utf8")).toBe(applied);
+   expect(w.events.some(event=>event.event==="stale-base-write")).toBe(false);
+   await w.settle();
+   expect(readFileSync(join(w.first,path),"utf8")).toBe(text);
+  }finally{await w.close();}
+ },120_000);
+ test(`${label} before its base, found after a resume, is a stale copy: it is not published, is kept in lost and the head is applied over it`,async()=>{
+  const w=await world();
+  try{
+   const head=w.replicas.b.files.get(path)?.sha256,before=w.replicas.b.files.get(path)?.hlc;
+   await w.resume();
+   w.stale(text,age);
+   expect((await publishOnceV1(w.replicas.b)).published).toBe(0);
+   expect(w.replicas.b.files.get(path)?.sha256).toBe(head);
+   const finding=w.events.find(event=>event.event==="stale-base-write");
+   expect(finding?.path).toBe(path);
+   expect(finding?.hlc).toBe(before);
+   expect(finding?.loser).not.toBe(head);
+   await followOnceV1(w.replicas.b);
+   expect(readFileSync(join(w.second,path),"utf8")).toBe(applied);
+   await w.settle();
+   expect(readFileSync(join(w.first,path),"utf8")).toBe(applied);
+   expect(w.replicas.a.files.get(path)?.sha256).toBe(head);
+  }finally{await w.close();}
+ },120_000);
+}
 
 test("only bytes that the fleet published before can be a stale copy: published bytes are found in the store, new work is not",async()=>{
- const {a,b,second,first,write,settle}=await world();
+ const w=await world();
  try{
-  write(first,committed);await settle();
-  write(first,applied);await settle();
-  const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
-  expect(publishedBeforeV1(b,sha(committed))).toBe(true);
-  expect(publishedBeforeV1(b,sha(applied))).toBe(true);
-  expect(publishedBeforeV1(b,sha("work of the evening before, never published\n"))).toBe(false);
- }finally{await closeReplicaV1(a);await closeReplicaV1(b);}
-},120_000);
-
-for(const [label,age] of [["an hour",3_600_000],["forty days",3_456_000_000]] as const)test(`a file written ${label} before its base is a stale copy even when the fleet never published its bytes: it is not published and the head is applied over it`,async()=>{
- const {a,b,second,first,clock,events,write,settle}=await world();
- try{
-  write(first,committed);await settle();
-  write(first,applied);await settle();
-  const head=b.files.get(path)?.sha256;
-  clock.now+=600_000;
-  writeFileSync(join(second,path),"work of the evening before, never published\n");
-  const long=new Date(Date.now()-age);utimesSync(join(second,path),long,long);
-  expect((await publishOnceV1(b)).published).toBe(0);
-  expect(events.find(event=>event.event==="stale-base-write")?.path).toBe(path);
-  expect(b.files.get(path)?.sha256).toBe(head);
-  await followOnceV1(b);
-  expect(readFileSync(join(second,path),"utf8")).toBe(applied);
- }finally{await closeReplicaV1(a);await closeReplicaV1(b);}
+  expect(publishedBeforeV1(w.replicas.b,sha(committed))).toBe(true);
+  expect(publishedBeforeV1(w.replicas.b,sha(applied))).toBe(true);
+  expect(publishedBeforeV1(w.replicas.b,sha(evening))).toBe(false);
+ }finally{await w.close();}
 },120_000);
 
 test("a different write after the base is a genuine edit and publishes",async()=>{
- const {a,b,second,first,write,settle}=await world();
+ const w=await world();
  try{
-  write(first,committed);await settle();
-  write(first,applied);await settle();
-  write(second,"genuine new edit\n");
-  await settle();
-  expect(readFileSync(join(first,path),"utf8")).toBe("genuine new edit\n");
- }finally{await closeReplicaV1(a);await closeReplicaV1(b);}
+  writeFileSync(join(w.second,path),"genuine new edit\n");
+  await w.settle();
+  expect(readFileSync(join(w.first,path),"utf8")).toBe("genuine new edit\n");
+ }finally{await w.close();}
 },120_000);

@@ -1,5 +1,5 @@
 {
-  "verbs": ["ping", "status", "stopped", "resume", "restart-replica", "restart-ready", "rebaseline", "sync-on", "sync-off", "adopt", "collect", "reap", "end-orphans", "log", "listing", "sweep-lost", "read", "lost"],
+  "verbs": ["ping", "status", "stopped", "resume", "restart-replica", "restart-ready", "rebaseline", "sync-on", "sync-off", "adopt", "collect", "reap", "end-orphans", "log", "listing", "sweep-lost", "read", "lost", "service"],
   "arguments": [
     {"id": "reach", "args": ["reach"], "parsed": {"action": "reach", "json": false}},
     {"id": "reach json", "args": ["reach", "--json"], "parsed": {"action": "reach", "json": true}},
@@ -25,6 +25,8 @@
     {"id": "sweep object", "verb": "sweep-lost", "input": "{\"rows\":[]}", "refusal": null},
     {"id": "lost object", "verb": "lost", "input": "{\"op\":\"list\"}", "refusal": null},
     {"id": "status takes none", "verb": "status", "input": "{}", "refusal": "refuse.inputVerb"},
+    {"id": "service takes no request", "verb": "service", "input": "{}", "refusal": "refuse.inputVerb"},
+    {"id": "service takes no request from stdin", "verb": "service", "input": "-", "refusal": "refuse.inputVerb"},
     {"id": "array", "verb": "read", "input": "[]", "refusal": "refuse.input"},
     {"id": "no json", "verb": "read", "input": "paths", "refusal": "refuse.input"}
   ],
@@ -35,9 +37,12 @@
     {"id": "resume bad pid", "origin": "g1-m08", "verb": "resume", "args": ["0"], "refusal": "refuse.verb"},
     {"id": "adopt digest", "origin": "g1-m08", "verb": "adopt", "args": ["0000000000000000000000000000000000000000000000000000000000000000"]},
     {"id": "adopt short digest", "origin": "g1-m08", "verb": "adopt", "args": ["abc"], "refusal": "refuse.verb"},
-    {"id": "ping with argument", "origin": "g1-m08", "verb": "ping", "args": ["x"], "refusal": "refuse.verb"},
-    {"id": "shell is disabled", "origin": "g1-m08", "verb": "shell", "args": ["id"], "refusal": "refuse.verb"},
-    {"id": "unknown verb", "origin": "g1-m08", "verb": "reboot", "args": [], "refusal": "refuse.verb"},
+    {"id": "ping with argument", "origin": "g1-m08", "verb": "ping", "args": ["x"], "refusal": "refuse.verb", "reason": "argument-invalid"},
+    {"id": "service", "origin": "g1-m08", "verb": "service", "args": []},
+    {"id": "service with a label", "origin": "g1-m08", "verb": "service", "args": ["tech.semio.fleet.replica"], "refusal": "refuse.verb", "reason": "argument-invalid"},
+    {"id": "service with a path", "origin": "g1-m08", "verb": "service", "args": ["/etc/passwd"], "refusal": "refuse.verb", "reason": "argument-invalid"},
+    {"id": "shell is no verb", "origin": "g1-m08", "verb": "shell", "args": ["id"], "refusal": "refuse.verb", "reason": "verb-unknown"},
+    {"id": "unknown verb", "origin": "g1-m08", "verb": "reboot", "args": [], "refusal": "refuse.verb", "reason": "verb-unknown"},
     {"id": "argument with a space", "origin": "g1-m08", "verb": "resume", "args": ["1 2"], "refusal": "refuse.verb"},
     {"id": "origin with a shell word", "origin": "g1-m08;id", "verb": "ping", "args": [], "refusal": "refuse.origin"},
     {"id": "upper case origin", "origin": "G1-M08", "verb": "ping", "args": [], "refusal": "refuse.origin"}

@@ -513,6 +513,7 @@ describe("Space artifact creation host owner", () => {
       const opening = runDocumentOpeningAttemptV1({
         deadlineMs: 1_000,
         current: gate.current,
+        superseded: () => false,
         socket: async () => {},
         attach: async () => {
           attached();

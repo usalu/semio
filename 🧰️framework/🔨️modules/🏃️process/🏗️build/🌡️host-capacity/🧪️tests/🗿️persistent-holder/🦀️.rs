@@ -35,12 +35,13 @@ fn played(policy: &Value, fixture: &Value, row: &Value) -> Value {
     let waited = row["headWaitedSeconds"].as_f64().unwrap();
     let head = row["headMegabytes"].as_u64().unwrap_or_else(|| fixture["headMegabytes"].as_u64().unwrap());
     let mut waiters = vec![json!({"request": request("head", head), "arrivedAtMs": NOW - waited * 1000., "pid": 1, "startMs": 1})];
-    for (at, megabytes) in fixture["stream"].as_array().unwrap().iter().enumerate() {
+    let stream = row["stream"].as_array().unwrap_or_else(|| fixture["stream"].as_array().unwrap());
+    for (at, megabytes) in stream.iter().enumerate() {
         waiters.push(json!({"request": request(&format!("later{at}xxxxxx"), megabytes.as_u64().unwrap()), "arrivedAtMs": NOW - (waited - 1. - at as f64) * 1000., "pid": 1, "startMs": 1}));
     }
     let evaluation = evaluate(policy, &host, &ledger, &waiters, NOW, &|| false).expect("evaluation");
     let yes: Vec<&str> = evaluation["decisions"].as_array().unwrap().iter().filter(|row| row["verdict"] == "admit").map(|row| row["id"].as_str().unwrap()).collect();
-    json!({"ahead": (0..fixture["stream"].as_array().unwrap().len()).filter(|at| yes.contains(&format!("later{at}xxxxxx").as_str())).collect::<Vec<_>>(), "head": yes.contains(&"head")})
+    json!({"ahead": (0..stream.len()).filter(|at| yes.contains(&format!("later{at}xxxxxx").as_str())).collect::<Vec<_>>(), "head": yes.contains(&"head")})
 }
 
 #[test]

@@ -76,9 +76,15 @@ impl Default for RasterHost {
 impl RasterHost {
     /// 🧮️ Advances queued uploads first, then the composite; a call performs at most one frame of steps (one pixel of one compositing command each), whatever the grant.
     pub fn advance_composite(&mut self,budget:usize)->Result<semio_framework_pixels::editing::PixelProgress,String>{
-        if self.uploads.is_empty(){return self.composite.advance(budget,&self.document.stack,&self.buffers.paint);}
+        if self.uploads.is_empty(){return self.advance_retained(budget);}
         let progress=self.advance_uploads(budget)?;
         Ok(semio_framework_pixels::editing::PixelProgress {done:progress.done&&!self.composite.pending,..progress})
+    }
+    /// 🔭️ Advances the retained composite with the tiles in view first.
+    pub(super) fn advance_retained(&mut self,budget:usize)->Result<semio_framework_pixels::editing::PixelProgress,String>{
+        let (a,b)=(self.screen_to_world(0.0,0.0),self.screen_to_world(f64::from(self.viewport.width),f64::from(self.viewport.height)));
+        self.composite.priority=Some([a.x.min(b.x),a.y.min(b.y),a.x.max(b.x),a.y.max(b.y)]);
+        self.composite.advance(budget,&self.document.stack,&self.buffers.paint)
     }
     pub fn composite_pixels(&self)->Option<CompositePixels<'_>>{self.composite.output.as_ref().map(|output|CompositePixels {width:output.width,height:output.height,pixels:&output.pixels})}
     pub fn composite_pending(&self)->bool{self.composite.pending||!self.uploads.is_empty()}

@@ -1,9 +1,10 @@
 import {spawn,spawnSync} from "node:child_process";
-import {mkdirSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {scaledMillisecondsV1} from "../../../../🐢️speed/🟨️.mjs";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import reinstall from "../../../../⌨️command/🛂️admission/🧬️schema/🔁️reinstall.json" with {type:"json"};
 import {pinSpawnedProcessV1,processIdentityVerdictV1,readProcessStartV1}from"../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 /** 📐️ The numbers of the process-tree rules.
@@ -360,6 +361,88 @@ export function readyHolderCustodyV1(input:Readonly<{wait:ReadyHolderWaitV1;entr
  if(identity!=="same")return Object.freeze({kind:"gone",silentMs:0});
  const silentMs=input.entry?.updatedAtMs!==undefined&&Number.isFinite(input.entry.updatedAtMs)?Math.max(0,input.nowMs-input.entry.updatedAtMs):(wait.silentSeconds??0)*1000;
  return Object.freeze({kind:silentMs>policy.holderSilentMilliseconds?"silent":"progressing",silentMs});
+}
+
+/** 🚪️ The declared wait lines, freshness and stop texts of a wait at the install door.
+ * @see ./🧬️schema/🔣️.json `InstallDoor` */
+export const READY_INSTALL_DOOR_POLICY_V1=schema.definitions.InstallDoor.const;
+/** 🔁️ The numbers the install door itself runs on, read from its own policy (never a copy): the stuck window, the sample interval of its progress record, its wait bound and the CPU step that counts as progress.
+ * @see ../../../../⌨️command/🛂️admission/🧬️schema/🔁️reinstall.json */
+export const READY_INSTALL_DOOR_NUMBERS_V1=Object.freeze({stuckSeconds:reinstall.stuckSeconds,progressSampleSeconds:reinstall.progressSampleSeconds,maximumWaitSeconds:reinstall.maximumWaitSeconds,progressCpuMilliseconds:reinstall.progressCpuMilliseconds});
+export type ReadyInstallDoorNumbersV1=Readonly<{stuckSeconds:number;progressSampleSeconds:number;maximumWaitSeconds:number;progressCpuMilliseconds:number}>;
+/** 🪪️ The holder record of the door lock: the pid of the holder and the nonce only its own install child receives. */
+export type ReadyInstallDoorHolderV1=Readonly<{pid:number;nonce:string}>;
+/** 🐌️ The progress record the holder publishes while its install child runs. */
+export type ReadyInstallDoorProgressV1=Readonly<{pid:number;sinceMs:number;cpuMs:number;atMs:number;waitingForCapacity:boolean}>;
+/** 📂️ What the door's files say: the holder record with the time it was written, and the progress record. */
+export type ReadyInstallDoorFilesV1=Readonly<{holder:ReadyInstallDoorHolderV1|null;holderWrittenMs:number|null;progress:ReadyInstallDoorProgressV1|null}>;
+/** 🔥️ The processor time of the holder's tree as the supervisor last saw it grow: the holder, its CPU then and since when. */
+export type ReadyInstallDoorCpuV1=Readonly<{pid:number;cpuMs:number;sinceMs:number}>;
+/** ⚖️ The judgement of a door wait: the verdict, the holder it names, for how long its install made no progress and whether it waits in the capacity queue. */
+export type ReadyInstallDoorVerdictV1=Readonly<{kind:"progressing"|"silent"|"gone"|"bound"|"unknown";pid:number|null;silentMs:number;capacity:boolean}>;
+
+/** 🚪️ The seconds the newest door wait line among the last `lookbackLines` lines states, `undefined` when none is one. A pure function.
+ * @see ./🧪️tests/🚪️install-door/🐍️.py */
+export function readyInstallDoorWaitOfV1(lines:readonly string[],policy:typeof READY_INSTALL_DOOR_POLICY_V1=READY_INSTALL_DOOR_POLICY_V1):number|undefined{
+ const expressions=policy.waitPatterns.map(pattern=>new RegExp(pattern,"u"));
+ for(const line of lines.slice(-policy.lookbackLines).reverse())for(const expression of expressions){const seconds=expression.exec(line.replace(/\r$/u,""))?.groups?.seconds;if(seconds!==undefined)return Number(seconds);}
+ return undefined;
+}
+
+/** 📂️ Reads the holder record of the door lock (empty while nobody holds it) with the time it was written, and the progress record, from the installation root `directory`; an unreadable or malformed record is `null`. */
+export function readyInstallDoorReadV1(directory:string):ReadyInstallDoorFilesV1{
+ const json=(file:string):Record<string,unknown>|null=>{try{const value=JSON.parse(readFileSync(join(directory,file),"utf8"));return value!==null&&typeof value==="object"?value as Record<string,unknown>:null;}catch{return null;}};
+ const whole=(value:unknown):value is number=>Number.isSafeInteger(value)&&(value as number)>=0,lock=json(reinstall.lockFile),row=json(reinstall.progressFile);
+ const holder=whole(lock?.pid)&&typeof lock?.nonce==="string"?{pid:lock.pid,nonce:lock.nonce}:null;
+ let holderWrittenMs:number|null=null;
+ if(holder!==null)try{holderWrittenMs=Math.floor(statSync(join(directory,reinstall.lockFile)).mtimeMs);}catch{}
+ const progress=whole(row?.pid)&&whole(row?.sinceMs)&&whole(row?.cpuMs)&&whole(row?.atMs)&&typeof row?.waitingForCapacity==="boolean"?{pid:row.pid,sinceMs:row.sinceMs,cpuMs:row.cpuMs,atMs:row.atMs,waitingForCapacity:row.waitingForCapacity}:null;
+ return Object.freeze({holder,holderWrittenMs,progress});
+}
+
+/** 🧮️ The processor time of `pid` and everything below it, in milliseconds: from a `pid,ppid,rss,time` listing on Unix, from the CPU ticks of the CIM table on Windows; `null` when neither knows the pid. A pure function.
+ * @see ./🧪️tests/🚪️install-door/🐍️.py */
+export function readyInstallDoorTreeCpuV1(input:Readonly<{pid:number;rows?:string;table?:readonly ReadyProcessV1[]}>):number|null{
+ if(input.rows!==undefined){const tree=readyTreeCpuV1(input.rows,input.pid);return tree.has(input.pid)?[...tree.values()].reduce((sum,spent)=>sum+spent,0):null;}
+ const table=input.table??[],root=table.find(row=>row.pid===input.pid);
+ if(root?.windows?.cpu===undefined)return null;
+ const members=new Set(readyTreeMembersV1(table,{pid:root.pid,startMs:root.startMs},[]).map(row=>row.pid));
+ return Math.round(table.filter(row=>members.has(row.pid)&&row.windows?.cpu!==undefined).reduce((sum,row)=>sum+row.windows!.cpu!.kernel+row.windows!.cpu!.user,0)/10000);
+}
+
+/** 🔥️ One sample of the holder's tree: the CPU and its moment are kept when the holder is another than before or the tree gained `progressCpuMilliseconds`, otherwise the earlier step stays (the door's own progress rule). A pure function.
+ * @see ./🧪️tests/🚪️install-door/🐍️.py */
+export function readyInstallDoorCpuStepV1(prior:ReadyInstallDoorCpuV1|null,sample:Readonly<{pid:number;cpuMs:number;nowMs:number}>,numbers:ReadyInstallDoorNumbersV1=READY_INSTALL_DOOR_NUMBERS_V1):ReadyInstallDoorCpuV1{
+ return prior===null||prior.pid!==sample.pid||sample.cpuMs>=prior.cpuMs+numbers.progressCpuMilliseconds?Object.freeze({pid:sample.pid,cpuMs:sample.cpuMs,sinceMs:sample.nowMs}):prior;
+}
+
+/** ⚖️ Judges a wait at the install door like a wait on a named holder: `bound` once the waiter waited `maximumWaitSeconds`, `unknown` without a process table or a holder record, `gone` when the holder pid is not in the table or belongs to a process that started after the record was written (a reused pid), else `progressing` while the newest progress of the holder's install (a fresh record's CPU step or capacity wait, a CPU step of its tree the supervisor saw, the moment it took the lock) is younger than the door's `stuckSeconds`, `silent` after that. A record is fresh within three sample intervals and only when it is the holder's. A pure function.
+ * @see ./🧪️tests/🚪️install-door/🐍️.py the independent model, ./🧪️tests/🚪️install-door/🔬️oracle.py the psutil oracle */
+export function readyInstallDoorCustodyV1(input:Readonly<{waitedSeconds:number;files:ReadyInstallDoorFilesV1;table:readonly ReadyProcessV1[];cpu:ReadyInstallDoorCpuV1|null;nowMs:number;numbers?:ReadyInstallDoorNumbersV1;policy?:typeof P}>):ReadyInstallDoorVerdictV1{
+ const numbers=input.numbers??READY_INSTALL_DOOR_NUMBERS_V1,tolerance=(input.policy??P).toleranceMilliseconds,{holder,holderWrittenMs,progress}=input.files,pid=holder?.pid??null;
+ const verdict=(kind:ReadyInstallDoorVerdictV1["kind"],silentMs=0,capacity=false):ReadyInstallDoorVerdictV1=>Object.freeze({kind,pid,silentMs,capacity});
+ if(input.waitedSeconds>=numbers.maximumWaitSeconds)return verdict("bound");
+ if(input.table.length===0||holder===null)return verdict("unknown");
+ const row=input.table.find(each=>each.pid===holder.pid);
+ if(row===undefined||holderWrittenMs!==null&&row.startMs>holderWrittenMs+tolerance)return verdict("gone");
+ const fresh=progress!==null&&progress.pid===holder.pid&&input.nowMs-progress.atMs<=numbers.progressSampleSeconds*3000;
+ if(fresh&&progress.waitingForCapacity)return verdict("progressing",0,true);
+ const last=Math.max(fresh?progress.sinceMs:-Infinity,input.cpu?.pid===holder.pid?input.cpu.sinceMs:-Infinity,holderWrittenMs??-Infinity);
+ if(last===-Infinity)return verdict("unknown");
+ const silentMs=Math.max(0,input.nowMs-last);
+ return verdict(silentMs>=numbers.stuckSeconds*1000?"silent":"progressing",silentMs);
+}
+
+/** 🗣️ The stop line of a door wait whose holder is not progressing, `<English> / <German>`, with every placeholder filled. */
+export function readyInstallDoorLineV1(kind:"silent"|"gone"|"bound",values:Readonly<Record<string,string|number>>,policy:typeof READY_INSTALL_DOOR_POLICY_V1=READY_INSTALL_DOOR_POLICY_V1):string{
+ return(["en","de"] as const).map(language=>policy.texts[language][kind].replace(/\{(\w+)\}/gu,(_all,key:string)=>String(values[key]??"?"))).join(" / ");
+}
+
+/** 🏷️ The command line of `pid` (`ps -o args=` on Unix, the program name on Windows, where the table names it), `undefined` when it cannot be read. */
+export function readyProcessCommandV1(pid:number,table:readonly ReadyProcessV1[]=[],platform:NodeJS.Platform=process.platform):string|undefined{
+ if(platform==="win32")return table.find(row=>row.pid===pid)?.name;
+ const read=spawnSync("ps",["-o","args=","-p",String(Math.trunc(pid))],{encoding:"utf8",timeout:5000,env:posixProcessEnvironment()}),text=read.status===0?read.stdout.trim():"";
+ return text===""?table.find(row=>row.pid===pid)?.name:text;
 }
 
 /** 🧾️ What the detached runner of a graph read keeps in `read-record.json`: the kind of read, the runner, the read, when the runner started, and the end status once it ended. */

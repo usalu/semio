@@ -35,10 +35,10 @@ pub fn snapshot() -> Wfc3dSnapshot {
         seed: SEED,
         solver: Default::default(),
         slots: vec![
-            Slot3d { id: "bay-0-ground".into(), x: 0.0, y: 0.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None },
-            Slot3d { id: "bay-0-top".into(), x: 0.0, y: 1.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None },
-            Slot3d { id: "bay-1-ground".into(), x: 1.0, y: 0.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None },
-            Slot3d { id: "bay-1-top".into(), x: 1.0, y: 1.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: Some("roof".into()) },
+            Slot3d { id: "bay-0-ground".into(), x: 0.0, y: 0.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
+            Slot3d { id: "bay-0-top".into(), x: 0.0, y: 1.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
+            Slot3d { id: "bay-1-ground".into(), x: 1.0, y: 0.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
+            Slot3d { id: "bay-1-top".into(), x: 1.0, y: 1.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: Some("roof".into()), restricted_tile_ids: Vec::new() },
         ],
         edges: vec![
             SlotEdge { id: "edge-bay-0-stack".into(), from_slot_id: "bay-0-ground".into(), to_slot_id: "bay-0-top".into(), relation: "above".into() },

@@ -1,0 +1,47 @@
+{
+  "frameMagic": "SIF1",
+  "chunkMagic": "SIC1",
+  "chunkBytes": 1048576,
+  "frames": [
+    {
+      "header": "{\"canonicalPayload\":4,\"dependencies\":[[\"child:body/a\",2]]}",
+      "segments": [
+        [
+          0,
+          255,
+          13,
+          10
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "frameHex": "534946313a0000007b2263616e6f6e6963616c5061796c6f6164223a342c22646570656e64656e63696573223a5b5b226368696c643a626f64792f61222c325d5d7d00ff0d0a0102"
+    },
+    {
+      "header": "{}",
+      "segments": [],
+      "frameHex": "53494631020000007b7d"
+    },
+    {
+      "header": "{\"canonicalPayload\":0}",
+      "segments": [
+        []
+      ],
+      "frameHex": "53494631160000007b2263616e6f6e6963616c5061796c6f6164223a307d"
+    }
+  ],
+  "refused": [
+    "",
+    "53494631",
+    "5349463103000000",
+    "53494331000000007b7d"
+  ],
+  "transport": {
+    "documentBytes": 33554435,
+    "childBytes": 2097153,
+    "multiplier": 31,
+    "increment": 7
+  }
+}

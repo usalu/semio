@@ -25,7 +25,7 @@ pub use reply_prefix::{AppFrameReplyPrefix,app_frame_reply_prefix};
 /// `AppFrame::Welcome` handshake entirely — lifecycle now arrives through the reactor ABI's
 /// `Event::InstanceOpen`/`InstanceClose`, so this constant is no longer carried on the wire by any
 /// frame; it exists purely as the drift guard the tests below assert against.
-pub const CHANNEL_VERSION: u32 = 25;
+pub const CHANNEL_VERSION: u32 = 26;
 //#endregion 🔖️Version
 
 //#region 🔖️ChannelHandshake
@@ -61,7 +61,8 @@ pub use archive_decoding::{decode_document_archive_bytes_controlled,decode_docum
 
 #[path = "🚚️archive-load/🦀️.rs"]
 mod archive_load;
-pub use archive_load::{DocumentArchiveLoadHost, DocumentArchiveLoadOutcome, DocumentArchiveLoadRefusal, DocumentArchiveLoadState, DocumentArchiveLoadStatus, DocumentArchiveLoadStep};
+pub use semio_os_channel_archive::load_status::{DocumentArchiveLoadState,DocumentArchiveLoadStatus,DocumentArchiveLoadOutcome,DocumentArchiveLoadRefusal};
+pub use archive_load::{DocumentArchiveLoadHost, DocumentArchiveLoadStep};
 //#endregion 🔖️DocumentArchive
 
 
@@ -102,6 +103,7 @@ pub mod testkit {
         pub use crate::wire_entries::*;
     }
     pub mod archive_load {
+        pub use crate::{DocumentArchiveLoadState,DocumentArchiveLoadStatus,DocumentArchiveLoadOutcome,DocumentArchiveLoadRefusal};
         pub use crate::archive_load::*;
     }
     pub mod presence {

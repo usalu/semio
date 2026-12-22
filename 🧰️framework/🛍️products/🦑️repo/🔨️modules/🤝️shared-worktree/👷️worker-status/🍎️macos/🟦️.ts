@@ -1,16 +1,18 @@
-import {createHash} from "node:crypto";
+import {createHash, randomUUID} from "node:crypto";
 import {accessSync, constants, closeSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync} from "node:fs";
 import {dirname, isAbsolute, join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {FLEET_WORKER_HOME_PLACEHOLDER_V1, FLEET_WORKER_USER_PLACEHOLDER_V1, workerPartsV1, type FleetTopologyV1} from "../../🗺️topology/🟦️.ts";
-import {bootWorkerStatusV1, settleWorkerStatusV1, workerStatusAdmissionV1, workerStatusImplementationV1, workerStatusServiceV1} from "../🟨️status.mjs";
+import {bootWorkerStatusV1, settleWorkerStatusV1, workerStatusAdmissionV1, workerStatusImplementationV1, workerStatusLifecycleV1, workerStatusServiceV1} from "../🟨️status.mjs";
 import {isHostExecutableV1} from "../../../📚️library/🏗️build/🏡️resident/🔐️consent/🏠️host/🟨️.mjs";
+import {awaitWorkerStatusLifeV1, clearWorkerStatusEpisodeV1, workerStatusEpisodeV1, type WorkerStatusBlockedV1, type WorkerStatusEpisodeV1, type WorkerStatusLifeLookV1, type WorkerStatusLifeV1} from "../💓️life/🟦️.ts";
+import type {HostRecordV1} from "../../../📚️library/🏗️build/🏡️resident/🔐️consent/🏠️host/🚦️readiness/🟦️.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sources = (): string[] => readdirSync(here).filter(name => name.endsWith(".swift")).sort().map(name => join(here, name));
 const APP = "SemioWorkerStatus.app", EXECUTABLE = "SemioWorkerStatus", BUNDLE = "tech.semio.fleet.worker-status.client";
 
-/** 🔌️ What the lifecycle needs from the machine, replaceable by tests: the account, the service folder, a runner for `launchctl`, `xcrun`, `codesign`, `ditto` and the client, the identity probe and the drain request of the local interface, and a clock. */
+/** 🔌️ What the lifecycle needs from the machine, replaceable by tests: the account, the service folder, a runner for `launchctl`, `xcrun`, `codesign`, `ditto` and the client, the identity probe and the drain request of the local interface, what is at the host path, a sink for progress lines, and a clock. */
 export type WorkerStatusPortsV1 = Readonly<{
   uid: number;
   user: string;
@@ -20,7 +22,9 @@ export type WorkerStatusPortsV1 = Readonly<{
   identity: (signal?: AbortSignal) => Promise<WorkerStatusIdentityV1 | undefined>;
   probe?: () => Promise<string>;
   drain: () => Promise<boolean>;
-  hostExecutable?: (path: string) => boolean;
+  hostFile?: (path: string) => WorkerStatusHostFileV1;
+  hostState?: (signal?: AbortSignal) => Promise<WorkerStatusHostStateV1>;
+  progress?: (text: Readonly<{en: string; de: string}>) => void;
   sign?: (bundle: string) => Promise<Readonly<{state: string; reason?: string}>>;
   sleep: (milliseconds: number, signal?: AbortSignal) => Promise<void>;
 }>;
@@ -28,18 +32,37 @@ export type WorkerStatusPortsV1 = Readonly<{
 /** 🪪️ The identity the running service reports (`🧬️service.json#/$defs/identity`). */
 export type WorkerStatusIdentityV1 = Readonly<{pid: number; startedAtMs: number; implementation: string; client: Readonly<{state: string; pid: number | null; restarts: number}>; draining: boolean}>;
 
-export type WorkerStatusInstallReadinessV1 = "wait" | "defer";
 
 /** 🧾️ The result of one lifecycle command: what happened, the label, the job state, the running identity and the bilingual notice. */
-export type WorkerStatusResultV1 = Readonly<{action: "installed" | "unchanged" | "pending" | "started" | "running" | "drained" | "stopped" | "rolled-back" | "restored" | "refused" | "failed"; label: string; loaded: boolean; jobPid: number | null; identity: WorkerStatusIdentityV1 | null; client: string | null; previous: boolean; notice: Readonly<{en: string; de: string}>}>;
+export type WorkerStatusResultV1 = Readonly<{action: WorkerStatusActionV1; label: string; loaded: boolean; jobPid: number | null; identity: WorkerStatusIdentityV1 | null; client: string | null; previous: boolean; notice: Readonly<{en: string; de: string}>; episode?: WorkerStatusEpisodeV1}>;
 
-const LABEL = workerStatusServiceV1.macos;
+/** 🏷️ The outcome names of `🧬️service.json#/$defs/action`. */
+export type WorkerStatusActionV1 = "installed" | "unchanged" | "started" | "running" | "drained" | "stopped" | "rolled-back" | "restored" | "refused" | "failed" | WorkerStatusBlockedV1;
+
+
+
+/** 🏠️ What is at the host path (`🧬️service.json#/$defs/hostFile`). */
+export type WorkerStatusHostFileV1 = "executable" | "missing" | "not-executable";
+
+/** 🧷️ What the install reads of the record of the host readiness (`🧬️service.json#/$defs/hostState`, the `Record` of `🏠️host/🚦️readiness`). */
+export type WorkerStatusHostStateV1 = Readonly<Pick<HostRecordV1, "state" | "en" | "de"> & Partial<Pick<HostRecordV1, "app" | "pending">>>;
+
+/** 🛂️ The verdict of the host preflight (`🧬️service.json#/$defs/hostPreflight`). */
+export type WorkerStatusHostPreflightV1 = "ready" | "host-missing" | "host-not-executable" | "host-not-first";
+
+
+
+/** 🗂️ The binary and folder a consent-pending notice names (`🧬️service.json#/$defs/consentSubject`). */
+export type WorkerStatusConsentSubjectV1 = Readonly<{binary: string; folder: string; directory: string}>;
+
+const LABEL = workerStatusServiceV1.macos, LIFE_LABEL = `${LABEL}.life`;
 const xml = (text: string): string => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const paths = (ports: WorkerStatusPortsV1) => ({
   target: join(ports.home, "Library", "LaunchAgents", `${LABEL}.plist`),
   installed: join(ports.directory, APP),
   previous: join(ports.directory, "previous"),
   build: join(ports.directory, "build"),
+  life: join(ports.directory, "life"),
 });
 
 /** 📄️ The agent definition of the account: the `status-definition` part of the topology with the home and account filled in and the environment the service and its client need (`SEMIO_WORKSPACE_ROOT`, `SEMIO_LANGUAGE`; there is no default language; the admission bypass of `🧬️service.json#/$defs/admission`, so that `repo` does not queue the service behind the stage that installs it). */
@@ -92,8 +115,8 @@ export async function buildWorkerStatusClientV1(ports: WorkerStatusPortsV1, lang
   return proof.status === 0 ? {app, digest} : {error: `self-test ${proof.status}: ${proof.stderr.trim().slice(0, 400)}`};
 }
 
-const loadedPid = (ports: WorkerStatusPortsV1): Readonly<{loaded: boolean; pid: number | null}> => {
-  const out = ports.run("launchctl", ["print", `gui/${ports.uid}/${LABEL}`]);
+const loadedPid = (ports: WorkerStatusPortsV1, label: string = LABEL): Readonly<{loaded: boolean; pid: number | null}> => {
+  const out = ports.run("launchctl", ["print", `gui/${ports.uid}/${label}`]);
   if (out.status !== 0) return {loaded: false, pid: null};
   const pid = /^\s*pid = (\d+)$/mu.exec(out.stdout);
   return {loaded: true, pid: pid === null ? null : Number(pid[1])};
@@ -124,33 +147,25 @@ const logSince = (ports: WorkerStatusPortsV1, from: number): readonly string[] =
   } catch {return [];} finally {if (handle !== undefined) try {closeSync(handle);} catch {}}
 };
 
-/** 🩻️ The concrete trouble of a service that stays silent, never empty: what `launchctl` refused, the launchd job state (state, pid, runs, last exit code, last terminating signal), what the socket probe met and the last lines the agent wrote to its log after `logFrom`. */
-export async function workerStatusTroubleV1(ports: WorkerStatusPortsV1, launch: string, logFrom: number): Promise<string> {
-  const printed = ports.run("launchctl", ["print", `gui/${ports.uid}/${LABEL}`]), fields = ["state", "pid", "runs", "last exit code", "last terminating signal", "job state"];
+/** 🩻️ The concrete trouble of a service (or of its life probe `label`) that stays silent, never empty: what `launchctl` refused, the launchd job state (state, pid, runs, last exit code, last terminating signal), what the socket probe met and the last lines the agent wrote to its log after `logFrom`. */
+export async function workerStatusTroubleV1(ports: WorkerStatusPortsV1, launch: string, logFrom: number, label: string = LABEL): Promise<string> {
+  const printed = ports.run("launchctl", ["print", `gui/${ports.uid}/${label}`]), fields = ["state", "pid", "runs", "last exit code", "last terminating signal", "job state"];
   const job = printed.status !== 0 ? `launchd: not loaded (${printed.status}: ${printed.stderr.trim().slice(0, 120)})` : `launchd ${fields.flatMap(field => {const hit = new RegExp(`^\\s*${field} = (.+)$`, "mu").exec(printed.stdout); return hit === null ? [] : [`${field}=${hit[1]!.trim()}`];}).join(" ")}`;
-  const probed = ports.probe === undefined ? "" : await ports.probe().catch((error: unknown) => `probe failed: ${String(error)}`);
+  const probed = ports.probe === undefined || label !== LABEL ? "" : await ports.probe().catch((error: unknown) => `probe failed: ${String(error)}`);
   const lines = logSince(ports, logFrom);
   return [launch, job, probed === "" ? "" : `socket ${probed}`, lines.length === 0 ? "agent log: nothing written since the start" : `agent log: ${lines.join(" | ")}`].filter(part => part !== "").join("; ");
 }
 
 const boot = async (ports: WorkerStatusPortsV1, signal?: AbortSignal): Promise<Readonly<{identity: WorkerStatusIdentityV1 | undefined; trouble: string}>> => {
   const domain = `gui/${ports.uid}`, logFrom = logSize(ports);
-  const booted = await bootWorkerStatusV1(ports, () => {
+  const booted = await bootWorkerStatusV1({identity: () => ports.identity(signal), sleep: (milliseconds: number) => ports.sleep(milliseconds, signal)}, () => {
     const trouble: string[] = [], failed = (command: string, out: Readonly<{status: number; stderr: string}>) => {if (out.status !== 0) trouble.push(`launchctl ${command} ${out.status}: ${out.stderr.trim().slice(0, 200)}`);};
     if (!loadedPid(ports).loaded) failed("bootstrap", ports.run("launchctl", ["bootstrap", domain, paths(ports).target]));
     failed("kickstart", ports.run("launchctl", ["kickstart", `${domain}/${LABEL}`]));
     return trouble.join("; ");
-  }, {signal});
+  });
   return booted.identity === undefined ? {identity: undefined, trouble: await workerStatusTroubleV1(ports, booted.trouble, logFrom)} : booted;
 };
-
-const requestLoad = (ports: WorkerStatusPortsV1): string | undefined => {
-  if (loadedPid(ports).loaded) return undefined;
-  const outcome = ports.run("launchctl", ["bootstrap", `gui/${ports.uid}`, paths(ports).target]);
-  return outcome.status === 0 ? undefined : `launchctl bootstrap ${outcome.status}: ${outcome.stderr.trim().slice(0, 200)}`;
-};
-
-const pendingLoad = (ports: WorkerStatusPortsV1) => result(ports, "pending", undefined, notice("The service start was accepted and readiness is pending", "Der Dienststart wurde angenommen, die Betriebsbereitschaft steht noch aus"));
 
 const silent = (trouble: string): Readonly<{en: string; de: string}> => notice(`the new service did not answer: ${trouble}`, `der neue Dienst antwortete nicht: ${trouble}`);
 
@@ -187,16 +202,128 @@ const place = (ports: WorkerStatusPortsV1, app: string, plist: string): void => 
   renameSync(`${at.target}.next`, at.target);
 };
 
-/** 🏠️ Checks the rendered first program is the executable shared fleet host. */
-export function workerStatusHostReadyV1(plist:string,probe:(path:string)=>boolean=path=>{try{accessSync(path,constants.X_OK);return statSync(path).isFile();}catch{return false;}}):boolean{
- const first=/<key>ProgramArguments<\/key>\s*<array>\s*<string>([^<]*)<\/string>/u.exec(plist)?.[1];
- if(first===undefined||/&(?!amp;|lt;|gt;|quot;|apos;)/u.test(first))return false;
- const entities:Readonly<Record<string,string>>={amp:"&",lt:"<",gt:">",quot:"\"",apos:"'"},path=first.replace(/&(amp|lt|gt|quot|apos);/gu,(_,name:string)=>entities[name]!);
- return isAbsolute(path)&&isHostExecutableV1(path)&&probe(path);
+const ENTITIES: Readonly<Record<string, string>> = {amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'"};
+const text = (escaped: string | undefined): string | undefined => escaped === undefined || /&(?!amp;|lt;|gt;|quot;|apos;)/u.test(escaped) ? undefined : escaped.replace(/&(amp|lt|gt|quot|apos);/gu, (_, name: string) => ENTITIES[name]!);
+const firstProgram = (plist: string): string | undefined => text(/<key>ProgramArguments<\/key>\s*<array>\s*<string>([^<]*)<\/string>/u.exec(plist)?.[1]);
+const SCRIPT = "./📜️script.ts";
+
+/** 🔎️ What is at `path`: an executable regular file, nothing, or something that cannot be executed. */
+export function workerStatusHostFileV1(path: string): WorkerStatusHostFileV1 {
+  try {
+    if (!statSync(path).isFile()) return "not-executable";
+    accessSync(path, constants.X_OK);
+    return "executable";
+  } catch (error) {return ["ENOENT", "ENOTDIR"].includes((error as {code?: string}).code ?? "") ? "missing" : "not-executable";}
 }
 
-const stageWorkerStatus = async (ports: WorkerStatusPortsV1, rendered: string, language: "en" | "de", signal?: AbortSignal) => {
-  if(!workerStatusHostReadyV1(rendered,ports.hostExecutable))return {failure:notice("The required FleetHost is not executable; run repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/📜️script.ts ensure","Der benötigte FleetHost ist nicht ausführbar; repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/📜️script.ts ensure ausführen")};
+/** 🛂️ The host preflight of a rendered definition before anything is drained: its first program must be the absolute path of the consent host and that an executable file.
+ * @see ../🧬️service.json `#/$defs/hostPreflight`
+ * @see ../🧪️host-preflight.json */
+export function workerStatusHostPreflightV1(plist: string, file: (path: string) => WorkerStatusHostFileV1 = workerStatusHostFileV1): WorkerStatusHostPreflightV1 {
+  const path = firstProgram(plist);
+  if (path === undefined || !isAbsolute(path) || !isHostExecutableV1(path)) return "host-not-first";
+  const found = file(path);
+  return found === "executable" ? "ready" : found === "missing" ? "host-missing" : "host-not-executable";
+}
+
+
+/** 🗂️ The binary macOS holds responsible for the service (its first program, the consent host) and the protected folder of the home that holds its working directory (Documents, Desktop or Downloads, else the working directory itself); the home is the `HOME` the definition sets, else `home`.
+ * @see ../🧬️service.json `#/$defs/consentSubject`
+ * @see https://support.apple.com/guide/mac-help/control-access-to-files-and-folders-on-mac-mchld5a35146/mac */
+export function workerStatusConsentSubjectV1(plist: string, home: string): WorkerStatusConsentSubjectV1 {
+  const directory = text(/<key>WorkingDirectory<\/key>\s*<string>([^<]*)<\/string>/u.exec(plist)?.[1]) ?? "", base = (text(/<key>EnvironmentVariables<\/key>\s*<dict>(?:(?!<\/dict>).)*?<key>HOME<\/key>\s*<string>([^<]*)<\/string>/su.exec(plist)?.[1]) ?? home).replace(/\/+$/u, "");
+  const folder = ["Documents", "Desktop", "Downloads"].map(name => `${base}/${name}`).find(protectedFolder => directory === protectedFolder || directory.startsWith(`${protectedFolder}/`));
+  return {binary: firstProgram(plist) ?? "", folder: folder ?? directory, directory};
+}
+
+/** 🧫️ The life probe of a rendered definition: the label `<label>.life`, `KeepAlive` false and `life <marker>` in place of the arguments after `./📜️script.ts`, so it runs once through the same host, program, working directory and environment without binding the socket or starting the client; undefined without that script argument.
+ * @see ../🧬️service.json `#/$defs/life` */
+export function workerStatusLifeAgentV1(plist: string, marker: string): string | undefined {
+  const items: readonly string[] = /<key>ProgramArguments<\/key><array>(.*?)<\/array>/su.exec(plist)?.[1]?.match(/<string>[^<]*<\/string>/gu) ?? [], script = items.indexOf(`<string>${SCRIPT}</string>`);
+  if (script < 0) return undefined;
+  return plist.replace(`<key>Label</key><string>${LABEL}</string>`, () => `<key>Label</key><string>${LIFE_LABEL}</string>`).replace("<key>KeepAlive</key><true/>", "<key>KeepAlive</key><false/>")
+    .replace(/(<key>ProgramArguments<\/key><array>)(.*?)(<\/array>)/su, (_, head: string, __: string, tail: string) => `${head}${[...items.slice(0, script + 1), "<string>life</string>", `<string>${xml(marker)}</string>`].join("")}${tail}`);
+}
+
+const lifeAgentOf = (ports: WorkerStatusPortsV1): string => join(paths(ports).life, "agent.plist");
+
+const dropLife = (ports: WorkerStatusPortsV1): void => {
+  if (loadedPid(ports, LIFE_LABEL).loaded) ports.run("launchctl", ["bootout", `gui/${ports.uid}/${LIFE_LABEL}`]);
+  rmSync(paths(ports).life, {recursive: true, force: true});
+};
+
+const lookAtLife = (ports: WorkerStatusPortsV1, marker: string, elapsedMilliseconds: number): WorkerStatusLifeLookV1 => {
+  const out = ports.run("launchctl", ["print", `gui/${ports.uid}/${LIFE_LABEL}`]), loaded = out.status === 0;
+  return {marked: existsSync(marker), loaded, running: loaded && /^\s*state = running$/mu.test(out.stdout), exited: loaded && /^\s*last exit code = -?\d+/mu.test(out.stdout), elapsedMilliseconds};
+};
+
+
+
+
+
+const proveLife = async (ports: WorkerStatusPortsV1, plist: string, signal?: AbortSignal): Promise<Readonly<{verdict: WorkerStatusLifeV1; trouble: string}>> => {
+  const agent = lifeAgentOf(ports), logFrom = logSize(ports), held = (() => {try {return readFileSync(agent, "utf8");} catch {return undefined;}})();
+  const heldMarker = held === undefined ? undefined : text(/<string>life<\/string><string>([^<]*)<\/string><\/array>/u.exec(held)?.[1]);
+  const kept = heldMarker !== undefined && held === workerStatusLifeAgentV1(plist, heldMarker) && loadedPid(ports, LIFE_LABEL).loaded;
+  const marker = kept ? heldMarker : join(paths(ports).life, `${randomUUID()}.json`);
+  let launch = "";
+  if (!kept) {
+    dropLife(ports);
+    const life = workerStatusLifeAgentV1(plist, marker);
+    if (life === undefined) return {verdict: "failed", trouble: `the definition names no ${SCRIPT} to probe`};
+    mkdirSync(paths(ports).life, {recursive: true});
+    writeFileSync(agent, life, {mode: 0o644});
+    const out = ports.run("launchctl", ["bootstrap", `gui/${ports.uid}`, agent]);
+    if (out.status !== 0) launch = `launchctl bootstrap ${out.status}: ${out.stderr.trim().slice(0, 200)}`;
+  }
+  try {
+    const verdict = await awaitWorkerStatusLifeV1(ports, elapsed => lookAtLife(ports, marker, elapsed), signal);
+    if (verdict === "held") return {verdict, trouble: ""};
+    const trouble = verdict === "alive" ? "" : await workerStatusTroubleV1(ports, launch, logFrom, LIFE_LABEL);
+    dropLife(ports);
+    return {verdict, trouble};
+  } catch (error) {
+    dropLife(ports);
+    throw error;
+  }
+};
+
+const hostNotice = (state: Exclude<WorkerStatusHostPreflightV1, "ready">, program: string): Readonly<{en: string; de: string}> => {
+  const ensure = "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/📜️script.ts ensure";
+  return state === "host-missing" ? notice(`The consent host ${program} does not exist; the running worker status service is left alone. Run ${ensure}`, `Der Zustimmungs-Host ${program} existiert nicht; der laufende Worker-Status-Dienst bleibt unberührt. ${ensure} ausführen`)
+    : state === "host-not-executable" ? notice(`The consent host ${program} is not an executable file; the running worker status service is left alone. Run ${ensure}`, `Der Zustimmungs-Host ${program} ist keine ausführbare Datei; der laufende Worker-Status-Dienst bleibt unberührt. ${ensure} ausführen`)
+    : notice(`The service definition does not start the consent host first (${program}); the running worker status service is left alone`, `Die Dienstdefinition startet den Zustimmungs-Host nicht zuerst (${program}); der laufende Worker-Status-Dienst bleibt unberührt`);
+};
+
+const consentNotice = (subject: WorkerStatusConsentSubjectV1, cause: "silent" | "grant-pending" = "silent"): Readonly<{en: string; de: string}> => {
+  const seconds = workerStatusLifecycleV1.lifeMilliseconds / 1000;
+  if (cause === "grant-pending") return notice(`The consent host waits for its macOS grant, so the worker status service is not changed: allow ${subject.binary} access to ${subject.folder} (System Settings > Privacy & Security > Files and Folders; the service works in ${subject.directory}). The running service stays as it is`,
+    `Der Zustimmungs-Host wartet auf seine macOS-Freigabe, daher wird der Worker-Status-Dienst nicht geändert: ${subject.binary} den Zugriff auf ${subject.folder} erlauben (Systemeinstellungen > Datenschutz & Sicherheit > Dateien und Ordner; der Dienst arbeitet in ${subject.directory}). Der laufende Dienst bleibt unverändert`);
+  return notice(`The new worker status service shows no sign of life after ${seconds} s although it keeps running: macOS most likely waits for the Files and Folders consent. Allow ${subject.binary} access to ${subject.folder} (System Settings > Privacy & Security > Files and Folders; the service works in ${subject.directory}). The running service stays as it is, the new one stays loaded and the next install takes over once it answers`,
+    `Der neue Worker-Status-Dienst zeigt nach ${seconds} s kein Lebenszeichen, obwohl er weiterläuft: macOS wartet höchstwahrscheinlich auf die Zustimmung für Dateien und Ordner. ${subject.binary} den Zugriff auf ${subject.folder} erlauben (Systemeinstellungen > Datenschutz & Sicherheit > Dateien und Ordner; der Dienst arbeitet in ${subject.directory}). Der laufende Dienst bleibt unverändert, der neue bleibt geladen und die nächste Installation übernimmt, sobald er antwortet`);
+};
+
+const blocked = (ports: WorkerStatusPortsV1, state: WorkerStatusBlockedV1, identity: WorkerStatusIdentityV1 | undefined, text: Readonly<{en: string; de: string}>): WorkerStatusResultV1 => {
+  const episode = workerStatusEpisodeV1(ports.directory, state);
+  return {...result(ports, state, identity, text), episode};
+};
+
+const settled = (ports: WorkerStatusPortsV1, outcome: WorkerStatusResultV1): WorkerStatusResultV1 => {
+  dropLife(ports);
+  clearWorkerStatusEpisodeV1(ports.directory);
+  return outcome;
+};
+
+const stageWorkerStatus = async (ports: WorkerStatusPortsV1, rendered: string, language: "en" | "de", signal?: AbortSignal): Promise<Readonly<{failure: Readonly<{en: string; de: string}>; blocked?: WorkerStatusBlockedV1} | {failure?: undefined; built: Readonly<{app: string; digest: string}>; plist: string}>> => {
+  const host = ports.hostState === undefined ? undefined : await ports.hostState(signal);
+  signal?.throwIfAborted();
+  if (host?.state === "missing" || host?.state === "not-applicable") return {failure: notice(`${host.en} The running worker status service is left alone.`, `${host.de} Der laufende Worker-Status-Dienst bleibt unberührt.`), blocked: host.state === "missing" ? "host-missing" : "host-not-applicable"};
+  if (host?.state === "grant-pending") {
+    const consent = consentNotice(workerStatusConsentSubjectV1(rendered, ports.home), "grant-pending");
+    return {failure: notice(`${host.en} ${consent.en}`, `${host.de} ${consent.de}`), blocked: "consent-pending"};
+  }
+  const preflight = workerStatusHostPreflightV1(rendered, ports.hostFile);
+  if (preflight !== "ready") return {failure: hostNotice(preflight, firstProgram(rendered) ?? "-"), blocked: preflight};
   const built = await buildWorkerStatusClientV1(ports, language, signal);
   signal?.throwIfAborted();
   if ("error" in built) return {failure: notice(`The menu bar client could not be built: ${built.error}`, `Der Menüleisten-Client konnte nicht gebaut werden: ${built.error}`)};
@@ -205,50 +332,39 @@ const stageWorkerStatus = async (ports: WorkerStatusPortsV1, rendered: string, l
   return {built, plist: withWorkerStatusProgramV1(rendered, chosen.program)};
 };
 
-/** 📥️ Installs or refreshes the service of this account: builds and proves the client, keeps the installed client and agent as `previous/`, drains the running instance, swaps both in, boots the agent and waits until a freshly started service answers (`🧬️service.json#/$defs/lifecycle`); a silent service is started again with a doubling backoff (`bootWorkerStatusV1`) and the launchctl trouble goes into the notice; when it stays silent, the previous pair is put back and started (`restored`), and without one the agent stays loaded for launchd and the next attempt (`failed`). An unchanged pair whose service answers is left alone. */
-export async function installWorkerStatusV1(ports: WorkerStatusPortsV1, rendered: string, language: "en" | "de", signal?: AbortSignal, readiness: WorkerStatusInstallReadinessV1 = "wait"): Promise<WorkerStatusResultV1> {
+/** 📥️ Installs or refreshes the service of this account (`🧬️service.json#/$defs/action`): the host preflight fails fast and touches nothing (host-missing, host-not-executable, host-not-first); the client is built and proved; a changed pair first proves its sign of life through the life probe with progress lines, and a probe that keeps running silent is consent-pending (the running service and the probe stay, reported once per episode); only then the installed pair is kept as `previous/`, the running instance drained, the new pair swapped in and booted until a fresh service answers (a silent one is started again with a doubling backoff, `bootWorkerStatusV1`); a silent or cancelled boot puts the previous pair back (`restored`), and without one the agent stays loaded for launchd and the next attempt (`failed`). An unchanged pair whose service answers is left alone. */
+export async function installWorkerStatusV1(ports: WorkerStatusPortsV1, rendered: string, language: "en" | "de", signal?: AbortSignal): Promise<WorkerStatusResultV1> {
   const staged = await stageWorkerStatus(ports, rendered, language, signal);
   signal?.throwIfAborted();
-  if (staged.failure !== undefined) return result(ports, "failed", await ports.identity(signal), staged.failure);
+  if (staged.failure !== undefined) return staged.blocked === undefined ? result(ports, "failed", await ports.identity(signal), staged.failure) : blocked(ports, staged.blocked, await ports.identity(signal), staged.failure);
   const {built, plist} = staged;
   const at = paths(ports), current = (() => {try {return readFileSync(at.target, "utf8");} catch {return undefined;}})(), running = await ports.identity(signal);
   signal?.throwIfAborted();
   const sameInstallation = current === plist && digestOf(at.installed) === built.digest;
-  if (sameInstallation && running !== undefined && running.implementation === workerStatusImplementationV1() && !running.draining) return result(ports, "unchanged", running, notice("The worker status service is current and running", "Der Worker-Status-Dienst ist aktuell und läuft"));
-  if (readiness === "defer" && sameInstallation && (running === undefined || running.implementation === workerStatusImplementationV1())) {
-    const refused = requestLoad(ports);
-    return refused === undefined ? pendingLoad(ports) : result(ports, "failed", undefined, silent(refused));
-  }
+  if (sameInstallation && running !== undefined && running.implementation === workerStatusImplementationV1() && !running.draining) return settled(ports, result(ports, "unchanged", running, notice("The worker status service is current and running", "Der Worker-Status-Dienst ist aktuell und läuft")));
+  const life = await proveLife(ports, plist, signal);
+  if (life.verdict === "held") return blocked(ports, "consent-pending", running, consentNotice(workerStatusConsentSubjectV1(plist, ports.home)));
+  if (life.verdict !== "alive") return result(ports, "failed", running, notice(`The new worker status service gave no sign of life (${life.verdict}), the running one is left alone: ${life.trouble}`, `Der neue Worker-Status-Dienst gab kein Lebenszeichen (${life.verdict}), der laufende bleibt unberührt: ${life.trouble}`));
   rmSync(at.previous, {recursive: true, force: true});
   mkdirSync(at.previous, {recursive: true});
   if (existsSync(at.installed)) ports.run("ditto", [at.installed, join(at.previous, APP)]);
   if (current !== undefined) writeFileSync(join(at.previous, "agent.plist"), current);
   await bootout(ports);
-  if (readiness === "defer" && loadedPid(ports).loaded) return result(ports, "failed", undefined, notice("The previous service is still loaded", "Der vorherige Dienst ist noch geladen"));
   place(ports, built.app, plist);
-  if (readiness === "defer") {
-    const refused = requestLoad(ports);
-    if (refused === undefined) return pendingLoad(ports);
-    const reason = silent(refused);
-    return restore(ports, reason.en, reason.de, signal, readiness);
-  }
-  const {identity, trouble} = await boot(ports, signal);
+  const {identity, trouble} = await (async () => {
+    try {return await boot(ports, signal);} catch (error) {
+      if (signal?.aborted) await restore(ports, "the install was cancelled before the new service answered", "die Installation wurde abgebrochen, bevor der neue Dienst antwortete");
+      throw error;
+    }
+  })();
   signal?.throwIfAborted();
-  if (identity !== undefined) return result(ports, "installed", identity, notice(`The worker status service runs as pid ${identity.pid} with client ${built.digest}`, `Der Worker-Status-Dienst läuft als PID ${identity.pid} mit Client ${built.digest}`));
+  if (identity !== undefined) return settled(ports, result(ports, "installed", identity, notice(`The worker status service runs as pid ${identity.pid} with client ${built.digest}`, `Der Worker-Status-Dienst läuft als PID ${identity.pid} mit Client ${built.digest}`)));
   const reason = silent(trouble);
   return restore(ports, reason.en, reason.de, signal);
 }
 
-async function restore(ports: WorkerStatusPortsV1, en: string, de: string, signal?: AbortSignal, readiness: WorkerStatusInstallReadinessV1 = "wait"): Promise<WorkerStatusResultV1> {
+async function restore(ports: WorkerStatusPortsV1, en: string, de: string, signal?: AbortSignal): Promise<WorkerStatusResultV1> {
   const at = paths(ports), app = join(at.previous, APP), agent = join(at.previous, "agent.plist");
-  if (readiness === "defer") {
-    if (!existsSync(agent) || loadedPid(ports).loaded) return result(ports, "failed", undefined, notice(en, de));
-    place(ports, existsSync(app) ? app : at.installed, readFileSync(agent, "utf8"));
-    const refused = requestLoad(ports);
-    return refused === undefined
-      ? result(ports, "restored", undefined, notice(`${en}. The previous start was requested`, `${de}. Der vorherige Start wurde angefordert`))
-      : result(ports, "failed", undefined, notice(`${en}. The previous start was refused: ${refused}`, `${de}. Der vorherige Start wurde abgelehnt: ${refused}`));
-  }
   if (!existsSync(agent)) return result(ports, "failed", await ports.identity(), notice(`The worker status service failed (${en}); there was no previous one, so its agent stays loaded and the next attempt starts it again`, `Der Worker-Status-Dienst ist fehlgeschlagen (${de}); es gab keinen vorherigen, daher bleibt sein Agent geladen und der nächste Versuch startet ihn erneut`));
   await bootout(ports);
   place(ports, existsSync(app) ? app : at.installed, readFileSync(agent, "utf8"));

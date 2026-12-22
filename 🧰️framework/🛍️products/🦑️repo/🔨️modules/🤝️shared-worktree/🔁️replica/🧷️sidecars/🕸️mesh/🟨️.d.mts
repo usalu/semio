@@ -1,5 +1,7 @@
 /** 🕸️ Declares the mesh script for its TypeScript consumers (tests, healer and the sidecar host); the script itself stays a plain `.mjs` so it runs without a type step. */
 import type { BuildOutputsPortsV1 } from "./🧹️build-outputs/🟨️.mjs";
+import type { ServiceReportV1, ServiceRunV1 } from "./🩺️service/🟨️.mjs";
+export type { ServiceReportV1, ServiceRunV1 } from "./🩺️service/🟨️.mjs";
 export type MeshRowV1 = Readonly<Record<string, any>>;
 /** 🖥️ The platform names of the mesh. */
 export type MeshPlatformV1 = "macos" | "windows" | "linux";
@@ -100,6 +102,8 @@ export function meshResumeV1(directory: string, pids: readonly (string | number)
 export function meshReapV1(directory: string, platform?: MeshPlatformV1, policy?: MeshRowV1): Promise<MeshRowV1>;
 /** 📜️ The answer of the read-only gate verb `log`. */
 export function meshLogV1(platform?: MeshPlatformV1, nowMs?: number, policy?: MeshRowV1, home?: string): Readonly<{ version: 1; platform: MeshPlatformV1; wallMs: number; files: readonly Readonly<{ name: string; bytes: number | null; ageMs: number | null; tail: readonly string[] | null }>[] }>;
+/** 🛂️ The answer of the read-only gate verb `service`: launchd jobs or systemd user units, fleet host binaries and TCC lines, all named by `Policy.serviceReport`. */
+export function meshServiceV1(platform?: MeshPlatformV1, nowMs?: number, ports?: Readonly<{ home?: string; run?: ServiceRunV1; environment?: NodeJS.ProcessEnv | undefined }>): ServiceReportV1;
 /** 🔢️ The version of the gate script. */
 export const meshGateVersionV1: number;
 /** 🔢️ The gate version a script text declares, `0` when it declares none. */
@@ -130,10 +134,11 @@ export function meshAdoptNativeV1(entry: string, directory: string, digest: stri
 export function meshRegisterReplicaV1(platform?: MeshPlatformV1, home?: string): boolean;
 /** 🔁️ Restarts the replica daemon of this machine. */
 export function meshRestartReplicaV1(platform?: MeshPlatformV1, ports?: Readonly<{ run?: (command: string, args: readonly string[]) => Readonly<{ status: number | null; stdout: string; stderr: string }>; pidOf?: (platform: MeshPlatformV1) => number | null; stageOf?: (platform: MeshPlatformV1) => number | null; alive?: (pid: number) => boolean; kill?: (pid: number, signal: string) => void; sleep?: (milliseconds: number) => void }>): MeshRowV1;
-/** 🔦️ Whether the build agent logged the start of its readiness role at or after `sinceMs`. */
-export function meshReadyStartedV1(file: string, sinceMs: number, policy?: Readonly<{ startMarker: string; tailBytes: number }>): boolean;
-/** 🚑️ Restarts the readiness role of this machine by ending the process tree of its `build-agent` (and a readiness process that outlived it); the replica supervisor starts a fresh agent. */
-export function meshRestartReadyV1(platform?: MeshPlatformV1, ports?: Readonly<{ worktree?: string; alive?: (pid: number) => boolean; now?: () => number; sleep?: (milliseconds: number) => void; signal?: (pid: number, name: "SIGTERM" | "SIGKILL") => void }>): Readonly<{ before: number | null; after: number | null; ended: readonly number[]; recordAgeMs: number | null; restarted: boolean; readyStarted?: boolean; reason?: "no-agent" }>;
+export type MeshReadyStateV1 = Readonly<{ readyState: "started" | "off" | "failed" | "unknown"; switch: string | null; failure: string | null }>;
+/** 🔦️ What the role-state record of the build agent says about its readiness role to a gate that restarted the agent `pid` at `sinceMs`. */
+export function meshReadyStateV1(record: unknown, pid: number, sinceMs: number, policy?: MeshRowV1): MeshReadyStateV1;
+/** 🚑️ Restarts the readiness role of this machine by ending the process tree of its `build-agent` (and a readiness process that outlived it); the replica supervisor starts a fresh agent, whose role-state record names the readiness state. */
+export function meshRestartReadyV1(platform?: MeshPlatformV1, ports?: Readonly<{ worktree?: string; alive?: (pid: number) => boolean; now?: () => number; sleep?: (milliseconds: number) => void; signal?: (pid: number, name: "SIGTERM" | "SIGKILL") => void }>): Readonly<{ before: number | null; after: number | null; ended: readonly number[]; recordAgeMs: number | null; restarted: false; reason: "no-agent" }> | (Readonly<{ before: number | null; after: number; ended: readonly number[]; recordAgeMs: number | null; restarted: true }> & MeshReadyStateV1);
 /** 🩺️ Why a restart brought no daemon up, from the state of the boot stage, in both languages. */
 export function meshRestartFailureV1(before: number | null, after: number | null, platform?: MeshPlatformV1, windowSeconds?: number): string;
 /** 🗄️ What a rebaseline kept under `.cache/f/lost/`. */

@@ -122,6 +122,19 @@ async fn a_hidden_or_not_isolated_storey_drops_its_surfaces_and_the_instances_ar
 }
 
 #[semio_framework_async_macros::async_test]
+async fn the_surfaces_of_a_hidden_or_not_isolated_element_are_left_out() {
+    let (snapshot, mut inference) = model();
+    let surfaces = &mut inference.energy_envelopes.get_mut("sp-office").expect("space").surfaces;
+    surfaces[0].element = "w-south".into();
+    surfaces[1].element = "w-east".into();
+    let marked = |config: BimWorldWindowConfig| overlay(&snapshot, &inference, &config).and_then(|overlay| overlay.annotations).map_or(0, |layer| layer.items.len());
+    assert_eq!(marked(on("u_value")), 2);
+    assert_eq!(marked(BimWorldWindowConfig { hidden_elements: vec!["w-south".into()], ..on("u_value") }), 1);
+    assert_eq!(marked(BimWorldWindowConfig { isolated_elements: vec!["w-east".into()], ..on("u_value") }), 1);
+    assert_eq!(marked(BimWorldWindowConfig { hidden_elements: vec!["w-south".into(), "w-east".into()], ..on("u_value") }), 0);
+}
+
+#[semio_framework_async_macros::async_test]
 async fn an_unknown_mode_key_falls_back_to_the_u_value_and_no_text_keeps_a_placeholder() {
     assert_eq!(mode(&on("hatch")), Mode::UValue);
     assert_eq!((mode(&on("boundary")), mode(&BimWorldWindowConfig::default())), (Mode::Boundary, Mode::UValue));

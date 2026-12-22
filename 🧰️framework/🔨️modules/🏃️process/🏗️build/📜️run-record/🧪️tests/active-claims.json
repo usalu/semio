@@ -1,0 +1,91 @@
+{
+  "records": [
+    {
+      "id": "fixture-0001",
+      "pid": 1,
+      "claim": true,
+      "state": "running",
+      "owner": "gone",
+      "automatic": "abandoned",
+      "forced": "abandoned",
+      "claimAfter": false
+    },
+    {
+      "id": "fixture-0002",
+      "pid": 2,
+      "claim": true,
+      "state": "running",
+      "owner": "live",
+      "automatic": "running",
+      "forced": "running",
+      "claimAfter": true
+    },
+    {
+      "id": "fixture-0003",
+      "pid": 3,
+      "claim": true,
+      "state": "finished",
+      "owner": "gone",
+      "automatic": "finished",
+      "forced": "finished",
+      "claimAfter": false
+    },
+    {
+      "id": "fixture-0004",
+      "pid": 4,
+      "claim": false,
+      "state": "running",
+      "owner": "gone",
+      "automatic": "running",
+      "forced": "abandoned",
+      "claimAfter": false
+    },
+    {
+      "id": "fixture-0005",
+      "pid": 5,
+      "claim": true,
+      "state": null,
+      "owner": "gone",
+      "automatic": null,
+      "forced": null,
+      "claimAfter": false
+    },
+    {
+      "id": "fixture-0006",
+      "pid": 6,
+      "claim": true,
+      "state": null,
+      "owner": "live",
+      "automatic": null,
+      "forced": null,
+      "claimAfter": true
+    },
+    {
+      "id": "fixture-0007",
+      "pid": 7,
+      "claim": true,
+      "state": "running",
+      "owner": "unknown",
+      "automatic": "running",
+      "forced": "running",
+      "claimAfter": true
+    },
+    {
+      "id": "fixture-0008",
+      "pid": 8,
+      "claim": true,
+      "state": "running",
+      "owner": "gone",
+      "recordMatches": false,
+      "automatic": "running",
+      "forced": "running",
+      "claimAfter": true
+    }
+  ],
+  "automaticAbandoned": [
+    "fixture-0001"
+  ],
+  "forcedAbandoned": [
+    "fixture-0004"
+  ]
+}

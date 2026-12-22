@@ -73,6 +73,8 @@ pub(crate) fn from_record_controlled(record:&semio_framework_dsl_record::RecordV
 pub mod entity_codec;
 #[path="🖼️preview/🦀️.rs"]
 pub mod preview;
+#[path="📐️drawing/🦀️.rs"]
+pub mod drawing;
 
 mod snapshot_codec {
 use super::*;

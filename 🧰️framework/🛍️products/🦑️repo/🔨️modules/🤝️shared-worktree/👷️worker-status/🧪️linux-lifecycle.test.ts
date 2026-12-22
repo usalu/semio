@@ -4,7 +4,25 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync}
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {drainWorkerStatusV1, installWorkerStatusV1, renderWorkerStatusAgentV1, rollbackWorkerStatusV1, startWorkerStatusV1, stopWorkerStatusV1, workerStatusStateV1, type WorkerStatusPortsV1} from "./🐧️linux/🟦️.ts";
-import {workerStatusImplementationV1} from "./🟨️status.mjs";
+import {workerStatusImplementationV1, workerStatusLifecycleV1} from "./🟨️status.mjs";
+
+const LIFE = "semio-fleet-worker-status-life.service";
+const unitOf = (name: string): string => `[Unit]\nDescription=${name}\n\n[Service]\nExecStart=/usr/local/bin/repo ./📜️script.ts serve\nRestart=always\nRestartSec=2\n\n[Install]\nWantedBy=default.target\n`;
+type Life = {mode: "alive" | "hang" | "exit"; loaded: boolean; active: boolean; exited: boolean; calls: string[]};
+/** 🧫️ Plays the life unit for a fake systemd: `start` reads the marker from the unit file and writes it (alive), keeps running (hang) or ends without it (exit); `show` answers its state. */
+const lifeOf = (life: Life, config: () => string, args: readonly string[]): {status: number; stdout: string; stderr: string} | undefined => {
+  if (!args.includes(LIFE)) return undefined;
+  const verb = args.find(arg => ["start", "stop", "show", "reset-failed"].includes(arg))!;
+  life.calls.push(verb);
+  if (verb === "start") {
+    const marker = /life "((?:[^"\\]|\\.)*)"/u.exec(readFileSync(join(config(), "systemd", "user", LIFE), "utf8"))![1]!.replace(/\\(.)/gu, "$1").replaceAll("%%", "%").replaceAll("$$", "$");
+    Object.assign(life, {loaded: true, active: life.mode === "hang", exited: life.mode !== "hang"});
+    if (life.mode === "alive") {mkdirSync(join(marker, ".."), {recursive: true}); writeFileSync(marker, "{}");}
+  }
+  if (verb === "stop") Object.assign(life, {active: false});
+  if (verb === "show") return {status: 0, stdout: `LoadState=${life.loaded ? "loaded" : "not-found"}\nActiveState=${life.active ? "active" : "inactive"}\nExecMainExitTimestampMonotonic=${life.exited ? 1234 : 0}\n`, stderr: ""};
+  return {status: 0, stdout: "", stderr: ""};
+};
 import {readTopologyV1} from "../🗺️topology/🟦️.ts";
 
 test("the user unit carries the worktree and language and is checked with systemd when permitted", () => {
@@ -30,8 +48,11 @@ test("Linux lifecycle installs, drains, starts, swaps units and restores failed 
   const root = mkdtempSync(join(tmpdir(), "worker-linux-")), old = process.env.XDG_RUNTIME_DIR, runtime = join(root, "run");
   mkdirSync(runtime); writeFileSync(join(runtime, "bus"), ""); process.env.XDG_RUNTIME_DIR = runtime;
   let running = false, startedAtMs = 0, fail = false, outdated = false, holdDrain = false, startOlder = false;
+  const life: Life = {mode: "alive", loaded: false, active: false, exited: false, calls: []};
   const ports: WorkerStatusPortsV1 = {uid: 123, user: "worker", home: root, directory: join(root, "status"),
     run: (_command, args) => {
+      const probed = lifeOf(life, () => join(root, ".config"), args);
+      if (probed !== undefined) return probed;
       if (args.includes("stop")) {expect(holdDrain).toBe(false); running = false;}
       if (args.includes("--now") && !running) {running = !fail; outdated = startOlder; startedAtMs = Date.now();}
       if (args.includes("start") && !running) {running = true; startedAtMs = Date.now();}
@@ -42,63 +63,111 @@ test("Linux lifecycle installs, drains, starts, swaps units and restores failed 
   const target = join(root, ".config", "systemd", "user", "semio-fleet-worker-status.service");
   try {
     expect((await rollbackWorkerStatusV1(ports)).action).toBe("refused");
-    expect((await installWorkerStatusV1(ports, "first", "en")).action).toBe("installed");
-    expect((await installWorkerStatusV1(ports, "first", "en")).action).toBe("unchanged");
+    expect((await installWorkerStatusV1(ports, unitOf("first"), "en")).action).toBe("installed");
+    expect((await installWorkerStatusV1(ports, unitOf("first"), "en")).action).toBe("unchanged");
     outdated = true;
-    expect((await installWorkerStatusV1(ports, "first", "en")).action).toBe("started");
+    expect((await installWorkerStatusV1(ports, unitOf("first"), "en")).action).toBe("started");
     expect((await drainWorkerStatusV1(ports)).action).toBe("drained");
     expect((await startWorkerStatusV1(ports)).action).toBe("started");
-    expect((await installWorkerStatusV1(ports, "second", "en")).action).toBe("installed");
+    expect((await installWorkerStatusV1(ports, unitOf("second"), "en")).action).toBe("installed");
     expect((await stopWorkerStatusV1(ports)).action).toBe("stopped");
-    expect((await installWorkerStatusV1(ports, "second", "en")).action).toBe("started");
+    expect((await installWorkerStatusV1(ports, unitOf("second"), "en")).action).toBe("started");
     holdDrain = true; expect((await stopWorkerStatusV1(ports)).action).toBe("failed"); holdDrain = false;
-    fail = true; expect((await rollbackWorkerStatusV1(ports)).action).toBe("failed"); expect(readFileSync(target, "utf8")).toBe("second"); fail = false;
+    fail = true; expect((await rollbackWorkerStatusV1(ports)).action).toBe("failed"); expect(readFileSync(target, "utf8")).toBe(unitOf("second")); fail = false;
     startOlder = true;
-    expect((await rollbackWorkerStatusV1(ports)).action).toBe("rolled-back"); expect(readFileSync(target, "utf8")).toBe("first");
+    expect((await rollbackWorkerStatusV1(ports)).action).toBe("rolled-back"); expect(readFileSync(target, "utf8")).toBe(unitOf("first"));
     startOlder = false;
-    expect((await rollbackWorkerStatusV1(ports)).action).toBe("rolled-back"); expect(readFileSync(target, "utf8")).toBe("second");
+    expect((await rollbackWorkerStatusV1(ports)).action).toBe("rolled-back"); expect(readFileSync(target, "utf8")).toBe(unitOf("second"));
     expect((await stopWorkerStatusV1(ports)).action).toBe("stopped");
-    fail = true; expect((await installWorkerStatusV1(ports, "broken", "en")).action).toBe("restored"); expect(readFileSync(target, "utf8")).toBe("second");
-    rmSync(target); expect((await installWorkerStatusV1(ports, "broken", "en")).action).toBe("failed"); expect(existsSync(target)).toBe(false);
+    fail = true; expect((await installWorkerStatusV1(ports, unitOf("broken"), "en")).action).toBe("restored"); expect(readFileSync(target, "utf8")).toBe(unitOf("second"));
+    rmSync(target); expect((await installWorkerStatusV1(ports, unitOf("broken"), "en")).action).toBe("failed"); expect(existsSync(target)).toBe(false);
   } finally {if (old === undefined) delete process.env.XDG_RUNTIME_DIR; else process.env.XDG_RUNTIME_DIR = old; rmSync(root, {recursive: true, force: true});}
 });
 
-test("deferred systemd provisioning requests a non-blocking launch and leaves the unit installed", async () => {
-  const root = mkdtempSync(join(tmpdir(), "worker-linux-defer-"));
-  const runtime = join(root, "run"), priorRuntime = process.env.XDG_RUNTIME_DIR, priorConfig = process.env.XDG_CONFIG_HOME;
-  mkdirSync(runtime); writeFileSync(join(runtime, "bus"), "");
-  process.env.XDG_RUNTIME_DIR = runtime; process.env.XDG_CONFIG_HOME = join(root, "config");
-  let launched = false, probesAfterLaunch = 0, rejectLaunch = false;
-  const calls: string[][] = [];
-  const ports: WorkerStatusPortsV1 = {
-    uid: 123, user: "worker", home: root, directory: join(root, "status"),
+/** 🧪️ A fake systemd user manager with an old service that answers, a life unit and a clock that counts sleeps. */
+const machine = (mode: Life["mode"]) => {
+  const root = mkdtempSync(join(tmpdir(), "worker-linux-life-")), runtime = join(root, "run"), config = join(root, "config"), prior = {runtime: process.env.XDG_RUNTIME_DIR, config: process.env.XDG_CONFIG_HOME};
+  mkdirSync(runtime); writeFileSync(join(runtime, "bus"), ""); process.env.XDG_RUNTIME_DIR = runtime; process.env.XDG_CONFIG_HOME = config;
+  const target = join(config, "systemd", "user", "semio-fleet-worker-status.service"), calls: string[] = [], progress: string[] = [];
+  mkdirSync(join(target, ".."), {recursive: true}); writeFileSync(target, unitOf("old"));
+  const state = {running: true, startedAtMs: 1, answers: true}, life: Life = {mode, loaded: false, active: false, exited: false, calls: []};
+  const ports: WorkerStatusPortsV1 = {uid: 123, user: "worker", home: root, directory: join(root, "status"),
     run: (_command, args) => {
-      calls.push([...args]);
-      if (args.includes("--now") && rejectLaunch) return {status: 1, stdout: "", stderr: "refused"};
-      if (args.includes("--now")) launched = true;
-      return {status: 0, stdout: launched ? "LoadState=loaded\nMainPID=42\n" : "", stderr: ""};
+      const probed = lifeOf(life, () => config, args);
+      if (probed !== undefined) {calls.push(`life ${life.calls.at(-1)}`); return probed;}
+      const verb = args.find(arg => ["stop", "enable", "start", "daemon-reload", "is-enabled", "show", "disable", "enable-linger", "show-environment"].includes(arg)) ?? args.join(" ");
+      calls.push(verb);
+      if (verb === "stop") state.running = false;
+      if ((verb === "enable" || verb === "start") && !state.running) {state.running = true; state.startedAtMs = Date.now();}
+      return {status: 0, stdout: `LoadState=loaded\nMainPID=${state.running ? 42 : 0}\n`, stderr: ""};
     },
-    identity: async () => {
-      if (launched) probesAfterLaunch++;
-      return undefined;
-    },
-    drain: async () => false,
-    sleep: async () => {},
-  };
-  try {
-    const outcome = await installWorkerStatusV1(ports, "test unit", "en", "defer");
-    expect(outcome).toMatchObject({action: "pending", loaded: true, identity: null});
-    expect(readFileSync(join(root, "config", "systemd", "user", "semio-fleet-worker-status.service"), "utf8")).toBe("test unit");
-    expect(probesAfterLaunch).toBe(0);
-    expect(calls.filter(args => args.includes("--now"))).toEqual([["--user", "--no-block", "enable", "--now", "semio-fleet-worker-status.service"]]);
-    expect(calls.some(args => args.includes("stop") || args.includes("disable"))).toBe(false);
-    rejectLaunch = true;
-    const refused = await installWorkerStatusV1(ports, "test unit", "en", "defer");
-    expect(refused).toMatchObject({action: "failed", identity: null});
-    expect(calls.some(args => args.includes("stop") || args.includes("disable"))).toBe(false);
-  } finally {
-    if (priorRuntime === undefined) delete process.env.XDG_RUNTIME_DIR; else process.env.XDG_RUNTIME_DIR = priorRuntime;
-    if (priorConfig === undefined) delete process.env.XDG_CONFIG_HOME; else process.env.XDG_CONFIG_HOME = priorConfig;
+    identity: async () => state.running && state.answers ? {pid: 42, startedAtMs: state.startedAtMs, implementation: workerStatusImplementationV1(), client: {state: "headless", pid: null, restarts: 0}, draining: false} : undefined,
+    drain: async () => {calls.push("drain"); const was = state.running; state.running = false; return was;},
+    sleep: async () => {}, progress: text => {progress.push(text.en);}};
+  return {ports, calls, progress, state, life, target, config, dispose: () => {
+    if (prior.runtime === undefined) delete process.env.XDG_RUNTIME_DIR; else process.env.XDG_RUNTIME_DIR = prior.runtime;
+    if (prior.config === undefined) delete process.env.XDG_CONFIG_HOME; else process.env.XDG_CONFIG_HOME = prior.config;
     rmSync(root, {recursive: true, force: true});
-  }
+  }};
+};
+
+test("a changed unit drains the old service only after the life unit showed its sign of life, and the life unit is gone afterwards", async () => {
+  const fake = machine("alive");
+  try {
+    expect((await installWorkerStatusV1(fake.ports, unitOf("new"), "en")).action).toBe("installed");
+    const order = fake.calls.filter(call => ["life start", "life stop", "drain", "stop", "enable"].includes(call));
+    expect(order.slice(0, 3)).toEqual(["life start", "life stop", "drain"]);
+    expect(order.indexOf("enable")).toBeGreaterThan(order.indexOf("drain"));
+    expect(readFileSync(fake.target, "utf8")).toBe(unitOf("new"));
+    expect(existsSync(join(fake.config, "systemd", "user", LIFE))).toBe(false);
+    expect(existsSync(join(fake.ports.directory, "life"))).toBe(false);
+  } finally {fake.dispose();}
+});
+
+test("a life unit that keeps running silent is start-hung once per episode, is stopped, and the old service keeps running untouched", async () => {
+  const fake = machine("hang");
+  try {
+    const first = await installWorkerStatusV1(fake.ports, unitOf("new"), "en");
+    expect(first).toMatchObject({action: "start-hung", identity: {pid: 42}, episode: {state: "start-hung", first: true}});
+    expect(first.notice.en).toContain(LIFE); expect(first.notice.de).toContain("ohne Lebenszeichen");
+    expect(fake.progress).toHaveLength(Math.ceil(workerStatusLifecycleV1.lifeMilliseconds / workerStatusLifecycleV1.progressMilliseconds));
+    expect(fake.calls).not.toContain("drain"); expect(fake.calls).not.toContain("stop");
+    expect(fake.state.running).toBe(true); expect(readFileSync(fake.target, "utf8")).toBe(unitOf("old"));
+    expect(fake.life.calls).toContain("stop"); expect(existsSync(join(fake.config, "systemd", "user", LIFE))).toBe(false);
+    expect((await installWorkerStatusV1(fake.ports, unitOf("new"), "en")).episode).toMatchObject({state: "start-hung", first: false, sinceMs: first.episode!.sinceMs});
+    fake.life.mode = "alive";
+    expect((await installWorkerStatusV1(fake.ports, unitOf("new"), "en")).action).toBe("installed");
+    expect(existsSync(join(fake.ports.directory, "episode.json"))).toBe(false);
+  } finally {fake.dispose();}
+});
+
+test("a life unit that ends without its marker fails and keeps the old service", async () => {
+  const fake = machine("exit");
+  try {
+    const outcome = await installWorkerStatusV1(fake.ports, unitOf("new"), "en");
+    expect(outcome).toMatchObject({action: "failed", identity: {pid: 42}});
+    expect(outcome.notice.en).toContain("(failed)");
+    expect(fake.calls).not.toContain("drain"); expect(fake.state.running).toBe(true); expect(readFileSync(fake.target, "utf8")).toBe(unitOf("old"));
+  } finally {fake.dispose();}
+});
+
+test("cancelling while the life unit runs drops it and leaves the old service; cancelling the start after the swap restores the old unit", async () => {
+  const waiting = machine("hang"), interrupted = Error("cancelled");
+  try {
+    const controller = new AbortController();
+    const ports: WorkerStatusPortsV1 = {...waiting.ports, sleep: async () => {controller.abort(interrupted); controller.signal.throwIfAborted();}};
+    await expect(installWorkerStatusV1(ports, unitOf("new"), "en", controller.signal)).rejects.toBe(interrupted);
+    expect(waiting.calls).not.toContain("drain"); expect(waiting.state.running).toBe(true); expect(readFileSync(waiting.target, "utf8")).toBe(unitOf("old"));
+    expect(waiting.life.calls).toContain("stop"); expect(existsSync(join(waiting.config, "systemd", "user", LIFE))).toBe(false);
+  } finally {waiting.dispose();}
+  const swapping = machine("alive");
+  try {
+    const controller = new AbortController();
+    swapping.state.answers = false;
+    const ports: WorkerStatusPortsV1 = {...swapping.ports, sleep: async () => {if (!controller.signal.aborted) {swapping.state.answers = true; controller.abort(interrupted);} controller.signal.throwIfAborted();}};
+    await expect(installWorkerStatusV1(ports, unitOf("new"), "en", controller.signal)).rejects.toBe(interrupted);
+    expect(readFileSync(swapping.target, "utf8")).toBe(unitOf("old"));
+    expect(swapping.state.running).toBe(true);
+    expect(swapping.calls.lastIndexOf("start")).toBeGreaterThan(swapping.calls.indexOf("drain"));
+  } finally {swapping.dispose();}
 });

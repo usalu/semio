@@ -506,6 +506,35 @@ pub fn world3d_selection_json_with_hovered_ids(method: &str, ids: &[String], hov
     }
     value.to_string()
 }
+/// 📐️ The plane the host intersects the pointer ray with while a tool is engaged: an origin and two unit axes in world units.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct World3dWorkingPlane {
+    pub origin: [f64; 3],
+    pub x_axis: [f64; 3],
+    pub y_axis: [f64; 3],
+}
+impl World3dWorkingPlane {
+    /// 🌍️ The horizontal plane at `elevation`.
+    pub fn horizontal(elevation: f64) -> Self {
+        Self { origin: [0.0, 0.0, elevation], x_axis: [1.0, 0.0, 0.0], y_axis: [0.0, 1.0, 0.0] }
+    }
+}
+fn world3d_engaged(selection_json: &str, fields: Value) -> String {
+    let mut value = serde_json::from_str::<Value>(selection_json).unwrap_or_else(|_| json!({}));
+    if let (Some(object), Value::Object(fields)) = (value.as_object_mut(), fields) {
+        object.extend(fields);
+    }
+    value.to_string()
+}
+/// ✏️ A selection lane whose whole canvas belongs to the armed tool: every left press is the tool's; `drag` says the tool also takes the release (`worldPointerUp`).
+pub fn world3d_selection_json_engaged(selection_json: &str, plane: &World3dWorkingPlane, drag: bool) -> String {
+    world3d_engaged(selection_json, json!({ "engagementSessionActive": true, "engagementPlane": plane, "engagementDrag": drag }))
+}
+/// 👆️ A selection lane under the select tool: only a press on an already selected element is the tool's (press, drag, release); every other press selects and navigates as usual.
+pub fn world3d_selection_json_engaged_on_selection(selection_json: &str, plane: &World3dWorkingPlane) -> String {
+    world3d_engaged(selection_json, json!({ "engagementSessionActive": true, "engagementPlane": plane, "engagementDrag": true, "engagementOnSelection": true }))
+}
 pub fn world3d_default_camera() -> String {
     world3d_camera_json([4.0, -4.0, 3.0], [0.0, 0.0, 0.0], 45.0)
 }

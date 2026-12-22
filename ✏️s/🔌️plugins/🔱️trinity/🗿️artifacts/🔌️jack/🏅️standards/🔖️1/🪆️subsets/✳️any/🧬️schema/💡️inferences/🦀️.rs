@@ -11,7 +11,7 @@
 //! honestly re-derivable from `nodes`/`edges`/`root_node_id` alone, so it moved out of the manifest's
 //! former `flatPosition` `"derived"` node property into this family instead).
 
-use crate::standards::v1::subsets::any::schema::content::{jack_content_for_handle, jack_content_identity};
+use crate::standards::v1::subsets::any::schema::content::{jack_content_for_handle, jack_content_identity, JackContentFactory};
 use crate::standards::v1::subsets::any::schema::snapshot::JackSnapshot;
 use ::semio_framework_schema::ArtifactSchema;
 use semio_s_artifact_trinity_jack_graph_query::{infer_jack_flat_position, infer_jack_topology, JackGraphQuery};
@@ -60,6 +60,59 @@ impl protocol::InferenceSpec<JackSnapshot> for JackInference {
             protocol::InferenceFieldSpec { id: "s.trinity.jack.inference.topology", reads: &["content"] },
             protocol::InferenceFieldSpec { id: "s.trinity.jack.inference.flatPosition", reads: &["content", "root_node_id"] },
         ]
+    }
+}
+
+/// 🧩️ [`JackInference`] over a request's owned children: the `content` graph child is bound through the installation's graph capability `C`.
+pub struct JackComposedInference<C>(pub JackInference, std::marker::PhantomData<fn() -> C>);
+
+impl<C> Clone for JackComposedInference<C> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone(), std::marker::PhantomData)
+    }
+}
+
+impl<C> Default for JackComposedInference<C> {
+    fn default() -> Self {
+        Self(JackInference::default(), std::marker::PhantomData)
+    }
+}
+
+impl<C> semio_framework_value::ToValue for JackComposedInference<C> {
+    fn to_value(&self) -> semio_framework_value::DslValue {
+        semio_framework_value::ToValue::to_value(&self.0)
+    }
+}
+
+impl<C> semio_framework_value::FromValue for JackComposedInference<C> {
+    fn from_value(value: semio_framework_value::DslValue) -> Result<Self, semio_framework_value::ValueError> {
+        Ok(Self(semio_framework_value::FromValue::from_value(value)?, std::marker::PhantomData))
+    }
+}
+
+impl<C: JackContentFactory> protocol::Inference<JackSnapshot> for JackComposedInference<C> {
+    fn infer(snapshot: &JackSnapshot) -> Result<Self, semio_framework_value::ValueError> {
+        Ok(Self(<JackInference as protocol::Inference<JackSnapshot>>::infer(snapshot)?, std::marker::PhantomData))
+    }
+}
+
+impl<C: JackContentFactory> protocol::InferenceSpec<JackSnapshot> for JackComposedInference<C> {
+    fn inference_schema_id() -> &'static str {
+        <JackInference as protocol::InferenceSpec<JackSnapshot>>::inference_schema_id()
+    }
+    fn schema_version() -> u32 {
+        <JackInference as protocol::InferenceSpec<JackSnapshot>>::schema_version()
+    }
+    fn fields() -> &'static [protocol::InferenceFieldSpec] {
+        <JackInference as protocol::InferenceSpec<JackSnapshot>>::fields()
+    }
+    fn infer_composed(snapshot: &JackSnapshot, children: &dyn protocol::InferenceChildren, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        let head_pack = children.child_pack("content", &snapshot.content.child_id).ok_or_else(|| semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvariantViolated, format!("the request carries no owned child content/{}", snapshot.content.child_id)))?;
+        let mut content = snapshot.content.clone();
+        C::materialize_child(&mut content, head_pack)?;
+        checkpoint()?;
+        let owner = jack_content_for_handle(&content)?;
+        Ok(Self(JackInference::infer_from_graph(snapshot, owner.read())?, std::marker::PhantomData))
     }
 }
 //#endregion 🔖️Inference

@@ -169,6 +169,30 @@ pub(super) struct WfcState {
     pub(super) attempt_backtracks: u64,
     pub(super) restarting: bool,
     pub(super) failure: Option<WfcFailure>,
+    pub(super) scoped: bool,
+    pub(super) scope: Vec<NodeId>,
+    pub(super) scope_marks: Vec<bool>,
+    pub(super) scope_open: usize,
+}
+
+impl WfcState {
+    pub(super) fn observes(&self, node: NodeId) -> bool {
+        !self.scoped || self.scope_marks[node.index()]
+    }
+
+    pub(super) fn goal_reached(&self) -> bool {
+        if self.scoped { self.scope_open == 0 } else { self.singleton_count == self.domains.len() }
+    }
+
+    pub(super) fn assign_scope(&mut self, nodes: Vec<NodeId>) {
+        self.scoped = true;
+        self.scope_marks = vec![false; self.topology_nodes];
+        for node in &nodes {
+            self.scope_marks[node.index()] = true;
+        }
+        self.scope_open = nodes.iter().filter(|node| self.domain_counts.get(node.index()) != Some(&1)).count();
+        self.scope = nodes;
+    }
 }
 //#endregion 📚️PersistentState
 
@@ -180,11 +204,12 @@ pub(super) struct CheckpointCounts {
     pub(super) trail_count: usize,
     pub(super) decision_count: usize,
     pub(super) observed_count: usize,
+    pub(super) scope_count: usize,
 }
 
 impl CheckpointCounts {
     pub(super) fn from_state(state: &WfcState, pattern_count: usize) -> Self {
-        Self { domain_count: state.domains.len(), pattern_count, trail_count: state.trail.len(), decision_count: state.decisions.len(), observed_count: state.observed.len() }
+        Self { domain_count: state.domains.len(), pattern_count, trail_count: state.trail.len(), decision_count: state.decisions.len(), observed_count: state.observed.len(), scope_count: state.scope.len() }
     }
 
     pub(super) fn checked_bytes(self) -> Option<usize> {
@@ -193,7 +218,8 @@ impl CheckpointCounts {
             .checked_add(domain_bytes)?
             .checked_add(self.trail_count.checked_mul(CHECKPOINT_TRAIL_ENTRY_BYTES)?)?
             .checked_add(self.decision_count.checked_mul(CHECKPOINT_DECISION_ENTRY_BYTES)?)?
-            .checked_add(self.observed_count.checked_mul(CHECKPOINT_OBSERVED_ENTRY_BYTES)?)
+            .checked_add(self.observed_count.checked_mul(CHECKPOINT_OBSERVED_ENTRY_BYTES)?)?
+            .checked_add(self.scope_count.checked_mul(CHECKPOINT_SCOPE_ENTRY_BYTES)?)
     }
 }
 
@@ -204,6 +230,7 @@ pub(super) enum CheckpointPhase {
     Trail,
     Decisions,
     Observed,
+    Scope,
     Done,
 }
 
@@ -237,6 +264,7 @@ pub(super) struct CommitBuild {
     pub(super) byte_limit: usize,
     pub(super) assignment: Vec<u32>,
     pub(super) item_limit: usize,
+    pub(super) open: usize,
     pub(super) cursor: usize,
     pub(super) started: bool,
 }
@@ -254,7 +282,7 @@ impl CommitBuild {
         bytes.try_reserve_exact(capacity).map_err(|_| empty_job_fault())?;
         let mut assignment = Vec::new();
         assignment.try_reserve_exact(node_count).map_err(|_| empty_job_fault())?;
-        Ok(Self { bytes, byte_limit: capacity, assignment, item_limit: node_count, cursor: 0, started: false })
+        Ok(Self { bytes, byte_limit: capacity, assignment, item_limit: node_count, open: 0, cursor: 0, started: false })
     }
 }
 

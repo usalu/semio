@@ -1,0 +1,9 @@
+[
+  { "platform": "darwin", "explicit": null, "require": null, "prefer": null, "accepted": "fixed.dmg", "rejected": "fixed.dir" },
+  { "platform": "darwin", "explicit": "directory-partition", "require": null, "prefer": null, "accepted": "fixed.dir", "rejected": "fixed.dmg" },
+  { "platform": "darwin", "explicit": null, "require": "declared-envelope, unprivileged", "prefer": null, "accepted": "fixed.dir", "rejected": "fixed.dmg" },
+  { "platform": "darwin", "explicit": null, "require": null, "prefer": "atomic-exchange", "accepted": "fixed.dir", "rejected": "fixed.dmg" },
+  { "platform": "linux", "explicit": null, "require": null, "prefer": null, "accepted": "fixed.dir", "rejected": "fixed.dmg" },
+  { "platform": "win32", "explicit": "", "require": "", "prefer": "", "accepted": "fixed.dir", "rejected": "fixed.dmg" },
+  { "platform": "linux", "explicit": "mounted-image", "require": null, "prefer": null, "accepted": null, "rejected": "fixed.dmg" }
+]

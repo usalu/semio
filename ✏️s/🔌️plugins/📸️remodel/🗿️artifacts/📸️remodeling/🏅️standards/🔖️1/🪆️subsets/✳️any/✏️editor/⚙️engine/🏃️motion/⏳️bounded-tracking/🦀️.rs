@@ -231,26 +231,30 @@ impl MotionPreparation {
         }
     }
 
+    /// 🌱️ Fills the track budget from this frame's strongest corners: spread over the image first, then as close
+    /// as one window radius.
     fn advance_seed(&mut self, views: &[MotionView<'_>]) -> MotionProgress {
         let index = self.order[self.position];
         let view = &views[index];
         let mut ranked: Vec<usize> = (0..view.seeds.len()).collect();
         ranked.sort_by(|&a, &b| view.seeds[b].response.total_cmp(&view.seeds[a].response).then(a.cmp(&b)));
         let admitted = (f64::from(1.0 - self.config.min_quality.clamp(0.0, 1.0)) * ranked.len() as f64).ceil() as usize;
-        let spread = (f64::from(view.width) * f64::from(view.height) / self.config.max_tracks.max(1) as f64).sqrt() * 0.5;
-        let spacing = (spread as f32).max(self.config.radius() as f32);
+        let spread = ((f64::from(view.width) * f64::from(view.height) / self.config.max_tracks.max(1) as f64).sqrt() * 0.5) as f32;
+        let radius = self.config.radius() as f32;
         let mut occupied: Vec<(f32, f32)> = self.live.iter().map(|&track| self.tracks[track].samples.last().map_or((0.0, 0.0), |&(_, x, y)| (x, y))).collect();
-        for &seed in ranked.iter().take(admitted) {
-            if self.live.len() >= self.config.max_tracks {
-                break;
+        for spacing in [spread.max(radius), radius] {
+            for &seed in ranked.iter().take(admitted) {
+                if self.live.len() >= self.config.max_tracks {
+                    break;
+                }
+                let point = &view.seeds[seed];
+                if occupied.iter().any(|&(x, y)| (x - point.x).hypot(y - point.y) < spacing) {
+                    continue;
+                }
+                occupied.push((point.x, point.y));
+                self.live.push(self.tracks.len());
+                self.tracks.push(Track2d { id: self.tracks.len() as u32, samples: vec![(index as u32, point.x, point.y)] });
             }
-            let point = &view.seeds[seed];
-            if occupied.iter().any(|&(x, y)| (x - point.x).hypot(y - point.y) < spacing) {
-                continue;
-            }
-            occupied.push((point.x, point.y));
-            self.live.push(self.tracks.len());
-            self.tracks.push(Track2d { id: self.tracks.len() as u32, samples: vec![(index as u32, point.x, point.y)] });
         }
         let tracked = self.live.len();
         self.previous = self.current.take();

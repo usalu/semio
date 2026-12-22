@@ -1,0 +1,15 @@
+{
+  "appId": "model",
+  "predecessor": 1,
+  "successor": 2,
+  "actor": "hub:ada",
+  "cases": [
+    { "name": "commit shows the successor before the predecessor goes", "under": null, "steps": ["commit"], "trace": ["read 1", "create model hub:ada", "load 2", "adopt 2", "publish", "destroy 1"], "actorOfSuccessor": "hub:ada" },
+    { "name": "rollback gives the document back before the successor goes", "under": null, "steps": ["rollback"], "trace": ["read 1", "create model hub:ada", "load 2", "adopt 2", "adopt 1", "destroy 2"], "actorOfSuccessor": "hub:ada" },
+    { "name": "the first decision is final", "under": null, "steps": ["commit", "rollback", "commit"], "trace": ["read 1", "create model hub:ada", "load 2", "adopt 2", "publish", "destroy 1"], "actorOfSuccessor": "hub:ada" },
+    { "name": "an instance of another actor is replaced", "under": "hub:bob", "steps": ["commit"], "trace": ["read 1", "create model hub:ada", "load 2", "adopt 2", "publish", "destroy 1"], "actorOfSuccessor": "hub:ada" },
+    { "name": "an instance of the same actor stays", "under": "hub:ada", "steps": [], "trace": [], "actorOfSuccessor": null },
+    { "name": "a document closed meanwhile retires the unshown successor", "under": null, "staleAfter": "create", "steps": [], "trace": ["read 1", "create model hub:ada", "destroy 2"], "refusal": "surface-document.predecessor-stale", "actorOfSuccessor": "hub:ada" },
+    { "name": "a failed load retires the unshown successor", "under": null, "failAt": "load", "steps": [], "trace": ["read 1", "create model hub:ada", "load 2", "destroy 2"], "refusal": "load failed", "actorOfSuccessor": "hub:ada" }
+  ]
+}

@@ -123,3 +123,63 @@ async fn paged_archive_parent_reaches_real_exchange_admission() {
     drop(context);
     caller.retire(fuel).unwrap();
 }
+
+/// 🎛️ The draft read and the view-lane apply of a committed verb answer through a real reactor turn: the draft comes back as
+/// its store's envelope, the applied config operation is what the next config read holds, and an unknown held ticket is
+/// refused by name.
+#[semio_framework_async_macros::async_test]
+async fn draft_read_and_view_lane_apply_answer_through_the_real_exchange() {
+    use semio_plugin_testing_fixtures::test_app_mutation_fixture::config::mutations::change_test_config_selection::ChangeTestConfigSelection;
+    use semio_plugin_testing_fixtures::test_app_mutation_fixture::config::mutations::TestConfigMutation;
+    let policy = artifact_app_laws::fixture_mounted_policy();
+    let mut identity = artifact_app_laws::fixture_identity();
+    let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();
+    let mut context = caller.context();
+    let mut app = contract_app_raw(policy, &mut identity).await;
+    let instance_id = 1;
+    app.bind_instance_id(instance_id).await;
+    let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::new(policy).unwrap();
+    runtime.instances.borrow_mut().insert_admitted(instance_id, std::sync::Arc::new(
+        semio_plugin_reactor_lifecycle::life_app_cell::RuntimeAppCell::new(
+            AppInstance { id: instance_id, app, surface_contexts: Default::default() }, policy)));
+    let operation = TestConfigMutation::ChangeTestConfigSelection(ChangeTestConfigSelection { selected: Some("held-view-lane".into()) });
+    let config_ops = protocol::os_spr::encode_ops_vec(&[<TestConfigMutation as protocol::OpBinary>::encode_op(&operation).unwrap()]);
+    let commands = [
+        (31, protocol::AppCommand::ReadDraft { seq: 31 }),
+        (32, protocol::AppCommand::ApplyViewOps { seq: 32, held: 0, config_ops, draft_ops: protocol::os_spr::encode_ops_vec(&[]) }),
+        (33, protocol::AppCommand::ReadConfig { seq: 33 }),
+        (34, protocol::AppCommand::ApplyViewOps { seq: 34, held: 7, config_ops: protocol::os_spr::encode_ops_vec(&[]), draft_ops: protocol::os_spr::encode_ops_vec(&[]) }),
+    ];
+    let mut answers = Vec::new();
+    for (seq, sent) in commands {
+        let encoded = protocol::encode_app_command(&sent).await.unwrap();
+        let mut command = Some((seq, semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Encoded(encoded)));
+        let mut state = semio_plugin_runtime_ops::ops_ingress::OriginalCommandExchangeState::empty();
+        let mut answer = None;
+        for _ in 0..10_000 {
+            let output = semio_plugin_runtime_exchange::exch_plugin_exchange::plugin_exchange(
+                &runtime, instance_id, &mut command, &mut state, &mut identity, &mut context).await.unwrap();
+            for frame in output.frames {
+                match protocol::decode_app_frame(&frame).await.unwrap() {
+                    frame @ (protocol::AppFrame::Draft { .. } | protocol::AppFrame::Config { .. } | protocol::AppFrame::Done { .. } | protocol::AppFrame::Error { .. }) => answer = Some(frame),
+                    _ => {}
+                }
+            }
+            if command.is_none() && answer.is_some() { break; }
+        }
+        answers.push(answer.expect("each command is answered by the real exchange"));
+    }
+    assert!(matches!(&answers[0], protocol::AppFrame::Draft { in_reply_to: 31, pack, .. } if !pack.is_empty()), "{:?}", answers[0]);
+    assert!(matches!(answers[1], protocol::AppFrame::Done { in_reply_to: 32 }), "{:?}", answers[1]);
+    assert!(matches!(&answers[2], protocol::AppFrame::Config { in_reply_to: 33, ops, .. } if ops.contains("held-view-lane")), "{:?}", answers[2]);
+    assert!(matches!(answers[3], protocol::AppFrame::Error { .. }), "{:?}", answers[3]);
+    let cell = runtime.instances.borrow_mut().take(instance_id).unwrap();
+    let mut instance = cell.host_instance().unwrap();
+    artifact_app_laws::close_registered_fixture_app(&mut instance.app, policy, &mut context).unwrap();
+    drop(instance);
+    drop(cell);
+    drop(runtime);
+    let fuel = context.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).unwrap();
+}

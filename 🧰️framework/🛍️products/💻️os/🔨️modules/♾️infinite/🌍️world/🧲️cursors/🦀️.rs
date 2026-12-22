@@ -5,7 +5,7 @@
 #![cfg(any(test, not(all(target_arch = "wasm32", target_env = "p2"))))]
 
 use semio_os_infinite_world_model::{ROTATE_SELECTION_ACTION_ID, SCALE_SELECTION_ACTION_ID, TRANSLATE_SELECTION_ACTION_ID, WORLD_INTERACTION_BYTE_CAPACITY, WORLD_INTERACTION_ID_BYTE_CAPACITY, WORLD_INTERACTION_MARQUEE_POINT_CAPACITY, WORLD_INTERACTION_MESH_CAPACITY, WORLD_INTERACTION_OBJECT_CAPACITY, world_pick_keys_match, world_pick_target_ray_score, WorldCancelReason, WorldFlatAction, WorldFlatActionKind, WorldInteractionMeshRegistry, WorldInteractionMeshToken, WorldInteractionObjectKind, WorldInteractionObjectRegistry, WorldInteractionObjectSlot, WorldInteractionObjectToken, WorldInteractionPlan, WorldInteractionSpan, WorldInteractionState, WorldInteractionStep, WorldMeshSource, WorldSessionState};
-use semio_os_infinite_world_components::{GumballHandle, world3d_declares_action, World3dSceneGumballConfigRecord, WORLD_COMPONENT_TARGET_BYTE_CAPACITY, world_mesh_component_id, world_mesh_triangle, world_mesh_vertex, WorldCameraState, WorldComponentAddress, WorldGumballState, WorldSceneState, WorldSelectionState};
+use semio_os_infinite_world_components::{GumballHandle, world3d_declares_action, World3dSceneGumballConfigRecord, WORLD_COMPONENT_TARGET_BYTE_CAPACITY, world_mesh_component_id, world_mesh_triangle, world_mesh_vertex, WorldCameraState, WorldComponentAddress, WorldGumballState, WorldSceneState, WorldSelectionState, WorldWorkingPlane};
 use semio_ui_declaration::layout::ActionDescriptor;
 use ui_scene::math::{axis_rotate_angle, gumball_extent, gumball_eye, gumball_project_ray_onto_axis, interpolate_mesh_uv, Mat4, Mesh3dField, ray_aabb_slab, ray_plane_point, ray_segment_distance, Vec3};
 use semio_ui_theme::geometry::Rect;
@@ -72,12 +72,47 @@ pub fn world3d_axis_plane_pick(session: &WorldSessionState, camera: &WorldCamera
     position.iter().all(|coordinate| coordinate.is_finite()).then_some(position)
 }
 
-/// 📍️ Captures a bounded ground point with the explicit window and scene addresses.
-pub fn plan_world3d_engagement_pointer(session: &WorldSessionState, camera: &WorldCameraState, intent: &semio_os_infinite_world_model::WorldInteractionIntent) -> Option<WorldInteractionPlan> {
-    let (kind, action_id) = if intent.phase == semio_os_infinite_world_model::WorldInteractionPhase::PointerButton {
-        (WorldFlatActionKind::EngagementPointerDown, "worldPointerDown")
-    } else {
-        (WorldFlatActionKind::EngagementPointerMove, "worldPointerMove")
+/// 🚫️ The smallest |cosine| between pointer ray and plane normal that still yields a point; a flatter ray would land far away.
+pub const WORKING_PLANE_MIN_INCIDENCE: f32 = 0.02;
+
+/// 📐️ Where the pointer ray meets the working plane, with the world length one pixel covers there, so tolerances follow zoom.
+pub fn world3d_working_plane_pick(session: &WorldSessionState, camera: &WorldCameraState, plane: &WorldWorkingPlane, x: f32, y: f32) -> Option<([f32; 3], f32)> {
+    let (x, y, viewport) = pointer_in_pick_rect(session, x, y)?;
+    let [u, v] = [plane.x_axis, plane.y_axis];
+    let cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    let length = cross.iter().map(|value| value * value).sum::<f32>().sqrt();
+    if !(length > 0.5) {
+        return None;
+    }
+    let normal = cross.map(|value| value / length);
+    let dot = |a: [f32; 3]| a[0] * normal[0] + a[1] * normal[1] + a[2] * normal[2];
+    let view = camera.orbit.to_camera();
+    let meet = |x: f32, y: f32| -> Option<[f32; 3]> {
+        let (origin, direction) = ui_scene::math::projection_spec_ray_from_screen(&view, camera.projection_spec, x, y, viewport.w, viewport.h);
+        let (origin, direction) = (origin.to_array(), direction.to_array());
+        let incidence = dot(direction);
+        if !(incidence.abs() >= WORKING_PLANE_MIN_INCIDENCE) {
+            return None;
+        }
+        let distance = dot([0, 1, 2].map(|index| plane.origin[index] - origin[index])) / incidence;
+        let position = [0, 1, 2].map(|index| origin[index] + direction[index] * distance);
+        (distance >= 0.0 && position.iter().all(|coordinate| coordinate.is_finite())).then_some(position)
+    };
+    let hit = meet(x, y)?;
+    let span = [meet(x + 1.0, y), meet(x, y + 1.0)]
+        .into_iter()
+        .flatten()
+        .map(|beside| [0, 1, 2].map(|index| (beside[index] - hit[index]).powi(2)).iter().sum::<f32>().sqrt())
+        .reduce(f32::min)?;
+    Some((hit, span))
+}
+
+/// 📍️ Captures a bounded working-plane point with the explicit window and scene addresses.
+pub fn plan_world3d_engagement_pointer(session: &WorldSessionState, camera: &WorldCameraState, selection: &WorldSelectionState, intent: &semio_os_infinite_world_model::WorldInteractionIntent) -> Option<WorldInteractionPlan> {
+    let (kind, action_id) = match (intent.phase, intent.down) {
+        (semio_os_infinite_world_model::WorldInteractionPhase::PointerButton, true) => (WorldFlatActionKind::EngagementPointerDown, "worldPointerDown"),
+        (semio_os_infinite_world_model::WorldInteractionPhase::PointerButton, false) => (WorldFlatActionKind::EngagementPointerUp, "worldPointerUp"),
+        _ => (WorldFlatActionKind::EngagementPointerMove, "worldPointerMove"),
     };
     let window = session.window_instance_id.as_deref()?;
     if !world3d_declares_action(session, action_id)
@@ -85,13 +120,13 @@ pub fn plan_world3d_engagement_pointer(session: &WorldSessionState, camera: &Wor
     {
         return None;
     }
-    let [x, y, _] = world3d_ground_plane_pick(session, camera, intent.x, intent.y, 0.0)?;
+    let ([x, y, z], units_per_pixel) = world3d_working_plane_pick(session, camera, &selection.engagement_plane, intent.x, intent.y)?;
     let mut plan = WorldInteractionPlan::new(session.interaction_revision, intent.generation);
     let controller = plan.push_string(&session.controller_id)?;
     let surface = plan.push_string(&session.surface_id)?;
     let window = plan.push_string(window)?;
     let mut numbers = [0.0; 10];
-    numbers[..5].copy_from_slice(&[x.into(), y.into(), u8::from(intent.shift).into(), u8::from(intent.ctrl).into(), u8::from(intent.meta).into()]);
+    numbers[..8].copy_from_slice(&[x.into(), y.into(), z.into(), units_per_pixel.into(), u8::from(intent.shift).into(), u8::from(intent.ctrl).into(), u8::from(intent.alt).into(), u8::from(intent.meta).into()]);
     plan.push_action(WorldFlatAction { kind, strings: [Some(controller), Some(surface), Some(window), None, None, None, None, None], numbers }).then_some(plan)
 }
 
@@ -140,18 +175,19 @@ pub fn publish_world3d_engagement_pointer(session: &WorldSessionState, selection
     let surface = plan.string(action.strings[1].expect("engagement surface span"));
     let window = plan.string(action.strings[2].expect("engagement window span"));
     let pane = surface.rsplit('/').next().expect("engagement pane suffix");
-    let press = action.kind == WorldFlatActionKind::EngagementPointerDown;
-    let action_id = if press { "worldPointerDown" } else { "worldPointerMove" };
+    let action_id = match action.kind {
+        WorldFlatActionKind::EngagementPointerDown => "worldPointerDown",
+        WorldFlatActionKind::EngagementPointerUp => "worldPointerUp",
+        _ => "worldPointerMove",
+    };
     if !selection.engagement_session_active || session.window_instance_id.as_deref() != Some(window)
         || session.surface_id != surface || session.controller_id != controller || !world3d_declares_action(session, action_id)
     {
         return Ok(false);
     }
-    let modifiers = ["shiftKey", "ctrlKey", "metaKey"];
-    let mut bytes = semio_ui_action::checked_action_string_bytes(&[controller, action_id, "surfaceId", surface, "windowId", window, "pane", pane, "position"])?;
-    if press {
-        bytes += semio_ui_action::checked_action_string_bytes(&modifiers)?;
-    }
+    let modifiers = ["shiftKey", "ctrlKey", "altKey", "metaKey"];
+    let mut bytes = semio_ui_action::checked_action_string_bytes(&[controller, action_id, "surfaceId", surface, "windowId", window, "pane", pane, "position", "unitsPerPixel"])?;
+    bytes += semio_ui_action::checked_action_string_bytes(&modifiers)?;
     let mut reservation = input.reserve_action(controller, action_id, bytes)?;
     let builder = reservation.builder();
     builder.begin_object(None)?;
@@ -159,14 +195,13 @@ pub fn publish_world3d_engagement_pointer(session: &WorldSessionState, selection
     builder.string(Some("windowId"), window)?;
     builder.string(Some("pane"), pane)?;
     builder.begin_array(Some("position"))?;
-    for value in [action.numbers[0], action.numbers[1], 0.0] {
-        builder.number(None, value)?;
+    for value in &action.numbers[0..3] {
+        builder.number(None, *value)?;
     }
     builder.end_container()?;
-    if press {
-        for (key, value) in modifiers.into_iter().zip(&action.numbers[2..5]) {
-            builder.boolean(Some(key), *value != 0.0)?;
-        }
+    builder.number(Some("unitsPerPixel"), action.numbers[3])?;
+    for (key, value) in modifiers.into_iter().zip(&action.numbers[4..8]) {
+        builder.boolean(Some(key), *value != 0.0)?;
     }
     builder.end_container()?;
     reservation.publish()?;

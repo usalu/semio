@@ -22,7 +22,8 @@ import {openNativeCheckoutOutputV1} from "../🌊️stream/🟦️.ts";
 import {checkoutTestGateV1,checkoutTestLoadPerCoreV1,checkoutTestLoadVerdictV1,readCheckoutTestMeasuresV1,recordCheckoutTestMeasureV1} from "../🚦️gate/🟦️.ts";
 import {checkoutTestForwardedV1,CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestCoversV1,checkoutTestModeV1,checkoutTestPathIsV1,checkoutTestPlatformV1,checkoutTestProblemV1,checkoutTestTextV1,validateCheckoutTestActionV1,checkoutTestChunkKeyV1,decodeCheckoutTestChunkV1,encodeCheckoutTestChunkV1,type CheckoutTestChunkV1,type CheckoutTestCutV1} from "../📐️policy/🟦️.ts";
 import {awaitCheckoutRevisionV1,fleetCheckoutReplicaV1,type CheckoutTestReplicaV1} from "../🧭️replica/🟦️.ts";
-import {checkoutTestFaultV1,createCheckoutTestChunkWriterV1,createCheckoutTestsV1,promoteImplementationV1,type CheckoutTestOverlayPortV1} from "../👷️worker/🟦️.ts";
+import {checkoutTestFaultV1,createCheckoutTestChunkWriterV1,createCheckoutTestsV1,promoteImplementationV1,type CheckoutTestImplementationPortV1,type CheckoutTestOverlayPortV1} from "../👷️worker/🟦️.ts";
+import type {CheckoutServesImplementationV1} from "../🍽️serves/🟦️.ts";
 import {checkoutTestOverlayInputV1,type CheckoutTestOverlayEntryV1,type CheckoutTestUnmetV1} from "../📐️policy/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import streamSession from "../🌊️stream/🧬️session.json" with {type:"json"};
@@ -908,34 +909,86 @@ test("checkout admission resamples the reported physical metric and honors cance
  await expect(remoteExecutionAvailableMegabytesV1(environment,AbortSignal.abort())).rejects.toThrow();
 });
 
-test("a worker promotes its sealed implementation to the live tree of its replica once per cut before it runs anything, and refuses bilingually when it cannot, so no run starts on the tool of its last promotion",async()=>{
- const signal=new AbortController().signal,asked:string[]=[];
+const fakeImplementation=(verdict:()=>Readonly<{ready:boolean;detail:string}>,asked:string[],hold?:Promise<void>):CheckoutTestImplementationPortV1=>{
+ let seen:CheckoutServesImplementationV1|undefined;
+ return{observe:()=>seen,async promote(cut){asked.push(cut);seen={state:"promoting",sinceMs:1};await hold;const answer=verdict();seen=answer.ready?{state:"sealed"}:{state:"failed",atMs:asked.length,detail:answer.detail};return answer;}};
+};
+
+test("a worker promotes its sealed implementation to the live tree of its replica once per cut before it runs anything, and refuses with the bilingual serve verdict when it cannot, writing the failure once as the launcher refusal",async()=>{
+ const signal=new AbortController().signal,asked:string[]=[],refused:string[]=[];
  let verdict:{ready:boolean;detail:string}={ready:true,detail:""};
- const make=()=>createCheckoutTestsV1({root:"/checkout",replica:replica({origin:"g1-m06"}),repo:"/bin/repo",environment:{PATH:"/bin"},...singleObservation,implementation:async cutText=>{asked.push(cutText);return verdict;}});
+ const make=()=>createCheckoutTestsV1({root:"/checkout",replica:replica({origin:"g1-m06"}),repo:"/bin/repo",environment:{PATH:"/bin"},...singleObservation,implementation:fakeImplementation(()=>verdict,asked),refused:message=>refused.push(message)});
  const run=await make().begin(request(),signal);
  expect(run.kind).toBe("run");
  expect(asked).toHaveLength(1);
  verdict={ready:false,detail:"blocked: a.ts:1:1 broken"};
- const refused=await make().begin(request(),signal);
- expect(refused).toMatchObject({kind:"refuse",reason:"not-ready"});
- if(refused.kind==="refuse"){
-  expect(refused.message).toContain("could not be promoted (blocked: a.ts:1:1 broken)");
-  expect(refused.message).toContain("konnte nicht befördert werden (blocked: a.ts:1:1 broken)");
+ const refused1=await make().begin(request(),signal);
+ expect(refused1).toMatchObject({kind:"refuse",reason:"not-ready"});
+ if(refused1.kind==="refuse"){
+  expect(refused1.message).toContain("the promotion of the new implementation failed (blocked: a.ts:1:1 broken)");
+  expect(refused1.message).toContain("ist gescheitert (blocked: a.ts:1:1 broken)");
  }
+ expect(refused).toEqual(["blocked: a.ts:1:1 broken"]);
 });
 
-test("the real implementation port runs `repo` with SEMIO_REPO_SEAL=promote in the checkout, remembers success per cut only, and reports the tail of a failure",async()=>{
+test("the serve verdict a worker reports to its load report is the one its begin applies: promoting without waiting, then sealed",async()=>{
+ const signal=new AbortController().signal,asked:string[]=[];let release=():void=>{};
+ const hold=new Promise<void>(done=>{release=done;}),tests=createCheckoutTestsV1({root:"/checkout",replica:replica({origin:"g1-m06"}),repo:"/bin/repo",environment:{PATH:"/bin"},...singleObservation,implementation:fakeImplementation(()=>({ready:true,detail:""}),asked,hold),now:()=>5000});
+ const first=await tests.serving!(signal);
+ expect(first).toMatchObject({serves:false,reason:"promoting"});
+ expect((await tests.serving!(signal)).reason).toBe("promoting");
+ expect(asked,"the promotion started once and is not asked again while it runs").toHaveLength(1);
+ release();await hold;await Bun.sleep(0);
+ expect(await tests.serving!(signal)).toMatchObject({serves:true,reason:"sealed"});
+});
+
+test("while its implementation is promoted a worker serves with the last complete state when that state serves, says so and pins the run to it; a state whose own sources changed does not serve",async()=>{
+ const signal=new AbortController().signal,asked:string[]=[],state="0123456789ab".padEnd(64,"c");let serves=true;
+ const tests=createCheckoutTestsV1({root:"/checkout",replica:replica({origin:"g1-m06"}),repo:"/bin/repo",environment:{PATH:"/bin"},...singleObservation,implementation:fakeImplementation(()=>({ready:false,detail:"still building"}),asked,new Promise<void>(()=>undefined)),previous:async()=>({state,serves,environment:{SEMIO_SEALED_STATE:state}}),now:()=>5000});
+ expect(await tests.serving!(signal)).toMatchObject({serves:true,reason:"previous",detail:state});
+ const run=await tests.begin(request(),signal);
+ expect(run.kind).toBe("run");
+ if(run.kind==="run"){expect(run.env.SEMIO_SEALED_STATE).toBe(state);run.dispose();}
+ serves=false;
+ expect(await tests.serving!(signal)).toMatchObject({serves:false,reason:"promoting"});
+});
+
+test("a worker that does not serve still runs the operations that bring it back, without waiting for the promotion, offers the recovery property while it serves nothing else and drops it once it serves, and publishes every verdict for the store",async()=>{
+ const signal=new AbortController().signal,asked:string[]=[],ran:string[]=[],published:string[]=[];let release=():void=>{};
+ const hold=new Promise<void>(done=>{release=done;}),operation=(id:string)=>new TextEncoder().encode(JSON.stringify({version:1,kind:"operation",nonce:"2".repeat(32),operation:{id,arguments:{}}}));
+ const tests=createCheckoutTestsV1({root:"/checkout",replica:replica({origin:"g1-m06"}),repo:"/bin/repo",environment:{PATH:"/bin"},...singleObservation,implementation:fakeImplementation(()=>({ready:true,detail:""}),asked,hold),operations:{capabilities:["tools","test"],async begin(request){ran.push(request.operation.id);return{kind:"fail",code:3,message:"ran"};}},published:verdict=>published.push(`${verdict.reason}:${verdict.serves}`),now:()=>5000});
+ const recovery={name:"semio-serving",value:"recovery"};
+ expect(tests.properties).not.toContainEqual(recovery);
+ await tests.refreshProperties!(signal);
+ expect(tests.properties,"while promoting it offers only recovery to the placement").toContainEqual(recovery);
+ expect(await tests.begin(operation("tools setup"),signal)).toMatchObject({kind:"fail",message:"ran"});
+ const refused=await Promise.race([tests.begin(operation("test-file"),signal),Bun.sleep(50).then(()=>"waiting")]);
+ expect(refused,"test-file waits for the promotion").toBe("waiting");
+ expect(ran).toEqual(["tools setup"]);
+ release();await hold;await Bun.sleep(0);
+ await tests.refreshProperties!(signal);
+ expect(tests.properties,"once sealed the recovery property is gone").not.toContainEqual(recovery);
+ expect(published,"each refresh publishes the verdict of the worker as a whole").toEqual(["promoting:false","sealed:true"]);
+});
+
+test("the real implementation port runs `repo` with SEMIO_REPO_SEAL=promote in the checkout, remembers success per cut only, reports the tail of a failure and lets each state be observed",async()=>{
  if(process.platform==="win32")return;
  const directory=temporary(),counter=join(directory,"count"),script=join(directory,"repo");
  writeFileSync(script,`#!/bin/sh\nif [ "$SEMIO_REPO_SEAL" != promote ] || [ "$PWD" != "$(cd ${directory} && pwd -P)" ]; then echo wrong environment >&2; exit 7; fi\necho x >> ${counter}\nif [ -f ${directory}/blocked ]; then echo "blocked: a.ts:1:1 broken" >&2; exit 1; fi\nexit 0\n`,{mode:0o755});
- const port=promoteImplementationV1(directory,script,{PATH:process.env.PATH??"/usr/bin:/bin"}),signal=new AbortController().signal;
- expect(await port("c1",signal)).toEqual({ready:true,detail:""});
- expect(await port("c1",signal),"the same cut is not promoted twice").toEqual({ready:true,detail:""});
+ const port=promoteImplementationV1(directory,script,{PATH:process.env.PATH??"/usr/bin:/bin"},300000,()=>42),signal=new AbortController().signal;
+ expect(port.observe("c1")).toBeUndefined();
+ const flight=port.promote("c1",signal);
+ expect(port.observe("c1")).toEqual({state:"promoting",sinceMs:42});
+ expect(await flight).toEqual({ready:true,detail:""});
+ expect(port.observe("c1")).toEqual({state:"sealed"});
+ expect(await port.promote("c1",signal),"the same cut is not promoted twice").toEqual({ready:true,detail:""});
  expect(readFileSync(counter,"utf8").trim().split("\n")).toHaveLength(1);
  writeFileSync(join(directory,"blocked"),"");
- const failed=await port("c2",signal);
+ const failed=await port.promote("c2",signal);
  expect(failed.ready).toBe(false);
  expect(failed.detail).toContain("blocked: a.ts:1:1 broken");
+ expect(port.observe("c2")).toMatchObject({state:"failed",atMs:42});
  rmSync(join(directory,"blocked"));
- expect(await port("c2",signal),"a failure is not remembered").toEqual({ready:true,detail:""});
+ expect(await port.promote("c2",signal),"a failure is not remembered").toEqual({ready:true,detail:""});
+ expect(port.observe("c2")).toEqual({state:"sealed"});
 });

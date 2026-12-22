@@ -6,7 +6,7 @@
 use semio_s_artifact_draw_drawing_examples::examples;
 use semio_s_artifact_draw_drawing_editor as editor;
 use semio_s_artifact_draw_drawing_viewer as viewer;
-use semio_s_artifact_draw_drawing_model::{DRAWING_DIALECT, inferences::drawing_artifact_inference_descriptor};
+use semio_s_artifact_draw_drawing_model::{DRAWING_DIALECT, inferences::{drawing_artifact_inference_descriptor, DrawingInference}};
 use semio_plugin::app::declarations::{editor_surface, viewer_surface, SchemaDeclaration, SubsetDeclaration};
 use semio_plugin::ExampleSource;
 use std::sync::OnceLock;
@@ -21,7 +21,7 @@ fn inference_descriptors() -> &'static [::semio_framework_schema_registry::Artif
 pub fn subset<A: crate::DrawingApplication>() -> SubsetDeclaration<A> {
     SubsetDeclaration {
         dialect: DRAWING_DIALECT,
-        schema: SchemaDeclaration { descriptor: semio_s_artifact_draw_drawing_descriptor::drawing_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<DrawingInference, _>(DRAWING_DIALECT.artifact_kind, semio_s_artifact_draw_drawing_descriptor::drawing_artifact_schema_descriptor(), inference_descriptors()),
         io: crate::io(),
         viewer: viewer_surface::<viewer::DrawingViewer, A>(viewer::create_drawing_viewer()),
         editor: editor_surface::<editor::DrawingPlayApp, A>(crate::editor_manifest::create_drawing_app()),

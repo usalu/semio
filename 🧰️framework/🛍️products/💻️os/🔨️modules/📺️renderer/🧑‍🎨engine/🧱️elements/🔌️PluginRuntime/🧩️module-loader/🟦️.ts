@@ -41,6 +41,9 @@ import { hostContinuations } from "@semio-tech/framework/async/continuation";
 import { continueOpeningWithTimers } from "../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/⏱️timers/🟦️.ts";
 import { createMountedActorTimerOwner } from "../🧵️turn-dispatch/actor-timers.ts";
 import { createRequestActorTimerOwner } from "../🧵️turn-dispatch/request-timers.ts";
+import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.ts";
+import { NaturalSourceErrorV1, streamNaturalSourceV1, type NaturalSourceActionV1, type NaturalSourceControlV1, type NaturalSourceFileV1 } from "../📚️natural-source/🟦️.ts";
+import type { ShardInstanceOpenPurpose, ShardNaturalSourceDeclaration } from "@semio-tech/framework/actor/shard-client/wire";
 import { driveInboundRequest, wireTurnStatusTag } from "@semio-tech/framework/actor/wire-turn";
 import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES } from "@semio-tech/framework/wire-contracts";
 import {
@@ -100,7 +103,7 @@ function resolvePluginDescriptorAndRegistry(pluginId: string, moduleUrl: string,
 
 /** 🧬️ Phase 8 of {@link loadPluginModule}: the kernel `PluginWasmHandle` this module constructs — instance creation,
  * retirement, the `enqueue`/`outcomes` turn ABI and disposal. */
-function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<typeof createInstanceTable>, ui: ReturnType<typeof createRetainedUiIntake>, requestActors: ReturnType<typeof createRequestActor>, turns: ReturnType<typeof createTurnPump>, jobs: ReturnType<typeof createSpawnedJobDriver>, mediaImportSignals: ReadonlyMap<number, AbortSignal>): KernelPluginWasmHandle {
+function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<typeof createInstanceTable>, ui: ReturnType<typeof createRetainedUiIntake>, requestActors: ReturnType<typeof createRequestActor>, turns: ReturnType<typeof createTurnPump>, jobs: ReturnType<typeof createSpawnedJobDriver>, mediaImportSignals: ReadonlyMap<number, AbortSignal>) {
   const { pluginId, manifest, registry, shardClient, turnOutcomes, state, actorIdByInstance, appIdByInstance, closingInstances, openingInstances, retiringInstances, documentBindings, lifecycleByInstance, uiOwnerByInstance, uiSurfaceByInstance, uiIntakesByInstance, uiReadsByInstance } = scope;
   const { requireActorId, releaseInstanceMaps } = instances;
   const { acceptUiPatches, retireInstanceLifecycle } = ui;
@@ -108,9 +111,7 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
   const { runQueuedTurn } = turns;
   const actorTimers = new Map<number, { actorId: string; dispose: () => void }>();
   const disposeActorTimers = (instanceId: number, actorId: string): void => { const owner = actorTimers.get(instanceId); if (owner?.actorId === actorId) { actorTimers.delete(instanceId); owner.dispose(); } };
-  const handle: KernelPluginWasmHandle = {
-    manifest,
-    createApp: (appId) => {
+  const openInstance = (appId: string, actor: Parameters<KernelPluginWasmHandle["createApp"]>[1], purpose: ShardInstanceOpenPurpose): Promise<number> => {
       if (state.disposing) return Promise.reject(new Error("plugin-handle.closed"));
       const instanceId = takeNextGlobalInstanceId();
       const actorId = `${pluginId}#${instanceId}`;
@@ -135,7 +136,7 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
         registry.touch(actorId);
         const opened = await submitPluginLifecycleTurn(
           lease,
-          { kind: "open", input: { appId, purpose: { tag: "ordinary" }, actor: currentPluginRuntimeActor, config: [], assets: [], capabilities: [], quotas: Array.from(encodePackValue({})) } },
+          { kind: "open", input: { appId, purpose, actor: actor ?? currentPluginRuntimeActor, config: [], assets: [], capabilities: [], quotas: Array.from(encodePackValue({})) } },
           "Interactive",
         );
         const openingTurns = [opened.turn];
@@ -175,7 +176,11 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
         forget();
         return settleFailedInstanceOpen(error, () => handle.destroyApp(instanceId));
       });
-    },
+  };
+  const handle: KernelPluginWasmHandle & { readonly openNaturalSourceInstance: (appId: string, declaration: ShardNaturalSourceDeclaration, extent: number) => Promise<number> } = {
+    manifest,
+    createApp: (appId, actor) => openInstance(appId, actor, { tag: "ordinary" }),
+    openNaturalSourceInstance: (appId, declaration, extent) => openInstance(appId, undefined, { tag: "natural-source", val: { declaration, extent } }),
     /** 🧹 Retires one instance. An instance whose `open` never bound a UI owner holds NO retained UI
      * — there is nothing to retire, only an actor to cancel — so a missing owner joins the missing
      * lifecycle branch instead of throwing. Throwing here is what turned a mid-boot
@@ -635,12 +640,40 @@ export async function loadPluginModule(pluginId: string, moduleUrl: string, sign
     }
   });
 
+  const transferNaturalSource = (instanceId: number, declaration: ShardNaturalSourceDeclaration, file: NaturalSourceFileV1, control: NaturalSourceControlV1, action?: NaturalSourceActionV1) =>
+    turns.exchangeNaturalSource(instanceId, (port) => streamNaturalSourceV1(
+      { instanceId, seq: port.seq, declaration, action, file, signal: control.signal, progress: control.progress },
+      { cross: port.cross, yieldTurn: yieldPluginUiContinuation, now: () => performance.now() },
+    ));
+  const openNaturalSource = async (appId: string, declaration: ShardNaturalSourceDeclaration, file: NaturalSourceFileV1, control: NaturalSourceControlV1): Promise<number | null> => {
+    control.signal.throwIfAborted();
+    let instanceId: number;
+    try {
+      instanceId = await handle.openNaturalSourceInstance(appId, declaration, file.size);
+    } catch (error) {
+      control.signal.throwIfAborted();
+      console.warn("[natural-source] the guest did not open for a paged source", error);
+      return null;
+    }
+    try {
+      if ((await transferNaturalSource(instanceId, declaration, file, control)) === "completed") return instanceId;
+    } catch (error) {
+      await handle.destroyApp(instanceId).catch((closing: unknown) => console.warn("[natural-source] the refused instance could not be closed", closing));
+      throw error;
+    }
+    await handle.destroyApp(instanceId);
+    return null;
+  };
+  const sendNaturalSourceAction = async (instanceId: number, declaration: ShardNaturalSourceDeclaration, action: NaturalSourceActionV1, file: NaturalSourceFileV1, control: NaturalSourceControlV1): Promise<void> => {
+    if ((await transferNaturalSource(instanceId, declaration, file, control, action)) !== "completed") throw new NaturalSourceErrorV1("refused");
+  };
+
   const refreshUi = createRefreshUi(scope, instances, ui, jobs, turns.drainTypedOperations);
   const captureExtensionCompletion = createExtensionCompletionCapture(scope, instances, ui, jobs, turns.drainTypedOperations);
   const { invoke } = inbound;
   const bindDocumentPort = createDocumentPortBinder(scope, instances, ui, jobs);
   const queryInstance = createInstanceQuery(scope, instances, ui, jobs);
 
-  return { ...richHandle, importAppMedia: importMedia, openOriginalMediaIngress: turns.openOriginalMediaIngress, hostDocumentCancellationSignal: jobs.hostDocumentCancellationSignal, refreshUi, captureExtensionCompletion, invoke, queryInstance, bindDocumentPort, subscribeSpawnedJobProgress: jobs.subscribeSpawnedJobProgress, subscribeUnsolicitedHostEffects: scope.unsolicitedHostEffects.subscribe,acquireOwnedUiSurface:ui.acquireOwnedUiSurface };
+  return { ...richHandle, importAppMedia: importMedia, openNaturalSource, sendNaturalSourceAction, openOriginalMediaIngress: turns.openOriginalMediaIngress, hostDocumentCancellationSignal: jobs.hostDocumentCancellationSignal, refreshUi, captureExtensionCompletion, invoke, queryInstance, bindDocumentPort, subscribeSpawnedJobProgress: jobs.subscribeSpawnedJobProgress, subscribeUnsolicitedHostEffects: scope.unsolicitedHostEffects.subscribe,acquireOwnedUiSurface:ui.acquireOwnedUiSurface };
 }
 //#endregion 🔖️plugin-runtime

@@ -652,17 +652,21 @@ fn remove_array_anchor(snapshot: &XlsxSnapshot, edit: &set_array_anchor::SetArra
     }
     let worksheet = cell_address::worksheet_address_in_view(snapshot, &edit.worksheet.part_path, &view, edit.worksheet.node_path.clone())?;
     if worksheet.revision != edit.result_revision { return Err("array anchor would change its declared result revision".into()); }
-    let inverse = if inverse {
-        vec![XlsxMutation::SetArrayAnchor(set_array_anchor::SetArrayAnchor {
-            worksheet, result_revision: edit.worksheet.revision.clone(), formula: Some(formula.clone()), ..edit.clone()
-        })]
-    } else { Vec::new() };
     let mut diff = part_diff(&edit.worksheet.part_path, &parent, children_leaf(vec![edit.child_index], Vec::new(), Vec::new()));
+    let mut metadata_edit = edit.metadata_edit.clone();
     if let Some(receipt) = &edit.metadata_edit {
         if edit.metadata_cell != Some(receipt.cm_index) { return Err("array anchor metadata receipt does not match".into()); }
-        let rollback = dynamic_array_metadata::rollback_dynamic_metadata(snapshot, receipt, &edit.worksheet.part_path, &cell_path)?;
-        protocol::ColdMutationDiff::absorb(&mut diff, rollback);
+        if dynamic_array_metadata::dynamic_metadata_shared(snapshot, receipt.cm_index, &edit.worksheet.part_path, &cell_path)? {
+            metadata_edit = None;
+        } else {
+            protocol::ColdMutationDiff::absorb(&mut diff, dynamic_array_metadata::rollback_dynamic_metadata(snapshot, receipt)?);
+        }
     }
+    let inverse = if inverse {
+        vec![XlsxMutation::SetArrayAnchor(set_array_anchor::SetArrayAnchor {
+            worksheet, result_revision: edit.worksheet.revision.clone(), formula: Some(formula.clone()), metadata_edit, ..edit.clone()
+        })]
+    } else { Vec::new() };
     Ok(XlsxPlan { diff, inverse })
 }
 

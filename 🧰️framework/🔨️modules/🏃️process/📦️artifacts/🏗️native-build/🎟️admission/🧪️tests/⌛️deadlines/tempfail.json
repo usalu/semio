@@ -80,6 +80,141 @@
       "onlyTempfail": false
     }
   ],
+  "customBuildRuns": [
+    {
+      "name": "managed custom build timeout",
+      "onlyTempfail": true,
+      "lines": [
+        "error: failed to run custom build command for `fixture v0.1.0`",
+        "",
+        "Caused by:",
+        "  process didn't exit successfully: `build-script-build` (exit status: 75)",
+        "  --- stderr",
+        "  [admission-tempfail] build-script-slot waited for a managed slot / auf einen verwalteten Platz gewartet"
+      ]
+    },
+    {
+      "name": "two managed custom build timeouts",
+      "onlyTempfail": true,
+      "lines": [
+        "error: failed to run custom build command for `fixture v0.1.0`",
+        "",
+        "Caused by:",
+        "  process didn't exit successfully: `build-script-build` (exit status: 75)",
+        "  --- stderr",
+        "  [admission-tempfail] build-script-slot waited for a managed slot / auf einen verwalteten Platz gewartet",
+        "error: failed to run custom build command for `fixture v0.1.0`",
+        "",
+        "Caused by:",
+        "  process didn't exit successfully: `build-script-build` (exit status: 75)",
+        "  --- stderr",
+        "  [admission-tempfail] build-script-slot waited for a managed slot / auf einen verwalteten Platz gewartet"
+      ]
+    },
+    {
+      "name": "managed custom build timeout beside a compiler error",
+      "onlyTempfail": false,
+      "lines": [
+        "error: failed to run custom build command for `fixture v0.1.0`",
+        "",
+        "Caused by:",
+        "  process didn't exit successfully: `build-script-build` (exit status: 75)",
+        "  --- stderr",
+        "  [admission-tempfail] build-script-slot waited for a managed slot / auf einen verwalteten Platz gewartet",
+        "error[E0425]: cannot find value"
+      ]
+    },
+    {
+      "name": "custom build exits with a different status",
+      "onlyTempfail": false,
+      "lines": [
+        "error: failed to run custom build command for `fixture v0.1.0`",
+        "",
+        "Caused by:",
+        "  process didn't exit successfully: `build-script-build` (exit status: 101)",
+        "  --- stderr",
+        "  [admission-tempfail] build-script-slot waited for a managed slot / auf einen verwalteten Platz gewartet"
+      ]
+    },
+    {
+      "name": "custom build wrapper did not start alongside a real compiler timeout",
+      "onlyTempfail": false,
+      "lines": [
+        "[admission-tempfail] compiler waited",
+        "error: failed to run custom build command for `fixture v0.1.0`",
+        "",
+        "Caused by:",
+        "  could not execute process `build-script-build` (never executed)"
+      ]
+    },
+    {
+      "name": "custom build exits with status 75 but has no owned slot tag",
+      "onlyTempfail": false,
+      "lines": [
+        "error: failed to run custom build command for `fixture v0.1.0`",
+        "",
+        "Caused by:",
+        "  process didn't exit successfully: `build-script-build` (exit status: 75)",
+        "  --- stderr",
+        "  ordinary failure"
+      ]
+    },
+    {
+      "name": "custom build starts a failure envelope but it is truncated",
+      "onlyTempfail": false,
+      "lines": [
+        "[admission-tempfail] compiler waited",
+        "error: failed to run custom build command for `fixture v0.1.0`",
+        "",
+        "Caused by:"
+      ]
+    },
+    {
+      "name": "build script slot tag without Cargo framing",
+      "onlyTempfail": false,
+      "lines": [
+        "  [admission-tempfail] build-script-slot waited for a managed slot / auf einen verwalteten Platz gewartet"
+      ]
+    },
+    {
+      "name": "custom build prints a marker under stdout, not stderr",
+      "onlyTempfail": false,
+      "lines": [
+        "error: failed to run custom build command for `fixture v0.1.0`",
+        "",
+        "Caused by:",
+        "  process didn't exit successfully: `build-script-build` (exit status: 75)",
+        "  --- stdout",
+        "  [admission-tempfail] build-script-slot waited for a managed slot / auf einen verwalteten Platz gewartet"
+      ]
+    },
+    {
+      "name": "custom build timeout with Cargo verbose echo",
+      "onlyTempfail": true,
+      "lines": [
+        "[fixture 0.1.0] [admission-tempfail] build-script-slot waited for a managed slot / auf einen verwalteten Platz gewartet",
+        "error: failed to run custom build command for `fixture v0.1.0`",
+        "",
+        "Caused by:",
+        "  process didn't exit successfully: `build-script-build` (exit status: 75)",
+        "  --- stderr",
+        "  [admission-tempfail] build-script-slot waited for a managed slot / auf einen verwalteten Platz gewartet"
+      ]
+    },
+    {
+      "name": "custom build timeout with Cargo backtrace advisory",
+      "onlyTempfail": true,
+      "lines": [
+        "error: failed to run custom build command for `fixture v0.1.0`",
+        "note: To improve backtraces for build dependencies, debug information is required.",
+        "",
+        "Caused by:",
+        "  process didn't exit successfully: `build-script-build` (exit status: 75)",
+        "  --- stderr",
+        "  [admission-tempfail] build-script-slot waited for a managed slot / auf einen verwalteten Platz gewartet"
+      ]
+    }
+  ],
   "pauses": [
     {
       "round": 1,

@@ -22,6 +22,13 @@ pub fn runtime_instance_cell<PA: PluginApp>(runtime: &PluginRuntime<PA>, instanc
     runtime.instances.try_borrow().map_err(|_| plugin_internal_fault("runtime instance authority is busy"))?.get(instance_id).cloned().ok_or_else(|| plugin_internal_fault(format!("unknown instance: {instance_id}")))
 }
 
+/// 🪪️ Lends the exact live cell without cloning its ownership before admission.
+pub fn with_runtime_instance_cell<PA: PluginApp, R>(runtime: &PluginRuntime<PA>, instance_id: u32, body: impl FnOnce(&std::sync::Arc<RuntimeAppCell<PA>>) -> R) -> Result<R, Fault> {
+    let instances = runtime.instances.try_borrow().map_err(|_| plugin_internal_fault("runtime instance authority is busy"))?;
+    let cell = instances.get(instance_id).ok_or_else(|| plugin_internal_fault(format!("unknown instance: {instance_id}")))?;
+    Ok(body(cell))
+}
+
 /// 🪪️ An unpublished guest-local observation; it must be paired with the host session before use.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GuestDocumentWitness {

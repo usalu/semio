@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "fixture-update",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "mismatch.changed": {
+      "en": "The fixture {path} would change ({expectedBytes} → {actualBytes} bytes, {expectedLines} → {actualLines} lines, sha256 {expectedSha256} → {actualSha256}); first difference in line {line}: expected {expectedLine}, actual {actualLine}. A normal run never writes fixtures; rerun with {switch}={enabled} to update it on purpose.",
+      "de": "Die Fixture {path} würde sich ändern ({expectedBytes} → {actualBytes} Bytes, {expectedLines} → {actualLines} Zeilen, sha256 {expectedSha256} → {actualSha256}); erster Unterschied in Zeile {line}: erwartet {expectedLine}, tatsächlich {actualLine}. Ein normaler Lauf schreibt nie Fixtures; zum bewussten Aktualisieren mit {switch}={enabled} erneut ausführen."
+    },
+    "mismatch.missing": {
+      "en": "The fixture {path} is missing; the test produced {actualBytes} bytes in {actualLines} lines (sha256 {actualSha256}). A normal run never writes fixtures; rerun with {switch}={enabled} to create it on purpose.",
+      "de": "Die Fixture {path} fehlt; der Test erzeugte {actualBytes} Bytes in {actualLines} Zeilen (sha256 {actualSha256}). Ein normaler Lauf schreibt nie Fixtures; zum bewussten Anlegen mit {switch}={enabled} erneut ausführen."
+    },
+    "guard.write": {
+      "en": "{path}:{line} writes into its own source location with {detail} outside the fixture update mode; use the fixture update helper ({switch}={enabled}).",
+      "de": "{path}:{line} schreibt mit {detail} in den eigenen Quellort ausserhalb des Fixture-Aktualisierungsmodus; den Helfer für den Aktualisierungsmodus verwenden ({switch}={enabled})."
+    },
+    "guard.switch": {
+      "en": "{path}:{line} declares the private update switch {detail}; the only switch is {switch}={enabled}.",
+      "de": "{path}:{line} deklariert den privaten Aktualisierungsschalter {detail}; der einzige Schalter ist {switch}={enabled}."
+    },
+    "absent": {
+      "en": "none",
+      "de": "keine"
+    }
+  }
+}

@@ -1,4 +1,4 @@
-/** 🩹️ Contract: when no verified green receipt fits the contract files of the checkout, exactly one eligible host republishes the generation. The rank, the back-off, the settle window, the view of the records and the decision equal the shared vectors and an independent Python model; the exclusive claim has one winner among racing processes; a quiet tree is awaited (bounded); a failure files one blocker with the cause and backs off, three failures leave the set to the next edit; a cancellation costs no attempt; the real build streams, times out and stops its process tree.
+/** 🩹️ Contract: when no verified green receipt fits the contract files of the checkout, exactly one eligible host republishes the generation. The rank, the back-off, the settle window, the view of the records and the decision equal the shared vectors and an independent Python model; the exclusive claim has one winner among racing processes; a quiet tree is awaited (bounded); a failure files one blocker with the cause and backs off, three failures leave the set to the next edit; a cancellation costs no attempt; the heal is a run of the readiness stage that the next role of the host takes over from its flight record, and a claim of the host that no role owns is ended as abandoned.
  * @see ../🟦️.ts @see ../🧪️vectors.json @see ../🐍️.py */
 import {afterAll,expect,test} from "bun:test";
 import {spawn,spawnSync} from "node:child_process";
@@ -9,8 +9,8 @@ import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import vectors from "../🧪️vectors.json" with {type:"json"};
-import {GREEN_HEAL_POLICY_V1 as P,awaitGreenHealV1,beatGreenHealV1,claimGreenHealV1,createGreenHealV1,endGreenHealV1,greenHealAwaitDecideV1,greenHealBackoffV1,greenHealBlockerRequestV1,greenHealDecideV1,greenHealDirectoryV1,greenHealNeedSinceV1,greenHealRankV1,greenHealSetV1,greenHealSettleV1,greenHealViewV1,readGreenHealV1,type GreenHealBuildV1,type GreenHealObservationV1,type GreenHealPortsV1,type GreenHealStatusV1} from "../🟦️.ts";
-import {awaitGreenHealInstallV1,runGreenHealBuildV1} from "../🔌️real/🟦️.ts";
+import {GREEN_HEAL_POLICY_V1 as P,awaitGreenHealV1,beatGreenHealV1,claimGreenHealV1,createGreenHealV1,endGreenHealV1,greenHealAwaitDecideV1,greenHealBackoffV1,greenHealBlockerRequestV1,greenHealDecideV1,greenHealDirectoryV1,greenHealNeedSinceV1,greenHealOutcomeV1,greenHealRankV1,greenHealResumeV1,greenHealSetV1,greenHealSettleV1,greenHealViewV1,readGreenHealV1,type GreenHealFlightV1,type GreenHealObservationV1,type GreenHealPortsV1,type GreenHealStatusV1} from "../🟦️.ts";
+import {awaitGreenHealInstallV1,greenHealFlightFileV1} from "../🔌️real/🟦️.ts";
 
 const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -30,6 +30,8 @@ test("the set, the rank, the back-off, the settle window, the view and the decis
  vectors.views.forEach((row,index)=>{const got=JSON.parse(JSON.stringify(greenHealViewV1(recordsOf(row.records as never))));expect(got,row.name).toEqual(row.expected);expect(got,row.name).toEqual(expected.views![index]);});
  vectors.awaits.forEach((row,index)=>{const {name,expected:want,...input}=row,got=greenHealAwaitDecideV1(input as never);expect(got,name).toEqual(want);expect(got,name).toEqual(expected.awaits![index]);});
  vectors.decisions.forEach((row,index)=>{const {name,expected:want,...input}=row,got=greenHealDecideV1(input as never);expect(got,name).toEqual(want);expect(got,name).toEqual(expected.decisions![index]);});
+ vectors.resumes.forEach((row,index)=>{const {name,expected:want,...input}=row,got=greenHealResumeV1(input as never);expect(got,name).toEqual(want as never);expect(got,name).toEqual(expected.resumes![index] as never);});
+ vectors.outcomes.forEach((row,index)=>{const {name,expected:want,...input}=row,got=greenHealOutcomeV1(input as never);expect(got,name).toEqual(want as never);expect(got,name).toEqual(expected.outcomes![index] as never);});
 });
 
 test("a contract edit moves the set, and the rank order differs per set so no host is always first",()=>{
@@ -52,13 +54,18 @@ test("the claim is exclusive: racing processes create one claim, the others lose
  const after=readGreenHealV1(directory);expect(after.beats.get(2)).toBe(99);expect(after.outcomes.get(2)?.state).toBe("cancelled");
 });
 
-type World={store:string;clock:{now:number};contracts:{value:Record<string,string>};compatible:{value:boolean};tree:{value:string};said:string[];reports:ReturnType<typeof greenHealBlockerRequestV1>[];builds:string[]};
-const world=():World=>({store:temporary("green-heal-store-"),clock:{now:1_000_000},contracts:{value:{"a.json":"1".repeat(64),"b.json":"2".repeat(64)}},compatible:{value:false},tree:{value:"t0"},said:[],reports:[],builds:[]});
-type Build=(request:Parameters<GreenHealPortsV1["build"]>[0],origin:string)=>Promise<GreenHealBuildV1>;
+type World={store:string;clock:{now:number};contracts:{value:Record<string,string>};compatible:{value:boolean};tree:{value:string};said:string[];reports:ReturnType<typeof greenHealBlockerRequestV1>[];builds:string[];flights:Map<string,GreenHealFlightV1>};
+const world=():World=>({store:temporary("green-heal-store-"),clock:{now:1_000_000},contracts:{value:{"a.json":"1".repeat(64),"b.json":"2".repeat(64)}},compatible:{value:false},tree:{value:"t0"},said:[],reports:[],builds:[],flights:new Map()});
+type Build=(request:Readonly<{set:string;number:number;signal:AbortSignal;line(text:string):void}>,origin:string)=>Promise<Readonly<{code:number|null;lines:readonly string[];timedOut:boolean}>>;
+/** 🎭️ A role of one host: the watcher with the flight record of its host, and the part of the readiness loop that runs the installing stage as the heal run while the watcher names a claim and reports its end. */
 const host=(w:World,origin:string,build:Build,extra:Partial<GreenHealPortsV1>={},control=new AbortController())=>{
- const ports:GreenHealPortsV1={origin,signal:control.signal,now:()=>w.clock.now,store:()=>w.store,tree:()=>w.tree.value,observe:async():Promise<GreenHealObservationV1>=>({fleet:true,compatible:w.compatible.value,triple:"darwin-arm64",contracts:w.contracts.value}),eligible:()=>({ok:true}),build:request=>{w.builds.push(origin);return build(request,origin);},report:request=>{w.reports.push(request);},say:line=>w.said.push(`${origin}: ${line}`),...extra};
- return{...createGreenHealV1(ports),control};
+ const ports:GreenHealPortsV1={origin,signal:control.signal,now:()=>w.clock.now,store:()=>w.store,tree:()=>w.tree.value,observe:async():Promise<GreenHealObservationV1>=>({fleet:true,compatible:w.compatible.value,triple:"darwin-arm64",contracts:w.contracts.value}),eligible:()=>({ok:true}),flight:{read:()=>w.flights.get(origin),write:flight=>{w.flights.set(origin,flight);},clear:()=>{w.flights.delete(origin);}},report:request=>{w.reports.push(request);},say:line=>w.said.push(`${origin}: ${line}`),...extra};
+ const watcher=createGreenHealV1(ports),stage=new AbortController();
+ let running:Promise<void>|undefined;
+ const drive=()=>{const claim=watcher.claim();if(claim===null||running!==undefined)return;w.builds.push(origin);running=build({...claim,signal:stage.signal,line:watcher.line},origin).then(result=>watcher.ended({exit:result.code,tail:result.lines,timedOut:result.timedOut,spawnFailed:false,cancelled:false})).finally(()=>{running=undefined;});};
+ return{...watcher,control,stage,tick:async(force?:boolean)=>{const decision=await watcher.tick(force);drive();return decision;},idle:async()=>{while(running!==undefined)await running;await watcher.idle();}};
 };
+const until=async(done:()=>boolean)=>{for(let round=0;round<500&&!done();round++)await new Promise(resolve=>setTimeout(resolve,10));};
 const quietly=(w:World,hosts:ReturnType<typeof host>[],milliseconds:number,step=15_000)=>(async()=>{for(let spent=0;spent<milliseconds;spent+=step){w.clock.now+=step;for(const one of hosts)await one.tick(true);}})();
 const published:Build=async()=>({code:0,lines:["done"],timedOut:false});
 
@@ -86,7 +93,7 @@ test("exactly one of many eligible hosts builds a contract set, after the tree w
 
 test("an ineligible host does not build, an eligible one does, and a host takes over the claim of a host that fell silent",async()=>{
  const w=world();let soundOk=false;
- const gone=host(w,"g1-gone",request=>new Promise<GreenHealBuildV1>(done=>request.signal.addEventListener("abort",()=>done({code:null,lines:[],timedOut:false}),{once:true})),{policy:{electionWindowMilliseconds:0}});
+ const gone=host(w,"g1-gone",request=>new Promise(done=>request.signal.addEventListener("abort",()=>done({code:null,lines:[],timedOut:false}),{once:true})),{policy:{electionWindowMilliseconds:0}});
  const sound=host(w,"g1-sound",async()=>{w.compatible.value=true;return{code:0,lines:[],timedOut:false};},{eligible:()=>soundOk?{ok:true}:{ok:false,reason:"the live tree is not promotable"},policy:{electionWindowMilliseconds:0}});
  await quietly(w,[sound],P.settleMilliseconds+30_000);expect(w.builds).toEqual([]);expect(w.said.some(row=>row.includes("not eligible"))).toBe(true);
  await gone.tick(true);
@@ -145,36 +152,59 @@ test("the blocker request names an install that ended without a cause, a timeout
  }
 });
 
-test("cancellation: stopping the role stops the build, ends the claim as cancelled without costing an attempt, files no blocker, and lets the next host build at once",async()=>{
+test("a role that stops leaves the claim with its stage run: the next role of the host takes the flight over, beats on and writes the one outcome when the stage ends",async()=>{
  const w=world(),started=Promise.withResolvers<void>();
  const first=host(w,"g1-m01",async request=>{started.resolve();await new Promise<void>(done=>request.signal.addEventListener("abort",()=>done(),{once:true}));return{code:null,lines:["compiling"],timedOut:false};},{policy:{electionWindowMilliseconds:0}});
  await quietly(w,[first],P.settleMilliseconds+30_000);await started.promise;
- expect(first.running()).toBe(true);
+ expect(first.running()).toBe(true);expect(first.claim()).toEqual({set:greenHealSetV1(w.contracts.value),number:1});
  await first.stop();
- const directory=greenHealDirectoryV1(w.store,"darwin-arm64",greenHealSetV1(w.contracts.value)),records=readGreenHealV1(directory);
- expect(records.outcomes.get(1)).toMatchObject({state:"cancelled"});expect(records.outcomes.get(1)!.cause).toContain("the role stops");
- expect(w.reports).toEqual([]);
- const second=host(w,"g1-m02",async()=>{w.compatible.value=true;return{code:0,lines:[],timedOut:false};},{policy:{electionWindowMilliseconds:0}});
- await quietly(w,[second],P.settleMilliseconds+30_000);await second.idle();
- expect(w.builds).toEqual(["g1-m01","g1-m02"]);expect(readGreenHealV1(directory).outcomes.get(2)?.state).toBe("published");
+ const directory=greenHealDirectoryV1(w.store,"darwin-arm64",greenHealSetV1(w.contracts.value));
+ expect(readGreenHealV1(directory).outcomes.size,"a role that stops ends no claim").toBe(0);expect(w.flights.get("g1-m01")).toMatchObject({number:1,directory});
+ first.stage.abort();await first.idle();expect(readGreenHealV1(directory).outcomes.size,"a stopped watcher ignores the end it no longer owns").toBe(0);
+ w.clock.now+=60_000;
+ const next=host(w,"g1-m01",async()=>{w.compatible.value=true;return{code:0,lines:[],timedOut:false};},{policy:{electionWindowMilliseconds:0}});
+ expect(next.claim(),"the flight is held from the start, so the stage the loop adopts is the heal run").toEqual({set:greenHealSetV1(w.contracts.value),number:1});
+ expect(readGreenHealV1(directory).beats.get(1),"the beat goes on at once").toBe(w.clock.now);
+ await next.tick(true);await next.idle();
+ const records=readGreenHealV1(directory);
+ expect([...records.outcomes.keys()]).toEqual([1]);expect(records.outcomes.get(1)?.state).toBe("published");expect(records.claims).toHaveLength(1);
+ expect(w.flights.has("g1-m01")).toBe(false);expect(w.builds).toEqual(["g1-m01","g1-m01"]);expect(w.reports).toEqual([]);
+ expect(w.said.some(row=>row.includes("takes over the heal run")&&row.includes("übernimmt den Heillauf"))).toBe(true);
 });
 
-test("a build is stopped when the contract files move meanwhile or a compatible receipt appears and stays, with progress reported while it runs",async()=>{
+test("a claim of the host that no flight record names (its role died, or an older role left a detached install) is ended as abandoned at the first look, and the next host builds at once",async()=>{
+ const w=world(),started=Promise.withResolvers<void>();
+ const dead=host(w,"g1-m16",async request=>{started.resolve();await new Promise<void>(done=>request.signal.addEventListener("abort",()=>done(),{once:true}));return{code:null,lines:[],timedOut:false};},{policy:{electionWindowMilliseconds:0}});
+ await quietly(w,[dead],P.settleMilliseconds+30_000);await started.promise;await dead.stop();w.flights.clear();
+ const directory=greenHealDirectoryV1(w.store,"darwin-arm64",greenHealSetV1(w.contracts.value));
+ const reborn=host(w,"g1-m16",published,{eligible:()=>({ok:false,reason:"a stage runs"})});
+ expect(reborn.claim()).toBeNull();
+ await reborn.tick(true);
+ expect(readGreenHealV1(directory).outcomes.get(1)).toMatchObject({state:"cancelled",origin:"g1-m16"});expect(readGreenHealV1(directory).outcomes.get(1)!.cause).toContain("no role of this host owns the run");
+ const peer=host(w,"g1-m02",async()=>{w.compatible.value=true;return{code:0,lines:[],timedOut:false};},{policy:{electionWindowMilliseconds:0}});
+ await quietly(w,[peer],P.settleMilliseconds+30_000);await peer.idle();
+ expect(readGreenHealV1(directory).outcomes.get(2)?.state,"no lease wait: the cancelled claim costs nothing").toBe("published");expect(w.reports).toEqual([]);
+ dead.stage.abort();await dead.idle();
+});
+
+test("the claim ends as cancelled when the contract files move or a compatible receipt appears and stays; the stage run goes on and its later end changes nothing, and its lines report progress",async()=>{
  const w=world(),policy={electionWindowMilliseconds:0,beatMilliseconds:20,supersedeGraceMilliseconds:0,progressMilliseconds:0};
- let stopped:string|undefined;
- const slow:Build=async request=>{request.onLine("compiling crate 1");request.onLine("compiling crate 2");await new Promise<void>(done=>request.signal.addEventListener("abort",()=>done(),{once:true}));stopped="aborted";return{code:null,lines:[],timedOut:false};};
+ const slow:Build=async request=>{request.line("compiling crate 1");request.line("compiling crate 2");await new Promise<void>(done=>request.signal.addEventListener("abort",()=>done(),{once:true}));return{code:null,lines:[],timedOut:false};};
  const one=host(w,"g1-m01",slow,{policy});
  await quietly(w,[one],P.settleMilliseconds+30_000);
  expect(w.said.some(row=>row.includes("building contract set")&&row.includes("compiling crate 2")&&row.includes("baue Vertragssatz"))).toBe(true);
  const status=JSON.parse(readFileSync(join(w.store,"v1","origins","g1-m01",P.statusName),"utf8")) as GreenHealStatusV1;expect(status).toMatchObject({state:"building",lines:2});
- w.contracts.value={...w.contracts.value,"a.json":"5".repeat(64)};
- await one.idle();expect(stopped).toBe("aborted");
  const directory=greenHealDirectoryV1(w.store,"darwin-arm64",greenHealSetV1({"a.json":"1".repeat(64),"b.json":"2".repeat(64)}));
+ w.contracts.value={...w.contracts.value,"a.json":"5".repeat(64)};
+ await until(()=>readGreenHealV1(directory).outcomes.has(1));
  expect(readGreenHealV1(directory).outcomes.get(1)).toMatchObject({state:"cancelled"});expect(readGreenHealV1(directory).outcomes.get(1)!.cause).toContain("contract files moved");expect(w.reports).toEqual([]);
+ expect(one.claim()).toBeNull();one.stage.abort();await one.idle();expect(readGreenHealV1(directory).outcomes.get(1)?.state).toBe("cancelled");
  const w2=world(),other=host(w2,"g1-m01",slow,{policy});
- await quietly(w2,[other],P.settleMilliseconds+30_000);w2.compatible.value=true;await other.idle();
- const records=readGreenHealV1(greenHealDirectoryV1(w2.store,"darwin-arm64",greenHealSetV1(w2.contracts.value)));
- expect(records.outcomes.get(1)?.state,"the install may have published itself: ended by a peer's receipt it is cancelled, not failed").toBe("cancelled");
+ await quietly(w2,[other],P.settleMilliseconds+30_000);w2.compatible.value=true;
+ const records=()=>readGreenHealV1(greenHealDirectoryV1(w2.store,"darwin-arm64",greenHealSetV1(w2.contracts.value)));
+ await until(()=>records().outcomes.has(1));
+ expect(records().outcomes.get(1)?.state,"the run may have published itself: ended by a peer's receipt it is cancelled, not failed").toBe("cancelled");
+ other.stage.abort();await other.idle();await one.stop();await other.stop();
 });
 
 test("an unfleeted machine and a machine with a compatible receipt do nothing, and a store that is closed is not written",async()=>{
@@ -184,21 +214,18 @@ test("an unfleeted machine and a machine with a compatible receipt do nothing, a
  w.compatible.value=false;const closed=host(w,"g1-m03",published,{store:()=>undefined});await quietly(w,[closed],10*60_000);expect(w.builds).toEqual([]);
 });
 
-test("the real build streams its lines, reports its exit, times out and stops its whole process tree on cancellation",async()=>{
- const dir=temporary("green-heal-run-"),lines:string[]=[];
- const ok=await runGreenHealBuildV1({command:process.execPath,args:["-e","console.log('one');console.error('two');process.exit(3)"],env:{...process.env},cwd:dir,log:join(dir,"log","install.log"),signal:new AbortController().signal,timeoutMilliseconds:20_000,onLine:row=>lines.push(row)});
- expect(ok).toMatchObject({code:3,timedOut:false});expect(lines.sort()).toEqual(["one","two"]);expect(readFileSync(join(dir,"log","install.log"),"utf8").split("\n").filter(Boolean).sort()).toEqual(["one","two"]);
- const hang=["-e","setInterval(()=>{},1000);console.log('up')"];
- const slow=await runGreenHealBuildV1({command:process.execPath,args:hang,env:{...process.env},cwd:dir,signal:new AbortController().signal,timeoutMilliseconds:1500,onLine:()=>undefined});
- expect(slow.timedOut).toBe(true);expect(slow.code).not.toBe(0);
- const control=new AbortController(),running=runGreenHealBuildV1({command:process.execPath,args:hang,env:{...process.env},cwd:dir,signal:control.signal,timeoutMilliseconds:60_000,onLine:row=>{if(row==="up")setTimeout(()=>control.abort(),50);}});
- const started=Date.now(),cancelled=await running;expect(cancelled.timedOut).toBe(false);expect(Date.now()-started).toBeLessThan(15_000);
- const missing=await runGreenHealBuildV1({command:join(dir,"no-such-binary"),args:[],env:{...process.env},cwd:dir,signal:new AbortController().signal,timeoutMilliseconds:5000,onLine:()=>undefined});
- expect(missing).toMatchObject({code:null,spawnFailed:true});
+test("the flight record round-trips through its file, a record of another shape is no flight, and clearing removes it",()=>{
+ const file=join(temporary("green-heal-flight-"),"f","flight.json"),flight=greenHealFlightFileV1(file),row:GreenHealFlightV1={version:1,number:3,origin:"g1-m16",set:"8c68225e",triple:"darwin-arm64",directory:"/store/v1/fleet/green-heal/darwin-arm64/8c68225e",claimedMs:1_000};
+ expect(flight.read()).toBeUndefined();
+ flight.write(row);expect(flight.read()).toEqual(row);
+ writeFileSync(file,JSON.stringify({...row,number:0}));expect(flight.read()).toBeUndefined();
+ writeFileSync(file,"{");expect(flight.read()).toBeUndefined();
+ flight.write(row);flight.clear();expect(flight.read()).toBeUndefined();flight.clear();
 });
 
 test("the schema declares the closed record shapes of the store",()=>{
- expect(Object.keys(schema.definitions).sort()).toEqual(["Beat","Claim","Outcome","Policy","Status"]);
+ expect(Object.keys(schema.definitions).sort()).toEqual(["Beat","Claim","Flight","Outcome","Policy","Status"]);
+ expect(Object.keys(schema.definitions.Flight.const.properties).sort()).toEqual(["claimedMs","directory","number","origin","set","triple","version"]);
  expect(schema.definitions.Outcome.const.properties.state.enum).toEqual(["published","failed","cancelled"]);
  mkdirSync(temporary("green-heal-schema-"),{recursive:true});
 });

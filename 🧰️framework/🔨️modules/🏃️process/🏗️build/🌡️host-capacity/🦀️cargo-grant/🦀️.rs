@@ -1,12 +1,13 @@
 //! 🧊 Identifies Cargo lockfile queries using the registered command and argument policy.
-pub use semio_framework_capacity_run_child::{ParentBookingAuthority, SupplementalAuthority};
-use serde_json::Value;
-use std::sync::LazyLock;
+#[path = "📈️peaks/🦀️.rs"]
+mod peaks;
+#[path = "🧬️schema/🦀️.rs"]
+mod schema;
 
-static POLICY: LazyLock<Value> = LazyLock::new(|| {
-    let schema: Value = serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("Cargo grant schema");
-    schema["definitions"]["Policy"]["const"].clone()
-});
+pub use peaks::{largest_peak_hint, read_peak_hint, recorded_peak_megabytes, write_peak_hint};
+pub use semio_framework_capacity_run_child::{ParentBookingAuthority, SupplementalAuthority};
+use schema::POLICY;
+use serde_json::Value;
 
 fn listed(field: &str, word: &str) -> bool {
     POLICY[field].as_array().expect("Cargo grant word list").iter().any(|item| item == word)
@@ -108,51 +109,6 @@ pub fn lineage(args: &[String]) -> Option<Vec<String>> {
 
 /// 📏 Returns the declared minimum per compiler unit.
 pub fn typical_megabytes()->u64 { POLICY["typicalUnitMegabytes"].as_u64().expect("Cargo typical unit") }
-
-/// 📏 The authored peak class of a compiled unit in megabytes (`unitPeakClasses`): the measured size of a known library or binary, which a cold forecast must not exceed with a generic final-link budget; `None` for an unlisted unit and for a crate type of no class.
-/// @see ../🧪️tests/🦀️cargo-grant/🧫️fixtures/🔣️.json (`recordedPeaks`)
-pub fn recorded_peak_megabytes(package:&str,crate_name:&str,crate_types:&[String])->Option<u64> {
-    let kind=if crate_types.iter().any(|kind|kind=="bin"){"binary"}else if crate_types.iter().any(|kind|kind=="lib"||kind=="rlib"){"library"}else{return None};
-    let name=crate_name.replace('-',"_");
-    POLICY["unitPeakClasses"].as_array().expect("Cargo unit peaks").iter()
-        .find(|unit|unit["packageName"]==package&&unit["name"]==name.as_str()&&unit["kind"]==kind)
-        .map(|unit|unit["megabytes"].as_u64().expect("Cargo unit peak size"))
-}
-
-fn peak_hint_path(directory:&std::path::Path,package:&str)->Option<std::path::PathBuf> {
-    let rule=&POLICY["peakHints"];
-    let valid=!package.is_empty()&&package.len()<=120&&package.bytes().all(|byte|byte.is_ascii_alphanumeric()||byte==b'_'||byte==b'-');
-    valid.then(||directory.join(rule["directory"].as_str().expect("Cargo peak hint directory")).join(format!("{package}.json")))
-}
-
-/// 🔎 The largest peak a broker left for a package, `None` when none was remembered.
-/// @see ../🧬️schema/🔣️.json (`Policy.peakHints`)
-pub fn read_peak_hint(directory:&std::path::Path,package:&str)->Option<u64> {
-    let value:Value=serde_json::from_slice(&std::fs::read(peak_hint_path(directory,package)?).ok()?).ok()?;
-    (value["version"]==POLICY["peakHints"]["version"]).then_some(())?;
-    value["megabytes"].as_u64().filter(|megabytes|*megabytes>0)
-}
-
-/// 🏔 The largest peak any broker left in `directory`, `None` when none was remembered.
-/// @see ../🧬️schema/🔣️.json (`Policy.peakHints`)
-pub fn largest_peak_hint(directory:&std::path::Path)->Option<u64> {
-    let entries=std::fs::read_dir(directory.join(POLICY["peakHints"]["directory"].as_str().expect("Cargo peak hint directory"))).ok()?;
-    entries.filter_map(Result::ok)
-        .filter_map(|entry|entry.file_name().to_str()?.strip_suffix(".json").map(str::to_owned))
-        .filter_map(|package|read_peak_hint(directory,&package))
-        .max()
-}
-
-/// 📝 Remembers the predicted peak of a unit a broker grew its grant for or refused, per package (the largest wins); best effort, never fails a build.
-pub fn write_peak_hint(directory:&std::path::Path,package:&str,megabytes:u64) {
-    let Some(path)=peak_hint_path(directory,package) else{return};
-    if megabytes==0||read_peak_hint(directory,package).is_some_and(|known|known>=megabytes){return;}
-    let record=serde_json::json!({"version":POLICY["peakHints"]["version"],"megabytes":megabytes});
-    let temporary=path.with_extension(format!("{}.tmp",std::process::id()));
-    let _=path.parent().map(std::fs::create_dir_all).transpose()
-        .and_then(|_|std::fs::write(&temporary,record.to_string()))
-        .and_then(|()|std::fs::rename(&temporary,&path));
-}
 
 /// 🔗 The dependency edges of a `Cargo.lock` text: package name to the names it depends on (versions and sources dropped).
 /// @see ../🧬️schema/🔣️.json (`Policy.peakHints.namedPackage`)

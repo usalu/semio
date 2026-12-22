@@ -49,6 +49,7 @@ pub struct GlbMaterializeCursor {
     uv_role:usize,
     pub(super) texture_role: u8,
     pub(super) outline: Option<GlbOutlineAccumulator>,
+    pub(super) edge_layers: Vec<infinite_world::world::World3dEdgeLayer>,
     pub phase: GlbMaterializePhase,
     pub(super) bin_start: usize,
     pub(super) bin_bytes: usize,
@@ -67,7 +68,7 @@ impl GlbMaterializeCursor {
     pub fn original_png_close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{self.texture_png.close_demands(body)}
     pub(super) fn new(schema: GlbSchemaOutput) -> Self {
         let plan = GlbInstancePlanCursor::new(&schema);
-        Self { schema, plan, write: None, lease: None, appearance: None, textures: Vec::new(), texture_bytes: Vec::new(), projection_source: Vec::new(), decoded_texture: None,texture_hash:Default::default(),texture_digest:[0;2],texture_png:Default::default(),texture_submission:None,texture_worker:None,texture_cancelled:Arc::new(AtomicBool::new(false)), texture: 0, uv_role:0, texture_role: 0, outline: None, phase: GlbMaterializePhase::Plan, bin_start: 0, bin_bytes: 0, instance: 0, item: 0, normal_substep: 0, normal_indices: [0; 3], normal_positions: [[0.0; 3]; 3], normal_face: [0.0; 3] }
+        Self { schema, plan, write: None, lease: None, appearance: None, textures: Vec::new(), texture_bytes: Vec::new(), projection_source: Vec::new(), decoded_texture: None,texture_hash:Default::default(),texture_digest:[0;2],texture_png:Default::default(),texture_submission:None,texture_worker:None,texture_cancelled:Arc::new(AtomicBool::new(false)), texture: 0, uv_role:0, texture_role: 0, outline: None, edge_layers: Vec::new(), phase: GlbMaterializePhase::Plan, bin_start: 0, bin_bytes: 0, instance: 0, item: 0, normal_substep: 0, normal_indices: [0; 3], normal_positions: [[0.0; 3]; 3], normal_face: [0.0; 3] }
     }
 
     pub fn step(&mut self, owner: &RendererAssetFetchOwner, pages: &RendererAssetPageIndex,cx:&mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
@@ -165,7 +166,9 @@ impl GlbMaterializeCursor {
             let index = self.read_source_index(owner, pages, primitive, source, vertex_count)?;
             *point = self.read_vec(owner, pages, primitive.position, index, 3)?[..3].try_into().expect("fixed GLB line position");
         }
-        self.outline.as_mut().ok_or("GLB materializer lost its outline owner")?.push_segment(line.matrix, points)?;
+        let outline = self.outline.as_mut().ok_or("GLB materializer lost its outline owner")?;
+        outline.layer = line.layer;
+        outline.push_segment(line.matrix, points)?;
         self.item += 1;
         Ok(false)
     }
@@ -332,7 +335,9 @@ impl GlbMaterializeCursor {
                     let value = self.read_vec(owner, pages, primitive.position, index, 3)?;
                     points[component as usize] = [value[0], value[1], value[2]];
                 }
-                self.outline.as_mut().ok_or("GLB materializer lost its outline owner")?.push_triangle(self.instance, instance.matrix, points)?;
+                let outline = self.outline.as_mut().ok_or("GLB materializer lost its outline owner")?;
+                outline.layer = instance.layer;
+                outline.push_triangle(self.instance, instance.matrix, points)?;
                 self.item += 1;
                 Ok(false)
             }
@@ -561,7 +566,7 @@ impl GlbMaterializeCursor {
             GlbMaterializePhase::OutlineEdges => {
                 let outline = self.outline.as_ref().ok_or("GLB materializer lost its outline owner")?;
                 let Some(edge) = outline.segments.get(self.item as usize).copied() else {
-                    self.outline = None;
+                    self.edge_layers = self.outline.take().map(|outline| outline.ranges).unwrap_or_default();
                     self.phase = GlbMaterializePhase::Seal;
                     return Ok(false);
                 };

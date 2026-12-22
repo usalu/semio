@@ -1428,6 +1428,143 @@
           ]
         }
       }
+    },
+    {
+      "name": "an installed generation this machine adopted from the newest receipt and re-signed is current",
+      "nowMs": 1800000000000,
+      "triple": "darwin-arm64",
+      "rows": [
+        {
+          "triple": "darwin-arm64",
+          "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+          "at": 1799982000000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "a",
+            "policy": "a"
+          }
+        },
+        {
+          "triple": "darwin-arm64",
+          "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+          "at": 1799996400000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "a",
+            "policy": "a"
+          }
+        }
+      ],
+      "installed": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "adopted": "2222222222222222222222222222222222222222222222222222222222222222",
+      "adoptedRelease": "cacacacacacacacacacacacacacacacacacacacacacacacacacacacacacacaca"
+    },
+    {
+      "name": "an installed adoption of an older generation is replaced by the newest",
+      "nowMs": 1800000000000,
+      "triple": "darwin-arm64",
+      "rows": [
+        {
+          "triple": "darwin-arm64",
+          "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+          "at": 1799982000000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "a",
+            "policy": "a"
+          }
+        },
+        {
+          "triple": "darwin-arm64",
+          "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+          "at": 1799996400000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "a",
+            "policy": "a"
+          }
+        }
+      ],
+      "installed": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "adopted": "1111111111111111111111111111111111111111111111111111111111111111",
+      "adoptedRelease": "c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9"
+    },
+    {
+      "name": "an adoption that names another release receipt of the newest binary is not current",
+      "nowMs": 1800000000000,
+      "triple": "darwin-arm64",
+      "rows": [
+        {
+          "triple": "darwin-arm64",
+          "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+          "at": 1799982000000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "a",
+            "policy": "a"
+          }
+        },
+        {
+          "triple": "darwin-arm64",
+          "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+          "at": 1799996400000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "a",
+            "policy": "a"
+          }
+        }
+      ],
+      "installed": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "adopted": "2222222222222222222222222222222222222222222222222222222222222222",
+      "adoptedRelease": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
+    {
+      "name": "reason: a stale installed adoption of the newest generation leaves nothing newer",
+      "nowMs": 1800000000000,
+      "triple": "darwin-arm64",
+      "rows": [
+        {
+          "triple": "darwin-arm64",
+          "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+          "at": 1799982000000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "a",
+            "policy": "a"
+          }
+        },
+        {
+          "triple": "darwin-arm64",
+          "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+          "at": 1799996400000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "a",
+            "policy": "a"
+          }
+        }
+      ],
+      "installed": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "adopted": "2222222222222222222222222222222222222222222222222222222222222222",
+      "adoptedRelease": "cacacacacacacacacacacacacacacacacacacacacacacacacacacacacacacaca",
+      "installedStale": true
     }
   ]
 }

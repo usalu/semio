@@ -577,5 +577,49 @@
    "everyStageProgresses": false,
    "maximumPasses": 1
   }
+ ],
+ "passes": [
+  {
+   "id": "assured-items-ignore-the-slice",
+   "spentItems": 63,
+   "elapsedUs": 900000,
+   "sliceUs": 8000,
+   "expect": true
+  },
+  {
+   "id": "assured-items-need-no-clock",
+   "spentItems": 0,
+   "elapsedUs": null,
+   "sliceUs": 8000,
+   "expect": true
+  },
+  {
+   "id": "beyond-assured-inside-slice",
+   "spentItems": 64,
+   "elapsedUs": 7999,
+   "sliceUs": 8000,
+   "expect": true
+  },
+  {
+   "id": "beyond-assured-at-slice",
+   "spentItems": 64,
+   "elapsedUs": 8000,
+   "sliceUs": 8000,
+   "expect": false
+  },
+  {
+   "id": "beyond-assured-without-clock",
+   "spentItems": 64,
+   "elapsedUs": null,
+   "sliceUs": 8000,
+   "expect": false
+  },
+  {
+   "id": "safety-bound-is-the-grant-not-the-slice",
+   "spentItems": 4000,
+   "elapsedUs": 10,
+   "sliceUs": 8000,
+   "expect": true
+  }
  ]
 }

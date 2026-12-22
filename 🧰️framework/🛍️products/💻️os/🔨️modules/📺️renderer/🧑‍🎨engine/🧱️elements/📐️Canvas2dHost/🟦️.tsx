@@ -1,4 +1,5 @@
-import { Surface } from "@semio-tech/ui-react";
+import { focusDrawingSurfaceV1 } from "../🏛️ShellHost/⌨️gesture-keys/🟦️.ts";
+import { Surface, useLabel } from "@semio-tech/ui-react";
 import { WasmCanvas } from "@semio-tech/framework/canvas/react-renderer";
 import { ContextMenuController } from "@semio-tech/ui-react";
 import { type ComponentSceneHostProps } from "@semio-tech/framework";
@@ -12,6 +13,7 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
   const { sessionRef, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, setViewportSize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu } = useSceneState({ node, onAction });
   const { handleDragOver, handleDragLeave, handleDrop } = usePublishCatalogueDragState({ windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch });
   const { onContextMenu } = useContextMenu({ sessionRef, requestContextMenu, node, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, setViewportSize });
+  const surfaceLabel = useLabel("ui.host.canvas2d");
   if (!scene) return <div className="semio-canvas-2d-empty">{emptySceneLabel}</div>;
   return (
     <Surface
@@ -19,6 +21,12 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
       className="semio-canvas-2d-host relative h-full min-h-[24rem] w-full"
       data-controller-id={node.controllerId}
       data-surface-id={node.surfaceId}
+      data-window-instance-id={windowInstanceId || undefined}
+      data-drawing-surface=""
+      tabIndex={0}
+      role="group"
+      aria-label={surfaceLabel}
+      onPointerDownCapture={(event) => focusDrawingSurfaceV1(event.currentTarget)}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
@@ -34,6 +42,7 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
         viewportWidth={viewportSize.width}
         viewportHeight={viewportSize.height}
         onDispatch={(action, args) => dispatch(action, args)}
+        onGhost={(shapes) => sessionRef.current?.setGestureGhost(shapes)}
       />
       <CanvasPresenceOverlayV1
         runtimeKey={presenceRuntimeKey}

@@ -1,5 +1,11 @@
 """🎟️ Independent Python oracle of the fleet lease: the megabytes the grant of one fleet job books on the machine that runs it (the need of its gate class, a test file by its declared budget when within bounds, else the declared peak of any other action, else the build kind of the host policy), the label the grant carries in the ledger and the refusal reason the worker reports for a reason of the host capacity gate. Reads the numbers from the schema of the need rule. `python3 🐍️.py` rewrites the vectors, `--check` fails when they are stale."""
 import json,os,sys
+import importlib.util,pathlib
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixtures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixtures)
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 RULES=json.load(open(os.path.join(HERE,"..","..","🌡️load","🧮️need","🧬️schema","🔣️.json")))["definitions"]["Policy"]["const"]
@@ -39,6 +45,7 @@ def build():
 
 if __name__=="__main__":
     text=json.dumps(build(),ensure_ascii=False,indent=1)+"\n"
-    if "--check" in sys.argv:
-        if open(TARGET,encoding="utf8").read()!=text:sys.exit("stale vectors: run python3 🐍️.py")
-    else:open(TARGET,"w",encoding="utf8").write(text)
+    try:
+        fixtures.expect_fixture(TARGET, text)
+    except fixtures.FixtureMismatch as mismatch:
+        sys.exit(str(mismatch))

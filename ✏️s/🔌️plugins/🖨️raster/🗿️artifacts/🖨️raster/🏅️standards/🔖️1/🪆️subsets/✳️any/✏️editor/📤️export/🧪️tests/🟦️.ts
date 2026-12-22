@@ -17,6 +17,24 @@ test("Export PNG oracle preserves all RGBA channels",async()=>{
   expect(result.info.width).toBe(width);expect(result.info.height).toBe(height);expect([...result.data]).toEqual(pixels);
 });
 
+const oddFile=process.env.RASTER_EXPORT_ODD_ORACLE_OUTPUT;
+test.skipIf(!oddFile)("sharp reads the exported odd-sized image with its alpha",async()=>{
+  const {width,height}=fixture.oddImage,{data,info}=await sharp(oddFile!).raw().toBuffer({resolveWithObject:true});
+  expect([info.width,info.height,info.channels]).toEqual([width,height,4]);
+  expect([...data]).toEqual(Array.from({length:width*height*4},(_,i)=>{const value=(i*37+Math.floor(i/5))%256;return i%4===3?Math.max(value,1):value;}));
+});
+
+const largeFile=process.env.RASTER_EXPORT_LARGE_ORACLE_OUTPUT;
+test.skipIf(!largeFile)("sharp reads every layer of the large exported canvas",async()=>{
+  const {columns,rows,layerWidth,layerHeight,translucentLayer,translucentAlpha,probe}=fixture.largeCanvas;
+  const {data,info}=await sharp(largeFile!,{limitInputPixels:false}).raw().toBuffer({resolveWithObject:true});
+  expect([info.width,info.height,info.channels]).toEqual([columns*layerWidth,rows*layerHeight,4]);
+  for(let index=0;index<columns*rows;index++){
+    const at=((Math.floor(index/columns)*layerHeight+probe.y)*info.width+(index%columns)*layerWidth+probe.x)*4;
+    expect([...data.subarray(at,at+4)]).toEqual([probe.x%256,Math.floor(probe.y/8)%256,index*12,index===translucentLayer?translucentAlpha:255]);
+  }
+},60_000);
+
 test("Export progress schema admits every localized stage",async()=>{
   const Ajv=(await import("ajv")).default,schema=(await import("../🧬️schema/🔣️.json")).default,validate=new Ajv().compile(schema);
   for(const [stage,labels] of Object.entries(fixture.labels))expect(validate({stage,...labels,completedUnits:1})).toBe(true);

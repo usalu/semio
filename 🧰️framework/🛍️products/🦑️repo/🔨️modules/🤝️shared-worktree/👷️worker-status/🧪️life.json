@@ -1,0 +1,446 @@
+{
+ "verdicts": [
+  {
+   "name": "marked at once",
+   "look": {
+    "marked": true,
+    "loaded": true,
+    "running": true,
+    "exited": false,
+    "elapsedMilliseconds": 0
+   },
+   "expected": "alive"
+  },
+  {
+   "name": "marked after it ended",
+   "look": {
+    "marked": true,
+    "loaded": true,
+    "running": false,
+    "exited": true,
+    "elapsedMilliseconds": 4000
+   },
+   "expected": "alive"
+  },
+  {
+   "name": "marked although unloaded",
+   "look": {
+    "marked": true,
+    "loaded": false,
+    "running": false,
+    "exited": false,
+    "elapsedMilliseconds": 500
+   },
+   "expected": "alive"
+  },
+  {
+   "name": "not loaded",
+   "look": {
+    "marked": false,
+    "loaded": false,
+    "running": false,
+    "exited": false,
+    "elapsedMilliseconds": 0
+   },
+   "expected": "failed"
+  },
+  {
+   "name": "ended without a marker",
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": false,
+    "exited": true,
+    "elapsedMilliseconds": 3000
+   },
+   "expected": "failed"
+  },
+  {
+   "name": "still running early",
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": true,
+    "exited": false,
+    "elapsedMilliseconds": 1000
+   },
+   "expected": "wait"
+  },
+  {
+   "name": "still running just before the bound",
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": true,
+    "exited": false,
+    "elapsedMilliseconds": 119500
+   },
+   "expected": "wait"
+  },
+  {
+   "name": "not yet started early",
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": false,
+    "exited": false,
+    "elapsedMilliseconds": 500
+   },
+   "expected": "wait"
+  },
+  {
+   "name": "running at the bound",
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": true,
+    "exited": false,
+    "elapsedMilliseconds": 120000
+   },
+   "expected": "held"
+  },
+  {
+   "name": "running long after the bound",
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": true,
+    "exited": false,
+    "elapsedMilliseconds": 840000
+   },
+   "expected": "held"
+  },
+  {
+   "name": "relaunched process with an earlier exit still running",
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": true,
+    "exited": true,
+    "elapsedMilliseconds": 120000
+   },
+   "expected": "held"
+  },
+  {
+   "name": "never ran within the bound",
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": false,
+    "exited": false,
+    "elapsedMilliseconds": 120000
+   },
+   "expected": "silent"
+  }
+ ],
+ "subjects": [
+  {
+   "name": "worktree in Documents",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>Label</key><string>tech.semio.fleet.worker-status</string><key>WorkingDirectory</key><string>/Users/w/Documents/semio/x</string><key>ProgramArguments</key><array><string>/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost</string><string>/usr/local/bin/repo</string><string>./📜️script.ts</string><string>serve</string></array></dict></plist>",
+   "home": "/Users/w",
+   "expected": {
+    "binary": "/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost",
+    "folder": "/Users/w/Documents",
+    "directory": "/Users/w/Documents/semio/x"
+   }
+  },
+  {
+   "name": "worktree in Desktop, home with a trailing slash",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>Label</key><string>tech.semio.fleet.worker-status</string><key>WorkingDirectory</key><string>/Users/w/Desktop/semio</string><key>ProgramArguments</key><array><string>/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost</string><string>/usr/local/bin/repo</string><string>./📜️script.ts</string><string>serve</string></array></dict></plist>",
+   "home": "/Users/w/",
+   "expected": {
+    "binary": "/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost",
+    "folder": "/Users/w/Desktop",
+    "directory": "/Users/w/Desktop/semio"
+   }
+  },
+  {
+   "name": "the Downloads folder itself",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>Label</key><string>tech.semio.fleet.worker-status</string><key>WorkingDirectory</key><string>/Users/w/Downloads</string><key>ProgramArguments</key><array><string>/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost</string><string>/usr/local/bin/repo</string><string>./📜️script.ts</string><string>serve</string></array></dict></plist>",
+   "home": "/Users/w",
+   "expected": {
+    "binary": "/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost",
+    "folder": "/Users/w/Downloads",
+    "directory": "/Users/w/Downloads"
+   }
+  },
+  {
+   "name": "a sibling that only starts like Documents",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>Label</key><string>tech.semio.fleet.worker-status</string><key>WorkingDirectory</key><string>/Users/w/Documents-old/semio</string><key>ProgramArguments</key><array><string>/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost</string><string>/usr/local/bin/repo</string><string>./📜️script.ts</string><string>serve</string></array></dict></plist>",
+   "home": "/Users/w",
+   "expected": {
+    "binary": "/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost",
+    "folder": "/Users/w/Documents-old/semio",
+    "directory": "/Users/w/Documents-old/semio"
+   }
+  },
+  {
+   "name": "outside the protected folders",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>Label</key><string>tech.semio.fleet.worker-status</string><key>WorkingDirectory</key><string>/opt/semio</string><key>ProgramArguments</key><array><string>/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost</string><string>/usr/local/bin/repo</string><string>./📜️script.ts</string><string>serve</string></array></dict></plist>",
+   "home": "/Users/w",
+   "expected": {
+    "binary": "/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost",
+    "folder": "/opt/semio",
+    "directory": "/opt/semio"
+   }
+  },
+  {
+   "name": "an escaped home",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>Label</key><string>tech.semio.fleet.worker-status</string><key>WorkingDirectory</key><string>/Users/A &amp; B/Documents/semio</string><key>ProgramArguments</key><array><string>/Users/A &amp; B/h/SemioFleetHost</string><string>/usr/local/bin/repo</string><string>./📜️script.ts</string><string>serve</string></array></dict></plist>",
+   "home": "/Users/A & B",
+   "expected": {
+    "binary": "/Users/A & B/h/SemioFleetHost",
+    "folder": "/Users/A & B/Documents",
+    "directory": "/Users/A & B/Documents/semio"
+   }
+  },
+  {
+   "name": "another account's Documents",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>Label</key><string>tech.semio.fleet.worker-status</string><key>WorkingDirectory</key><string>/Users/v/Documents/semio</string><key>ProgramArguments</key><array><string>/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost</string><string>/usr/local/bin/repo</string><string>./📜️script.ts</string><string>serve</string></array></dict></plist>",
+   "home": "/Users/w",
+   "expected": {
+    "binary": "/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost",
+    "folder": "/Users/v/Documents/semio",
+    "directory": "/Users/v/Documents/semio"
+   }
+  },
+  {
+   "name": "the HOME of the definition wins over the given home",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>Label</key><string>tech.semio.fleet.worker-status</string><key>WorkingDirectory</key><string>/Users/A &amp; B/Documents/semio</string><key>ProgramArguments</key><array><string>/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost</string><string>./📜️script.ts</string></array><key>EnvironmentVariables</key><dict><key>PATH</key><string>/usr/bin</string><key>HOME</key><string>/Users/A &amp; B</string></dict></dict></plist>",
+   "home": "/var/root",
+   "expected": {
+    "binary": "/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost",
+    "folder": "/Users/A & B/Documents",
+    "directory": "/Users/A & B/Documents/semio"
+   }
+  },
+  {
+   "name": "the HOME of the definition does not hold the directory",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>Label</key><string>tech.semio.fleet.worker-status</string><key>WorkingDirectory</key><string>/Users/w/Documents/semio</string><key>ProgramArguments</key><array><string>/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost</string><string>./📜️script.ts</string></array><key>EnvironmentVariables</key><dict><key>PATH</key><string>/usr/bin</string><key>HOME</key><string>/Users/v</string></dict></dict></plist>",
+   "home": "/Users/w",
+   "expected": {
+    "binary": "/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost",
+    "folder": "/Users/w/Documents/semio",
+    "directory": "/Users/w/Documents/semio"
+   }
+  }
+ ],
+ "linuxUnits": [
+  {
+   "name": "the rendered unit",
+   "unit": "[Unit]\nDescription=semio fleet worker status\nStartLimitIntervalSec=0\n\n[Service]\nWorkingDirectory=\"/home/w/semio/x\"\nEnvironment=\"SEMIO_LANGUAGE=en\"\nExecStart=/usr/local/bin/repo ./📜️script.ts serve\nCPUWeight=1000\nRestart=always\nRestartSec=2\n\n[Install]\nWantedBy=default.target\n",
+   "marker": "/home/w/.local/share/semio/fleet/worker-status/life/0f5c8a52-3b1e-4d7a-9c2e-6a1b2c3d4e5f.json"
+  },
+  {
+   "name": "a marker that needs systemd quoting",
+   "unit": "[Unit]\nDescription=semio fleet worker status\nStartLimitIntervalSec=0\n\n[Service]\nWorkingDirectory=\"/home/w/semio/x\"\nEnvironment=\"SEMIO_LANGUAGE=en\"\nExecStart=/usr/local/bin/repo ./📜️script.ts serve\nCPUWeight=1000\nRestart=always\nRestartSec=2\n\n[Install]\nWantedBy=default.target\n",
+   "marker": "/home/a b/50% $HOME \"q\" \\x/life/0f5c8a52-3b1e-4d7a-9c2e-6a1b2c3d4e5f.json"
+  },
+  {
+   "name": "serve with an option",
+   "unit": "[Unit]\nDescription=semio fleet worker status\nStartLimitIntervalSec=0\n\n[Service]\nWorkingDirectory=\"/home/w/semio/x\"\nEnvironment=\"SEMIO_LANGUAGE=en\"\nExecStart=/usr/local/bin/repo ./📜️script.ts serve --client /x\nCPUWeight=1000\nRestart=always\nRestartSec=2\n\n[Install]\nWantedBy=default.target\n",
+   "marker": "/m/0f5c8a52-3b1e-4d7a-9c2e-6a1b2c3d4e5f.json"
+  },
+  {
+   "name": "no install section and no restart",
+   "unit": "[Service]\nExecStart=/opt/repo ./📜️script.ts serve\n",
+   "marker": "/m/0f5c8a52-3b1e-4d7a-9c2e-6a1b2c3d4e5f.json"
+  },
+  {
+   "name": "no script to probe",
+   "unit": "[Service]\nExecStart=/bin/true\nRestart=always\n",
+   "marker": "/m/x.json"
+  },
+  {
+   "name": "a different verb",
+   "unit": "[Service]\nExecStart=/opt/repo ./📜️script.ts snapshot\n",
+   "marker": "/m/x.json"
+  }
+ ],
+ "linuxLooks": [
+  {
+   "name": "active",
+   "show": "LoadState=loaded\nActiveState=active\nExecMainExitTimestampMonotonic=0\n",
+   "marked": false,
+   "elapsedMilliseconds": 500,
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": true,
+    "exited": false
+   },
+   "verdict": "wait"
+  },
+  {
+   "name": "active past the bound",
+   "show": "LoadState=loaded\nActiveState=active\nExecMainExitTimestampMonotonic=0\n",
+   "marked": false,
+   "elapsedMilliseconds": 120000,
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": true,
+    "exited": false
+   },
+   "verdict": "held"
+  },
+  {
+   "name": "exited with its marker",
+   "show": "LoadState=loaded\nActiveState=inactive\nExecMainExitTimestampMonotonic=8123456\n",
+   "marked": true,
+   "elapsedMilliseconds": 1000,
+   "look": {
+    "marked": true,
+    "loaded": true,
+    "running": false,
+    "exited": true
+   },
+   "verdict": "alive"
+  },
+  {
+   "name": "failed without a marker",
+   "show": "LoadState=loaded\nActiveState=failed\nExecMainExitTimestampMonotonic=99\n",
+   "marked": false,
+   "elapsedMilliseconds": 1000,
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": false,
+    "exited": true
+   },
+   "verdict": "failed"
+  },
+  {
+   "name": "activating",
+   "show": "ActiveState=activating\nLoadState=loaded\nExecMainExitTimestampMonotonic=0\n",
+   "marked": false,
+   "elapsedMilliseconds": 0,
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": true,
+    "exited": false
+   },
+   "verdict": "wait"
+  },
+  {
+   "name": "never started within the bound",
+   "show": "LoadState=loaded\nActiveState=inactive\nExecMainExitTimestampMonotonic=0\n",
+   "marked": false,
+   "elapsedMilliseconds": 120000,
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": false,
+    "exited": false
+   },
+   "verdict": "silent"
+  },
+  {
+   "name": "unit not found",
+   "show": "LoadState=not-found\nActiveState=inactive\nExecMainExitTimestampMonotonic=0\n",
+   "marked": false,
+   "elapsedMilliseconds": 0,
+   "look": {
+    "marked": false,
+    "loaded": false,
+    "running": false,
+    "exited": false
+   },
+   "verdict": "failed"
+  }
+ ],
+ "windowsLooks": [
+  {
+   "name": "running",
+   "look_text": "State=Running\r\nLastTaskResult=267009\r\n",
+   "marked": false,
+   "elapsedMilliseconds": 500,
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": true,
+    "exited": false
+   },
+   "verdict": "wait"
+  },
+  {
+   "name": "running past the bound",
+   "look_text": "State=Running\r\nLastTaskResult=267009\r\n",
+   "marked": false,
+   "elapsedMilliseconds": 120000,
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": true,
+    "exited": false
+   },
+   "verdict": "held"
+  },
+  {
+   "name": "ran with its marker",
+   "look_text": "State=Ready\r\nLastTaskResult=0\r\n",
+   "marked": true,
+   "elapsedMilliseconds": 1500,
+   "look": {
+    "marked": true,
+    "loaded": true,
+    "running": false,
+    "exited": true
+   },
+   "verdict": "alive"
+  },
+  {
+   "name": "ran to an error without a marker",
+   "look_text": "State=Ready\r\nLastTaskResult=-2147024894\r\n",
+   "marked": false,
+   "elapsedMilliseconds": 1500,
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": false,
+    "exited": true
+   },
+   "verdict": "failed"
+  },
+  {
+   "name": "has not run yet",
+   "look_text": "State=Ready\r\nLastTaskResult=267011\r\n",
+   "marked": false,
+   "elapsedMilliseconds": 500,
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": false,
+    "exited": false
+   },
+   "verdict": "wait"
+  },
+  {
+   "name": "queued past the bound",
+   "look_text": "State=Queued\r\nLastTaskResult=267011\r\n",
+   "marked": false,
+   "elapsedMilliseconds": 120000,
+   "look": {
+    "marked": false,
+    "loaded": true,
+    "running": false,
+    "exited": false
+   },
+   "verdict": "silent"
+  },
+  {
+   "name": "absent",
+   "look_text": "State=Absent\r\n",
+   "marked": false,
+   "elapsedMilliseconds": 0,
+   "look": {
+    "marked": false,
+    "loaded": false,
+    "running": false,
+    "exited": false
+   },
+   "verdict": "failed"
+  }
+ ]
+}

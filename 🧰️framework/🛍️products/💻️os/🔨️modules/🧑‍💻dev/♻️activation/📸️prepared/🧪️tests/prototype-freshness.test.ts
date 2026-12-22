@@ -19,8 +19,10 @@ test("prepared activation freshness uses only the captured component owner", () 
     .values(target.pluginId, captured.pluginId, target.packageId, captured.packageId, target.directoryName, captured.directoryName, target.cratePath, captured.cratePath, prototype.pluginId, captured.pluginId, prototype.componentPackageId, captured.packageId, prototype.productionPackage, captured.packageName, prototype.alternatePackage, target.packageName, prototype.manifest, target.cratePath + "/Cargo.toml", fixture.owner)[0]!;
    expect(Boolean(accepted), row.name).toBe(row.root !== null);
    if (!accepted) expect(() => preparedSourceOwnerRootV1(target, captured, prototype), row.name).toThrow();
-   else expect(join("/cut", preparedSourceOwnerRootV1(target, captured, prototype)), row.name).toBe(row.root);
+   else expect(join("/cut", preparedSourceOwnerRootV1(target, captured, prototype)), row.name).toBe(row.root!);
   }
+  const composition = { ...alternate, cratePath: fixture.composition.cratePath };
+  expect(join("/cut", preparedSourceOwnerRootV1(composition, source, { ...prototype, manifest: composition.cratePath + "/Cargo.toml" }))).toBe(fixture.composition.root);
   expect(() => preparedSourceOwnerRootV1(alternate, source, { ...prototype, manifest: "hub/other/Cargo.toml" })).toThrow();
   expect(() => preparedSourceOwnerRootV1({ ...source, packageName: "forged" }, source)).toThrow();
   expect(() => preparedSourceOwnerRootV1({ ...source, directoryName: "forged" }, source, prototype)).toThrow();

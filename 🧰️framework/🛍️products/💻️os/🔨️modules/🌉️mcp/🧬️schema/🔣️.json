@@ -984,31 +984,25 @@
           "type": "string"
         },
         "canonicalPayload": {
-          "items": {
-            "minimum": 0.0,
-            "type": "integer"
-          },
-          "type": "array"
+          "type": "integer",
+          "minimum": 0.0
         },
         "dependencies": {
+          "type": "array",
           "items": {
+            "type": "array",
             "items": [
               {
                 "type": "string"
               },
               {
-                "items": {
-                  "minimum": 0.0,
-                  "type": "integer"
-                },
-                "type": "array"
+                "type": "integer",
+                "minimum": 0.0
               }
             ],
             "maxItems": 2,
-            "minItems": 2,
-            "type": "array"
-          },
-          "type": "array"
+            "minItems": 2
+          }
         },
         "generation": {
           "minimum": 0.0,
@@ -1025,25 +1019,19 @@
           "type": "string"
         },
         "policy": {
-          "items": {
-            "minimum": 0.0,
-            "type": "integer"
-          },
-          "type": "array"
+          "type": "integer",
+          "minimum": 0.0
         },
         "policyVersion": {
           "minimum": 0.0,
           "type": "integer"
         },
         "previousState": {
-          "items": {
-            "minimum": 0.0,
-            "type": "integer"
-          },
           "type": [
-            "array",
+            "integer",
             "null"
-          ]
+          ],
+          "minimum": 0.0
         },
         "requestedCacheMode": {
           "$ref": "#/$defs/ArtifactInferenceCacheModeV1"
@@ -1128,14 +1116,11 @@
           "type": "string"
         },
         "canonicalPayload": {
-          "items": {
-            "minimum": 0.0,
-            "type": "integer"
-          },
           "type": [
-            "array",
+            "integer",
             "null"
-          ]
+          ],
+          "minimum": 0.0
         },
         "complete": {
           "type": "boolean"
@@ -2303,7 +2288,7 @@
           "type": "integer"
         },
         "maximumDepth": {
-          "maximum": 4294967295,
+          "maximum": 128,
           "minimum": 0,
           "type": "integer"
         },
@@ -2373,13 +2358,7 @@
       },
       "required": [
         "artifactId",
-        "inferenceSchema",
-        "documentGeneration",
-        "revision",
-        "cancellationId",
-        "workUnits",
-        "maximumElapsedMilliseconds",
-        "retainedPolicy"
+        "inferenceSchema"
       ],
       "type": "object"
     },
@@ -2394,6 +2373,30 @@
         },
         "complete": {
           "type": "boolean"
+        },
+        "contentStamp": {
+          "additionalProperties": false,
+          "properties": {
+            "artifactId": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$",
+              "type": "string"
+            },
+            "contentSha256": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "kind": {
+              "const": "snapshot-content/v1"
+            }
+          },
+          "required": [
+            "kind",
+            "artifactId",
+            "contentSha256"
+          ],
+          "type": "object"
         },
         "inferenceSchema": {
           "type": "string"
@@ -2475,13 +2478,7 @@
         }
       },
       "required": [
-        "documentId",
-        "documentGeneration",
-        "revision",
-        "cancellationId",
-        "workUnits",
-        "maximumElapsedMilliseconds",
-        "retainedPolicy"
+        "documentId"
       ],
       "type": "object"
     },
@@ -2703,6 +2700,9 @@
           "type": "string"
         },
         "message": {},
+        "partial": {
+          "type": "object"
+        },
         "progress": {},
         "result": {},
         "status": {

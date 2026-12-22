@@ -295,7 +295,7 @@ pub(super) fn prepare_workspace(root: &Path, registry: &Value, args: &[String], 
         Namespace::Managed => Some(Ok(())),
         Namespace::Detached if !allow_detached => deny("workspaceDetached", root.join("node_modules"), root.display()),
         Namespace::Drifted if !allow_detached => {
-            if let Some(code) = crate::repo_cli::heal_installation(args) { return Some(Err(code)); }
+            if let Some(code) = crate::repo_cli::build_request::reinstall::heal(args) { return Some(Err(code)); }
             deny("workspaceDrifted", root.join(namespace::rejected_declaration(root).unwrap_or("node_modules")), root.display())
         }
         Namespace::Detached | Namespace::Drifted => Some(Ok(())),
@@ -617,7 +617,7 @@ pub fn early_task_plan(args: &[String]) -> Option<EarlyTaskPlan> {
     current_plan::before_mesh_candidate(args, || {
         entrypoint::promotion_requested(&env)
             || semio_framework_repo_graph_pinned_snapshot::coordinates(&env).is_some()
-            || reinstall::is_install(entrypoint::command_words(args))
+            || reinstall::is_install(version::command_words(args))
     }).then(|| current_plan::request(args, &env)).flatten().map(EarlyTaskPlan)
 }
 

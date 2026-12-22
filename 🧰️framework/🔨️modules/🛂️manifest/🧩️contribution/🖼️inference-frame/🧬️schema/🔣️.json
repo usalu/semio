@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.framework.manifest.inference-frame",
+  "title": "Inference frame law",
+  "description": "Byte framing of inference requests, results and result chunks: magic, little endian u32 header length, header JSON, body of the segments in declared order.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["frameMagic", "chunkMagic", "chunkBytes", "frames", "refused", "transport"],
+  "properties": {
+    "frameMagic": { "const": "SIF1" },
+    "chunkMagic": { "const": "SIC1" },
+    "chunkBytes": { "const": 1048576 },
+    "frames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["header", "segments", "frameHex"],
+        "properties": {
+          "header": { "type": "string" },
+          "segments": { "type": "array", "items": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 255 } } },
+          "frameHex": { "type": "string", "pattern": "^([0-9a-f]{2})+$" }
+        }
+      }
+    },
+    "refused": { "type": "array", "items": { "type": "string", "pattern": "^([0-9a-f]{2})*$" } },
+    "transport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["documentBytes", "childBytes", "multiplier", "increment"],
+      "properties": {
+        "documentBytes": { "type": "integer", "minimum": 33554433 },
+        "childBytes": { "type": "integer", "minimum": 1 },
+        "multiplier": { "type": "integer" },
+        "increment": { "type": "integer" }
+      }
+    }
+  }
+}

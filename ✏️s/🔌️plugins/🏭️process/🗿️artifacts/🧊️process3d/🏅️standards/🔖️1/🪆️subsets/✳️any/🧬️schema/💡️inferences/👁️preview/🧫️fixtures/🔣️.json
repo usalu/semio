@@ -1,0 +1,177 @@
+{
+  "machine": {
+    "id": "m",
+    "label": {
+      "en": "Machine",
+      "de": "Maschine"
+    },
+    "description": {
+      "en": "d",
+      "de": "d"
+    },
+    "iconId": "scissors",
+    "capabilities": [
+      {
+        "id": "cap",
+        "label": {
+          "en": "Cap",
+          "de": "Fähigkeit"
+        },
+        "description": {
+          "en": "d",
+          "de": "d"
+        },
+        "iconId": "scissors",
+        "recipe": {
+          "recipe": "sphereCut",
+          "radius": "minDepth"
+        },
+        "parameters": [
+          {
+            "id": "minDepth",
+            "label": {
+              "en": "Mindepth",
+              "de": "Mindepth (de)"
+            },
+            "value": 0.04,
+            "unit": "length",
+            "min": 0.0,
+            "max": 10.0,
+            "step": 0.001
+          },
+          {
+            "id": "maxHeight",
+            "label": {
+              "en": "Maxheight",
+              "de": "Maxheight (de)"
+            },
+            "value": 0.1,
+            "unit": "length",
+            "min": 0.0,
+            "max": 10.0,
+            "step": 0.001
+          },
+          {
+            "id": "reach",
+            "label": {
+              "en": "Reach",
+              "de": "Reach (de)"
+            },
+            "value": 0.1,
+            "unit": "length",
+            "min": 0.0,
+            "max": 10.0,
+            "step": 0.001
+          },
+          {
+            "id": "pad",
+            "label": {
+              "en": "Pad",
+              "de": "Pad (de)"
+            },
+            "value": 0.1,
+            "unit": "length",
+            "min": 0.0,
+            "max": 10.0,
+            "step": 0.001
+          },
+          {
+            "id": "turns",
+            "label": {
+              "en": "Turns",
+              "de": "Turns (de)"
+            },
+            "value": 3.0,
+            "unit": "count",
+            "min": 0.0,
+            "max": 10.0,
+            "step": 1.0
+          },
+          {
+            "id": "angle",
+            "label": {
+              "en": "Angle",
+              "de": "Angle (de)"
+            },
+            "value": 0.5235987755982988,
+            "unit": "angle",
+            "min": 0.0,
+            "max": 3.2,
+            "step": 0.01
+          },
+          {
+            "id": "pitch",
+            "label": {
+              "en": "Pitch",
+              "de": "Pitch (de)"
+            },
+            "value": 1.5,
+            "unit": "ratio",
+            "min": 0.0,
+            "max": 5.0,
+            "step": 0.01
+          },
+          {
+            "id": "wait",
+            "label": {
+              "en": "Wait",
+              "de": "Wait (de)"
+            },
+            "value": 2.5,
+            "unit": "duration",
+            "min": 0.0,
+            "max": 60.0,
+            "step": 0.1
+          }
+        ],
+        "rules": [
+          {
+            "id": "r",
+            "left": {
+              "operand": "stock",
+              "quantity": "height"
+            },
+            "comparison": "atLeast",
+            "right": {
+              "operand": "parameter",
+              "id": "minDepth"
+            },
+            "factor": 1.0,
+            "margin": 0.0,
+            "severity": "error",
+            "message": {
+              "en": "r violated",
+              "de": "r verletzt"
+            }
+          }
+        ],
+        "duration": {
+          "setupSeconds": 20.0,
+          "secondsPerCubicMeter": 600.0
+        }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "tall enough stock",
+      "stock": {
+        "width": 0.5,
+        "depth": 0.4,
+        "height": 0.05
+      },
+      "state": "ok",
+      "passed": true
+    },
+    {
+      "name": "stock below the minimum depth",
+      "stock": {
+        "width": 0.5,
+        "depth": 0.4,
+        "height": 0.03
+      },
+      "state": "blocked",
+      "passed": false
+    }
+  ]
+}

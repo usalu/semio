@@ -84,6 +84,39 @@
       "comparisonProfiles": [
         "semantic-spreadsheet-v1"
       ]
+    },
+    {
+      "id": "pandas-xlsx-ecma-376-calculate-reference",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "pandas",
+      "version": "3.0.3",
+      "packages": [
+        {
+          "package": "openpyxl",
+          "version": "3.1.5",
+          "license": "MIT",
+          "homepage": "https://openpyxl.readthedocs.io",
+          "role": "independent formula tokenizer"
+        }
+      ],
+      "engine": {
+        "family": "pandas",
+        "implementation": "pandas and numpy aggregation over openpyxl-tokenized formulas",
+        "version": "3.0.3"
+      },
+      "capabilities": [
+        "xlsx-ecma-376-calculate"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://pandas.pydata.org",
+      "rationale": "🧮️ Re-derives the committed `VALUE`, `SUBTOTAL` and `PIVOTBY` results without any repository code. Its replay lives at `📕️xlsx/🔮️oracles/🔭️third-party-generators/🧮️calculation-values.py` (`<repo>/.venv/bin/python <script> verify`; pandas, numpy and openpyxl are locked in `uv.lock`). `VALUE` of a logical is not re-derived.",
+      "comparisonProfiles": [
+        "semantic-spreadsheet-v1"
+      ]
     }
   ],
   "mutationCatalogs": [

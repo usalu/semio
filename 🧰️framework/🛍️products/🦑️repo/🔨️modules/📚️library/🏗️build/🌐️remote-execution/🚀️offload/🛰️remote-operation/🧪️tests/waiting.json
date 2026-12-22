@@ -79,6 +79,19 @@
    "queued": false,
    "en": null,
    "de": null
+  },
+  {
+   "name": "a refusal after acceptance carries the worker's own message to the requester, who prints it in full",
+   "declines": [
+    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m11), 3 with headroom, 0 eligible; g1-m11 refused by not-ready saying \"not serving until promoted: the promotion of the new implementation failed (blocked: a.ts:1:1 broken) / bedient nicht bis zur Beförderung: die Beförderung der neuen Implementierung ist gescheitert (blocked: a.ts:1:1 broken)\")"
+   ],
+   "queued": false,
+   "en": [
+    "g1-m11: declined (refused; execution: no-idle-machine, g1-m11 refused after accepting, by not-ready: not serving until promoted: the promotion of the new implementation failed (blocked: a.ts:1:1 broken) / bedient nicht bis zur Beförderung: die Beförderung der neuen Implementierung ist gescheitert (blocked: a.ts:1:1 broken))"
+   ],
+   "de": [
+    "g1-m11: abgelehnt (refused; Ausführung: no-idle-machine, g1-m11 lehnte nach der Annahme ab, wegen not-ready: not serving until promoted: the promotion of the new implementation failed (blocked: a.ts:1:1 broken) / bedient nicht bis zur Beförderung: die Beförderung der neuen Implementierung ist gescheitert (blocked: a.ts:1:1 broken))"
+   ]
   }
  ]
 }

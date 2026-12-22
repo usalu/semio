@@ -2,6 +2,12 @@
 
 use super::*;
 
+/// ⏱️ The interactive thread's share of one preview pump; with the clock granularity below it stays under four milliseconds.
+#[cfg(not(target_os = "wasi"))]
+const ICON_SVG_PREVIEW_SLICE_US: u64 = 3_500;
+#[cfg(not(target_os = "wasi"))]
+const ICON_SVG_PREVIEW_CLOCK_UNITS: u32 = 16;
+
 //#region 📮️RuntimeMailbox
 impl<R: MailboxRuntime> RuntimeMailbox<R> {
     pub(super) fn pump_renderer_asset_decode_step(&self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<RendererAssetDecodeTurnKind, semio_framework_job::OriginalTurnFailure> {
@@ -263,9 +269,16 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
     }
 
     #[cfg(not(target_os = "wasi"))]
-    pub fn pump_icon_svg_preview(&self, now: f64) -> bool {
+    pub fn pump_icon_svg_preview(&self, now: f64, cx: &semio_framework_job::StepContext<'_>) -> bool {
         let wake = self.0.waker.lock().expect("runtime completion waker lock").clone();
-        semio_renderer_wgpu_icon_host::svg_panes::advance(now, wake, |host, key, width, height, pixels| {
+        let clock = cx.now_us;
+        let end = clock().map(|start| start.saturating_add(ICON_SVG_PREVIEW_SLICE_US).min(cx.deadline_us()));
+        let mut units = 0_u32;
+        let more = move || {
+            units = units.wrapping_add(1);
+            units % ICON_SVG_PREVIEW_CLOCK_UNITS != 0 || end.is_some_and(|end| clock().is_some_and(|now| now < end))
+        };
+        semio_renderer_wgpu_icon_host::svg_panes::advance(now, wake, more, |host, key, width, height, pixels| {
             semio_renderer_wgpu_scene_canvas2d::queue_decoded_raster_upload_retaining_source(host, key.into(), width, height, pixels).map(|_| ())
         })
     }

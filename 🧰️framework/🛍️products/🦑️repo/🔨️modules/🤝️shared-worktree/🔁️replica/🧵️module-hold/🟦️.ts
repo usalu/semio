@@ -1,6 +1,8 @@
-import{renderMessageV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+import{clippedTextV1,renderBoundedMessageV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import texts from "./📖️texts/🔣️.json" with {type:"json"};
+import resilienceSchema from "../../🛡️resilience/🧬️schema/🔣️.json" with {type:"json"};
+const FINDING_TEXT_MAXIMUM:number=resilienceSchema.definitions.Finding.properties.en.maxLength;
 
 /** 📐️ The numbers of the module hold, read from the schema that the Rust implementation reads too. */
 export type ModuleHoldPolicyV1=Readonly<{holdMilliseconds:number;maximumBytes:number;warmFiles:number;warmVisits:number;findingMilliseconds:number;findingLimit:number;extensions:readonly string[]}>;
@@ -444,7 +446,7 @@ export class ModuleHoldV1{
   for(const [path,row] of this.forced)if(now-row.sinceMs>=this.policy.findingMilliseconds+this.policy.holdMilliseconds)this.forced.delete(path);
   return [...this.forced.entries()].sort((left,right)=>left[1].sinceMs-right[1].sinceMs||(left[0]<right[0]?-1:1)).slice(0,this.policy.findingLimit).map(([path,row])=>{
    const variables={path,detail:row.detail??"",importer:row.importer??"",seconds:Math.round(this.policy.holdMilliseconds/1000)},key=`finding.module-inconsistent.${row.reason}`;
-   return {version:1,kind:"module-inconsistent",origin,reason:row.reason,count:1,sinceMs:row.sinceMs,sample:row.importer===null?[path]:[path,row.importer],en:moduleHoldTextV1("en",key,variables),de:moduleHoldTextV1("de",key,variables)};
+   return {version:1,kind:"module-inconsistent",origin,reason:row.reason,count:1,sinceMs:row.sinceMs,sample:(row.importer===null?[path]:[path,row.importer]).map(text=>clippedTextV1(text,FINDING_TEXT_MAXIMUM)),en:moduleHoldTextV1("en",key,variables),de:moduleHoldTextV1("de",key,variables)};
   });
  }
 
@@ -454,5 +456,5 @@ export class ModuleHoldV1{
 
 /** 💬️ Renders one message of the catalogue in one language; no language is assumed. */
 export function moduleHoldTextV1(language:"en"|"de",key:string,variables:Readonly<Record<string,string|number>>):string{
- return renderMessageV1((texts.messages as Readonly<Record<string,Readonly<Record<"en"|"de",string>>>>),key,language,variables);
+ return renderBoundedMessageV1((texts.messages as Readonly<Record<string,Readonly<Record<"en"|"de",string>>>>),key,language,variables,FINDING_TEXT_MAXIMUM);
 }

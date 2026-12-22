@@ -178,6 +178,9 @@ fn a_gable_is_a_hip_whose_short_edges_do_not_move() {
     let heights: Vec<f64> = wall.nodes.iter().map(|&n| skeleton.nodes[n as usize].time).collect();
     assert_eq!(heights.len(), 3);
     assert!((heights.iter().cloned().fold(0.0, f64::max) - skeleton.peak()).abs() < 1e-9);
+    assert!(wall.nodes.iter().all(|&n| (skeleton.nodes[n as usize].point.x - 10.0).abs() < 1e-12), "the gable end stays on its edge");
+    let swept: f64 = skeleton.faces.iter().map(|face| skeleton.face_area(face)).sum();
+    assert!((swept - 40.0).abs() < 1e-12, "no plan area is lost to the gable ends: {swept}");
 }
 
 #[test]

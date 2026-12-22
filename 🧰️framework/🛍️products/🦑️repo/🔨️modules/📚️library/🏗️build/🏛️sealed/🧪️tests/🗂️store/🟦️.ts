@@ -12,7 +12,7 @@ import{buildSourceClosureIdentityV1,buildSourceClosureStreamLoaderV1}from"../../
 import policyData from"../../🔣️.json";
 import schema from"../../🧬️schema/🔣️.json";
 import{implementationModeV1,retireOrphanedSealedEntriesV1,sealedStoreDirectoryV1,type ImplementationModeV1,readSealedBlockedV1,readSealedPointerV1,readSealedReceiptV1,readSealedSnapshotV1,sealedBlockedOfV1,sealedEntryOfV1,sealedLanguagesV1,sealedPointerOfV1,sealedReceiptOfV1,sealedTextV1,sealedTreeDriftV1,sealedTreeOfCaptureV1,sealedChangesV1,type SealedPolicyV1}from"../../🟦️.ts";
-import{collectSealedStoreV1,resolveSealedImplementationV1,sealedStaleStampV1,syntaxRowsOfSnapshotV1}from"../../📤️promotion/🟦️.ts";
+import{collectNamedContentsV1,collectSealedStoreV1,resolveSealedImplementationV1,sealedStaleStampV1,syntaxRowsOfSnapshotV1}from"../../📤️promotion/🟦️.ts";
 import{fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,labelOfTextV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1}from"../🧫️fixtures/🟦️.ts";
 import inheritedPin from"../🧫️fixtures/🪪️inherited-pin.json";
 import syntaxCorpus from"../🔬️syntax/🔣️.json";
@@ -49,6 +49,9 @@ test("a peer's syntax error in a file with proven bytes is held back at the orig
  expect(labelOfTextV1(staged.text)).toBe("A");
  expect(w.notices.join(""),"original syntax location is actionable").toMatch(/tool\/helper\.ts:\d+:\d+ /u);
  expect(w.notices.join("")).toContain("held back");
+ const held=JSON.parse(readFileSync(join(w.entry.directory,"held.json"),"utf8")) as{digest:string;rows:{path:string;live:string;proven:string}[]};
+ expect(held.digest).toBe(staged.pointer.digest);expect(held.rows.map(row=>row.path)).toEqual(["tool/helper.ts"]);
+ expect(held.rows[0]!.live).not.toBe(held.rows[0]!.proven);
 });
 
 test("held-back missing export emits the original validation location without moving the pointer",async()=>{
@@ -86,7 +89,7 @@ test("a cold promotion publishes snapshot, receipt and pointer; the digest is th
  expect(readFileSync(w.entry.pointer,"utf8")).toBe(JSON.stringify(pointer));
  const second=await w.run();
  expect(second.status).toBe("fresh");expect(w.count.captures).toBe(1);expect(second.text).toBe(first.text);
- const out=await new Promise<string>(accept=>{const child=spawn(process.execPath,[...capturedLoaderPrefixV1(buildSourceClosureStreamLoaderV1),pointer.digest,"x","y"],{stdio:["ignore","pipe","pipe","pipe"],env:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}});let output="";child.stdout!.on("data",data=>output+=data);child.stderr!.on("data",data=>output+=data);child.on("close",()=>accept(output));(child.stdio[3] as NodeJS.WritableStream).end(second.text);});
+ const out=await new Promise<string>(accept=>{const child=spawn(process.execPath,[...capturedLoaderPrefixV1(buildSourceClosureStreamLoaderV1),pointer.digest,"x","y"],{stdio:["ignore","pipe","pipe","pipe"],env:{...process.env,[contentsVariableV1]:w.entry.store,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}});let output="";child.stdout!.on("data",data=>output+=data);child.stderr!.on("data",data=>output+=data);child.on("close",()=>accept(output));(child.stdio[3] as NodeJS.WritableStream).end(second.text);});
  expect(out).toBe("RAN A 1 x,y\n");
 });
 
@@ -158,6 +161,26 @@ test("an older digest returns without a second validation, and collection keeps 
  expect(tight.maximumBytes).toBe(1);
 });
 
+test("a promotion writes each content once; the collection takes the contents only a superseded snapshot named, never one a kept snapshot or a live lease names, and never a fresh one",async()=>{
+ const policy:SealedPolicyV1={...testPolicyV1,keepPrevious:0,quietMilliseconds:600_000},quiet:SealedPolicyV1={...policy,quietMilliseconds:0};
+ const w=world("A",policy),store=new ContentStoreV1(w.entry.store),contentsOf=(digest:string)=>new Set(manifestContentsV1(readFileSync(w.entry.snapshot(digest),"utf8")));
+ await w.run();const first=readSealedPointerV1(w.entry)!;
+ const stored=store.list().length;expect(stored).toBe(contentsOf(first.digest).size);
+ setFixtureTreeV1(w.root,"B");await w.run();const second=readSealedPointerV1(w.entry)!;
+ const only=[...contentsOf(first.digest)].filter(sha=>!contentsOf(second.digest).has(sha));
+ expect(only).toHaveLength(1);expect(store.list().length).toBe(stored+1);
+ const later=Date.now()+120_000;
+ expect(collectNamedContentsV1(w.entry.store,later,policy).removed).toBe(0);
+ rmSync(join(w.entry.store,"contents","collected.json"),{force:true});
+ const old=new Date(Date.now()-3_600_000);utimesSync(join(w.entry.store,"contents",only[0]!.slice(0,2),only[0]!),old,old);
+ const release=leaseContentsV1(store,only,Date.now());
+ expect(collectNamedContentsV1(w.entry.store,later,quiet).removed).toBe(0);expect(store.has(only[0]!)).toBe(true);
+ release();expect(store.has(only[0]!)).toBe(true);
+ rmSync(join(w.entry.store,"contents","collected.json"),{force:true});
+ collectSealedStoreV1(w.root,w.entry,second,later,quiet);
+ expect(existsSync(w.entry.snapshot(first.digest))).toBe(false);expect(store.has(only[0]!)).toBe(false);expect(new Set(store.list())).toEqual(contentsOf(second.digest));
+});
+
 test("a tree that changes while it is captured is read again where it moved and the stable result is promoted after one capture",async()=>{
  const w=world();const good=await w.run();
  let calls=0;const base=fixtureCaptureV1(w.root);
@@ -176,7 +199,7 @@ test("a waiting promoter can be cancelled, and the transpiler agrees with the in
  await expect(waiter).rejects.toThrow("stopped");
  expect((await holder).status).toBe("promoted");
  for(const item of syntaxCorpus.cases){
-  const mine=syntaxRowsOfSnapshotV1([{path:item.path,base64:Buffer.from(item.source).toString("base64")}]);
+  const mine=syntaxRowsOfSnapshotV1([{path:item.path,bytes:()=>Buffer.from(item.source)}]);
   const theirs=ts.transpileModule(item.source,{fileName:item.path,reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ESNext,module:ts.ModuleKind.ESNext,jsx:ts.JsxEmit.Preserve}}).diagnostics??[];
   expect(mine.length===0,item.id+" "+JSON.stringify(mine)).toBe(item.valid);
   expect(theirs.length===0,item.id+" typescript").toBe(item.valid);
@@ -190,8 +213,8 @@ test("a handcrafted captured program retains its code while descriptor reads see
   const w=world("A",testPolicyV1,join(checkout,".cache","test-sandbox")),entry=join(w.root,"tool/drift.ts"),helper=join(w.root,"tool/helper.ts"),treeFile=join(w.root,"tree.json"),core=relative(join(w.root,"tool"),fileURLToPath(new URL("../../🟦️.ts",import.meta.url))).replaceAll("\\","/");
   const program='import{readFileSync}from"node:fs";import{createHash}from"node:crypto";import{relative,join}from"node:path";import{v}from"./helper.ts";import{sealedTreeDriftV1}from'+JSON.stringify(core)+';export async function runCapturedBuildSourceV1(args:string[]){const root=args[0]!,tree=JSON.parse(readFileSync(args[1]!,"utf8")),path=args[2]!,naive=args[3]==="true";const row=tree.files.find((item:string[])=>item[0]===path),fresh=naive?createHash("sha256").update(readFileSync(join(root,path))).digest("hex")===row[1]:undefined,result=naive?{fresh,changed:fresh?[]:[path]}:sealedTreeDriftV1(root,tree);console.log(JSON.stringify({...result,changed:result.changed.map((item:string)=>relative(args[4]!,join(root,item)).replaceAll("\\\\","/")),captured:v}));}';
   writeFileSync(entry,program);writeFileSync(treeFile,"{}");
-  const candidate=await fixtureCaptureV1(checkout,relative(checkout,entry).replaceAll("\\","/"),undefined,join(w.root,".memo.json"))(new AbortController().signal),text=JSON.stringify(candidate.snapshot),digest=buildSourceClosureIdentityV1(candidate.snapshot),tree=sealedTreeOfCaptureV1(checkout,candidate.snapshot.files,candidate.structure)!;writeFileSync(treeFile,JSON.stringify(tree));
-  const inside=()=>new Promise<unknown>((accept,reject)=>{const child=spawn(process.execPath,[...capturedLoaderPrefixV1(buildSourceClosureStreamLoaderV1),digest,checkout,treeFile,relative(checkout,helper).replaceAll("\\","/"),String(naive),w.root],{stdio:["ignore","pipe","pipe","pipe"],env:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}});let out="";child.stdout!.on("data",data=>out+=data);child.stderr!.on("data",data=>out+=data);child.on("error",reject);child.on("close",code=>{if(code!==0){reject(Error(out));return;}try{accept(JSON.parse(out.trim().split("\n").pop()!));}catch(error){reject(error);}});(child.stdio[3]as NodeJS.WritableStream).end(text);});
+  const candidate=await fixtureCaptureV1(checkout,relative(checkout,entry).replaceAll("\\","/"),undefined,join(w.root,".memo.json"))(new AbortController().signal),contentsStore=new ContentStoreV1(w.root),stored=candidate.snapshot.files.map(file=>{contentsStore.put(file.sha256,file.bytes());return file;}),manifest={...candidate.snapshot,files:stored.map(({path,sha256,size,imports})=>({path,sha256,size,imports}))},text=manifestTextV1(manifest),digest=buildSourceClosureIdentityV1(manifest),tree=sealedTreeOfCaptureV1(checkout,candidate.snapshot.files,candidate.structure)!;writeFileSync(treeFile,JSON.stringify(tree));
+  const inside=()=>new Promise<unknown>((accept,reject)=>{const child=spawn(process.execPath,[...capturedLoaderPrefixV1(buildSourceClosureStreamLoaderV1),digest,checkout,treeFile,relative(checkout,helper).replaceAll("\\","/"),String(naive),w.root],{stdio:["ignore","pipe","pipe","pipe"],env:{...process.env,[contentsVariableV1]:w.root,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}});let out="";child.stdout!.on("data",data=>out+=data);child.stderr!.on("data",data=>out+=data);child.on("error",reject);child.on("close",code=>{if(code!==0){reject(Error(out));return;}try{accept(JSON.parse(out.trim().split("\n").pop()!));}catch(error){reject(error);}});(child.stdio[3]as NodeJS.WritableStream).end(text);});
   expect(await inside()).toEqual({fresh:true,changed:[],captured:"A"});setFixtureTreeV1(w.root,"B");expect(await inside()).toEqual(naive?{fresh:true,changed:[],captured:"A"}:{fresh:false,changed:["tool/helper.ts"],captured:"A"});expect(sealedTreeDriftV1(checkout,tree).changed).toContain(relative(checkout,helper).replaceAll("\\","/"));
  }
 },120_000);
@@ -330,6 +353,8 @@ test("what a command does with a snapshot under explicit promotion equals the ve
 });
 import{mkdtempSync}from"node:fs";
 import{tmpdir}from"node:os";
+import{contentsVariableV1}from"../../../📥️source/🔏️closure/🧪️tests/🗃️contents/🟦️.ts";
+import{ContentStoreV1,leaseContentsV1,manifestContentsV1,manifestTextV1}from"../../🌳️state/🟦️.ts";
 test("the quiet time of a drift is the newest local change of its paths, a gone path counts by its nearest directory, and the settle window is shorter than the notice window",()=>{
  const root=mkdtempSync(join(tmpdir(),"sealed-changed-")),old=new Date(Date.now()-3600_000);
  try{

@@ -1,0 +1,451 @@
+{
+ "cases": [
+  {
+   "inference": "s.flow.flow.inference",
+   "slot": "content",
+   "child": {
+    "schema": "s.stdio.semio@v1/flow",
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "step",
+      "label": "A",
+      "position": {
+       "x": 0,
+       "y": 0
+      }
+     },
+     {
+      "id": "b",
+      "kind": "step",
+      "label": "B",
+      "position": {
+       "x": 1,
+       "y": 0
+      }
+     }
+    ],
+    "edges": [
+     {
+      "id": "a-b",
+      "from": {
+       "node": "a",
+       "port": "out"
+      },
+      "to": {
+       "node": "b",
+       "port": "in"
+      },
+      "kind": "sequence"
+     }
+    ]
+   },
+   "expected": {
+    "/topology/nodeCount": 2
+   }
+  },
+  {
+   "inference": "s.dag.dag.inference",
+   "slot": "content",
+   "child": {
+    "schema": "s.stdio.semio@v1/graph",
+    "nodes": [
+     {
+      "id": {
+       "value": "a"
+      },
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "width": 1,
+      "height": 1,
+      "properties": []
+     },
+     {
+      "id": {
+       "value": "b"
+      },
+      "position": {
+       "x": 1,
+       "y": 0
+      },
+      "width": 1,
+      "height": 1,
+      "properties": []
+     }
+    ],
+    "edges": [
+     {
+      "id": {
+       "value": "a-b"
+      },
+      "source": {
+       "value": "a"
+      },
+      "target": {
+       "value": "b"
+      },
+      "properties": []
+     }
+    ]
+   },
+   "expected": {
+    "/topology/nodeCount": 2
+   }
+  },
+  {
+   "inference": "s.sequence.sequence.inference",
+   "slot": "content",
+   "child": {
+    "schema": "s.stdio.semio@v1/flow",
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "step",
+      "label": "A",
+      "position": {
+       "x": 0,
+       "y": 0
+      }
+     },
+     {
+      "id": "b",
+      "kind": "step",
+      "label": "B",
+      "position": {
+       "x": 1,
+       "y": 0
+      }
+     }
+    ],
+    "edges": [
+     {
+      "id": "a-b",
+      "from": {
+       "node": "a",
+       "port": "out"
+      },
+      "to": {
+       "node": "b",
+       "port": "in"
+      },
+      "kind": "sequence"
+     }
+    ]
+   },
+   "expected": {
+    "/topology/nodeCount": 2
+   }
+  },
+  {
+   "inference": "s.imperative.procedure.inference",
+   "slot": "flow",
+   "child": {
+    "schema": "s.stdio.semio@v1/flow",
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "step",
+      "label": "A",
+      "position": {
+       "x": 0,
+       "y": 0
+      }
+     },
+     {
+      "id": "b",
+      "kind": "step",
+      "label": "B",
+      "position": {
+       "x": 1,
+       "y": 0
+      }
+     }
+    ],
+    "edges": [
+     {
+      "id": "a-b",
+      "from": {
+       "node": "a",
+       "port": "out"
+      },
+      "to": {
+       "node": "b",
+       "port": "in"
+      },
+      "kind": "sequence"
+     }
+    ]
+   },
+   "expected": {
+    "/topology/nodeCount": 2
+   }
+  },
+  {
+   "inference": "s.reasoning.wires.inference",
+   "slot": "content",
+   "child": {
+    "schema": "s.stdio.semio@v1/graph",
+    "nodes": [
+     {
+      "id": {
+       "value": "a"
+      },
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "width": 1,
+      "height": 1,
+      "properties": []
+     },
+     {
+      "id": {
+       "value": "b"
+      },
+      "position": {
+       "x": 1,
+       "y": 0
+      },
+      "width": 1,
+      "height": 1,
+      "properties": []
+     }
+    ],
+    "edges": [
+     {
+      "id": {
+       "value": "a-b"
+      },
+      "source": {
+       "value": "a"
+      },
+      "target": {
+       "value": "b"
+      },
+      "properties": []
+     }
+    ]
+   },
+   "expected": {
+    "/topology/nodeCount": 2,
+    "/topology/edgeCount": 1
+   }
+  },
+  {
+   "inference": "s.playbook.playbook.inference",
+   "slot": "flow",
+   "child": {
+    "schema": "s.stdio.semio@v1/flow",
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "step",
+      "label": "A",
+      "position": {
+       "x": 0,
+       "y": 0
+      }
+     },
+     {
+      "id": "b",
+      "kind": "step",
+      "label": "B",
+      "position": {
+       "x": 1,
+       "y": 0
+      }
+     }
+    ],
+    "edges": [
+     {
+      "id": "a-b",
+      "from": {
+       "node": "a",
+       "port": "out"
+      },
+      "to": {
+       "node": "b",
+       "port": "in"
+      },
+      "kind": "sequence"
+     }
+    ]
+   },
+   "expected": {
+    "/topology/nodeCount": 2
+   }
+  },
+  {
+   "inference": "s.process.process3d.inference",
+   "slot": "steps",
+   "child": {
+    "schema": "s.stdio.semio@v1/flow",
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "step",
+      "label": "A",
+      "position": {
+       "x": 0,
+       "y": 0
+      }
+     },
+     {
+      "id": "b",
+      "kind": "step",
+      "label": "B",
+      "position": {
+       "x": 1,
+       "y": 0
+      }
+     }
+    ],
+    "edges": [
+     {
+      "id": "a-b",
+      "from": {
+       "node": "a",
+       "port": "out"
+      },
+      "to": {
+       "node": "b",
+       "port": "in"
+      },
+      "kind": "sequence"
+     }
+    ]
+   },
+   "expected": {
+    "/stepCount": 2
+   }
+  },
+  {
+   "inference": "s.cad.cad.inference",
+   "slot": "breps",
+   "child": {
+    "schema": "s.stdio.semio@v1/brep",
+    "vertices": [
+     {
+      "id": "v1",
+      "point": {
+       "x": 1,
+       "y": 2,
+       "z": 3
+      },
+      "tol": 0.001
+     }
+    ]
+   },
+   "expected": {
+    "/vertexCount": 1
+   },
+   "parent": {
+    "breps": [
+     {
+      "childId": "brep-1",
+      "target": {
+       "artifactId": "brep-1",
+       "dialect": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "brep"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "inference": "s.trinity.jack.inference",
+   "slot": "content",
+   "child": {
+    "schema": "s.stdio.semio@v1/graph",
+    "nodes": [
+     {
+      "id": {
+       "value": "a"
+      },
+      "position": {
+       "x": 0,
+       "y": 0
+      },
+      "width": 1,
+      "height": 1,
+      "properties": []
+     },
+     {
+      "id": {
+       "value": "b"
+      },
+      "position": {
+       "x": 1,
+       "y": 0
+      },
+      "width": 1,
+      "height": 1,
+      "properties": []
+     }
+    ],
+    "edges": [
+     {
+      "id": {
+       "value": "a-b"
+      },
+      "source": {
+       "value": "a"
+      },
+      "target": {
+       "value": "b"
+      },
+      "properties": []
+     }
+    ]
+   },
+   "expected": {}
+  },
+  {
+   "inference": "s.imperative.procedure.run",
+   "slot": "flow",
+   "child": {
+    "schema": "s.stdio.semio@v1/flow",
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "step",
+      "label": "A",
+      "position": {
+       "x": 0,
+       "y": 0
+      }
+     },
+     {
+      "id": "b",
+      "kind": "step",
+      "label": "B",
+      "position": {
+       "x": 1,
+       "y": 0
+      }
+     }
+    ],
+    "edges": [
+     {
+      "id": "a-b",
+      "from": {
+       "node": "a",
+       "port": "out"
+      },
+      "to": {
+       "node": "b",
+       "port": "in"
+      },
+      "kind": "sequence"
+     }
+    ]
+   },
+   "expected": {}
+  }
+ ]
+}

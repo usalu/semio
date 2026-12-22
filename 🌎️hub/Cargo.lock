@@ -7451,9 +7451,57 @@ name = "semio-framework-pixels-codecs"
 version = "0.1.0"
 dependencies = [
  "semio-framework-2d-retire",
- "semio-framework-deflate",
- "semio-framework-io-base64",
+ "semio-framework-pixels-image",
+ "semio-framework-pixels-jpeg",
+ "semio-framework-pixels-png",
+ "semio-framework-pixels-raster",
+]
+
+[[package]]
+name = "semio-framework-pixels-gif"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-image"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-retire",
  "semio-framework-io-binary-source",
+ "semio-framework-pixels-gif",
+ "semio-framework-pixels-jpeg",
+ "semio-framework-pixels-png",
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-pixels-jpeg"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-pixels-png"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-deflate",
+ "semio-framework-io-binary-source",
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-raster"
+version = "0.1.0"
+dependencies = [
  "semio-framework-value",
  "semio-framework-value-persistent",
 ]
@@ -10827,6 +10875,7 @@ dependencies = [
  "semio-s-artifact-layout-layout-editor-commands",
  "semio-s-artifact-layout-layout-editor-panels",
  "semio-s-artifact-layout-layout-viewer",
+ "semio-s-artifact-layout-original-body",
  "semio-s-artifact-stdio-dwg",
  "semio-s-artifact-stdio-dxf",
  "semio-s-artifact-stdio-json",
@@ -16923,6 +16972,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-hash",
+ "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-schema-state",
@@ -19342,6 +19392,7 @@ dependencies = [
 name = "semio-os-mcp-tools-gateway"
 version = "0.1.0"
 dependencies = [
+ "semio-framework",
  "semio-framework-async",
  "semio-framework-hash",
  "semio-framework-value",
@@ -19359,6 +19410,7 @@ dependencies = [
  "semio-os-mcp-tools-inference",
  "semio-os-mcp-wire",
  "semio-os-mcp-workspace",
+ "semio-os-shell",
  "serde_json",
 ]
 
@@ -19579,6 +19631,19 @@ dependencies = [
  "semio-framework-job-worker-authority",
  "semio-framework-value",
  "tokio",
+]
+
+[[package]]
+name = "semio-os-shell"
+version = "0.1.0"
+dependencies = [
+ "schemars",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-config",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -22151,6 +22216,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-plugin-guest-contract",
+ "semio-plugin-host-guest-runtime",
  "semio-plugin-host-post-turn-relay",
  "serde",
 ]
@@ -26762,6 +26828,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-bim-model-authored",
  "semio-s-artifact-bim-model-components",
  "semio-s-artifact-bim-model-coordination",
  "semio-s-artifact-bim-model-dispatch-context",
@@ -28498,6 +28565,7 @@ dependencies = [
  "semio-s-artifact-bim-model-sheets",
  "semio-s-artifact-bim-model-snapshot",
  "semio-s-artifact-bim-model-storey-levels",
+ "semio-s-artifact-bim-model-tests",
  "semio-s-artifact-bim-model-tests-2",
  "semio-s-artifact-bim-model-wall-layout",
  "semio-s-artifact-stdio-contract",
@@ -39829,6 +39897,7 @@ dependencies = [
  "semio-s-artifact-cad-cad-model",
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-brep",
+ "semio-s-artifact-stdio-semio-model",
 ]
 
 [[package]]
@@ -43667,16 +43736,20 @@ dependencies = [
  "semio-framework-schema-composition",
  "semio-framework-schema-registry",
  "semio-framework-schema-state",
+ "semio-framework-value",
+ "semio-framework-value-derive",
  "semio-framework-value-native-decoding",
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-fem-2d-diff",
  "semio-s-artifact-fem-2d-diff-document",
  "semio-s-artifact-fem-2d-editor",
+ "semio-s-artifact-fem-2d-engine",
  "semio-s-artifact-fem-2d-io",
  "semio-s-artifact-fem-2d-model",
  "semio-s-artifact-fem-2d-viewer",
  "semio-s-fem-material",
+ "semio-s-fem-model",
  "semio-s-fem-node",
  "semio-s-fem-receiving",
  "semio-ui-locale",
@@ -44314,15 +44387,19 @@ dependencies = [
  "semio-framework-schema-composition",
  "semio-framework-schema-registry",
  "semio-framework-schema-state",
+ "semio-framework-value",
+ "semio-framework-value-derive",
  "semio-framework-value-native-decoding",
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-fem-3d-diff-document",
  "semio-s-artifact-fem-3d-editor",
+ "semio-s-artifact-fem-3d-engine",
  "semio-s-artifact-fem-3d-io",
  "semio-s-artifact-fem-3d-model",
  "semio-s-artifact-fem-3d-viewer",
  "semio-s-fem-material",
+ "semio-s-fem-model",
  "semio-s-fem-node",
  "semio-ui-locale",
 ]
@@ -48120,6 +48197,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-draw-drawing-model",
  "semio-s-artifact-layout-layout-diff",
+ "semio-s-artifact-layout-layout-io-step-background-geometry",
  "semio-s-artifact-layout-layout-model",
  "semio-s-artifact-layout-layout-mutations",
  "semio-s-artifact-stdio-contract",
@@ -48133,6 +48211,13 @@ dependencies = [
  "semio-s-artifact-stdio-xml",
  "semio-s-artifact-stdio-zip",
  "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-layout-layout-io-step-background-geometry"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-io-ports",
 ]
 
 [[package]]
@@ -48334,6 +48419,24 @@ dependencies = [
  "semio-s-artifact-layout-layout-mutations",
  "semio-ui-locale",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-layout-original-body"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-reference",
+ "semio-framework-dsl-record",
+ "semio-framework-job",
+ "semio-framework-schema-composition",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-plugin-guest-contract",
+ "semio-plugin-runtime-ops-document",
+ "semio-s-artifact-layout-layout-model",
+ "semio-s-artifact-layout-layout-mutations",
 ]
 
 [[package]]
@@ -49211,6 +49314,7 @@ dependencies = [
  "semio-s-artifact-norm-din16798-inferences",
  "semio-s-artifact-norm-din16798-io",
  "semio-s-artifact-norm-din16798-schema",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -49628,6 +49732,7 @@ dependencies = [
  "semio-s-artifact-norm-din18599-schema",
  "semio-s-artifact-stdio-semio-table-model",
  "semio-s-artifact-stdio-semio-value-model",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -50015,6 +50120,7 @@ dependencies = [
  "semio-s-artifact-norm-din4108-inferences",
  "semio-s-artifact-norm-din4108-io",
  "semio-s-artifact-norm-din4108-schema",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -50430,6 +50536,7 @@ dependencies = [
  "semio-s-artifact-norm-en1990-inferences",
  "semio-s-artifact-norm-en1990-io",
  "semio-s-artifact-norm-en1990-schema",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -51285,6 +51392,7 @@ dependencies = [
  "semio-s-artifact-norm-en1991-inferences",
  "semio-s-artifact-norm-en1991-io",
  "semio-s-artifact-norm-en1991-schema",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -52851,6 +52959,7 @@ dependencies = [
  "semio-s-artifact-norm-en1992-inferences",
  "semio-s-artifact-norm-en1992-io",
  "semio-s-artifact-norm-en1992-schema",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -53847,6 +53956,7 @@ dependencies = [
  "semio-s-artifact-norm-en1993-inferences",
  "semio-s-artifact-norm-en1993-io",
  "semio-s-artifact-norm-en1993-schema",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -56981,6 +57091,7 @@ dependencies = [
  "semio-s-artifact-norm-en1994-inferences",
  "semio-s-artifact-norm-en1994-io",
  "semio-s-artifact-norm-en1994-schema",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -57791,6 +57902,7 @@ dependencies = [
  "semio-s-artifact-norm-en1995-inferences",
  "semio-s-artifact-norm-en1995-io",
  "semio-s-artifact-norm-en1995-schema",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -58815,6 +58927,7 @@ dependencies = [
  "semio-s-artifact-norm-en1996-inferences",
  "semio-s-artifact-norm-en1996-io",
  "semio-s-artifact-norm-en1996-schema",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -59696,6 +59809,7 @@ dependencies = [
  "semio-s-artifact-norm-en1997-inferences",
  "semio-s-artifact-norm-en1997-io",
  "semio-s-artifact-norm-en1997-schema",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -60835,6 +60949,7 @@ dependencies = [
  "semio-s-artifact-norm-en1998-inferences",
  "semio-s-artifact-norm-en1998-io",
  "semio-s-artifact-norm-en1998-schema",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -62526,6 +62641,7 @@ dependencies = [
  "semio-s-artifact-norm-en1999-inferences",
  "semio-s-artifact-norm-en1999-io",
  "semio-s-artifact-norm-en1999-schema",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -63729,6 +63845,7 @@ dependencies = [
  "semio-s-artifact-norm-iso16757-io",
  "semio-s-artifact-norm-iso16757-model",
  "semio-s-artifact-norm-iso16757-schema",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -67673,9 +67790,15 @@ dependencies = [
 name = "semio-s-artifact-procedural-generation2d"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-pack-json",
+ "semio-framework-schema-registry",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-procedural-2d-editor",
  "semio-s-artifact-procedural-2d-io",
+ "semio-s-artifact-procedural-2d-io-text",
  "semio-s-artifact-procedural-2d-model",
 ]
 
@@ -67965,7 +68088,10 @@ version = "0.1.0"
 dependencies = [
  "p3d-slot-boundaries",
  "process3d-capability-rules",
+ "semio-framework",
  "semio-framework-3d-brep-engine",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
  "semio-framework-schema",
  "semio-framework-schema-composition",
  "semio-framework-schema-registry",
@@ -67978,6 +68104,7 @@ dependencies = [
  "semio-s-artifact-process-process3d-machine-planning",
  "semio-s-artifact-process-process3d-model",
  "semio-s-artifact-stdio-semio-brep",
+ "semio-s-artifact-stdio-semio-flow",
  "semio-ui-locale",
 ]
 
@@ -73320,6 +73447,7 @@ dependencies = [
  "semio-framework-value-native-owned-try-map",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-raster-raster-selection",
  "semio-s-artifact-stdio-semio-image",
 ]
 
@@ -73402,6 +73530,21 @@ dependencies = [
  "semio-s-artifact-raster-raster-model",
  "semio-s-artifact-stdio-semio-image",
  "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-selection"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-pixels",
+ "semio-framework-schema",
+ "semio-framework-schema-composition",
+ "semio-framework-schema-state",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
 ]
 
 [[package]]
@@ -74149,6 +74292,8 @@ dependencies = [
  "semio-s-artifact-remodel-remodeling-algebra",
  "semio-s-artifact-remodel-remodeling-lie",
  "semio-s-artifact-remodel-remodeling-model",
+ "semio-s-artifact-stdio-semio-image",
+ "semio-s-artifact-stdio-semio-mesh",
  "serde",
 ]
 
@@ -98093,6 +98238,8 @@ name = "semio-s-fem-model"
 version = "0.1.0"
 dependencies = [
  "semio-framework-dispatch-macros",
+ "semio-framework-value",
+ "semio-framework-value-derive",
  "semio-s-fem-algebra",
 ]
 
@@ -99130,6 +99277,7 @@ dependencies = [
  "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-schema",
+ "semio-framework-schema-registry",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-kernel",

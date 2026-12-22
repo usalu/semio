@@ -24,7 +24,7 @@
       },
       "execution": "isolated",
       "executionProtocol": {
-        "appChannelVersion": 25
+        "appChannelVersion": 26
       },
       "quotas": {},
       "contributions": {}
@@ -55,7 +55,7 @@
       },
       "execution": "declarative",
       "executionProtocol": {
-        "appChannelVersion": 25
+        "appChannelVersion": 26
       },
       "quotas": {},
       "contributions": {}
@@ -86,7 +86,7 @@
       },
       "execution": "linked",
       "executionProtocol": {
-        "appChannelVersion": 25
+        "appChannelVersion": 26
       },
       "quotas": {},
       "contributions": {}
@@ -117,7 +117,7 @@
       },
       "execution": "exclusive",
       "executionProtocol": {
-        "appChannelVersion": 25
+        "appChannelVersion": 26
       },
       "quotas": {},
       "contributions": {}
@@ -148,7 +148,7 @@
       },
       "execution": "cold",
       "executionProtocol": {
-        "appChannelVersion": 25
+        "appChannelVersion": 26
       },
       "quotas": {},
       "contributions": {}
@@ -179,7 +179,7 @@
       },
       "execution": "isolated",
       "executionProtocol": {
-        "appChannelVersion": 25
+        "appChannelVersion": 26
       },
       "quotas": {},
       "contributions": {},
@@ -249,7 +249,7 @@
       },
       "execution": "isolated",
       "executionProtocol": {
-        "appChannelVersion": 25,
+        "appChannelVersion": 26,
         "extra": true
       },
       "quotas": {},
@@ -280,7 +280,7 @@
       },
       "execution": "isolated",
       "executionProtocol": {
-        "appChannelVersion": 25
+        "appChannelVersion": 26
       },
       "quotas": {},
       "contributions": {}
@@ -311,7 +311,7 @@
       },
       "execution": "isolated",
       "executionProtocol": {
-        "appChannelVersion": 25
+        "appChannelVersion": 26
       },
       "quotas": {},
       "contributions": {}
@@ -342,7 +342,7 @@
       },
       "execution": "cooperative",
       "executionProtocol": {
-        "appChannelVersion": 25
+        "appChannelVersion": 26
       },
       "quotas": {},
       "contributions": {}
@@ -373,7 +373,7 @@
       },
       "execution": "isolated",
       "executionProtocol": {
-        "appChannelVersion": 25
+        "appChannelVersion": 26
       },
       "quotas": {},
       "contributions": {},
@@ -405,7 +405,7 @@
       },
       "execution": "isolated",
       "executionProtocol": {
-        "appChannelVersion": 25
+        "appChannelVersion": 26
       },
       "quotas": {},
       "contributions": {},
@@ -441,7 +441,7 @@
       },
       "execution": "isolated",
       "executionProtocol": {
-        "appChannelVersion": 25
+        "appChannelVersion": 26
       },
       "quotas": {},
       "contributions": {},
@@ -477,7 +477,7 @@
       },
       "execution": "isolated",
       "executionProtocol": {
-        "appChannelVersion": 25
+        "appChannelVersion": 26
       },
       "quotas": {},
       "contributions": {}

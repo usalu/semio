@@ -1,0 +1,19 @@
+{
+  "title": "Complete semio MCP control of every artifact editor",
+  "emoji": "🌉",
+  "status": "open",
+  "description": "Make sure that every artifact editor works with the semio MCP server: UI information (windows, selection, ...), all artifact state (snapshots), all lazily inferred information computable read-only, all artifact history readable and changeable. Everything readable and controllable through the semio MCP server.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-22 02:01:41",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "d9a463a0f42c75ed72c6c2bee94fc3a38980c230",
+      "prompt": "Make sure that every artifact editor works with the semio MCP server: UI information (windows, selection, ...), all artifact state (snapshots), all lazily inferred information computable read-only, all artifact history readable and changeable. Everything readable and controllable through the semio MCP server.",
+      "effort": "medium"
+    }
+  ]
+}

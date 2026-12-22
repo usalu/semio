@@ -11,11 +11,12 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import committed from "../🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import buildPolicy from "../../../📚️library/🏗️build/🔣️policy.json" with {type:"json"};
-import {applyFleetAddressEnvironmentV1,bindFleetHostsV1,peerStorePathV1,clientProtocolV1,factsV1,worktreePathV1,groupV1,mountPartsV1,mountPlanV1,platformV1,readTopologyV1,serverPartsV1,serverPlanV1,windowsSuperviseScriptV1,workerPartsV1,workerServiceV1,type FleetGroupV1,type FleetPlatformV1,type FleetTopologyV1} from "../🟦️.ts";
+import {macosReplicaAgentV1,applyFleetAddressEnvironmentV1,bindFleetHostsV1,peerStorePathV1,clientProtocolV1,factsV1,worktreePathV1,groupV1,mountPartsV1,mountPlanV1,platformV1,readTopologyV1,serverPartsV1,serverPlanV1,windowsSuperviseScriptV1,workerPartsV1,workerServiceV1,type FleetGroupV1,type FleetPlatformV1,type FleetTopologyV1} from "../🟦️.ts";
 import {checkReachabilityV1,parseTopologyArgumentsV1,preflightLanguagesV1,preflightTextV1,preflightV1,PREFLIGHT_LIMITS_V1,renderFactsV1,runTopologyCommandAsyncV1,runTopologyCommandV1,type PreflightProbesV1,type ReachabilityPortsV1} from "../⌨️command/🟦️.ts";
 import {gitPinsHashV1,type GitGuardsV1} from "../../🌿️git/🟦️.ts";
 import {accessDirectoryV1,accessReceiptFileNameV1} from "../../../📚️library/🏗️build/🏡️resident/🔐️consent/🟨️.mjs";
-import {parseReplicaArgumentsV1} from "../../🔁️replica/⌨️command/🟦️.ts";
+import {parseReplicaArgumentsV1,replicaAccessNoticeV1,replicaNoticeV1} from "../../🔁️replica/⌨️command/🟦️.ts";
+import responsibleVectors from "../../../📚️library/🏗️build/🏡️resident/🧪️tests/🧭️responsible-program/🔣️.json" with {type:"json"};
 import type {StatusReportV1} from "../../🔁️replica/🟦️.ts";
 import {runTopologyScriptV1} from "../📜️script.ts";
 
@@ -1265,6 +1266,29 @@ test("the access check is ok without a record and fails with the exact consent i
  const linux=await preflight("a1","linux",fake(linuxFiles({"/mnt/semio-store/v1/origins/a1-m01/access.json":record("a1-m01","denied")}),linuxCommands()));
  expect(statusOf(linux)["access"]).toBe("fail:access.denied.other");expect(linux.text).toContain("read and write permission");
  expect(statusOf(await run("broken"))["access"]).toBe("ok:access.ok");
+});
+
+test("the access texts of the replica name the process that its installed launch agent makes responsible, in the preflight, in replica status and in the provisioning, from the shared vectors",async()=>{
+ const worktree="/Users/test/Documents/semio",agent=macosReplicaAgentV1("/Users/test");
+ expect(agent).toEqual({label:"tech.semio.fleet.replica",plist:"/Users/test/Library/LaunchAgents/tech.semio.fleet.replica.plist"});
+ const flags="/Volumes/semio-store from nfs.b2.example.test:/Users/Shared/store-b\n -- Current mount parameters:\n    NFS parameters: vers=3,tcp,hard,nolocks,acregmin=1,acregmax=1,acdirmin=0,acdirmax=0,nonegnamecache\n";
+ const commands=(command:string):{code:number;stdout:string}=>command==="/sbin/mount"?{code:0,stdout:"nfs.b2.example.test:/Users/Shared/store-b on /Volumes/semio-store (nfs, nodev, nosuid, mounted by op)\n"}:command==="/usr/bin/nfsstat"?{code:0,stdout:flags}:command==="launchctl"?{code:0,stdout:"state = running\n"}:{code:127,stdout:""};
+ const body=/responsible_program\(\) \{[\s\S]*?\n\}\n/u.exec(provisionShell)?.[0],directory=mkdtempSync(join(tmpdir(),"responsible-")),file=join(directory,"tech.semio.fleet.replica.plist");
+ expect(body).toBeDefined();
+ try{
+  for(const row of responsibleVectors.vectors){
+   const files:Record<string,string>={[`${worktree}/.cache/f/machine.json`]:JSON.stringify({originId:"b2-m01",groupId:"b2",storeRoot:"/Volumes/semio-store"}),"/Volumes/semio-store/v1/origins/b2-m01/access.json":JSON.stringify({version:1,originId:"b2-m01",state:"denied",wallMs:1,worktree,platform:"darwin",error:"EPERM"}),...row.plist===null?{}:{[agent.plist]:row.plist}};
+   for(const language of ["en","de"] as const){
+    const report=await preflightV1(topology,{platform:"macos",group:"b2",home:"/Users/test",uid:501,timeoutMilliseconds:1000,languages:[language],signal:new AbortController().signal,progress:()=>{},probes:fake(files,commands)});
+    expect(report.text,row.name).toContain(row.binary[language]);
+    const notice=replicaAccessNoticeV1({version:1,originId:"b2-m01",state:"denied",wallMs:1,worktree,platform:"darwin",error:"EPERM"} as never,agent.label,row.plist??undefined);
+    expect(replicaNoticeV1(language,notice.key,notice.variables),row.name).toContain(`${row.binary[language]}${language==="en"?".":" ein."}`);
+   }
+   if(row.plist===null)rmSync(file,{force:true});else writeFileSync(file,row.plist);
+   expect(spawnSync("bash",["-c",`${body}\nresponsible_program "$1"`,"sh",file],{encoding:"utf8"}).stdout,row.name).toBe(row.binary.en);
+  }
+ }finally{rmSync(directory,{recursive:true,force:true});}
+ for(const text of [preflightTextV1("en","preflight.access.denied.macos",{worktree,binary:"x"}),preflightTextV1("de","preflight.access.denied.macos",{worktree,binary:"x"})])expect(text).not.toMatch(/Full Disk Access|Festplattenzugriff/u);
 });
 
 test("the access check names the role that lacks the consent, in both languages, once per machine identity, and a role that started fine clears it",async()=>{

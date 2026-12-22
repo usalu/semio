@@ -26,7 +26,7 @@ fn inference_descriptors() -> &'static [::semio_framework_schema_registry::Artif
 pub fn subset<A: crate::EquationApplication>() -> SubsetDeclaration<A> {
     SubsetDeclaration {
         dialect: EQUATION_DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::equation_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::EquationInference, _>(EQUATION_DIALECT.artifact_kind, schema::equation_artifact_schema_descriptor(), inference_descriptors()),
         io: io::io(),
         viewer: viewer_surface::<viewer::EquationViewer, A>(viewer::create_equation_viewer()),
         editor: editor_surface::<editor::EquationPlayApp, A>(editor::create_equation_app()),

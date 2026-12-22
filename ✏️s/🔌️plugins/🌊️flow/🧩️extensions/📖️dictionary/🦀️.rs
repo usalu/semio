@@ -1,281 +1,452 @@
 //! 📚️ Flow dictionary module: operators for dictionary manipulation.
 
-use neural_engine::{channel_output, Atom, ChannelSpec, Dictionary, EvalError, Operator, OperatorImpl, OperatorInfo, Registry, Value, VariadicSpec};
+use flow_extension_sdk::authoring::{atom_of, boolean, outputs, read_text, text};
+use neural_engine::{channel_output, Atom, Cardinality, ChannelSpec, ColdDictionaryBuilder, Dictionary, EvalError, Operator, OperatorImpl, OperatorInfo, Registry, Value, VariadicSpec};
 
-// #region 🔖️Pack
-/// 📦️ Wraps input into a dictionary schema.
-pub struct Pack;
+#[path = "🌳️model/🦀️.rs"]
+mod model;
+#[path = "⏱️retained/🦀️.rs"]
+mod retained;
+#[path = "🏗️create/🦀️.rs"]
+mod create;
+#[path = "🔍️read/🦀️.rs"]
+mod read;
+#[path = "✏️change/🦀️.rs"]
+mod change;
+#[path = "⚖️compare/🦀️.rs"]
+mod compare;
+#[path = "🧮️table/🦀️.rs"]
+mod table;
+#[path = "🔁️convert/🦀️.rs"]
+mod convert;
 
-impl Operator for Pack {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        Ok(channel_output("dictionary", neural_engine::ColdOwner::new(Dictionary::with_schema("dictionary")).merge(input)))
-    }
+use model::{free_key, refuse, Inputs, Node, Pace};
+
+// #region 🔖️Immediate
+fn dictionary_input<'a>(input: &'a Dictionary, name: &str) -> Result<&'a Dictionary, EvalError> {
+    let value = input.get(name).filter(|value| !value.is_null()).ok_or_else(|| EvalError::MissingInput(name.into()))?;
+    value.as_dictionary().filter(|dictionary| atom_of(value).is_none() && dictionary.schema() != Some("list")).ok_or_else(|| refuse(format!("{name} expects a dictionary")))
 }
-// #endregion 🔖️Pack
 
-// #region 🔖️Unpack
-/// 📤️ Forwards a dictionary.
-pub struct Unpack;
-
-impl Operator for Unpack {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        Ok(channel_output("dictionaryOut", read_dict(input, "dictionary")?.clone()))
-    }
+fn wrapped(value: &Value) -> Result<Value, EvalError> {
+    Ok(match value {
+        Value::Atom(Atom::Null) | Value::Dictionary(_) => value.clone(),
+        Value::Atom(Atom::Boolean(flag)) => boolean(*flag),
+        Value::Atom(Atom::String(content)) => text(content.clone()),
+        Value::Atom(atom) => Value::Dictionary(Dictionary::with_schema("number").insert("value", Value::Atom(atom.clone()))),
+    })
 }
-// #endregion 🔖️Unpack
 
-// #region 🔖️Get
-/// 🔍️ Reads a value from a dictionary by key.
-pub struct Get;
-
-impl Operator for Get {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        let dict = read_dict(input, "dictionary")?;
-        let key = read_channel_text(input, "key")?;
-        match dict.get(&key).cloned().ok_or(EvalError::MissingInput(key))? {
-            Value::Dictionary(value) => Ok(channel_output("value", value)),
-            value => Ok(channel_output("value", Dictionary::with_schema("dictionary").insert("value", value))),
-        }
+fn without(dictionary: &Dictionary, key: &str) -> Dictionary {
+    let mut kept = ColdDictionaryBuilder::new();
+    for (name, value) in dictionary.iter().filter(|(name, _)| name.as_str() != key) {
+        kept.insert(name.clone(), value.clone());
     }
+    kept.finish()
 }
-// #endregion 🔖️Get
 
-// #region 🔖️Set
-/// ✏️ Inserts or replaces a key in a dictionary.
-pub struct Set;
+flow_extension_sdk::immediate_operator!(
+    /// 📦️ Wraps input into a dictionary schema.
+    Pack, |input| Ok(channel_output("dictionary", neural_engine::ColdOwner::new(Dictionary::with_schema("dictionary")).merge(input)))
+);
 
-impl Operator for Set {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        let dict = read_dict(input, "dictionary")?;
-        let key = read_channel_text(input, "key")?;
-        let value = input.get("value").cloned().ok_or_else(|| EvalError::MissingInput("value".into()))?;
-        Ok(channel_output("dictionaryOut", dict.clone().insert(key, value)))
+flow_extension_sdk::immediate_operator!(
+    /// 📤️ Forwards a dictionary.
+    Unpack, |input| Ok(channel_output("dictionaryOut", dictionary_input(input, "dictionary")?.clone()))
+);
+
+flow_extension_sdk::immediate_operator!(
+    /// 🔍️ Reads a value from a dictionary by key.
+    Get, |input| {
+        let dictionary = dictionary_input(input, "dictionary")?;
+        let key = free_key(read_text(input, "key")?.to_string())?;
+        let value = wrapped(dictionary.get(&key).ok_or_else(|| refuse(format!("the dictionary has no key \"{key}\"")))?)?;
+        Ok(outputs([("value", value)]))
     }
-}
-// #endregion 🔖️Set
+);
 
-// #region 🔖️Remove
-/// 🗑️ Removes a key from a dictionary.
-pub struct Remove;
-
-impl Operator for Remove {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        let dict = read_dict(input, "dictionary")?;
-        let key = read_channel_text(input, "key")?;
-        Ok(channel_output("dictionaryOut", remove_key(dict, &key)))
+flow_extension_sdk::immediate_operator!(
+    /// ✏️ Inserts or replaces a key in a dictionary.
+    Set, |input| {
+        let dictionary = dictionary_input(input, "dictionary")?;
+        let key = free_key(read_text(input, "key")?.to_string())?;
+        let value = input.get("value").ok_or_else(|| EvalError::MissingInput("value".into()))?;
+        Ok(channel_output("dictionaryOut", dictionary.clone().insert(key, value.clone())))
     }
-}
-// #endregion 🔖️Remove
+);
 
-// #region 🔖️Has
-/// ❓️ Reports whether a key exists in a dictionary.
-pub struct Has;
-
-impl Operator for Has {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        let dict = read_dict(input, "dictionary")?;
-        let key = read_channel_text(input, "key")?;
-        Ok(channel_output("exists", boolean_dictionary(dict.get(&key).is_some())))
+flow_extension_sdk::immediate_operator!(
+    /// 🗑️ Removes a key from a dictionary.
+    Remove, |input| {
+        let dictionary = dictionary_input(input, "dictionary")?;
+        let key = free_key(read_text(input, "key")?.to_string())?;
+        Ok(channel_output("dictionaryOut", without(dictionary, &key)))
     }
-}
-// #endregion 🔖️Has
+);
 
-// #region 🔖️Keys
-/// 🔑️ Lists dictionary keys as comma-separated text.
-pub struct Keys;
-
-impl Operator for Keys {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        Ok(channel_output("keys", text_dictionary(read_dict(input, "dictionary")?.keys().map(String::as_str).filter(|key| *key != "$schema").collect::<Vec<_>>().join(","))))
+flow_extension_sdk::immediate_operator!(
+    /// ❓️ Reports whether a key exists in a dictionary.
+    Has, |input| {
+        let dictionary = dictionary_input(input, "dictionary")?;
+        let key = free_key(read_text(input, "key")?.to_string())?;
+        Ok(outputs([("exists", boolean(dictionary.get(&key).is_some()))]))
     }
-}
-// #endregion 🔖️Keys
+);
 
-// #region 🔖️Size
-/// 📏️ Reports the number of keys in a dictionary.
-pub struct Size;
-
-impl Operator for Size {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        let count = read_dict(input, "dictionary")?.keys().filter(|key| key.as_str() != "$schema").count();
-        Ok(channel_output("count", number_dictionary(count as f64)))
+flow_extension_sdk::immediate_operator!(
+    /// 📏️ Reports the number of keys in a dictionary.
+    Size, |input| {
+        let dictionary = dictionary_input(input, "dictionary")?;
+        let count = dictionary.len() - usize::from(dictionary.schema().is_some());
+        Ok(outputs([("count", flow_extension_sdk::authoring::number(count as f64)?)]))
     }
+);
+// #endregion 🔖️Immediate
+
+// #region 🔖️Actions
+/// 🎬️ The operators whose work grows with their input.
+#[derive(Clone, Copy, Debug)]
+pub enum Action {
+    Keys,
+    Merge,
+    Create,
+    FromLists,
+    FromPairs,
+    Values,
+    Entries,
+    GetOr,
+    GetPath,
+    HasPath,
+    Find,
+    SetPath,
+    RemovePath,
+    Rename,
+    Pick,
+    Omit,
+    MergeDeep,
+    SortKeys,
+    MapKeys,
+    Equal,
+    Difference,
+    ApplyDifference,
+    ToTable,
+    FromTable,
+    Column,
+    WhereEquals,
+    JoinBy,
+    ToJson,
+    FromJson,
+    ToCsv,
+    FromCsv,
 }
-// #endregion 🔖️Size
 
-// #region 🔖️Merge
-/// 🔀️ Merges ordered dictionary inputs; later keys override earlier ones.
-pub struct Merge;
-
-impl Operator for Merge {
-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        let items = read_dict(input, "items")?;
-        let mut indices: Vec<usize> = items.keys().filter_map(|key| key.parse::<usize>().ok()).collect();
-        indices.sort_unstable();
-        if indices.len() < 2 {
-            return Err(EvalError::MissingInput("items".into()));
-        }
-        let mut merged = neural_engine::ColdDictionaryBuilder::from_dictionary(Dictionary::with_schema("dictionary"));
-        for index in indices {
-            for (key, value) in read_dict(items, &index.to_string())?.iter() {
-                merged.insert(key.clone(), value.clone());
+impl Action {
+    async fn run(self, input: Inputs, pace: &mut Pace) -> Result<Vec<(&'static str, Node)>, EvalError> {
+        Ok(match self {
+            Self::Keys => vec![("keys", read::keys(input, pace).await?)],
+            Self::Merge => vec![("dictionary", change::merge(input, pace).await?)],
+            Self::Create => vec![("dictionary", create::create(input, pace).await?)],
+            Self::FromLists => vec![("dictionary", create::from_lists(input, pace).await?)],
+            Self::FromPairs => vec![("dictionary", create::from_pairs(input, pace).await?)],
+            Self::Values => vec![("values", read::values(input, pace).await?)],
+            Self::Entries => vec![("entries", read::entries(input, pace).await?)],
+            Self::GetOr => vec![("value", read::get_or(input, pace).await?)],
+            Self::GetPath => vec![("value", read::get_path(input, pace).await?)],
+            Self::HasPath => vec![("exists", read::has_path(input, pace).await?)],
+            Self::Find => {
+                let (paths, count) = read::find(input, pace).await?;
+                vec![("paths", paths), ("count", count)]
             }
-        }
-        Ok(channel_output("dictionary", merged.finish()))
+            Self::SetPath => vec![("dictionaryOut", change::set_path(input, pace).await?)],
+            Self::RemovePath => vec![("dictionaryOut", change::remove_path(input, pace).await?)],
+            Self::Rename => vec![("dictionaryOut", change::rename(input, pace).await?)],
+            Self::Pick => vec![("dictionaryOut", change::pick(input, pace).await?)],
+            Self::Omit => vec![("dictionaryOut", change::omit(input, pace).await?)],
+            Self::MergeDeep => vec![("dictionary", change::merge_deep(input, pace).await?)],
+            Self::SortKeys => {
+                let (keys, values) = change::sort_keys(input, pace).await?;
+                vec![("keys", keys), ("values", values)]
+            }
+            Self::MapKeys => vec![("dictionaryOut", change::map_keys(input, pace).await?)],
+            Self::Equal => vec![("equal", compare::is_equal(input, pace).await?)],
+            Self::Difference => {
+                let found = compare::difference(input, pace).await?;
+                vec![("difference", found.difference), ("added", found.added), ("removed", found.removed), ("changed", found.changed)]
+            }
+            Self::ApplyDifference => vec![("dictionaryOut", compare::apply_difference(input, pace).await?)],
+            Self::ToTable => {
+                let (table, columns) = table::to_table(input, pace).await?;
+                vec![("table", table), ("columns", columns)]
+            }
+            Self::FromTable => vec![("rows", table::from_table(input, pace).await?)],
+            Self::Column => vec![("values", table::column(input, pace).await?)],
+            Self::WhereEquals => {
+                let (matches, count) = table::where_equals(input, pace).await?;
+                vec![("matches", matches), ("count", count)]
+            }
+            Self::JoinBy => vec![("rows", table::join_by(input, pace).await?)],
+            Self::ToJson => vec![("json", convert::to_json(input, pace).await?)],
+            Self::FromJson => vec![("parsed", convert::from_json(input, pace).await?)],
+            Self::ToCsv => vec![("csv", convert::to_csv(input, pace).await?)],
+            Self::FromCsv => {
+                let (rows, columns) = convert::from_csv(input, pace).await?;
+                vec![("rows", rows), ("columns", columns)]
+            }
+        })
     }
 }
-// #endregion 🔖️Merge
+// #endregion 🔖️Actions
 
-// #region 🔖️Helpers
-fn read_dict<'a>(input: &'a Dictionary, key: &str) -> Result<&'a Dictionary, EvalError> {
-    input.get(key).and_then(|v| v.as_dictionary()).ok_or_else(|| EvalError::MissingInput(key.into()))
+// #region 🔖️Channels
+type Names = (&'static str, &'static str, &'static str, &'static str);
+
+fn channel((code, abbreviation, name, full_name): Names) -> ChannelSpec {
+    ChannelSpec::named(code, abbreviation, name, full_name)
 }
 
-fn read_channel_text(input: &Dictionary, key: &str) -> Result<String, EvalError> {
-    input.get(key).and_then(|v| v.as_dictionary()).and_then(|d| d.get("value")).and_then(|v| v.as_atom()).and_then(|a| a.as_str()).map(str::to_string).ok_or_else(|| EvalError::MissingInput(key.into()))
+fn typed(names: Names, value_type: &str) -> ChannelSpec {
+    channel(names).with_value_types(&[value_type])
 }
 
-fn text_dictionary(value: String) -> Dictionary {
-    Dictionary::with_schema("text").insert("value", Value::Atom(Atom::String(value)))
+fn dictionary(names: Names) -> ChannelSpec {
+    typed(names, "dictionary")
 }
 
-fn number_dictionary(value: f64) -> Dictionary {
-    Dictionary::with_schema("number").insert("value", Value::Atom(Atom::Decimal(value)))
+fn dictionary_in(names: Names) -> ChannelSpec {
+    dictionary(names).with_default(Value::Dictionary(Dictionary::with_schema("dictionary")))
 }
 
-fn boolean_dictionary(value: bool) -> Dictionary {
-    Dictionary::with_schema("boolean").insert("value", Value::Atom(Atom::Boolean(value)))
+fn text_in(names: Names, value: &str) -> ChannelSpec {
+    typed(names, "text").with_default(text(value))
 }
 
-fn dict_channel(id: &str, operator_id: &str) -> ChannelSpec {
-    ChannelSpec::dictionary(id, &[operator_id])
+fn boolean_in(names: Names, value: bool) -> ChannelSpec {
+    typed(names, "boolean").with_default(boolean(value))
 }
 
-fn text_channel(id: &str, operator_id: &str) -> ChannelSpec {
-    ChannelSpec::text_default(id, "", &[operator_id])
+fn any_in(names: Names) -> ChannelSpec {
+    channel(names).with_cardinality(Cardinality::ZeroOrOne)
 }
 
-fn remove_key(dict: &Dictionary, key: &str) -> Dictionary {
-    let mut out = Dictionary::with_schema(dict.schema().unwrap_or("dictionary"));
-    for k in dict.keys() {
-        if k.as_str() == key || k.as_str() == "$schema" {
-            continue;
-        }
-        if let Some(v) = dict.get(k) {
-            out = out.insert(k.clone(), v.clone());
-        }
-    }
-    out
+fn any_default(names: Names) -> ChannelSpec {
+    any_in(names).with_default(text(""))
 }
 
-fn info(id: &str, name: &str, summary: &str, inputs: Vec<ChannelSpec>, output: ChannelSpec) -> OperatorInfo {
-    OperatorInfo { id: id.into(), extension: "dictionary".into(), name: name.into(), abbreviation: name.into(), icon: "emoji:📚️".into(), summary: summary.into(), inputs, outputs: vec![output], ..Default::default() }
+fn list_of(names: Names, item: &str) -> ChannelSpec {
+    typed(names, "list").with_item_types(&[item]).with_cardinality(Cardinality::ZeroOrMore)
 }
 
-fn register_simple<O: Operator + 'static>(registry: &mut Registry, info: OperatorInfo, operation: O, schemas: Vec<&str>, produces: &[&str]) {
-    registry.register_operator(info, vec![OperatorImpl { schemas: schemas.into_iter().map(str::to_string).collect(), operator: Box::new(operation) }], produces);
+fn list_in(names: Names, item: &str) -> ChannelSpec {
+    list_of(names, item).with_default(Value::Dictionary(Dictionary::with_schema("list")))
 }
 
-// #endregion 🔖️Helpers
+fn mixed_in(names: Names) -> ChannelSpec {
+    typed(names, "list").with_cardinality(Cardinality::ZeroOrOne).with_default(Value::Dictionary(Dictionary::with_schema("list")))
+}
+
+fn names_in(names: Names) -> ChannelSpec {
+    channel(names).with_value_types(&["list", "text"]).with_cardinality(Cardinality::ZeroOrOne).with_default(text(""))
+}
+// #endregion 🔖️Channels
+
+const DICTIONARY: Names = ("D", "Dic", "dictionary", "Dictionary");
+const KEY: Names = ("K", "Key", "key", "Key");
+const PATH: Names = ("P", "Path", "path", "Path");
+const NAMES: Names = ("N", "Keys", "names", "KeyNames");
+const COLUMN: Names = ("C", "Col", "column", "Column");
+const ROWS: Names = ("R", "Rows", "rows", "Rows");
+const SEPARATOR: Names = ("S", "Sep", "separator", "Separator");
+const QUOTE: Names = ("Q", "Quot", "quote", "QuoteCharacter");
+const DECIMAL_COMMA: Names = ("DC", "Comm", "decimalComma", "DecimalComma");
+const HEADER: Names = ("H", "Head", "header", "HeaderRow");
+
+struct Row {
+    id: &'static str,
+    name: &'static str,
+    abbreviation: &'static str,
+    group: &'static str,
+    icon: &'static str,
+    summary: &'static str,
+    inputs: Vec<ChannelSpec>,
+    outputs: Vec<ChannelSpec>,
+    variadic: bool,
+}
+
+fn row(id: &'static str, name: &'static str, abbreviation: &'static str, group: &'static str, icon: &'static str, summary: &'static str, inputs: Vec<ChannelSpec>, outputs: Vec<ChannelSpec>) -> Row {
+    Row { id, name, abbreviation, group, icon, summary, inputs, outputs, variadic: false }
+}
+
+fn register_row(registry: &mut Registry, row: Row, operator: Box<dyn Operator>, produces: &[&str]) {
+    let info = OperatorInfo {
+        id: format!("dictionary.{}", row.id),
+        extension: "dictionary".into(),
+        name: row.name.into(),
+        abbreviation: row.abbreviation.into(),
+        icon: format!("emoji:{}", row.icon),
+        summary: row.summary.into(),
+        inputs: row.inputs,
+        outputs: row.outputs,
+        group: vec![row.group.into()],
+        variadic_input: row.variadic.then(|| VariadicSpec { slot_key: "items".into(), min: 2, max: None }),
+        ..Default::default()
+    };
+    registry.register_operator(info, vec![OperatorImpl { schemas: vec![], operator }], produces);
+}
 
 /// 📦️ Registers all dictionary operators.
 pub fn register(registry: &mut Registry) {
-    register_simple(registry, info("dictionary.pack", "Pack", "Wraps input as a dictionary", vec![ChannelSpec::wildcard()], ChannelSpec::named("D", "Dic", "dictionary", "PackedDictionary")), Pack, vec![], &["dictionary"]);
-    register_simple(
+    let dictionary_out = |full: &'static str| dictionary(("D", "Dic", "dictionaryOut", full));
+    let dictionary_result = |full: &'static str| dictionary(("D", "Dic", "dictionary", full));
+    let count = || typed(("N", "Cnt", "count", "Count"), "number");
+    let rows_out = || list_of(ROWS, "dictionary");
+    let key = || text_in(KEY, "");
+    let source = || dictionary_in(DICTIONARY);
+
+    register_row(registry, row("pack", "Pack", "Pack", "Create", "📦️", "Wraps the input as a dictionary", vec![ChannelSpec::wildcard()], vec![dictionary_result("PackedDictionary")]), Box::new(Pack), &["dictionary"]);
+    register_row(registry, Row { variadic: true, ..row("create", "Create", "New", "Create", "✨️", "Builds a dictionary from name and value ports", vec![], vec![dictionary_result("CreatedDictionary")]) }, Box::new(retained::Stepped(Action::Create)), &["dictionary"]);
+    register_row(registry, row("fromLists", "From Lists", "Zip", "Create", "🤐️", "Builds a dictionary from keys and values", vec![names_in(("K", "Keys", "names", "KeyNames")), mixed_in(("V", "Vals", "values", "Values"))], vec![dictionary_result("ZippedDictionary")]), Box::new(retained::Stepped(Action::FromLists)), &["dictionary"]);
+    register_row(registry, row("fromPairs", "From Pairs", "Pair", "Create", "👫️", "Builds a dictionary from key and value pairs", vec![mixed_in(("P", "Prs", "pairs", "Pairs"))], vec![dictionary_result("PairedDictionary")]), Box::new(retained::Stepped(Action::FromPairs)), &["dictionary"]);
+
+    register_row(registry, row("unpack", "Unpack", "Unpk", "Read", "📤️", "Forwards a dictionary", vec![source()], vec![dictionary_out("UnpackedDictionary")]), Box::new(Unpack), &["dictionary"]);
+    register_row(registry, row("get", "Get", "Get", "Read", "🔍️", "Reads the value of a key", vec![source(), key()], vec![channel(("V", "Val", "value", "DictionaryValue"))]), Box::new(Get), &["value"]);
+    register_row(registry, row("getOr", "Get Or", "GetD", "Read", "🛟️", "Reads a key, or the default when it is missing", vec![source(), key(), any_default(("F", "Else", "default", "DefaultValue"))], vec![channel(("V", "Val", "value", "FoundValue"))]), Box::new(retained::Stepped(Action::GetOr)), &["value"]);
+    register_row(registry, row("has", "Has", "Has", "Read", "❓️", "Checks whether a key exists", vec![source(), key()], vec![typed(("E", "Exs", "exists", "KeyExists"), "boolean")]), Box::new(Has), &["boolean"]);
+    register_row(registry, row("keys", "Keys", "Keys", "Read", "🔑️", "Lists the keys as comma-separated text", vec![source()], vec![typed(("K", "Key", "keys", "DictionaryKeys"), "text")]), Box::new(retained::Stepped(Action::Keys)), &["text"]);
+    register_row(registry, row("values", "Values", "Vals", "Read", "💎️", "Lists the values in key order", vec![source()], vec![typed(("V", "Vals", "values", "Values"), "list")]), Box::new(retained::Stepped(Action::Values)), &["list"]);
+    register_row(registry, row("entries", "Entries", "Entr", "Read", "🧾️", "Lists one key and value pair per entry", vec![source()], vec![list_of(("E", "Entr", "entries", "Entries"), "dictionary")]), Box::new(retained::Stepped(Action::Entries)), &["list"]);
+    register_row(registry, row("size", "Size", "Size", "Read", "📏️", "Counts the keys", vec![source()], vec![typed(("C", "Cnt", "count", "DictionaryCount"), "number")]), Box::new(Size), &["number"]);
+    register_row(registry, row("getPath", "Get Path", "GetP", "Read", "🧭️", "Reads the value at a dotted path", vec![source(), text_in(PATH, "")], vec![channel(("V", "Val", "value", "PathValue"))]), Box::new(retained::Stepped(Action::GetPath)), &["value"]);
+    register_row(registry, row("hasPath", "Has Path", "HasP", "Read", "🚏️", "Checks whether a dotted path exists", vec![source(), text_in(PATH, "")], vec![typed(("E", "Exs", "exists", "PathExists"), "boolean")]), Box::new(retained::Stepped(Action::HasPath)), &["boolean"]);
+    register_row(
         registry,
-        info("dictionary.unpack", "Unpack", "Forwards a dictionary", vec![dict_channel("dictionary", "dictionary.unpack")], ChannelSpec::named("D", "Dic", "dictionaryOut", "UnpackedDictionary")),
-        Unpack,
-        vec!["dictionary"],
-        &["dictionary"],
-    );
-    register_simple(
-        registry,
-        info("dictionary.get", "Get", "Reads a value by key", vec![dict_channel("dictionary", "dictionary.get"), text_channel("key", "dictionary.get")], ChannelSpec::named("V", "Val", "value", "DictionaryValue")),
-        Get,
-        vec!["dictionary", "text"],
-        &["value"],
-    );
-    register_simple(
-        registry,
-        info(
-            "dictionary.set",
-            "Set",
-            "Inserts or replaces a key",
-            vec![dict_channel("dictionary", "dictionary.set"), text_channel("key", "dictionary.set"), ChannelSpec::any("value")],
-            ChannelSpec::named("D", "Dic", "dictionaryOut", "UpdatedDictionary"),
+        row(
+            "find",
+            "Find",
+            "Find",
+            "Read",
+            "🕵️",
+            "Finds every path whose key or value matches",
+            vec![source(), any_default(("Q", "Qry", "query", "Query")), text_in(("W", "In", "within", "SearchWithin"), "values"), text_in(("M", "Mode", "mode", "MatchMode"), "equals")],
+            vec![list_of(("P", "Path", "paths", "MatchingPaths"), "text"), count()],
         ),
-        Set,
-        vec![],
-        &["dictionary"],
+        Box::new(retained::Stepped(Action::Find)),
+        &["list", "number"],
     );
-    register_simple(
+
+    register_row(registry, row("set", "Set", "Set", "Change", "✏️", "Adds or replaces a key", vec![source(), key(), any_default(("V", "Val", "value", "Value"))], vec![dictionary_out("UpdatedDictionary")]), Box::new(Set), &["dictionary"]);
+    register_row(registry, row("remove", "Remove", "Rem", "Change", "🗑️", "Removes a key", vec![source(), key()], vec![dictionary_out("ReducedDictionary")]), Box::new(Remove), &["dictionary"]);
+    register_row(registry, row("setPath", "Set Path", "SetP", "Change", "🖊️", "Writes a value at a dotted path", vec![source(), text_in(PATH, "key"), any_default(("V", "Val", "value", "Value"))], vec![dictionary_out("UpdatedDictionary")]), Box::new(retained::Stepped(Action::SetPath)), &["dictionary"]);
+    register_row(registry, row("removePath", "Remove Path", "RemP", "Change", "✂️", "Removes what a dotted path leads to", vec![source(), text_in(PATH, "key")], vec![dictionary_out("ReducedDictionary")]), Box::new(retained::Stepped(Action::RemovePath)), &["dictionary"]);
+    register_row(registry, row("rename", "Rename", "Ren", "Change", "🏷️", "Gives an entry another key", vec![source(), text_in(("F", "From", "from", "FromKey"), ""), text_in(("T", "To", "to", "ToKey"), "")], vec![dictionary_out("RenamedDictionary")]), Box::new(retained::Stepped(Action::Rename)), &["dictionary"]);
+    register_row(registry, row("pick", "Pick", "Pick", "Change", "🫳️", "Keeps only the named keys", vec![source(), names_in(NAMES)], vec![dictionary_out("PickedDictionary")]), Box::new(retained::Stepped(Action::Pick)), &["dictionary"]);
+    register_row(registry, row("omit", "Omit", "Omit", "Change", "🙅️", "Drops the named keys", vec![source(), names_in(NAMES)], vec![dictionary_out("RemainingDictionary")]), Box::new(retained::Stepped(Action::Omit)), &["dictionary"]);
+    register_row(registry, Row { variadic: true, ..row("merge", "Merge", "Merg", "Change", "🔀️", "Merges dictionaries, later keys win", vec![], vec![dictionary_result("MergedDictionary")]) }, Box::new(retained::Stepped(Action::Merge)), &["dictionary"]);
+    register_row(registry, Row { variadic: true, ..row("mergeDeep", "Merge Deep", "Deep", "Change", "🫧️", "Merges nested dictionaries, later values win", vec![], vec![dictionary_result("DeeplyMergedDictionary")]) }, Box::new(retained::Stepped(Action::MergeDeep)), &["dictionary"]);
+    register_row(
         registry,
-        info("dictionary.remove", "Remove", "Removes a key", vec![dict_channel("dictionary", "dictionary.remove"), text_channel("key", "dictionary.remove")], ChannelSpec::named("D", "Dic", "dictionaryOut", "ReducedDictionary")),
-        Remove,
-        vec!["dictionary", "text"],
-        &["dictionary"],
+        row(
+            "sortKeys",
+            "Sort Keys",
+            "Sort",
+            "Change",
+            "🔃️",
+            "Lists keys and values in a chosen order",
+            vec![source(), text_in(("O", "Ord", "order", "SortOrder"), "natural"), boolean_in(("I", "Case", "ignoreCase", "IgnoreCase"), false)],
+            vec![list_of(("K", "Keys", "keys", "SortedKeys"), "text"), typed(("V", "Vals", "values", "SortedValues"), "list")],
+        ),
+        Box::new(retained::Stepped(Action::SortKeys)),
+        &["list"],
     );
-    register_simple(
+    register_row(
         registry,
-        info("dictionary.has", "Has", "Checks whether a key exists", vec![dict_channel("dictionary", "dictionary.has"), text_channel("key", "dictionary.has")], ChannelSpec::named("E", "Exs", "exists", "KeyExists")),
-        Has,
-        vec!["dictionary", "text"],
-        &["boolean"],
-    );
-    register_simple(registry, info("dictionary.keys", "Keys", "Lists keys as comma-separated text", vec![dict_channel("dictionary", "dictionary.keys")], ChannelSpec::named("K", "Key", "keys", "DictionaryKeys")), Keys, vec!["dictionary"], &["text"]);
-    register_simple(registry, info("dictionary.size", "Size", "Reports the number of keys", vec![dict_channel("dictionary", "dictionary.size")], ChannelSpec::named("C", "Cnt", "count", "DictionaryCount")), Size, vec!["dictionary"], &["number"]);
-    registry.register_operator(
-        OperatorInfo {
-            variadic_input: Some(VariadicSpec { slot_key: "items".into(), min: 2, max: None }),
-            ..info("dictionary.merge", "Merge", "Merges ordered dictionary inputs", vec![], ChannelSpec::named("D", "Dic", "dictionary", "MergedDictionary"))
-        },
-        vec![OperatorImpl { schemas: vec!["dictionary".into(), "dictionary".into()], operator: Box::new(Merge) }],
+        row(
+            "mapKeys",
+            "Map Keys",
+            "MapK",
+            "Change",
+            "🔁️",
+            "Changes the case and affixes of every key",
+            vec![source(), text_in(("P", "Pre", "prefix", "Prefix"), ""), text_in(("S", "Suf", "suffix", "Suffix"), ""), text_in(("C", "Case", "case", "LetterCase"), "keep")],
+            vec![dictionary_out("MappedDictionary")],
+        ),
+        Box::new(retained::Stepped(Action::MapKeys)),
         &["dictionary"],
+    );
+
+    register_row(registry, row("equal", "Equal", "Eq", "Compare", "🟰️", "Checks whether two dictionaries match", vec![dictionary_in(("L", "Left", "left", "Left")), dictionary_in(("R", "Rght", "right", "Right"))], vec![typed(("E", "Eq", "equal", "AreEqual"), "boolean")]), Box::new(retained::Stepped(Action::Equal)), &["boolean"]);
+    register_row(
+        registry,
+        row(
+            "difference",
+            "Difference",
+            "Diff",
+            "Compare",
+            "🔬️",
+            "Lists the added, removed and changed paths",
+            vec![dictionary_in(("B", "Bef", "before", "Before")), dictionary_in(("A", "Aft", "after", "After"))],
+            vec![
+                dictionary(("D", "Diff", "difference", "Difference")),
+                list_of(("A", "Add", "added", "AddedPaths"), "text"),
+                list_of(("R", "Rem", "removed", "RemovedPaths"), "text"),
+                list_of(("C", "Chg", "changed", "ChangedPaths"), "text"),
+            ],
+        ),
+        Box::new(retained::Stepped(Action::Difference)),
+        &["dictionary", "list"],
+    );
+    register_row(registry, row("applyDifference", "Apply Difference", "Appl", "Compare", "⏩️", "Replays a difference on a dictionary", vec![source(), dictionary_in(("F", "Diff", "difference", "Difference"))], vec![dictionary_out("PatchedDictionary")]), Box::new(retained::Stepped(Action::ApplyDifference)), &["dictionary"]);
+
+    register_row(registry, row("toTable", "To Table", "ToTb", "Tables", "↔️", "Turns rows into columns", vec![list_in(ROWS, "dictionary")], vec![dictionary(("T", "Tab", "table", "Table")), list_of(("C", "Cols", "columns", "ColumnNames"), "text")]), Box::new(retained::Stepped(Action::ToTable)), &["dictionary", "list"]);
+    register_row(registry, row("fromTable", "From Table", "FrTb", "Tables", "↕️", "Turns columns into rows", vec![dictionary_in(("T", "Tab", "table", "Table"))], vec![rows_out()]), Box::new(retained::Stepped(Action::FromTable)), &["list"]);
+    register_row(registry, row("column", "Column", "Col", "Tables", "🏛️", "Lists the cells of one column", vec![list_in(ROWS, "dictionary"), text_in(COLUMN, "")], vec![typed(("V", "Vals", "values", "Cells"), "list")]), Box::new(retained::Stepped(Action::Column)), &["list"]);
+    register_row(registry, row("whereEquals", "Where Equals", "Whr", "Tables", "🎯️", "Keeps the rows whose column has a value", vec![list_in(ROWS, "dictionary"), text_in(COLUMN, ""), any_default(("V", "Val", "value", "Value"))], vec![list_of(("M", "Rows", "matches", "MatchingRows"), "dictionary"), count()]), Box::new(retained::Stepped(Action::WhereEquals)), &["list", "number"]);
+    register_row(
+        registry,
+        row(
+            "joinBy",
+            "Join By",
+            "Join",
+            "Tables",
+            "🔗️",
+            "Joins two tables on a shared column",
+            vec![list_in(("L", "Left", "left", "LeftRows"), "dictionary"), list_in(("R", "Rght", "right", "RightRows"), "dictionary"), text_in(COLUMN, "id"), text_in(("M", "Mode", "mode", "JoinMode"), "inner")],
+            vec![list_of(("J", "Rows", "rows", "JoinedRows"), "dictionary")],
+        ),
+        Box::new(retained::Stepped(Action::JoinBy)),
+        &["list"],
+    );
+
+    register_row(registry, row("toJson", "To JSON", "Json", "Convert", "🧾️", "Writes a dictionary as JSON text", vec![source(), boolean_in(("I", "Ind", "indented", "Indented"), false)], vec![typed(("J", "JSON", "json", "JsonText"), "text")]), Box::new(retained::Stepped(Action::ToJson)), &["text"]);
+    register_row(registry, row("fromJson", "From JSON", "Pars", "Convert", "📥️", "Reads JSON text", vec![text_in(("J", "JSON", "json", "JsonText"), "{}")], vec![channel(("P", "Val", "parsed", "ParsedValue"))]), Box::new(retained::Stepped(Action::FromJson)), &["value"]);
+    register_row(
+        registry,
+        row(
+            "toCsv",
+            "To CSV",
+            "Csv",
+            "Convert",
+            "📄️",
+            "Writes rows as CSV text",
+            vec![list_in(ROWS, "dictionary"), names_in(("C", "Cols", "columns", "ColumnOrder")), text_in(SEPARATOR, ","), text_in(QUOTE, "\""), boolean_in(DECIMAL_COMMA, false), boolean_in(HEADER, true)],
+            vec![typed(("V", "CSV", "csv", "CsvText"), "text")],
+        ),
+        Box::new(retained::Stepped(Action::ToCsv)),
+        &["text"],
+    );
+    register_row(
+        registry,
+        row(
+            "fromCsv",
+            "From CSV",
+            "RCsv",
+            "Convert",
+            "📑️",
+            "Reads CSV text as rows",
+            vec![text_in(("V", "CSV", "csv", "CsvText"), ""), text_in(SEPARATOR, ","), text_in(QUOTE, "\""), boolean_in(DECIMAL_COMMA, false), boolean_in(HEADER, true), boolean_in(("T", "Type", "types", "DetectTypes"), true)],
+            vec![rows_out(), list_of(("C", "Cols", "columns", "ColumnNames"), "text")],
+        ),
+        Box::new(retained::Stepped(Action::FromCsv)),
+        &["list"],
     );
     registry.finalize();
 }

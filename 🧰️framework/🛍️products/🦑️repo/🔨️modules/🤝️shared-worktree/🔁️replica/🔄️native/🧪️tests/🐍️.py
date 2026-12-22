@@ -13,13 +13,15 @@ maximum_age = schema["definitions"]["Publication"]["const"]["maximumAgeMilliseco
 
 def upgrade(case):
     rows = [row for row in case["records"] if row["target"] == case["target"]]
-    held = [row for row in rows if row["promoted"] and case["nowMs"] - row["publishedAtMs"] <= maximum_age]
+    held = [row for row in rows if row["promoted"] and not row["withdrawn"] and case["nowMs"] - row["publishedAtMs"] <= maximum_age]
     if not held:
         return "none", None
     top = sorted(held, key=lambda row: (-row["publishedAtMs"], row["sha256"]))[0]
     have = case["installed"]
     if have["sha256"] == top["sha256"]:
         return "current", None
+    if any(row["withdrawn"] and row["sha256"] == have["sha256"] for row in rows):
+        return "stage", top["sha256"]
     if top["sourceDigest"] is not None and have["sourceDigest"] == top["sourceDigest"]:
         named = next((row for row in rows if row["sha256"] == have["sha256"]), None)
         mine = named is not None and named.get("publisher", "g1-m01") == top.get("publisher", "g1-m01") and named["sourceDigest"] == top["sourceDigest"] and top["publishedAtMs"] > named["publishedAtMs"]
@@ -65,4 +67,25 @@ for case in fixture["bootstrap"]:
     assert entry == case["entry"], case["name"]
     assert (None if digest is None else bootstrap["files"] + "/" + name) == case["binary"], case["name"]
     assert ([] if digest is None else [name]) == case["files"], case["name"]
+def prune(case):
+    rows = sorted(case["records"], key=lambda row: (-row["publishedAtMs"], row["sha256"]))
+    kept = rows[:case["keep"]]
+    promoted = next((row for row in rows if row["promoted"] and not row["withdrawn"]), None)
+    if promoted is not None and promoted not in kept:
+        kept.append(promoted)
+    return [row["sha256"] for row in kept]
+for case in fixture["prune"]:
+    assert prune(case) == case["kept"], case["name"]
+WITHDRAWAL = {"version", "target", "sha256", "reason", "by", "withdrawnAtMs"}
+WITHDRAWAL_POLICY = POLICY["withdrawal"]
+def withdrawn(record, marker):
+    if not isinstance(marker, dict) or set(marker) != WITHDRAWAL or marker["version"] != 1:
+        return False
+    if not isinstance(marker["reason"], str) or not 0 < len(marker["reason"]) <= WITHDRAWAL_POLICY["maximumReasonCharacters"]:
+        return False
+    if not isinstance(marker["by"], str) or not 0 < len(marker["by"]) <= 128 or not isinstance(marker["withdrawnAtMs"], int) or marker["withdrawnAtMs"] < 1:
+        return False
+    return (marker["target"], marker["sha256"]) == (record["target"], record["sha256"])
+for case in fixture["withdrawal"]:
+    assert withdrawn(case["record"], case["marker"]) == case["holds"], case["name"]
 print("native oracle: all vectors agree")

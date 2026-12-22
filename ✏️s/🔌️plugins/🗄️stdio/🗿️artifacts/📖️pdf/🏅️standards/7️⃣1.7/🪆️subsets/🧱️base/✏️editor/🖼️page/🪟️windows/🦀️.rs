@@ -395,7 +395,7 @@ pub fn render_view_retaining(min_bytes: usize, snapshot: &PdfSnapshot, selected:
             let paint = canvas_paint(snapshot, selected.iter().map(String::as_str), locale);
             let description = paint.description(locale);
             let scene = scene_for_view(snapshot, paint.layers, view, viewport, overlay.clone());
-            let pages = std::rc::Rc::new(semio_plugin::prepare_scene_pages(BODY_KEY, &scene, requests.window_id)?);
+            let pages = std::rc::Rc::new(semio_plugin::prepare_scene_pages(BODY_KEY, scene, requests.window_id)?);
             let memo = (pages.payload_bytes() >= min_bytes).then(|| PagedCanvasMemo { snapshot: snapshot.clone(), selected: selected.to_vec(), view: view.clone(), viewport, overlay, locale, description: description.clone(), pages: pages.clone() });
             PAGED_CANVAS.with(|slot| *slot.borrow_mut() = memo);
             (pages, description)

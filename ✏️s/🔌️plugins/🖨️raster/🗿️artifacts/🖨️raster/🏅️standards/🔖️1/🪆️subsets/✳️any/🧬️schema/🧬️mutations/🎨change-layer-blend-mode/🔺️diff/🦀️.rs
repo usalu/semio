@@ -13,9 +13,9 @@ pub fn diff(payload: &crate::change_layer_blend_mode::mutation::ChangeLayerBlend
     let blend_mode = match layer {
         RasterLayerNode::Pixel { blend_mode, .. } | RasterLayerNode::Group { blend_mode, .. } | RasterLayerNode::Adjustment { blend_mode, .. } => blend_mode,
     };
-    if blend_mode == &payload.new_blend_mode {
-        return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Layer \"{}\" blend mode is already \"{}\".", payload.layer_id, payload.new_blend_mode));
+    if *blend_mode == payload.new_blend_mode {
+        return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Layer \"{}\" blend mode is already \"{}\".", payload.layer_id, payload.new_blend_mode.name()));
     }
-    protocol::MutationOutcome::new(diff_patch_layer(&payload.layer_id, RasterLayerPatch { blend_mode: Some(payload.new_blend_mode.clone()), ..Default::default() }))
+    protocol::MutationOutcome::new(diff_patch_layer(&payload.layer_id, RasterLayerPatch { blend_mode: Some(payload.new_blend_mode), ..Default::default() }))
 }
 //#endregion 🔖️Diff

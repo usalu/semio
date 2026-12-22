@@ -20,25 +20,32 @@ impl LayoutExportJob{
  pub fn drawing_consumers_terminal_is_empty(&self)->bool{self.drawing.is_none()&&self.drawing_retirement.is_none()}
  /// 📏️ Quotes the last selected original plan event and the same work milestone metadata.
  pub fn original_work_demand(&self)->Result<RetirementDemand,ValueError>{
-  self.work_demand_with_assets(None)
+  self.work_demand_with_assets(None, None)
  }
  /// 📦️ Quotes one original Package step with the existing retained asset owner.
- pub fn original_package_work_demand(&self, assets: &dyn LayoutPackageAssets) -> Result<RetirementDemand, ValueError> {
-  self.work_demand_with_assets(Some(assets))
+ pub fn original_package_work_demand(&self, assets: &dyn Fn(&ChunkRope) -> Result<RetirementDemand, ValueError>, lookup: &dyn Fn(()) -> Result<RetirementDemand, ValueError>) -> Result<RetirementDemand, ValueError> {
+  self.work_demand_with_assets(Some(assets), Some(lookup))
  }
- fn work_demand_with_assets(&self, assets: Option<&dyn LayoutPackageAssets>) -> Result<RetirementDemand, ValueError> {
+ fn work_demand_with_assets(&self, assets: Option<&dyn Fn(&ChunkRope) -> Result<RetirementDemand, ValueError>>, lookup: Option<&dyn Fn(()) -> Result<RetirementDemand, ValueError>>) -> Result<RetirementDemand, ValueError> {
   let step_read=if self.stage==ExportStage::Encode&&self.required_step_drawing().is_some(){
    size_of::<semio_framework_io_ports::VectorGraphAdvance<'static>>()*2+size_of::<semio_framework_io_ports::ChildAdmissionSource<'static>>()
   }else{0};
   let own=RetirementDemand{copy_bytes:size_of::<u64>()*2+if self.restore_target.is_some(){size_of::<Option<LayoutExportCheckpoint>>()}else{0},depth:1,..Default::default()};
-  let child = match (self.stage, self.package_section, assets) {
-   (ExportStage::Encode, PackageSection::Assets, Some(assets)) => assets.demand(&self.output)?,
+  let raster = match (self.stage, self.fidelity.as_ref()) {
+   (ExportStage::Encode, Some(state)) => state.paged_raster_demand(&self.pdf_items)?,
+   _ => None,
+  };
+  let mut child = if let Some(raster) = raster { raster } else { match (self.stage, self.package_section, assets) {
+   (ExportStage::Encode, PackageSection::Assets, Some(assets)) => assets(&self.output)?,
    (ExportStage::Plan, _, _) => self.plan_work_demand,
    (ExportStage::BeginEncode | ExportStage::Encode, _, _) => self.output_work_demand(false)?,
    (ExportStage::Base64, _, _) => self.output_work_demand(true)?,
    _ => Default::default(),
-  };
-  Ok(RetirementDemand{copy_bytes:own.copy_bytes.checked_add(child.copy_bytes).and_then(|bytes|bytes.checked_add(step_read)).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"Layout export original work quote overflow"))?,depth:own.depth.max(child.depth),..child})
+  }};
+  if self.stage == ExportStage::Encode && matches!(self.package_section, PackageSection::Manifest | PackageSection::CentralDirectory) {
+    if let Some(lookup) = lookup { let read = lookup(())?; child.copy_bytes = child.copy_bytes.checked_add(read.copy_bytes).ok_or_else(|| ValueError::literal(ValueRefusalKind::OwnershipLimit, "Layout export package lookup quote overflow"))?; child.depth = child.depth.max(read.depth); }
+   }
+   Ok(RetirementDemand{copy_bytes:own.copy_bytes.checked_add(child.copy_bytes).and_then(|bytes|bytes.checked_add(step_read)).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"Layout export original work quote overflow"))?,depth:own.depth.max(child.depth),..child})
  }
  /// 🧵️ Advances one actual unit and its original milestone without minting a second owner's publications.
  pub fn advance_original_work(&mut self,context:&mut StepContext<'_>,read:Option<&ChildAdmissionRead<'_>>)->Result<LayoutExportWorkTurn,semio_framework_job::OriginalTurnFailure>{

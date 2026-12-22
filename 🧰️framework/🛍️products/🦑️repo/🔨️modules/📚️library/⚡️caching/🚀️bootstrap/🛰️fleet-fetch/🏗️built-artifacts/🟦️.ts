@@ -25,7 +25,7 @@ export type BuiltArtifactsManifestV1=Readonly<{version:1;kind:BuiltArtifactsKind
 export type BuiltArtifactsPublicationV1=Readonly<{owner:string;leaseDirectory:string;control?:ResourceLeaseControl}>;
 
 /** 🧾️ One shared build: its kind and name, the digest of its source closure, the identity of the toolchain, where its artifacts live and the ones that must stay executable. */
-export type BuiltArtifactsRequestV1=Readonly<{kind:BuiltArtifactsKindV1;name:string;sourceClosure:string;identity:string;base:string;artifacts:readonly string[];executables?:readonly string[];publication?:BuiltArtifactsPublicationV1;verifyArtifact?:(base:string)=>boolean|Promise<boolean>;publishOnly?:boolean;context:FleetFetchContextV1;environment?:Readonly<Record<string,string|undefined>>;say?:(line:string)=>void;host?:SetupHostV1}>;
+export type BuiltArtifactsRequestV1=Readonly<{kind:BuiltArtifactsKindV1;name:string;sourceClosure:string;identity:string;base:string;artifacts:readonly string[];executables?:readonly string[];publication?:BuiltArtifactsPublicationV1;context:FleetFetchContextV1;environment?:Readonly<Record<string,string|undefined>>;say?:(line:string)=>void;host?:SetupHostV1;verifyArtifact?:(base:string)=>boolean|Promise<boolean>;publishOnly?:boolean}>;
 
 const sha256=(bytes:Uint8Array):string=>createHash("sha256").update(bytes).digest("hex");
 
@@ -108,22 +108,29 @@ export async function builtArtifactsMismatchV1(request:Pick<BuiltArtifactsReques
  * @see ../🧰️setup/🟦️.ts */
 export async function shareBuiltArtifactsV1(request:BuiltArtifactsRequestV1,build:()=>Promise<void>):Promise<SetupOutcomeV1>{
  const environment=request.environment??process.env,roots=[...request.artifacts,policy.manifestName];
- const verifyArtifact=()=>request.verifyArtifact?.(request.base)??true;
+ const allowed=async(base=request.base)=>request.verifyArtifact===undefined||await request.verifyArtifact(base);
+ const executable=(base:string)=>{if(process.platform!=="win32")for(const path of request.executables??[])chmodSync(join(base,...path.split("/")),0o755);};
  const outcome=await fleetSetupOutputV1(request.context,{task:`${policy.taskPrefix}:${request.kind}:${request.name}`,inputs:builtArtifactsInputsV1(request),kind:policy.kinds[request.kind] as SetupKindV1,base:request.base,roots},async()=>{
-  if(!request.publishOnly)await build();
-  if(!await verifyArtifact())throw Error(builtArtifactsTextV1("mismatch",{name:request.name,reason:"artifact-verification"},environment));
+  await build();
+  if(!await allowed())throw Error(builtArtifactsTextV1("mismatch",{name:request.name,reason:"signature"},environment));
   await writeBuiltArtifactsManifestV1(request);
   await publishBuiltArtifactsV1(request);
  },{
-  environment,...request.publishOnly===undefined?{}:{publishOnly:request.publishOnly},...request.host===undefined?{}:{host:request.host},...request.say===undefined?{}:{say:request.say},
-  ready:async()=>await builtArtifactsMismatchV1(request)===undefined&&(request.publication===undefined||await builtArtifactsOwnedV1(request.base,request.publication.owner,request.artifacts))&&await verifyArtifact(),
+  environment,...request.host===undefined?{}:{host:request.host},...request.say===undefined?{}:{say:request.say},
+  ...request.publishOnly?{publishOnly:true}:{},
+  ready:async()=>await builtArtifactsMismatchV1(request)===undefined&&(request.publication===undefined||await builtArtifactsOwnedV1(request.base,request.publication.owner,request.artifacts))&&await allowed(),
+  verifyStaged:async staged=>{
+   executable(staged);
+   const reason=await builtArtifactsMismatchV1({...request,base:staged})??(await allowed(staged)?undefined:"signature");
+   if(reason!==undefined){request.say?.(builtArtifactsTextV1("mismatch",{name:request.name,reason},environment));return false;}
+   return true;
+  },
   verify:async()=>{
-   if(process.platform!=="win32")for(const path of request.executables??[])chmodSync(join(request.base,...path.split("/")),0o755);
+   executable(request.base);
    const reason=await builtArtifactsMismatchV1(request);
    if(reason!==undefined){request.say?.(builtArtifactsTextV1("mismatch",{name:request.name,reason},environment));return false;}
-   if(!await verifyArtifact())return false;
    await publishBuiltArtifactsV1(request);
-   if(process.platform!=="win32")for(const path of request.executables??[])chmodSync(join(request.base,...path.split("/")),0o755);
+   executable(request.base);
    return true;
   },
  });

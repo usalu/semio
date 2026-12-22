@@ -103,7 +103,19 @@ type ShootingDrawing {
   hiddenWidth: Float!
   outlineWidth: Float!
   lineEasing: Float!
-  mergeLines: Boolean!
+  creaseAngle: Float!
+  intersectionLines: Boolean!
+  fillStyle: String!
+  fillTones: Int!
+  layerMappings: [ShootingLayerMapping!]!
+}
+type ShootingLayerMapping {
+  source: String!
+  target: String
+  color: String
+  width: Float
+  fillColor: String
+  visible: Boolean!
 }
 
 type SetShotDrawing {
@@ -130,7 +142,11 @@ type ShootingDrawingPatch {
   hiddenWidth: Float
   outlineWidth: Float
   lineEasing: Float
-  mergeLines: Boolean
+  creaseAngle: Float
+  intersectionLines: Boolean
+  fillStyle: String
+  fillTones: Int
+  layerMappings: [ShootingLayerMapping!]
   restoreAbsent: Boolean
 }
 

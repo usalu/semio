@@ -538,8 +538,8 @@ pub struct NodeGraphScene {
 impl SceneDoc for NodeGraphScene {
     const SCHEMA: &'static str = "node-graph@1";
 
-    fn split_lanes(&self) -> (Self, Vec<SceneLanePayload>) {
-        let mut spine = self.clone();
+    fn into_lanes(self) -> (Self, Vec<SceneLanePayload>) {
+        let mut spine = self;
         let mut lanes = Vec::new();
         let mut refs = Vec::new();
         for lane in NodeGraphSceneLane::ALL {

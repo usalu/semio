@@ -29,6 +29,7 @@ pub enum BitmapMutation {
     PinSolution(crate::standards::v1::subsets::any::schema::mutations::pin_solution::PinSolution),
     RestorePins(crate::standards::v1::subsets::any::schema::mutations::restore_pins::RestorePins),
     ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
+    RestrictPixels(crate::standards::v1::subsets::any::schema::mutations::restrict_pixels::RestrictPixels),
 }
 #[path = "🎯️history-target/🦀️.rs"]
 mod history_target;
@@ -38,7 +39,7 @@ mod history_target;
 /// vocabulary the `wfc-bitmap-1-any` mutation catalog (`../../🔮️oracles/🔣️.json`) declares and the
 /// `🧩️mutate-bitmap-1` exhaustive case measures itself against. The framework never parses Rust, so
 /// the unit test beside this file is what keeps the list honest against both.
-pub const KINDS: &[&str] = &["change-seed", "resize-input", "set-input-pixels", "add-palette-color", "change-palette-color", "remove-palette-color", "resize-output", "change-model", "pin-pixel", "unpin-pixel", "paint-input-stroke", "pin-solution", "restore-pins", "change-solver"];
+pub const KINDS: &[&str] = &["change-seed", "resize-input", "set-input-pixels", "add-palette-color", "change-palette-color", "remove-palette-color", "resize-output", "change-model", "pin-pixel", "unpin-pixel", "paint-input-stroke", "pin-solution", "restore-pins", "change-solver", "restrict-pixels"];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations
 
@@ -129,4 +130,9 @@ pub fn pin_solution(pins: Vec<crate::schema::snapshot::BitmapPinnedPixel>) -> Bi
 /// ↩️ Restores the exact previous pin sequence.
 pub fn restore_pins(pins: Vec<crate::schema::snapshot::BitmapPinnedPixel>) -> BitmapMutation {
     crate::standards::v1::subsets::any::schema::mutations::restore_pins::restore_pins(pins)
+}
+
+/// 🚧️ Replaces the restrictions of the addressed cells as one document event.
+pub fn restrict_pixels(cells: Vec<crate::schema::snapshot::BitmapPixel>, allowed: Vec<crate::schema::snapshot::BitmapRestrictedPixel>) -> BitmapMutation {
+    crate::standards::v1::subsets::any::schema::mutations::restrict_pixels::restrict_pixels(cells, allowed)
 }

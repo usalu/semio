@@ -4,6 +4,7 @@ use super::*;
 
 //#region 📡️RendererAssetAuthority
 const GLB_JSON_ATOM_BYTES: usize = 64;
+pub(super) const GLB_NAME_CHARS: usize = 256;
 
 pub(super) const GLB_SCHEMA_ITEM_CAPACITY: usize = 512;
 pub(super) const GLB_SCHEMA_ACCESSOR_VIEW_CAPACITY: usize = 2048;
@@ -54,6 +55,76 @@ impl GlbJsonAtom {
     }
 }
 
+/// 🔤️ The decoded text of the latest JSON string, cut after [`GLB_NAME_CHARS`] characters on a character boundary.
+#[derive(Default)]
+pub(super) struct GlbJsonText {
+    bytes: Vec<u8>,
+    chars: usize,
+    full: bool,
+    unit: u32,
+    high: Option<u32>,
+}
+
+impl GlbJsonText {
+    fn clear(&mut self) {
+        self.bytes.clear();
+        self.chars = 0;
+        self.full = false;
+        self.high = None;
+    }
+
+    fn push(&mut self, byte: u8) {
+        self.settle();
+        self.store(byte);
+    }
+
+    fn store(&mut self, byte: u8) {
+        if byte & 0xC0 != 0x80 {
+            self.full |= self.chars == GLB_NAME_CHARS;
+            self.chars += usize::from(!self.full);
+        }
+        if !self.full && self.bytes.len() < GLB_NAME_CHARS * 4 {
+            self.bytes.push(byte);
+        }
+    }
+
+    fn scalar(&mut self, scalar: char) {
+        for &byte in scalar.encode_utf8(&mut [0; 4]).as_bytes() {
+            self.store(byte);
+        }
+    }
+
+    fn settle(&mut self) {
+        if self.high.take().is_some() {
+            self.scalar(char::REPLACEMENT_CHARACTER);
+        }
+    }
+
+    fn digit(&mut self, digit: u8) {
+        self.unit = (self.unit << 4 | char::from(digit).to_digit(16).unwrap_or_default()) & 0xFFFF;
+    }
+
+    fn escape(&mut self) {
+        let unit = self.unit;
+        if let (Some(high), 0xDC00..=0xDFFF) = (self.high, unit) {
+            self.high = None;
+            self.scalar(char::from_u32(0x10000 + ((high - 0xD800) << 10) + (unit - 0xDC00)).unwrap_or(char::REPLACEMENT_CHARACTER));
+            return;
+        }
+        self.settle();
+        if (0xD800..=0xDBFF).contains(&unit) {
+            self.high = Some(unit);
+        } else {
+            self.scalar(char::from_u32(unit).unwrap_or(char::REPLACEMENT_CHARACTER));
+        }
+    }
+
+    pub(super) fn value(&mut self) -> Box<str> {
+        self.settle();
+        String::from_utf8_lossy(&self.bytes).into()
+    }
+}
+
 pub(super) enum GlbJsonToken {
     ObjectStart,
     ObjectEnd,
@@ -76,11 +147,12 @@ enum GlbJsonLexPhase {
 pub(super) struct GlbJsonTokenCursor {
     pub(super) phase: GlbJsonLexPhase,
     pub(super) replay: Option<u8>,
+    pub(super) text: GlbJsonText,
 }
 
 impl GlbJsonTokenCursor {
     pub(super) fn new() -> Self {
-        Self { phase: GlbJsonLexPhase::Idle, replay: None }
+        Self { phase: GlbJsonLexPhase::Idle, replay: None, text: Default::default() }
     }
 
     pub(super) fn feed(&mut self, byte: u8) -> Result<Option<GlbJsonToken>, &'static str> {
@@ -95,6 +167,7 @@ impl GlbJsonTokenCursor {
                 b':' => Ok(Some(GlbJsonToken::Colon)),
                 b',' => Ok(Some(GlbJsonToken::Comma)),
                 b'"' => {
+                    self.text.clear();
                     self.phase = GlbJsonLexPhase::String { atom: GlbJsonAtom::new(), escape: false, unicode_remaining: 0 };
                     Ok(None)
                 }
@@ -124,23 +197,30 @@ impl GlbJsonTokenCursor {
                         return Err("GLB JSON unicode escape was invalid");
                     }
                     *unicode_remaining -= 1;
+                    self.text.digit(byte);
                     if *unicode_remaining == 0 {
-                        atom.push(b'?')?;
+                        atom.push(u8::try_from(self.text.unit).ok().filter(u8::is_ascii).unwrap_or(b'?'))?;
+                        self.text.escape();
                     }
                     return Ok(None);
                 }
                 if *escape {
                     *escape = false;
-                    match byte {
-                        b'"' | b'\\' | b'/' => atom.push(byte)?,
-                        b'b' => atom.push(8)?,
-                        b'f' => atom.push(12)?,
-                        b'n' => atom.push(b'\n')?,
-                        b'r' => atom.push(b'\r')?,
-                        b't' => atom.push(b'\t')?,
-                        b'u' => *unicode_remaining = 4,
+                    let decoded = match byte {
+                        b'"' | b'\\' | b'/' => byte,
+                        b'b' => 8,
+                        b'f' => 12,
+                        b'n' => b'\n',
+                        b'r' => b'\r',
+                        b't' => b'\t',
+                        b'u' => {
+                            *unicode_remaining = 4;
+                            return Ok(None);
+                        }
                         _ => return Err("GLB JSON escape was invalid"),
-                    }
+                    };
+                    atom.push(decoded)?;
+                    self.text.push(decoded);
                     return Ok(None);
                 }
                 match byte {
@@ -156,6 +236,7 @@ impl GlbJsonTokenCursor {
                     0..=31 => Err("GLB JSON string contained a control byte"),
                     _ => {
                         atom.push(byte)?;
+                        self.text.push(byte);
                         Ok(None)
                     }
                 }

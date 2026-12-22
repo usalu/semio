@@ -122,6 +122,7 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
             .action_describe("scaleSelection", LocalizedLabel::native("Scales the selected objects by a factor per axis.", "Skaliert die ausgewählten Objekte um einen Faktor je Achse."))
             .action_describe("applyTransformation", LocalizedLabel::native("Bakes the staged transformation into the target pane's model; refused until its derivation rules exist.", "Schreibt die vorbereitete Transformation fest in das Modell des Zielbereichs; abgelehnt, bis ihre Ableitungsregeln existieren."))
             .action_describe("importCadFile", LocalizedLabel::native("Replaces the whole CAD scene with a spatial scene file, or inserts a single STEP, OBJ or STL object into the addressed pane's model.", "Ersetzt die gesamte CAD-Szene durch eine räumliche Szenendatei oder fügt ein einzelnes STEP-, OBJ- oder STL-Objekt in das Modell des angesprochenen Bereichs ein."))
+            .action_destructive("importCadFile")
             .action_use_when("importCadFile", vec!["import a step file".into(), "load this geometry".into()])
             .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole model with one of the plugin's declared playground examples.", "Ersetzt das gesamte Modell durch eines der deklarierten Beispiele des Plugins."))
             .action_describe("saveCurrent", LocalizedLabel::native("Exports the current model to a downloadable CAD file in the chosen format.", "Exportiert das aktuelle Modell als herunterladbare CAD-Datei im gewählten Format."))

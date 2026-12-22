@@ -1,13 +1,19 @@
 //! 🖼️ The view browser of the outliner: below each building one `Views` node whose children are the views of the building, grouped by kind (plans, ceiling plans, sections, elevations, 3D views) and ordered
-//! by the level of their storey and their name. A row is the id of its view, so a click selects the view in the same `elements` domain as every other element, and the properties panel edits it.
+//! by the level of their storey and their name. A row is the id of its view, so a click selects the view in the same `elements` domain as every other element, and the properties panel edits it. A view that
+//! a window kind can show also offers the row action that opens it.
 
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
 use crate::editor::bim::panels::outliner::{entity_item, item, leaf};
 use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_of;
+use semio_s_artifact_bim_model_kit::editor::bim::kit::{ui_capacity_error, ui_value_map, ui_value_text, BIM_EDITOR_CONTROLLER_ID};
+use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::markers::{window_kind_of, window_of};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind;
 use semio_plugin::BuiltNode;
+use semio_plugin::HasBase;
+use semio_plugin::{row_action, row_target, RowActionPlacement};
+use semio_plugin::ViewModel;
 use semio_plugin::TreeWindows;
 use semio_plugin::UiAssemblyResult;
 
@@ -43,8 +49,21 @@ pub fn scale_text(snapshot: &ModelSnapshot, id: &str) -> Option<String> {
     snapshot.views.get(id).map(|view| format!("1:{}", view.scale))
 }
 
+/// 🔗️ `builder` with the row action that shows the view `id` in a window of its kind, naming the open one when there is one (`setView` opens one otherwise); unchanged for a view no window kind shows.
+fn openable(builder: semio_ui_contract::TreeItemBuilder, view: &ViewModel, snapshot: &ModelSnapshot, id: &str) -> UiAssemblyResult<semio_ui_contract::TreeItemBuilder> {
+    let Some((row, kind)) = snapshot.views.get(id).and_then(|row| Some((row, window_kind_of(row.kind)?))) else { return Ok(builder) };
+    let args = match window_of(view, row.kind) {
+        Some(window) => ui_value_map([("windowId", ui_value_text(window)?), ("windowKindId", ui_value_text(kind)?), ("field", ui_value_text("view")?), ("value", ui_value_text(id)?)])?,
+        None => ui_value_map([("field", ui_value_text("view")?), ("value", ui_value_text(id)?)])?,
+    };
+    builder
+        .target(row_target(BIM_EDITOR_CONTROLLER_ID, Some(args), None)?)
+        .try_row_action(row_action("external-link", semio_plugin::surface_name(view.locale, "Open view", "Ansicht öffnen"), "setView", RowActionPlacement::Inline)?)
+        .map_err(|_| ui_capacity_error())
+}
+
 /// 🖼️ The `Views` node of one building, none when it has no view.
-pub fn views_row(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, labels: &BimLabels, building: &str) -> Option<UiAssemblyResult<BuiltNode>> {
+pub fn views_row(windows: &TreeWindows<'_>, view: &ViewModel, snapshot: &ModelSnapshot, labels: &BimLabels, building: &str) -> Option<UiAssemblyResult<BuiltNode>> {
     let groups = groups(snapshot, building);
     if groups.is_empty() {
         return None;
@@ -57,7 +76,7 @@ pub fn views_row(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, labels: &B
             let (group, ids) = &groups[index];
             let group_id = format!("{building}::views::{group}");
             let builder = item(&group_id, group_label(labels, *group), row.icon, None, Some(&ids.len().to_string()))?;
-            semio_plugin::tree_window_indexed_item(windows, builder, &group_id, true, ids.len(), |position| leaf(entity_item(snapshot, row, &ids[position], scale_text(snapshot, &ids[position]).as_deref())?))
+            semio_plugin::tree_window_indexed_item(windows, builder, &group_id, true, ids.len(), |position| leaf(openable(entity_item(snapshot, row, &ids[position], scale_text(snapshot, &ids[position]).as_deref())?, view, snapshot, &ids[position])?))
         })
     }))
 }

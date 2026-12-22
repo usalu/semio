@@ -1,0 +1,864 @@
+{
+ "canvas": {
+  "width": 600,
+  "height": 520,
+  "origin": [
+   0,
+   0
+  ]
+ },
+ "images": {
+  "back": {
+   "width": 600,
+   "height": 520,
+   "base": [
+    40,
+    80,
+    120,
+    255
+   ],
+   "step": [
+    3,
+    5,
+    7,
+    0
+   ]
+  },
+  "small": {
+   "width": 100,
+   "height": 80,
+   "base": [
+    220,
+    30,
+    60,
+    180
+   ],
+   "step": [
+    1,
+    2,
+    3,
+    1
+   ]
+  },
+  "first": {
+   "width": 120,
+   "height": 100,
+   "base": [
+    30,
+    200,
+    90,
+    140
+   ],
+   "step": [
+    5,
+    1,
+    2,
+    3
+   ]
+  },
+  "second": {
+   "width": 90,
+   "height": 90,
+   "base": [
+    180,
+    180,
+    20,
+    220
+   ],
+   "step": [
+    2,
+    3,
+    1,
+    0
+   ]
+  },
+  "bar": {
+   "width": 120,
+   "height": 40,
+   "base": [
+    10,
+    20,
+    230,
+    200
+   ],
+   "step": [
+    7,
+    3,
+    1,
+    0
+   ]
+  },
+  "hue": {
+   "width": 50,
+   "height": 50,
+   "base": [
+    250,
+    120,
+    10,
+    160
+   ],
+   "step": [
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "lum": {
+   "width": 40,
+   "height": 40,
+   "base": [
+    90,
+    90,
+    200,
+    255
+   ],
+   "step": [
+    9,
+    9,
+    9,
+    0
+   ]
+  },
+  "scaled": {
+   "width": 60,
+   "height": 60,
+   "base": [
+    120,
+    60,
+    180,
+    120
+   ],
+   "step": [
+    4,
+    2,
+    6,
+    2
+   ]
+  },
+  "added": {
+   "width": 30,
+   "height": 30,
+   "base": [
+    255,
+    255,
+    255,
+    128
+   ],
+   "step": [
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "layers": [
+  {
+   "id": "back",
+   "kind": "pixels",
+   "image": "back",
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "opacity": 1,
+   "blend": "normal",
+   "visible": true,
+   "mask": null
+  },
+  {
+   "id": "small",
+   "kind": "pixels",
+   "image": "small",
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    40,
+    30
+   ],
+   "opacity": 1,
+   "blend": "normal",
+   "visible": true,
+   "mask": null
+  },
+  {
+   "id": "group",
+   "kind": "group",
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    300,
+    60
+   ],
+   "opacity": 0.8,
+   "blend": "multiply",
+   "visible": true,
+   "mask": {
+    "width": 200,
+    "height": 150,
+    "base": 200,
+    "step": 3,
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "invert": false
+   },
+   "children": [
+    {
+     "id": "first",
+     "kind": "pixels",
+     "image": "first",
+     "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+     ],
+     "opacity": 1,
+     "blend": "screen",
+     "visible": true,
+     "mask": null
+    },
+    {
+     "id": "second",
+     "kind": "pixels",
+     "image": "second",
+     "transform": [
+      1,
+      0,
+      0,
+      1,
+      60,
+      40
+     ],
+     "opacity": 1,
+     "blend": "difference",
+     "visible": true,
+     "mask": null
+    }
+   ]
+  },
+  {
+   "id": "bar",
+   "kind": "pixels",
+   "image": "bar",
+   "transform": [
+    0.8660254037844387,
+    0.5,
+    -0.5,
+    0.8660254037844387,
+    80,
+    300
+   ],
+   "opacity": 1,
+   "blend": "overlay",
+   "visible": true,
+   "mask": null
+  },
+  {
+   "id": "tone",
+   "kind": "adjustment",
+   "brightness": 0.1,
+   "contrast": 0.2,
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "opacity": 1,
+   "blend": "normal",
+   "visible": true,
+   "mask": {
+    "width": 64,
+    "height": 64,
+    "base": 250,
+    "step": 1,
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     520,
+     20
+    ],
+    "invert": false
+   }
+  },
+  {
+   "id": "hue",
+   "kind": "pixels",
+   "image": "hue",
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    230,
+    230
+   ],
+   "opacity": 0.7,
+   "blend": "hue",
+   "visible": true,
+   "mask": null
+  },
+  {
+   "id": "lum",
+   "kind": "pixels",
+   "image": "lum",
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    530,
+    420
+   ],
+   "opacity": 1,
+   "blend": "luminosity",
+   "visible": true,
+   "mask": null
+  },
+  {
+   "id": "scaled",
+   "kind": "pixels",
+   "image": "scaled",
+   "transform": [
+    1.5,
+    0,
+    0,
+    1.5,
+    300.25,
+    300.5
+   ],
+   "opacity": 0.9,
+   "blend": "softLight",
+   "visible": true,
+   "mask": null
+  }
+ ],
+ "edits": [
+  {
+   "name": "layer opacity",
+   "set": {
+    "id": "small",
+    "opacity": 0.5
+   },
+   "tiles": 1
+  },
+  {
+   "name": "layer blend across four tiles",
+   "set": {
+    "id": "hue",
+    "blend": "color"
+   },
+   "tiles": 4
+  },
+  {
+   "name": "hide a rotated layer",
+   "set": {
+    "id": "bar",
+    "visible": false
+   },
+   "tiles": 1
+  },
+  {
+   "name": "undo hiding",
+   "undo": true,
+   "tiles": 1
+  },
+  {
+   "name": "brush dab",
+   "paint": {
+    "image": "small",
+    "rect": [
+     10,
+     10,
+     20,
+     20
+    ],
+    "rgba": [
+     0,
+     255,
+     0,
+     200
+    ]
+   },
+   "tiles": 1
+  },
+  {
+   "name": "brush dab across tile corners",
+   "paint": {
+    "image": "back",
+    "rect": [
+     250,
+     250,
+     12,
+     12
+    ],
+    "rgba": [
+     255,
+     0,
+     0,
+     90
+    ]
+   },
+   "tiles": 4
+  },
+  {
+   "name": "brush dab on a rotated layer",
+   "paint": {
+    "image": "bar",
+    "rect": [
+     0,
+     0,
+     8,
+     8
+    ],
+    "rgba": [
+     255,
+     255,
+     0,
+     255
+    ]
+   },
+   "tiles": 1
+  },
+  {
+   "name": "group opacity",
+   "set": {
+    "id": "group",
+    "opacity": 0.6
+   },
+   "tiles": 1
+  },
+  {
+   "name": "blend inside a group",
+   "set": {
+    "id": "first",
+    "blend": "darken"
+   },
+   "tiles": 1
+  },
+  {
+   "name": "mask dab",
+   "paintMask": {
+    "id": "group",
+    "rect": [
+     0,
+     0,
+     30,
+     30
+    ],
+    "coverage": 0
+   },
+   "tiles": 1
+  },
+  {
+   "name": "adjustment inside its mask",
+   "set": {
+    "id": "tone",
+    "brightness": -0.3
+   },
+   "tiles": 1
+  },
+  {
+   "name": "invert the adjustment mask",
+   "set": {
+    "id": "tone",
+    "invert": true
+   },
+   "tiles": 9
+  },
+  {
+   "name": "undo inverting",
+   "undo": true,
+   "tiles": 9
+  },
+  {
+   "name": "move a layer",
+   "set": {
+    "id": "small",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     560,
+     470
+    ]
+   },
+   "tiles": 3
+  },
+  {
+   "name": "reorder a layer",
+   "move": {
+    "id": "hue",
+    "above": "back"
+   },
+   "tiles": 4
+  },
+  {
+   "name": "remove a layer",
+   "remove": "lum",
+   "tiles": 1
+  },
+  {
+   "name": "add a layer",
+   "add": {
+    "id": "added",
+    "kind": "pixels",
+    "image": "added",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     10,
+     490
+    ],
+    "opacity": 1,
+    "blend": "normal",
+    "visible": true,
+    "mask": null
+   },
+   "tiles": 2
+  },
+  {
+   "name": "change nothing",
+   "tiles": 0
+  },
+  {
+   "name": "grow the canvas up and left",
+   "canvas": {
+    "width": 616,
+    "height": 528,
+    "origin": [
+     -16,
+     -8
+    ]
+   },
+   "tiles": 5
+  }
+ ],
+ "sourceOver": {
+  "width": 6,
+  "height": 4,
+  "layers": [
+   {
+    "width": 6,
+    "height": 4,
+    "at": [
+     0,
+     0
+    ],
+    "pixels": [
+     40,
+     80,
+     120,
+     255,
+     70,
+     100,
+     130,
+     255,
+     100,
+     120,
+     140,
+     255,
+     130,
+     140,
+     150,
+     255,
+     160,
+     160,
+     160,
+     255,
+     190,
+     180,
+     170,
+     255,
+     70,
+     100,
+     130,
+     255,
+     100,
+     120,
+     140,
+     255,
+     130,
+     140,
+     150,
+     255,
+     160,
+     160,
+     160,
+     255,
+     190,
+     180,
+     170,
+     255,
+     220,
+     200,
+     180,
+     255,
+     100,
+     120,
+     140,
+     255,
+     130,
+     140,
+     150,
+     255,
+     160,
+     160,
+     160,
+     255,
+     190,
+     180,
+     170,
+     255,
+     220,
+     200,
+     180,
+     255,
+     250,
+     220,
+     190,
+     255,
+     130,
+     140,
+     150,
+     255,
+     160,
+     160,
+     160,
+     255,
+     190,
+     180,
+     170,
+     255,
+     220,
+     200,
+     180,
+     255,
+     250,
+     220,
+     190,
+     255,
+     24,
+     240,
+     200,
+     255
+    ]
+   },
+   {
+    "width": 4,
+    "height": 3,
+    "at": [
+     1,
+     0
+    ],
+    "pixels": [
+     220,
+     30,
+     60,
+     128,
+     225,
+     39,
+     73,
+     145,
+     230,
+     48,
+     86,
+     162,
+     235,
+     57,
+     99,
+     179,
+     225,
+     39,
+     73,
+     145,
+     230,
+     48,
+     86,
+     162,
+     235,
+     57,
+     99,
+     179,
+     240,
+     66,
+     112,
+     196,
+     230,
+     48,
+     86,
+     162,
+     235,
+     57,
+     99,
+     179,
+     240,
+     66,
+     112,
+     196,
+     245,
+     75,
+     125,
+     213
+    ]
+   },
+   {
+    "width": 3,
+    "height": 2,
+    "at": [
+     3,
+     2
+    ],
+    "pixels": [
+     10,
+     240,
+     90,
+     64,
+     21,
+     247,
+     93,
+     95,
+     32,
+     254,
+     96,
+     126,
+     21,
+     247,
+     93,
+     95,
+     32,
+     254,
+     96,
+     126,
+     43,
+     5,
+     99,
+     157
+    ]
+   }
+  ],
+  "expected": [
+   40,
+   80,
+   120,
+   255,
+   145,
+   65,
+   95,
+   255,
+   171,
+   74,
+   102,
+   255,
+   194,
+   82,
+   109,
+   255,
+   213,
+   88,
+   117,
+   255,
+   190,
+   180,
+   170,
+   255,
+   70,
+   100,
+   130,
+   255,
+   171,
+   74,
+   102,
+   255,
+   194,
+   82,
+   109,
+   255,
+   213,
+   88,
+   117,
+   255,
+   228,
+   92,
+   125,
+   255,
+   220,
+   200,
+   180,
+   255,
+   100,
+   120,
+   140,
+   255,
+   194,
+   82,
+   109,
+   255,
+   213,
+   88,
+   117,
+   255,
+   174,
+   129,
+   117,
+   255,
+   159,
+   152,
+   119,
+   255,
+   142,
+   237,
+   144,
+   255,
+   130,
+   140,
+   150,
+   255,
+   160,
+   160,
+   160,
+   255,
+   190,
+   180,
+   170,
+   255,
+   146,
+   218,
+   148,
+   255,
+   142,
+   237,
+   144,
+   255,
+   36,
+   95,
+   138,
+   255
+  ]
+ }
+}

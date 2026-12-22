@@ -72,6 +72,18 @@ pub mod editor {
                 pub use component::*;
             }
             #[path = "."]
+            pub mod toggle_snap {
+                #[path = "../../../../🎮️commands/🧲️toggle-snap/🦀️.rs"]
+                mod component;
+                pub use component::*;
+            }
+            #[path = "."]
+            pub mod world_pointer_up {
+                #[path = "../../../../🎮️commands/🌎️world-pointer-up/🦀️.rs"]
+                mod component;
+                pub use component::*;
+            }
+            #[path = "."]
             pub mod cursor_keys {
                 #[path = "../../../../🎮️commands/🧭️cursor-keys/🦀️.rs"]
                 mod component;

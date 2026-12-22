@@ -903,6 +903,12 @@ mod retained_source_tests;
 #[path = "cancellation.rs"]
 mod cancellation_tests;
 
+#[path = "array-transaction.rs"]
+mod array_transaction;
+
+#[path = "dynamic-history.rs"]
+mod dynamic_history;
+
 #[semio_framework_async_macros::async_test]
 async fn workbook_commands_publish_through_the_mounted_store_and_archive() {
     use calamine::Reader;

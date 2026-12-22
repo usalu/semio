@@ -441,6 +441,15 @@ where
     /// 🪞️ Delegates to [`StoreLog::snapshot_pack`].
     #[inline] pub async fn snapshot_pack(&self) -> Result<ArtifactPackFiles, VcsError> where P: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot, { self.log.snapshot_pack().await }
 
+    /// 🔭️ Reads the projection after the first `length` applied edits, folded from the nearest retained prefix; the live head does not move.
+    pub fn read_prefix_state<R>(&mut self, length: usize, read: impl FnOnce(&P) -> R) -> Result<R, VcsError> where P: Clone, Mutation: semio_os_spr::ColdMutation<P> {
+        let (state, mut recorded) = self.live_prefix_state(length)?;
+        let answer = read(state.as_ref());
+        recorded.push((length, None, state));
+        self.admit_prefix_snapshots(recorded)?;
+        Ok(answer)
+    }
+
     /// 🪞️ Delegates to [`StoreLive::snapshot_json`].
     #[inline] pub fn snapshot_json(&self) -> Result<String, VcsError> where P: Clone { self.live.snapshot_json(&self.wire) }
 

@@ -92,6 +92,7 @@ pub fn commands() -> Vec<CommandDefinition> {
         CommandDefinition::bounded_catalog("resizeGrid", LocalizedLabel::native("Resize Grid", "Raster ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("changeCellSizes", LocalizedLabel::native("Change Cell Sizes", "Zellgrößen ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("changePeriodicity", LocalizedLabel::native("Change Periodicity", "Periodizität ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("changeSolver", LocalizedLabel::native("Change Solver", "Solver ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("createTile", LocalizedLabel::native("Create Tile", "Kachel erstellen"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("deleteTile", LocalizedLabel::native("Delete Tile", "Kachel löschen"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("changeTileWeight", LocalizedLabel::native("Change Tile Weight", "Kachelgewicht ändern"), "document", ActionKind::Mutation),
@@ -173,6 +174,14 @@ fn action_args(action_id: &str) -> Vec<ActionArgDef> {
             ActionArgDef::with_schema("sizes", LocalizedLabel::native("Cell Sizes", "Zellgrößen"), semio_framework::ArgSchema::Array { items: Box::new(semio_framework::ArgSchema::number(Some(0.0), None, None, false)), min_items: Some(1), max_items: None }).required(),
         ],
         "changePeriodicity" => [("periodicX", "Wrap X", "X umlaufend"), ("periodicY", "Wrap Y", "Y umlaufend"), ("periodicZ", "Wrap Z", "Z umlaufend")].into_iter().map(|(id, en, de)| ActionArgDef::toggle(id, LocalizedLabel::native(en, de)).default_value(&false)).collect(),
+        "changeSolver" => vec![
+            ActionArgDef::select("heuristic", LocalizedLabel::native("Cell Choice", "Zellwahl"), [("weighted-entropy", "Weighted entropy", "Gewichtete Entropie"), ("mrv", "Fewest options first", "Wenigste Optionen zuerst"), ("scanline", "Scanline", "Zeilenweise")].into_iter().map(|(token, en, de)| ActionArgOption::new(token, LocalizedLabel::native(en, de))).collect()).required().default_value(&"weighted-entropy"),
+            ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Backtrack Budget (empty = unlimited)", "Rückschritt-Budget (leer = unbegrenzt)")),
+            ActionArgDef::select("restart", LocalizedLabel::native("Restart", "Neustart"), [("never", "Never", "Nie"), ("fixed", "Fixed", "Fest"), ("geometric", "Geometric", "Geometrisch"), ("luby", "Luby", "Luby")].into_iter().map(|(token, en, de)| ActionArgOption::new(token, LocalizedLabel::native(en, de))).collect()).required().default_value(&"never"),
+            ActionArgDef::number("restartBase", LocalizedLabel::native("Restart Base", "Neustart-Basis")),
+            ActionArgDef::number("restartFactor", LocalizedLabel::native("Restart Factor", "Neustart-Faktor")),
+            ActionArgDef::number("maxAttempts", LocalizedLabel::native("Attempts", "Versuche")).required().default_value(&1.0),
+        ],
         "createTile" => {
             let mut args = vec![
                 ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required(),

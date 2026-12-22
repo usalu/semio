@@ -17,4 +17,6 @@ path = "../../🦀️.rs"
 
 [dependencies]
 semio-framework-dispatch-macros = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-derive = { workspace = true }
 semio-s-fem-algebra = { workspace = true }

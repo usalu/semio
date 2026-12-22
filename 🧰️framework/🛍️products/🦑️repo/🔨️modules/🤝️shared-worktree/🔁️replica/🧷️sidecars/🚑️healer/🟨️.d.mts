@@ -17,6 +17,8 @@ export function healWedgedV1(status: HealRowV1 | null | undefined, rule?: HealRo
 /** 🧾️ The failure text of a failed verb call: the notice of the gate, else the stderr tail, else the exit status with what is missing; never empty. */
 export function healCallFailureV1(outcome: HealRowV1): string;
 
+/** ⏳️ The start hang phase of a peer (one of `startHangPhases`), `null` for any other state. */
+export function healStartHangV1(status: unknown, policy?: HealRowV1): string | null;
 export function healPlanV1(input: HealRowV1, policy?: HealRowV1, mesh?: HealRowV1): HealRowV1[];
 /** 🗂️ The store paths of the healer below `<store>/v1/fleet/heal`. */
 export function healStorePathsV1(storeRoot: string): Readonly<{ root: string; lease: (peer: string) => string; audit: (healer: string) => string }>;

@@ -243,7 +243,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(crate::schema::ply_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::schema::inferences::ply_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::schema::inferences::PlyInference, _>(crate::schema::inferences::ply_artifact_inference_descriptor())
         .composers(crate::engine::io_registry::entries())
         .languages(pilot_languages())
         .document_codec_bare::<PlySnapshot, PlyMutation>(STDIO_PLY_DOCUMENT_SCHEMA, semio_framework_artifact_reference::Dialect { artifact_kind: "s.stdio.ply", standard: semio_framework_artifact_reference::StandardId("1.0"), subset: semio_framework_artifact_reference::SubsetId("*") })

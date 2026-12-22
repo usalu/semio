@@ -11,6 +11,8 @@ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snap
 use semio_framework_value::DslValue;
 use std::collections::BTreeMap;
 
+#[path = "⏱️live/🦀️.rs"]
+pub mod live;
 #[path = "🗂️rows/🦀️.rs"]
 pub mod rows;
 #[path = "🧮️table/🦀️.rs"]

@@ -13,6 +13,11 @@ use super::*;
 /// commits through the drag tool as ONE transaction minted from `authoring_seed` (the admission's; empty for a view
 /// without command authority, which publishes plainly).
 pub fn dispatch(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config: &Wfc2dConfig, authoring_seed: &str) -> Result<Emit<Wfc2dMutation, Wfc2dConfigMutation>, Fault> {
+    dispatch_shown(command, document, config, authoring_seed, &Default::default())
+}
+
+/// ✏️ [`dispatch`] with the assignment the preview shows, which `keep-preview` turns into pins.
+fn dispatch_shown(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config: &Wfc2dConfig, authoring_seed: &str, shown: &std::collections::BTreeMap<String, String>) -> Result<Emit<Wfc2dMutation, Wfc2dConfigMutation>, Fault> {
     let mutation = match command {
         Wfc2dEditorCommand::ChangeCamera { x, y, zoom } => {
             let mutations = vec![Wfc2dConfigMutation::ChangeCamera(crate::editor::wfc2d::config::ChangeCamera { x: *x, y: *y, zoom: *zoom })];
@@ -28,6 +33,37 @@ pub fn dispatch(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config: 
         Wfc2dEditorCommand::CommitFill { .. } => {
             return Ok(Emit::default());
         }
+        Wfc2dEditorCommand::PinSlots { ids, tile_id } => {
+            let tile = if tile_id.is_empty() { wfc2d_active_tile_id(config, document) } else { Some(tile_id.clone()) };
+            let Some(tile) = tile else {
+                return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.tile.unknown-pin"), "No tile is armed and the document declares none."));
+            };
+            require_tile(document, &tile)?;
+            return Ok(Emit::mutations(manual_collapse::pin_slots(document, require_chosen(ids)?, &tile)));
+        }
+        Wfc2dEditorCommand::RestrictSlots { ids, tile_ids } => {
+            for tile in tile_ids {
+                require_tile(document, tile)?;
+            }
+            if tile_ids.is_empty() {
+                return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.restrict.no-tile"), "a restriction must keep at least one tile"));
+            }
+            return Ok(Emit::mutations(manual_collapse::restrict_slots(document, require_chosen(ids)?, tile_ids)));
+        }
+        Wfc2dEditorCommand::ReleaseSlots { ids } => return Ok(Emit::mutations(manual_collapse::release_slots(document, require_chosen(ids)?))),
+        Wfc2dEditorCommand::KeepPreview { ids } => {
+            let mutations = manual_collapse::keep_slots(document, ids, shown);
+            if mutations.is_empty() {
+                return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.keep.nothing-shown"), "no solved slot of the choice is left to pin; solve first"));
+            }
+            return Ok(Emit::mutations(mutations));
+        }
+        Wfc2dEditorCommand::CollapseSelectedSlots { ids } => {
+            require_chosen(ids)?;
+            return Ok(Emit { effects: fill::start_fill_effects(), ..Default::default() });
+        }
+        Wfc2dEditorCommand::SelectNeighbours { ids } => return Ok(Emit::effect(wfc2d_select_effect(&slot_facts::with_neighbours(document, require_chosen(ids)?))?)),
+        Wfc2dEditorCommand::SelectConnected { ids } => return Ok(Emit::effect(wfc2d_select_effect(&slot_facts::connected(document, require_chosen(ids)?))?)),
         Wfc2dEditorCommand::NodeGraphEdit { operations_json } => {
             let gesture = wfc2d_node_graph_edit(document, operations_json)?;
             return Ok(drag::wfc2d_drag_tool(WFC_2D_NODE_GRAPH_EDIT, authoring_seed, document, gesture.prepared, &gesture.records, WFC_2D_GRAPH_VIEW_SCALE).into());
@@ -140,9 +176,33 @@ pub fn wfc2d_selection(interaction: &protocol::InteractionState, domain: &str) -
     interaction.selection.get(domain).map(|selection| selection.ids.clone()).unwrap_or_default()
 }
 
-/// 🎯️ The first id of `ids` carrying `prefix` (the `artifact` domain tags every row `kind:id`), or the bare id when `prefix` is empty.
+/// 🎯️ The `nth` selected id of one kind: a slot id is bare, every other entity carries its `kind:` prefix.
 fn wfc2d_pick(ids: &[String], prefix: &str, nth: usize) -> Option<String> {
-    ids.iter().filter_map(|id| id.strip_prefix(prefix)).nth(nth).map(str::to_string)
+    match prefix.is_empty() {
+        true => ids.iter().filter(|id| !WFC_2D_ENTITY_PREFIXES.iter().any(|prefix| id.starts_with(prefix))).nth(nth).cloned(),
+        false => ids.iter().filter_map(|id| id.strip_prefix(prefix)).nth(nth).map(str::to_string),
+    }
+}
+
+/// 🎯️ The slots a batch verb acts on: the ones it names, else the selected ones.
+pub fn wfc2d_targets(document: &Wfc2dSnapshot, ids: &[String], selection: &[String]) -> Vec<String> {
+    let named = if ids.is_empty() { selection } else { ids };
+    document.slots.iter().filter(|slot| named.contains(&slot.id)).map(|slot| slot.id.clone()).collect()
+}
+
+fn require_chosen(ids: &[String]) -> Result<&[String], Fault> {
+    match ids.is_empty() {
+        false => Ok(ids),
+        true => Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.selection.no-slot"), "select at least one slot first")),
+    }
+}
+
+/// 🕹️ Writes `ids` as the slot selection through the framework's own interaction verb.
+fn wfc2d_select_effect(ids: &[String]) -> Result<semio_framework::kernel::Effect, Fault> {
+    let targets: Vec<semio_framework_pack_json::Value> = ids.iter().map(|id| semio_framework_pack_json::object([("granularity".into(), semio_framework_pack_json::Value::String(artifact_panel::WFC_2D_GRANULARITY_SLOT.into())), ("id".into(), semio_framework_pack_json::Value::String(id.clone()))])).collect();
+    let text = |value: &str| semio_framework_pack_json::Value::String(value.into());
+    let args = semio_framework_pack_json::object([("domainId".into(), text(WFC_2D_SLOT_DOMAIN)), ("targets".into(), text(&semio_framework_pack_json::to_string(&semio_framework_pack_json::array(targets)))), ("merge".into(), text("replace")), ("method".into(), text("pick"))]);
+    Ok(semio_framework::kernel::Effect::DispatchAction { req: semio_plugin::RequestId(0), action: semio_plugin::INTERACTION_SELECT_ACTION_ID.into(), args: Some(semio_framework_pack_json::to_dsl_value(&args)), delay_ms: 0 })
 }
 
 fn wfc2d_fill(target: &mut String, found: Option<String>) {
@@ -153,13 +213,12 @@ fn wfc2d_fill(target: &mut String, found: Option<String>) {
     }
 }
 
-/// 🎯️ Names the entity a verb left blank from what the human selected: the canvas `slot` selection and the
-/// `artifact` tree rows. A verb that already names its entity is untouched, so an agent addressing ids
-/// explicitly never reads the selection. The first two selected slots are an adjacency's ends, the first two
-/// selected tiles a rule's pair.
-fn wfc2d_with_selection(mut command: Wfc2dEditorCommand, canvas: &[String], panel: &[String]) -> Wfc2dEditorCommand {
-    let slot = |nth: usize| wfc2d_pick(panel, "slot:", nth).or_else(|| wfc2d_pick(canvas, "", nth));
-    let tile = |nth: usize| wfc2d_pick(panel, "tile:", nth);
+/// 🎯️ Names the entity a verb left blank from what the human selected. A verb that already names its
+/// entity is untouched, so an agent addressing ids explicitly never reads the selection. The first two
+/// selected slots are an adjacency's ends, the first two selected tiles a rule's pair.
+fn wfc2d_with_selection(mut command: Wfc2dEditorCommand, document: &Wfc2dSnapshot, selection: &[String]) -> Wfc2dEditorCommand {
+    let slot = |nth: usize| wfc2d_pick(selection, "", nth);
+    let tile = |nth: usize| wfc2d_pick(selection, "tile:", nth);
     match &mut command {
         Wfc2dEditorCommand::DeleteSlot { id } | Wfc2dEditorCommand::MoveSlot { id, .. } | Wfc2dEditorCommand::ResizeSlot { id, .. } | Wfc2dEditorCommand::UnpinSlot { id } => wfc2d_fill(id, slot(0)),
         Wfc2dEditorCommand::PinSlot { id, tile_id } => {
@@ -170,7 +229,7 @@ fn wfc2d_with_selection(mut command: Wfc2dEditorCommand, canvas: &[String], pane
             wfc2d_fill(from_slot_id, slot(0));
             wfc2d_fill(to_slot_id, slot(1));
         }
-        Wfc2dEditorCommand::DisconnectSlots { id } | Wfc2dEditorCommand::ChangeEdgeRelation { id, .. } => wfc2d_fill(id, wfc2d_pick(panel, "edge:", 0)),
+        Wfc2dEditorCommand::DisconnectSlots { id } | Wfc2dEditorCommand::ChangeEdgeRelation { id, .. } => wfc2d_fill(id, wfc2d_pick(selection, "edge:", 0)),
         Wfc2dEditorCommand::DeleteTile { id } => wfc2d_fill(id, tile(0)),
         Wfc2dEditorCommand::ChangeTileWeight { tile_id, .. } | Wfc2dEditorCommand::ChangeTileLabel { tile_id, .. } | Wfc2dEditorCommand::ChangeTileMedia { tile_id, .. } | Wfc2dEditorCommand::ChangeActiveTile { tile_id } => wfc2d_fill(tile_id, tile(0)),
         Wfc2dEditorCommand::CreateRule { tile_a_id, tile_b_id, .. } => {
@@ -178,19 +237,24 @@ fn wfc2d_with_selection(mut command: Wfc2dEditorCommand, canvas: &[String], pane
             wfc2d_fill(tile_b_id, tile(1));
         }
         Wfc2dEditorCommand::ChangeRule { id, tile_a_id, tile_b_id, .. } => {
-            wfc2d_fill(id, wfc2d_pick(panel, "rule:", 0));
+            wfc2d_fill(id, wfc2d_pick(selection, "rule:", 0));
             wfc2d_fill(tile_a_id, tile(0));
             wfc2d_fill(tile_b_id, tile(1));
         }
-        Wfc2dEditorCommand::DeleteRule { id } => wfc2d_fill(id, wfc2d_pick(panel, "rule:", 0)),
+        Wfc2dEditorCommand::DeleteRule { id } => wfc2d_fill(id, wfc2d_pick(selection, "rule:", 0)),
+        Wfc2dEditorCommand::PinSlots { ids, tile_id } => {
+            *ids = wfc2d_targets(document, ids, selection);
+            wfc2d_fill(tile_id, tile(0));
+        }
+        Wfc2dEditorCommand::RestrictSlots { ids, .. } | Wfc2dEditorCommand::ReleaseSlots { ids } | Wfc2dEditorCommand::KeepPreview { ids } | Wfc2dEditorCommand::CollapseSelectedSlots { ids } | Wfc2dEditorCommand::SelectNeighbours { ids } | Wfc2dEditorCommand::SelectConnected { ids } => *ids = wfc2d_targets(document, ids, selection),
         _ => {}
     }
     command
 }
 
-/// ✏️ [`dispatch`] after naming the blanks of `command` from the canvas and tree selection.
-pub fn dispatch_selected(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config: &Wfc2dConfig, authoring_seed: &str, canvas: &[String], panel: &[String]) -> Result<Emit<Wfc2dMutation, Wfc2dConfigMutation>, Fault> {
-    dispatch(&wfc2d_with_selection(command.clone(), canvas, panel), document, config, authoring_seed)
+/// ✏️ [`dispatch`] after naming the blanks of `command` from the selection.
+pub fn dispatch_selected(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config: &Wfc2dConfig, authoring_seed: &str, selection: &[String], shown: &std::collections::BTreeMap<String, String>) -> Result<Emit<Wfc2dMutation, Wfc2dConfigMutation>, Fault> {
+    dispatch_shown(&wfc2d_with_selection(command.clone(), document, selection), document, config, authoring_seed, shown)
 }
 
 /// 🖼️ The whole render rule set, likewise free of the framework's view bundle so a test can call it.
@@ -246,7 +310,7 @@ impl ArtifactEditor for Wfc2dEditor {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         use semio_ui_locale::LocalizedLabel;
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 17]> = std::sync::LazyLock::new(|| {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 16]> = std::sync::LazyLock::new(|| {
             [
             ("wfc2d.tile.unknown-tile", LocalizedLabel::native("This tile does not exist.", "Diese Kachel existiert nicht.")),
             ("wfc2d.tile.unknown-pin", LocalizedLabel::native("This pin does not exist.", "Diese Fixierung existiert nicht.")),
@@ -261,10 +325,9 @@ impl ArtifactEditor for Wfc2dEditor {
             ("wfc2d.action.unknown", LocalizedLabel::native("This action is not known to the 2D editor.", "Diese Aktion kennt der 2D-Editor nicht.")),
             ("wfc2d.fill.args", LocalizedLabel::native("The fill result is missing.", "Das Füllergebnis fehlt.")),
             ("wfc2d.fill.payload", LocalizedLabel::native("The fill result could not be read.", "Das Füllergebnis konnte nicht gelesen werden.")),
-            ("mutation.no-op", LocalizedLabel::native("Nothing changed: the document already looks like this.", "Nichts geändert: Das Dokument sieht bereits so aus.")),
-            ("mutation.partial", LocalizedLabel::native("Some of the named items are not in this document and were skipped.", "Einige der genannten Elemente fehlen in diesem Dokument und wurden übersprungen.")),
-            ("mutation.duplicate-id", LocalizedLabel::native("This id is already in use.", "Diese Kennung ist bereits vergeben.")),
-            ("mutation.cascade", LocalizedLabel::native("Related items were removed along with it.", "Zugehörige Elemente wurden mit entfernt.")),
+            ("wfc2d.selection.no-slot", LocalizedLabel::native("Select at least one slot first.", "Wähle zuerst mindestens einen Slot aus.")),
+            ("wfc2d.restrict.no-tile", LocalizedLabel::native("Keep at least one tile.", "Behalte mindestens eine Kachel.")),
+            ("wfc2d.keep.nothing-shown", LocalizedLabel::native("Nothing left to keep. Solve first.", "Nichts zu übernehmen. Zuerst lösen.")),
             ]
         });
         &*NOTICES
@@ -383,11 +446,7 @@ impl ArtifactEditor for Wfc2dEditor {
     /// Flat: adjacency is a peer relation, never a parent one.
     fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, semio_framework_value::ValueError> {
  Ok((||{
-        let ordered = doc.snapshot.slots.iter().map(|slot| TopologyNode { id: slot.id.clone(), granularity: "slot".into(), parent: None }).collect();
-        let mut topology = protocol::InteractionTopology { domains: [("slot".to_string(), protocol::DomainTopology { ordered })].into_iter().collect() };
-        topology.domains.extend(artifact_panel::interaction_topology(doc.snapshot).domains);
-        topology
-    
+        artifact_panel::interaction_topology(doc.snapshot)
 })())
 }
 
@@ -443,6 +502,13 @@ impl ArtifactEditor for Wfc2dEditor {
             "change-camera" => Wfc2dEditorCommand::ChangeCamera { x: arg_f64(args, "x", 0.0), y: arg_f64(args, "y", 0.0), zoom: arg_f64(args, "zoom", 1.0) },
             "change-active-tile" => Wfc2dEditorCommand::ChangeActiveTile { tile_id: arg_string(args, "tileId") },
             "solve" => Wfc2dEditorCommand::Solve,
+            "pin-slots" => Wfc2dEditorCommand::PinSlots { ids: arg_list(args, "ids"), tile_id: arg_string(args, "tileId") },
+            "restrict-slots" => Wfc2dEditorCommand::RestrictSlots { ids: arg_list(args, "ids"), tile_ids: arg_list(args, "tileIds") },
+            "release-slots" => Wfc2dEditorCommand::ReleaseSlots { ids: arg_list(args, "ids") },
+            "keep-preview" => Wfc2dEditorCommand::KeepPreview { ids: arg_list(args, "ids") },
+            "collapse-selected-slots" => Wfc2dEditorCommand::CollapseSelectedSlots { ids: arg_list(args, "ids") },
+            "select-neighbours" => Wfc2dEditorCommand::SelectNeighbours { ids: arg_list(args, "ids") },
+            "select-connected" => Wfc2dEditorCommand::SelectConnected { ids: arg_list(args, "ids") },
             fill::COMMIT_FILL_ACTION_ID => {
                 let payload_json = {
                     let camel = arg_string(args, "payloadJson");
@@ -498,6 +564,7 @@ impl ArtifactEditor for Wfc2dEditor {
         contract: ToolExecutionContract::bounded_first_step(WFC_2D_RETAINED_RAW_BYTES, WFC_2D_RETAINED_WORK_ITEMS, 1, WFC_2D_RETAINED_OUTPUT_BYTES, 7_500),
         tools: [
             "change-seed", "create-slot", "delete-slot", "move-slot", "resize-slot", "connect-slots", "disconnect-slots", "pin-slot", "unpin-slot",
+            "pin-slots", "restrict-slots", "release-slots", "keep-preview", "collapse-selected-slots", "select-neighbours", "select-connected",
             "change-solver", "create-tile", "delete-tile", "change-tile-weight", "change-tile-label", "change-tile-media", "create-rule", "change-rule", "delete-rule", "change-edge-relation",
             "change-camera", "change-active-tile", "solve", "commit-fill", "setActiveExample", "nodeGraphEdit"
         ]
@@ -512,7 +579,7 @@ impl ArtifactEditor for Wfc2dEditor {
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<Self::Mutation, Self::ConfigMutation>, Fault> {
-        dispatch_selected(command, doc.snapshot, cfg.snapshot, doc.operation_optional().map(|operation| operation.authoring_seed.as_str()).unwrap_or_default(), &interaction.selection("slot").ids, &interaction.selection(artifact_panel::WFC_2D_INTERACTION_ARTIFACT).ids)
+        dispatch_selected(command, doc.snapshot, cfg.snapshot, doc.operation_optional().map(|operation| operation.authoring_seed.as_str()).unwrap_or_default(), &interaction.selection(WFC_2D_SLOT_DOMAIN).ids, &Default::default())
     }
 
     /// 🫧️ The bare `render` is the trait's transient-LESS entry point: its signature carries no
@@ -538,7 +605,7 @@ impl ArtifactEditor for Wfc2dEditor {
         cx:&mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
-        render_with_selection(body_key, doc, cfg, transient, view_state, &interaction.selection("slot").ids)
+        render_with_selection(body_key, doc, cfg, transient, view_state, &interaction.selection(WFC_2D_SLOT_DOMAIN).ids)
 
         })();
         rendered.map(Some).map_err(Into::into)

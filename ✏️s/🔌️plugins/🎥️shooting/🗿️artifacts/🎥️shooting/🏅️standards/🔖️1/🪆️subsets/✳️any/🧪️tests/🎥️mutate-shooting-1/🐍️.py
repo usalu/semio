@@ -398,7 +398,11 @@ _DRAWING_DEFAULTS = {
     "hiddenWidth": 1,
     "outlineWidth": 2,
     "lineEasing": 0,
-    "mergeLines": False,
+    "creaseAngle": 30,
+    "intersectionLines": True,
+    "fillStyle": "shaded",
+    "fillTones": 3,
+    "layerMappings": [],
 }
 
 

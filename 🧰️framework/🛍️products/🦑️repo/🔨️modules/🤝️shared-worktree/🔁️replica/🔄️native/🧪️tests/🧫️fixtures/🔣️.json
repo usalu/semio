@@ -64,7 +64,8 @@
           "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
           "sourceDigest": null,
           "publishedAtMs": 999999500,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -87,7 +88,8 @@
           "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
           "sourceDigest": null,
           "publishedAtMs": 308800000,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -110,14 +112,16 @@
           "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
           "sourceDigest": null,
           "publishedAtMs": 999999500,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         },
         {
           "target": "darwin-aarch64",
           "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
           "sourceDigest": null,
           "publishedAtMs": 999999400,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -140,7 +144,8 @@
           "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
           "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "publishedAtMs": 999999500,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -163,14 +168,16 @@
           "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
           "sourceDigest": null,
           "publishedAtMs": 999999000,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         },
         {
           "target": "darwin-aarch64",
           "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
           "sourceDigest": null,
           "publishedAtMs": 999995000,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -193,14 +200,16 @@
           "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
           "sourceDigest": null,
           "publishedAtMs": 999998000,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         },
         {
           "target": "darwin-aarch64",
           "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
           "sourceDigest": null,
           "publishedAtMs": 999991000,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -223,7 +232,8 @@
           "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
           "sourceDigest": null,
           "publishedAtMs": 999995000,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -246,7 +256,8 @@
           "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
           "sourceDigest": null,
           "publishedAtMs": 999995000,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -269,14 +280,16 @@
           "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
           "sourceDigest": null,
           "publishedAtMs": 999995000,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         },
         {
           "target": "darwin-aarch64",
           "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
           "sourceDigest": null,
           "publishedAtMs": 999994000,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -299,14 +312,16 @@
           "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
           "sourceDigest": null,
           "publishedAtMs": 999995000,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         },
         {
           "target": "darwin-aarch64",
           "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
           "sourceDigest": null,
           "publishedAtMs": 999995000,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -329,7 +344,8 @@
           "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
           "sourceDigest": null,
           "publishedAtMs": 999995000,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -353,7 +369,8 @@
           "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "publishedAtMs": 999999000,
           "publisher": "g1-server",
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         },
         {
           "target": "darwin-aarch64",
@@ -361,7 +378,8 @@
           "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "publishedAtMs": 999999500,
           "publisher": "g1-server",
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -385,7 +403,8 @@
           "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "publishedAtMs": 999999000,
           "publisher": "g1-server",
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         },
         {
           "target": "darwin-aarch64",
@@ -393,7 +412,8 @@
           "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "publishedAtMs": 999999500,
           "publisher": "g1-m02",
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -417,7 +437,8 @@
           "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "publishedAtMs": 999999500,
           "publisher": "g1-server",
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -441,7 +462,8 @@
           "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "publishedAtMs": 999999000,
           "publisher": "g1-server",
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         },
         {
           "target": "darwin-aarch64",
@@ -449,7 +471,8 @@
           "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "publishedAtMs": 999999500,
           "publisher": "g1-server",
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -473,7 +496,8 @@
           "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
           "publishedAtMs": 999999000,
           "publisher": "g1-server",
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         },
         {
           "target": "darwin-aarch64",
@@ -481,7 +505,8 @@
           "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "publishedAtMs": 999999500,
           "publisher": "g1-server",
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -505,7 +530,8 @@
           "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "publishedAtMs": 999999000,
           "publisher": "g1-server",
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         },
         {
           "target": "darwin-aarch64",
@@ -513,7 +539,8 @@
           "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "publishedAtMs": 999999500,
           "publisher": "g1-server",
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         },
         {
           "target": "darwin-aarch64",
@@ -521,7 +548,8 @@
           "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "publishedAtMs": 999999700,
           "publisher": "g1-m02",
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -544,7 +572,8 @@
           "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
           "sourceDigest": null,
           "publishedAtMs": 999999000,
-          "promoted": false
+          "promoted": false,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -567,14 +596,16 @@
           "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
           "sourceDigest": null,
           "publishedAtMs": 999999500,
-          "promoted": false
+          "promoted": false,
+          "withdrawn": false
         },
         {
           "target": "darwin-aarch64",
           "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
           "sourceDigest": null,
           "publishedAtMs": 999999000,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -597,14 +628,16 @@
           "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
           "sourceDigest": null,
           "publishedAtMs": 999999500,
-          "promoted": false
+          "promoted": false,
+          "withdrawn": false
         },
         {
           "target": "darwin-aarch64",
           "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
           "sourceDigest": null,
           "publishedAtMs": 999999000,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
@@ -627,18 +660,180 @@
           "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
           "sourceDigest": null,
           "publishedAtMs": 999999900,
-          "promoted": false
+          "promoted": false,
+          "withdrawn": false
         },
         {
           "target": "darwin-aarch64",
           "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
           "sourceDigest": null,
           "publishedAtMs": 999999000,
-          "promoted": true
+          "promoted": true,
+          "withdrawn": false
         }
       ],
       "expect": {
         "action": "current",
+        "sha256": null
+      }
+    },
+    {
+      "name": "a withdrawn record of another binary changes nothing for the newest promoted one",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "mtimeMs": 100,
+        "sourceDigest": null
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sourceDigest": null,
+          "publishedAtMs": 999999900,
+          "promoted": true,
+          "withdrawn": false
+        },
+        {
+          "target": "darwin-aarch64",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sourceDigest": null,
+          "publishedAtMs": 999999800,
+          "promoted": true,
+          "withdrawn": false
+        },
+        {
+          "target": "darwin-aarch64",
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "sourceDigest": null,
+          "publishedAtMs": 999999850,
+          "promoted": true,
+          "withdrawn": true
+        }
+      ],
+      "expect": {
+        "action": "stage",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "a withdrawn newest record leaves the promoted one before it as the newest",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "mtimeMs": 100,
+        "sourceDigest": null
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sourceDigest": null,
+          "publishedAtMs": 999999900,
+          "promoted": true,
+          "withdrawn": true
+        },
+        {
+          "target": "darwin-aarch64",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sourceDigest": null,
+          "publishedAtMs": 999999800,
+          "promoted": true,
+          "withdrawn": false
+        }
+      ],
+      "expect": {
+        "action": "stage",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    },
+    {
+      "name": "the binary of a withdrawn record is replaced by the newest promoted record although it is newer",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "mtimeMs": 999999950,
+        "sourceDigest": null
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sourceDigest": null,
+          "publishedAtMs": 999999900,
+          "promoted": true,
+          "withdrawn": true
+        },
+        {
+          "target": "darwin-aarch64",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sourceDigest": null,
+          "publishedAtMs": 999999800,
+          "promoted": true,
+          "withdrawn": false
+        }
+      ],
+      "expect": {
+        "action": "stage",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    },
+    {
+      "name": "the binary of a withdrawn record is replaced even when it has the source digest of the newest record",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "mtimeMs": 999999950,
+        "sourceDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sourceDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "publishedAtMs": 999999900,
+          "promoted": true,
+          "withdrawn": true
+        },
+        {
+          "target": "darwin-aarch64",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sourceDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "publishedAtMs": 999999800,
+          "promoted": true,
+          "withdrawn": false
+        }
+      ],
+      "expect": {
+        "action": "stage",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    },
+    {
+      "name": "only withdrawn records leave the binary",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "mtimeMs": 100,
+        "sourceDigest": null
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sourceDigest": null,
+          "publishedAtMs": 999999900,
+          "promoted": true,
+          "withdrawn": true
+        }
+      ],
+      "expect": {
+        "action": "none",
         "sha256": null
       }
     }
@@ -1055,6 +1250,326 @@
         "proof": "1fd41cde9da4cf10144d1bad263fa91ac249236cd5e09f6bd4e75435a044eecb",
         "extra": 1
       },
+      "holds": false
+    }
+  ],
+  "prune": [
+    {
+      "name": "the newest keep records stay when the newest promoted one is among them",
+      "keep": 4,
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 6,
+          "promoted": false,
+          "withdrawn": false
+        },
+        {
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "publishedAtMs": 5,
+          "promoted": true,
+          "withdrawn": false
+        },
+        {
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "publishedAtMs": 4,
+          "promoted": false,
+          "withdrawn": false
+        },
+        {
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "publishedAtMs": 3,
+          "promoted": false,
+          "withdrawn": false
+        },
+        {
+          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "publishedAtMs": 2,
+          "promoted": false,
+          "withdrawn": false
+        },
+        {
+          "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "publishedAtMs": 1,
+          "promoted": true,
+          "withdrawn": false
+        }
+      ],
+      "kept": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      ]
+    },
+    {
+      "name": "the newest promoted record stays beyond keep after a burst of unpromoted publications",
+      "keep": 4,
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 6,
+          "promoted": false,
+          "withdrawn": false
+        },
+        {
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "publishedAtMs": 5,
+          "promoted": false,
+          "withdrawn": false
+        },
+        {
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "publishedAtMs": 4,
+          "promoted": false,
+          "withdrawn": false
+        },
+        {
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "publishedAtMs": 3,
+          "promoted": false,
+          "withdrawn": false
+        },
+        {
+          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "publishedAtMs": 2,
+          "promoted": true,
+          "withdrawn": false
+        },
+        {
+          "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "publishedAtMs": 1,
+          "promoted": true,
+          "withdrawn": false
+        }
+      ],
+      "kept": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      ]
+    },
+    {
+      "name": "a withdrawn promoted record is not the one pruning keeps",
+      "keep": 2,
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 6,
+          "promoted": false,
+          "withdrawn": false
+        },
+        {
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "publishedAtMs": 5,
+          "promoted": false,
+          "withdrawn": false
+        },
+        {
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "publishedAtMs": 4,
+          "promoted": true,
+          "withdrawn": true
+        },
+        {
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "publishedAtMs": 3,
+          "promoted": true,
+          "withdrawn": false
+        },
+        {
+          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "publishedAtMs": 2,
+          "promoted": false,
+          "withdrawn": false
+        }
+      ],
+      "kept": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      ]
+    },
+    {
+      "name": "without a promoted record only the newest keep stay",
+      "keep": 2,
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 3,
+          "promoted": false,
+          "withdrawn": false
+        },
+        {
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "publishedAtMs": 2,
+          "promoted": false,
+          "withdrawn": false
+        },
+        {
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "publishedAtMs": 1,
+          "promoted": false,
+          "withdrawn": false
+        }
+      ],
+      "kept": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ]
+    },
+    {
+      "name": "equal publication times order by sha256 ascending",
+      "keep": 1,
+      "records": [
+        {
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "publishedAtMs": 5,
+          "promoted": false,
+          "withdrawn": false
+        },
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 5,
+          "promoted": false,
+          "withdrawn": false
+        },
+        {
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "publishedAtMs": 1,
+          "promoted": true,
+          "withdrawn": false
+        }
+      ],
+      "kept": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ]
+    }
+  ],
+  "withdrawal": [
+    {
+      "name": "a marker that names its record holds",
+      "record": {
+        "target": "darwin-aarch64",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "marker": {
+        "version": 1,
+        "target": "darwin-aarch64",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "reason": "crashes on start",
+        "by": "g1-server",
+        "withdrawnAtMs": 1797290000000
+      },
+      "holds": true
+    },
+    {
+      "name": "a marker of another binary does not hold",
+      "record": {
+        "target": "darwin-aarch64",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "marker": {
+        "version": 1,
+        "target": "darwin-aarch64",
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "reason": "crashes on start",
+        "by": "g1-server",
+        "withdrawnAtMs": 1797290000000
+      },
+      "holds": false
+    },
+    {
+      "name": "a marker of another target does not hold",
+      "record": {
+        "target": "darwin-aarch64",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "marker": {
+        "version": 1,
+        "target": "linux-x86_64",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "reason": "crashes on start",
+        "by": "g1-server",
+        "withdrawnAtMs": 1797290000000
+      },
+      "holds": false
+    },
+    {
+      "name": "a marker without a reason does not hold",
+      "record": {
+        "target": "darwin-aarch64",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "marker": {
+        "version": 1,
+        "target": "darwin-aarch64",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "reason": "",
+        "by": "g1-server",
+        "withdrawnAtMs": 1797290000000
+      },
+      "holds": false
+    },
+    {
+      "name": "a marker with an unknown member does not hold",
+      "record": {
+        "target": "darwin-aarch64",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "marker": {
+        "version": 1,
+        "target": "darwin-aarch64",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "reason": "crashes on start",
+        "by": "g1-server",
+        "withdrawnAtMs": 1797290000000,
+        "extra": 1
+      },
+      "holds": false
+    },
+    {
+      "name": "a marker of another version does not hold",
+      "record": {
+        "target": "darwin-aarch64",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "marker": {
+        "version": 2,
+        "target": "darwin-aarch64",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "reason": "crashes on start",
+        "by": "g1-server",
+        "withdrawnAtMs": 1797290000000
+      },
+      "holds": false
+    },
+    {
+      "name": "a reason longer than 512 characters does not hold",
+      "record": {
+        "target": "darwin-aarch64",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "marker": {
+        "version": 1,
+        "target": "darwin-aarch64",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "by": "g1-server",
+        "withdrawnAtMs": 1797290000000
+      },
+      "holds": false
+    },
+    {
+      "name": "no marker does not hold",
+      "record": {
+        "target": "darwin-aarch64",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "marker": null,
       "holds": false
     }
   ]

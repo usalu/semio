@@ -42,7 +42,8 @@
         "🧭️invocation",
         "🟢️readiness",
         "📖️texts",
-        "🚧️limits"
+        "🚧️limits",
+        "✋️holds"
       ],
       "platforms": [
         "darwin",

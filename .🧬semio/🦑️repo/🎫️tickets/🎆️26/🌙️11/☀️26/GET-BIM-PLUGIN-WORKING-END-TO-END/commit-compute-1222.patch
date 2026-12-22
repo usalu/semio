@@ -1,0 +1,233 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🏁️driver/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🏁️driver/🦀️.rs
+index e5c27da..6472d90 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🏁️driver/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🏁️driver/🦀️.rs
+@@ -214,12 +214,12 @@ fn drive<P, F: InferredField<P>>(snapshot: &P, mut cache: Option<&mut InferenceC
+     
+     }
+     if cursor.plan.is_none(){cursor.plan=Some(F::plan(snapshot));}
+-    let InferenceCursor { plan, next, hashes, pending, progress, .. } = &mut *cursor;
++    let InferenceCursor { plan, next, limit, hashes, pending, progress, .. } = &mut *cursor;
+     let plan = plan.as_deref().expect("the plan is set above");
+ 
+     let mut report = InferenceStepReport::default();
+ 
+-    while *next < plan.len() && report.computed < maximum_computes {
++    while *next < plan.len().min(*limit) && report.computed < maximum_computes {
+         
+         let step = &plan[*next];
+         if pending.is_none() && track.as_deref_mut().is_some_and(|track| track.carries::<P, F>(snapshot, step, values)) {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🔄️field-update/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🔄️field-update/🦀️.rs
+index 6da1901..b8dcdc5 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🔄️field-update/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🔄️field-update/🦀️.rs
+@@ -149,6 +149,24 @@ impl<K: Eq + std::hash::Hash, V> FieldUpdate<K, V> {
+         self.gated || self.cursor.is_done()
+     }
+ 
++    /// 🎯 Moves the entities `wanted` accepts and their ancestors to the front of what is left of the plan (planning on the first call) and stops the following steps behind them until
++    /// [`release`](Self::release): step until [`is_ready`](Self::is_ready), not until a report says done. An update that ends before the rest ran is picked up by the next one.
++    pub fn demand<P, F: InferredField<P, Key = K, Value = V>>(&mut self, snapshot: &P, wanted: impl Fn(&K) -> bool) {
++        if !self.gated {
++            self.cursor.demand(|| F::plan(snapshot), wanted);
++        }
++    }
++
++    /// 🔓 Lets the following steps run the whole plan again.
++    pub fn release(&mut self) {
++        self.cursor.release();
++    }
++
++    /// 🚥 Whether everything demanded is current (without a demand: the whole plan).
++    pub fn is_ready(&self) -> bool {
++        self.gated || self.cursor.is_ready()
++    }
++
+     /// 📈 Finished entities as a fraction of the plan (one when the diff touched nothing of the field).
+     pub fn fraction(&self) -> f32 {
+         if self.gated { 1.0 } else { self.cursor.fraction() }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🗄️cache-and-session/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🗄️cache-and-session/🦀️.rs
+index fca3a3c..92d6257 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🗄️cache-and-session/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🗄️cache-and-session/🦀️.rs
+@@ -186,7 +186,8 @@ pub(super) struct Link<K> {
+     pub(super) epoch: u64,
+ }
+ 
+-/// 🧠 What a field keeps between two runs: its values, one [`Link`] per value, the digest of all links and whether the values are known to match the last snapshot.
++/// 🧠 What a field keeps between two runs: its values, one [`Link`] per value, the digest of all links and whether the values are known to match the last snapshot. When a run ended early, `open` holds the regions its diffs touched and
++/// `moved` the entities whose value moved, so the next run still carries what none of them reaches.
+ #[derive(semio_framework_value::RetireOwned)]
+ struct Stored<K:Eq+std::hash::Hash+Ord, V> {
+     pub(super) values: BTreeMap<K, V>,
+@@ -194,11 +195,13 @@ struct Stored<K:Eq+std::hash::Hash+Ord, V> {
+     pub(super) digest: [u64; 4],
+     pub(super) epoch: u64,
+     sound: bool,
++    open: Option<Vec<String>>,
++    moved: HashSet<K>,
+ }
+ 
+ impl<K:Eq+std::hash::Hash+Ord, V> Stored<K, V> {
+     fn empty() -> Self {
+-        Self { values: BTreeMap::new(), links: HashMap::new(), digest: [0; 4], epoch: 0, sound: false }
++        Self { values: BTreeMap::new(), links: HashMap::new(), digest: [0; 4], epoch: 0, sound: false, open: None, moved: HashSet::new() }
+     }
+ }
+ 
+@@ -241,14 +244,22 @@ impl InferenceSession {
+     /// (the caller passes whether its cache is enabled: with no cache every update is a plain recompute).
+     pub fn begin_update<P, F: InferredField<P>, D: semio_os_command::DiffRegions>(&mut self, diff: &D, reuse: bool) -> FieldUpdate<F::Key, F::Value> {
+         let stored = self.entries.remove(F::FIELD_ID).and_then(|entry| entry.stored.into_any().downcast::<Stored<F::Key, F::Value>>().ok()).map_or_else(Stored::empty, |stored| *stored);
+-        let touched = diff.touches();
++        let mut touched = diff.touches();
+         let known = stored.sound;
+         let gated = known && !touched.intersects_any(F::reads());
+         let epoch = stored.epoch + 1;
++        let (touched, moved) = match stored.open {
++            _ if known => (Some(touched), HashSet::new()),
++            Some(open) => {
++                touched.paths.extend(open);
++                (Some(touched), stored.moved)
++            }
++            None => (None, HashSet::new()),
++        };
+         FieldUpdate {
+             field: F::FIELD_ID,
+             values: stored.values,
+-            track: Track { links: stored.links, digest: stored.digest, epoch, touched: known.then_some(touched), reuse, moved: HashSet::new(), changes: Vec::new(), carried: 0, confirmed: 0, swept: false },
++            track: Track { links: stored.links, digest: stored.digest, epoch, touched, reuse, moved, changes: Vec::new(), carried: 0, confirmed: 0, swept: false },
+             cursor: InferenceCursor::new(),
+             gated,
+             computed: 0,
+@@ -271,8 +282,12 @@ impl InferenceSession {
+     pub fn finish_update<K: RetireOwned + Clone + Eq + std::hash::Hash + Ord + Send + Sync + 'static, V: RetireOwned + Send + Sync + 'static>(&mut self, update: FieldUpdate<K, V>) -> FieldDelta<K, V> {
+         let done = update.gated || update.cursor.is_done();
+         let FieldUpdate { field, values, track, gated, computed, hits, .. } = update;
+-        let Track { links, digest, epoch, changes, carried, confirmed, .. } = track;
+-        self.entries.insert(field, SessionEntry { digest, stored: Box::new(Stored { values, links, digest, epoch, sound: done }) });
++        let Track { links, digest, epoch, changes, carried, confirmed, touched, moved, .. } = track;
++        let (open, moved) = match touched {
++            Some(touched) if !done => (Some(touched.paths), moved),
++            _ => (None, HashSet::new()),
++        };
++        self.entries.insert(field, SessionEntry { digest, stored: Box::new(Stored { values, links, digest, epoch, sound: done, open, moved }) });
+         FieldDelta { gated, done, changes, computed, hits, carried, confirmed }
+     }
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧪️tests/🔬️unit/🔬️public.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧪️tests/🔬️unit/🔬️public.rs
+index 04ea19a..23dda6d 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧪️tests/🔬️unit/🔬️public.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧪️tests/🔬️unit/🔬️public.rs
+@@ -626,6 +626,53 @@ async fn a_cancelled_diff_update_leaves_the_session_distrusting_its_values_until
+     assert_eq!((delta.computed, delta.carried, delta.confirmed, delta.gated), (count_of(then, "computed"), count_of(then, "carried"), count_of(then, "confirmed"), then["gated"].as_bool().unwrap()));
+ }
+ 
++#[semio_framework_async_macros::async_test]
++async fn a_demanded_update_computes_the_demanded_entities_and_their_ancestors_first() {
++    let fixture = diff_fixture();
++    let snapshot = EditSnapshot::from_fixture(&fixture);
++    let mut cache = InferenceCache::new(InferenceCacheConfig { enabled: true, ..Default::default() }).await;
++    let mut session = InferenceSession::new().await;
++    let mut update = session.begin_update::<EditSnapshot, EditSum, _>(&Strings(vec!["weights".into()]), true);
++    for phase in fixture["demand"].as_array().unwrap() {
++        let wanted = strings_of(&phase["wanted"]);
++        update.demand::<EditSnapshot, EditSum>(&snapshot, |key| wanted.contains(key));
++        let mut computed = 0;
++        while !update.is_ready() {
++            computed += step_field_cold::<EditSnapshot, EditSum>(&snapshot, &mut cache, &mut update, 1).unwrap().computed;
++        }
++        assert_eq!(computed, count_of(phase, "computed"));
++        assert_eq!(update.values(), &values_of(&phase["values"]));
++        assert_eq!(step_field_cold::<EditSnapshot, EditSum>(&snapshot, &mut cache, &mut update, usize::MAX).unwrap().computed, 0, "nothing runs behind the demanded entities");
++    }
++    update.release();
++    step_field_cold::<EditSnapshot, EditSum>(&snapshot, &mut cache, &mut update, usize::MAX).unwrap();
++    assert!(session.finish_update(update).done);
++    assert_eq!(session.field_values::<EditSnapshot, EditSum>().unwrap(), &values_of(&fixture["first"]["values"]));
++}
++
++#[semio_framework_async_macros::async_test]
++async fn an_update_that_ended_behind_its_demand_is_picked_up_without_examining_what_no_diff_reaches() {
++    let fixture = diff_fixture();
++    let mut snapshot = EditSnapshot::from_fixture(&fixture);
++    let mut cache = InferenceCache::new(InferenceCacheConfig { enabled: true, ..Default::default() }).await;
++    let mut session = InferenceSession::new().await;
++    infer_field_delta::<EditSnapshot, EditSum, _>(&snapshot, &Strings(vec!["weights".into()]), &mut session, &mut cache).unwrap();
++    let resumed = &fixture["resume"];
++    snapshot.edit(&resumed["first"]);
++    let wanted = strings_of(&resumed["first"]["wanted"]);
++    let mut update = session.begin_update::<EditSnapshot, EditSum, _>(&touches_of(&resumed["first"]), true);
++    update.demand::<EditSnapshot, EditSum>(&snapshot, |key| wanted.contains(key));
++    step_field_cold::<EditSnapshot, EditSum>(&snapshot, &mut cache, &mut update, usize::MAX).unwrap();
++    assert!(update.is_ready() && !update.is_done());
++    assert!(!session.finish_update(update).done);
++    let then = &resumed["then"];
++    snapshot.edit(then);
++    let delta = infer_field_delta::<EditSnapshot, EditSum, _>(&snapshot, &touches_of(then), &mut session, &mut cache).unwrap();
++    assert_eq!(session.field_values::<EditSnapshot, EditSum>().unwrap(), &values_of(&then["values"]));
++    assert_eq!(values_of(&then["values"]), infer_field::<EditSnapshot, EditSum>(&snapshot, None));
++    assert_eq!((delta.computed, delta.carried, delta.confirmed), (count_of(then, "computed"), count_of(then, "carried"), count_of(then, "confirmed")));
++}
++
+ #[semio_framework_async_macros::async_test]
+ async fn a_diff_update_without_an_enabled_cache_is_a_plain_recompute_of_every_entity() {
+     let fixture = diff_fixture();
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧮️cursor/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧮️cursor/🦀️.rs
+index f533449..0b86af9 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧮️cursor/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧮️cursor/🦀️.rs
+@@ -27,6 +27,7 @@ pub struct InferenceCursor<K> {
+     pub(super) original_field_source: Option<usize>,
+     pub(super) plan: Option<Vec<InferenceStep<K>>>,
+     pub(super) next: usize,
++    pub(super) limit: usize,
+     pub(super) hashes: HashMap<K, DepHash>,
+     pub(super) pending: Option<Box<dyn InferencePending>>,
+     pub(super) progress: f32,
+@@ -54,7 +55,7 @@ pub(super) enum OriginalInferencePhase {
+ 
+ impl<K> Default for InferenceCursor<K> {
+     fn default() -> Self {
+-        Self { plan: None, next: 0, hashes: HashMap::new(), pending: None, progress: 0.0, cancelled: false, original_caller:None,original_field_source:None,original_scope:None,original_plan:None,original_phase:Default::default(),original_edge:0,original_parent_count:0,original_cache:None,original_fingerprint:None,original_cache_lookup:0,original_cache_vacancy:None,original_row_hit:false,original_hits:0 }
++        Self { plan: None, next: 0, limit: usize::MAX, hashes: HashMap::new(), pending: None, progress: 0.0, cancelled: false, original_caller:None,original_field_source:None,original_scope:None,original_plan:None,original_phase:Default::default(),original_edge:0,original_parent_count:0,original_cache:None,original_fingerprint:None,original_cache_lookup:0,original_cache_vacancy:None,original_row_hit:false,original_hits:0 }
+     }
+ }
+ 
+@@ -100,6 +101,36 @@ impl<K: Eq + std::hash::Hash> InferenceCursor<K> {
+         self.cancelled
+     }
+ 
++    pub(super) fn demand(&mut self, planned: impl FnOnce() -> Vec<InferenceStep<K>>, wanted: impl Fn(&K) -> bool) {
++        let plan = self.plan.get_or_insert_with(planned);
++        let rest = plan.split_off(self.next);
++        let mut needed: HashSet<&K> = HashSet::new();
++        let mut marks: Vec<bool> = rest
++            .iter()
++            .rev()
++            .map(|step| {
++                let first = needed.contains(&step.key) || wanted(&step.key);
++                if first {
++                    needed.extend(&step.parents);
++                }
++                first
++            })
++            .collect();
++        marks.reverse();
++        drop(needed);
++        let (first, later): (Vec<_>, Vec<_>) = rest.into_iter().zip(marks).partition(|(_, first)| *first);
++        self.limit = self.next + first.len();
++        plan.extend(first.into_iter().chain(later).map(|(step, _)| step));
++    }
++
++    pub(super) fn release(&mut self) {
++        self.limit = usize::MAX;
++    }
++
++    pub(super) fn is_ready(&self) -> bool {
++        self.plan.as_ref().is_some_and(|plan| self.next >= plan.len().min(self.limit))
++    }
++
+     /// ✅ Entities finished so far.
+     pub fn completed(&self) -> usize {
+         self.next

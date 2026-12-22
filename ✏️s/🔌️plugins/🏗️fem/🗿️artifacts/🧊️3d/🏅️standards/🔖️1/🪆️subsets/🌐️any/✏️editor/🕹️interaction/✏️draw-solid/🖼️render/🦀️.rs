@@ -44,7 +44,7 @@ pub(in super::super) fn render(mut scene: World3dScene, window: Option<&DraftWin
     let window = window.unwrap_or(&default);
     scene.selection_json = to_string(&json!({ "interactive": true, "pointerPlane": { "axis": window.axis.key(), "coordinate": window.coordinate } }));
     scene.engagement_preview_json = preview(window);
-    let surface = semio_s_fem_app_surface::world_3d_surface(window_model::FEM3D_BODY_MODEL, &scene, semio_plugin::surface_name(locale, "Model view", "Modellansicht"), resources)?;
+    let surface = semio_s_fem_app_surface::world_3d_surface(window_model::FEM3D_BODY_MODEL, scene, semio_plugin::surface_name(locale, "Model view", "Modellansicht"), resources)?;
     let control = |action, en, de| -> UiAssemblyResult<BuiltNode> {
         let (binding, _) = fem3d_action(action, None)?;
         ui::button(ui_label(semio_plugin::surface_name(locale, en, de))?)

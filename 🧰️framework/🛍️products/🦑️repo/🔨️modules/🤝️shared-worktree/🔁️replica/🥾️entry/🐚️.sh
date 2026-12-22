@@ -1,5 +1,5 @@
 #!/bin/sh
-# Service entry shim (installed as boot.sh): before every start it attaches the cache disk images that a reboot detached (and re-attaches those that came back read-only) (the one opener of the fixed images), because the runtime of the launcher may live inside one; on macOS a worktree below Documents, Desktop or Downloads is run by the launcher at its install location (the one identity that holds the file access consent) as soon as the daemon has proved that the launcher holds the consent (marker with the sha-256 of the launcher), never by a runtime of another path afterwards; before that proof it keeps the former order so that no dialog stops the replica; otherwise it finds a runtime for the boot program (boot.mjs, then boot.prev.mjs) and keeps trying; the attach never runs longer than `SEMIO_BOOT_ATTACH_SECONDS` (180 s), so a hung disk arbitration cannot hold the daemon back; every start of a runtime is noted in shim.txt (the mesh `status` shows its last line); it ends only when the boot program ends with 0 or 75, after 20 s of running, or on a stop signal; on macOS it also keeps the heavy local caches out of Time Machine (`tmutil addexclusion`, the sticky form that needs no root) and out of Spotlight (`.metadata_never_index`) once per start, in the background, and `boot.sh hygiene` does only that and ends (the provisioning calls it) / auf macOS hält es zudem die schweren lokalen Caches aus Time Machine (`tmutil addexclusion`, die dauerhafte Form ohne Root) und aus Spotlight (`.metadata_never_index`) heraus, einmal pro Start im Hintergrund, und `boot.sh hygiene` tut nur das und endet (die Bereitstellung ruft es auf).; before every start it restores the runtime a seed launcher was built for (the path the launcher prints with `--version`) from the user runtime cache when a partition rebirth removed it (a launcher never falls back to another runtime on a protected folder: that would raise a consent dialog nobody can answer) / vor jedem Start stellt es die Laufzeit wieder her, für die ein Seed-Starter gebaut wurde (der Pfad aus `--version`), aus dem Laufzeit-Cache des Benutzers, wenn ein Neuaufbau der Partition sie entfernte (ein Starter weicht in geschützten Ordnern nie auf eine andere Laufzeit aus: das löste einen Zustimmungsdialog aus, den niemand beantworten kann)
+# Service entry shim (installed as boot.sh): every start of the boot program is watched (`StartWatch` of the entry schema): a start that writes no state.json of its own pid within SEMIO_BOOT_WATCHDOG_SECONDS (90 s) hangs and is stopped; on macOS below Documents, Desktop or Downloads that is the Files and Folders consent a launch agent start waits for, so the shim writes the phase consent-pending into state.json, notes it once, names the blocked binary and the folder that needs the consent, tries no other runtime and looks again quietly every SEMIO_BOOT_CONSENT_RECHECK_SECONDS (300 s); elsewhere the next runtime is tried and after SEMIO_BOOT_HANG_LIMIT (3) hangs in a row the phase start-hung is written and noted once and looked at again quietly every SEMIO_BOOT_HUNG_RECHECK_SECONDS (1800 s); a start that shows life ends the episode; `boot.sh start-verdict <darwin> <protected> <hangs>` prints the verdict and ends / jeder Start des Boot-Programms wird bewacht: ein Start, der innerhalb von SEMIO_BOOT_WATCHDOG_SECONDS kein state.json seiner pid schreibt, hängt und wird beendet; unter macOS unter Dokumente, Schreibtisch oder Downloads ist das die Zustimmung zu Dateien und Ordnern, auf die ein Start aus einem Launch-Agent wartet, daher schreibt das Shim die Phase consent-pending in state.json, vermerkt sie einmal, nennt die blockierte Binärdatei und den Ordner, der die Zustimmung braucht, versucht keine andere Laufzeit und schaut alle SEMIO_BOOT_CONSENT_RECHECK_SECONDS still wieder nach; sonst wird die nächste Laufzeit versucht und nach SEMIO_BOOT_HANG_LIMIT Hängern in Folge die Phase start-hung geschrieben, einmal vermerkt und alle SEMIO_BOOT_HUNG_RECHECK_SECONDS still wieder nachgeschaut; before every start it attaches the cache disk images that a reboot detached (and re-attaches those that came back read-only) (the one opener of the fixed images), because the runtime of the launcher may live inside one; on macOS a worktree below Documents, Desktop or Downloads is run by the launcher at its install location (the one identity that holds the file access consent) as soon as the daemon has proved that the launcher holds the consent (marker with the identity digest of the launcher, `identityDigestV1`: of its designated requirement when that names a certificate or anchor, so a rebuild keeps it, otherwise of its bytes; `boot.sh identity-digest <file>` prints it), never by a runtime of another path afterwards; before that proof it keeps the former order so that no dialog stops the replica; otherwise it finds a runtime for the boot program (boot.mjs, then boot.prev.mjs) and keeps trying; the attach never runs longer than `SEMIO_BOOT_ATTACH_SECONDS` (180 s), so a hung disk arbitration cannot hold the daemon back; every start of a runtime is noted in shim.txt (the mesh `status` shows its last line); it ends only when the boot program ends with 0 or 75, after 20 s of running, or on a stop signal; on macOS it also keeps the heavy local caches out of Time Machine (`tmutil addexclusion`, the sticky form that needs no root) and out of Spotlight (`.metadata_never_index`) once per start, in the background, and `boot.sh hygiene` does only that and ends (the provisioning calls it) / auf macOS hält es zudem die schweren lokalen Caches aus Time Machine (`tmutil addexclusion`, die dauerhafte Form ohne Root) und aus Spotlight (`.metadata_never_index`) heraus, einmal pro Start im Hintergrund, und `boot.sh hygiene` tut nur das und endet (die Bereitstellung ruft es auf).; before every start it restores the runtime a seed launcher was built for (the path the launcher prints with `--version`) from the user runtime cache when a partition rebirth removed it (a launcher never falls back to another runtime on a protected folder: that would raise a consent dialog nobody can answer) / vor jedem Start stellt es die Laufzeit wieder her, für die ein Seed-Starter gebaut wurde (der Pfad aus `--version`), aus dem Laufzeit-Cache des Benutzers, wenn ein Neuaufbau der Partition sie entfernte (ein Starter weicht in geschützten Ordnern nie auf eine andere Laufzeit aus: das löste einen Zustimmungsdialog aus, den niemand beantworten kann)
 dir=$(cd "$(dirname "$0")" && pwd)
 PATH="$HOME/.local/bin:$HOME/.bun/bin:/usr/local/bin:/opt/homebrew/bin:$PATH"
 export PATH
@@ -13,17 +13,51 @@ trap 'stopping=1; if [ -n "$child" ]; then kill -TERM "$child" 2>/dev/null; fi' 
 note() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" | tee "$dir/shim.txt"; }
 cached_bun() { ls -td "$HOME/Library/Caches/semio/runtimes/bun"/*/bun "${XDG_CACHE_HOME:-$HOME/.cache}/semio/runtimes/bun"/*/bun 2>/dev/null | head -1; }
 launcher="${XDG_DATA_HOME:-$HOME/.local/share}/semio/launcher/bin/repo"
-protected_worktree() {
-  [ "$(uname -s)" = Darwin ] || return 1
-  case "$1" in "$HOME/Documents"|"$HOME/Documents/"*|"$HOME/Desktop"|"$HOME/Desktop/"*|"$HOME/Downloads"|"$HOME/Downloads/"*) return 0 ;; esac
-  return 1
+protected_folder() {
+  case "$1" in
+    "$HOME/Documents"|"$HOME/Documents/"*) echo "$HOME/Documents" ;;
+    "$HOME/Desktop"|"$HOME/Desktop/"*) echo "$HOME/Desktop" ;;
+    "$HOME/Downloads"|"$HOME/Downloads/"*) echo "$HOME/Downloads" ;;
+    *) return 1 ;;
+  esac
+}
+below_protected() { protected_folder "$1" >/dev/null; }
+recheck_seconds() { if [ "$1" = consent-pending ]; then echo "${SEMIO_BOOT_CONSENT_RECHECK_SECONDS:-300}"; else echo "${SEMIO_BOOT_HUNG_RECHECK_SECONDS:-1800}"; fi; }
+protected_worktree() { [ "$(uname -s)" = Darwin ] && below_protected "$1"; }
+start_verdict() {
+  if [ "$1" = 1 ] && [ "$2" = 1 ]; then echo consent-pending
+  elif [ "$3" -ge "${SEMIO_BOOT_HANG_LIMIT:-3}" ]; then echo start-hung
+  else echo retry; fi
+}
+write_state() {
+  now_ms=$(( $(date +%s) * 1000 ))
+  version=$(sed -n 's/.*"bootVersion"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$dir/entry.json" 2>/dev/null | head -n 1)
+  [ -n "$version" ] && [ "$version" -ge 1 ] 2>/dev/null || version=1
+  reason=$(printf '%s' "$3" | sed 's/\\/\\\\/g; s/"/\\"/g')
+  printf '{"version":1,"pid":%s,"startedMs":%s,"wallMs":%s,"bootVersion":%s,"phase":"%s","source":null,"digest":null,"base":null,"reason":"%s","attempts":[],"nextMs":%s,"step":null,"stepSinceMs":null,"child":null}' "$$" "$2" "$now_ms" "$version" "$1" "$reason" "$(( now_ms + $(recheck_seconds "$1") * 1000 ))" > "$dir/state.json.$$.tmp" 2>/dev/null && mv -f "$dir/state.json.$$.tmp" "$dir/state.json" 2>/dev/null || rm -f "$dir/state.json.$$.tmp"
+}
+park() {
+  parked=$1; every=$(recheck_seconds "$1")
+  case "$1" in
+    consent-pending) folder=$(protected_folder "$worktree"); text="$2 $3 showed no sign of life within ${SEMIO_BOOT_WATCHDOG_SECONDS:-90} s (no state.json write): on macOS a start from a launch agent waits for the Files and Folders consent, which no restart and no other runtime can give; allow $2 access to the folder $folder in System Settings > Privacy and Security > Files and Folders (worktree $worktree); the replica waits for the consent (consent-pending), tries no other runtime and looks again every $every s / $2 $3 zeigte innerhalb von ${SEMIO_BOOT_WATCHDOG_SECONDS:-90} s kein Lebenszeichen (kein state.json geschrieben): unter macOS wartet ein Start aus einem Launch-Agent auf die Zustimmung zu Dateien und Ordnern, die kein Neustart und keine andere Laufzeit geben kann; $2 den Zugriff auf den Ordner $folder in den Systemeinstellungen > Datenschutz & Sicherheit > Dateien und Ordner erlauben (Arbeitsverzeichnis $worktree); das Replikat wartet auf die Zustimmung (consent-pending), versucht keine andere Laufzeit und schaut alle $every s wieder nach" ;;
+    *) text="$hangs starts in a row showed no sign of life within ${SEMIO_BOOT_WATCHDOG_SECONDS:-90} s (no state.json write), the last $2 $3; the replica stops trying (start-hung) and looks again every $every s / $hangs Starts in Folge zeigten innerhalb von ${SEMIO_BOOT_WATCHDOG_SECONDS:-90} s kein Lebenszeichen (kein state.json geschrieben), zuletzt $2 $3; das Replikat hört auf zu versuchen (start-hung) und schaut alle $every s wieder nach" ;;
+  esac
+  if [ "$reported" != "$1" ]; then reported=$1; since_ms=$(( $(date +%s) * 1000 )); note "$text"; fi
+  write_state "$1" "$since_ms" "$text"
+}
+identity_digest() {
+  if [ "$(uname -s)" = Darwin ]; then
+    requirement=$(codesign -d -r- "$1" 2>&1 </dev/null | sed -n 's/^[#[:space:]]*\(designated => .*[^[:space:]]\)[[:space:]]*$/\1/p' | head -n 1)
+    if printf %s "$requirement" | grep -qwE 'anchor|certificate'; then printf %s "$requirement" | shasum -a 256 | cut -d' ' -f1; return 0; fi
+  fi
+  shasum -a 256 "$1" | cut -d' ' -f1
 }
 launcher_consented() {
   [ -x "$launcher" ] || return 1
   tag=$(printf %s "$1" | shasum -a 256 | cut -c1-12)
   marker="$HOME/Library/Application Support/semio/access/$tag/launcher.json"
   [ -f "$marker" ] || return 1
-  sum=$(shasum -a 256 "$launcher" | cut -d' ' -f1)
+  sum=$(identity_digest "$launcher")
   grep -q "\"sha256\":\"$sum\"" "$marker"
 }
 watch_alive() {
@@ -38,7 +72,7 @@ watch_alive() {
   return 0
 }
 run_one() {
-  note "starting $1 $2 / startet $1 $2"
+  [ -n "$parked" ] || note "starting $1 $2 / startet $1 $2"
   started=$(date +%s)
   marker="$dir/.alive.$$"; rm -f "$marker.dead"; : > "$marker"
   "$@" &
@@ -56,9 +90,19 @@ run_one() {
   elapsed=$(( $(date +%s) - started ))
   if [ -n "$dead" ] && [ -z "$stopping" ]; then
     tripped=1
-    note "$1 $2 showed no sign of life within ${SEMIO_BOOT_WATCHDOG_SECONDS:-90} s (no state.json write; on macOS a start from a launch agent blocks until the Files and Folders consent for the launcher is given in System Settings > Privacy and Security) and was stopped; the next runtime is tried / $1 $2 zeigte innerhalb von ${SEMIO_BOOT_WATCHDOG_SECONDS:-90} s kein Lebenszeichen (kein state.json geschrieben; unter macOS blockiert ein Start aus einem Launch-Agent, bis die Zustimmung zu Dateien und Ordner für den Launcher in den Systemeinstellungen > Datenschutz & Sicherheit erteilt ist) und wurde beendet; die nächste Laufzeit wird versucht"
+    hangs=$(( hangs + 1 ))
+    darwin=0; [ "$(uname -s)" = Darwin ] && darwin=1
+    below=0; below_protected "$worktree" && below=1
+    verdict=$(start_verdict "$darwin" "$below" "$hangs")
+    if [ "$verdict" = retry ]; then
+      parked=
+      note "$1 $2 showed no sign of life within ${SEMIO_BOOT_WATCHDOG_SECONDS:-90} s (no state.json write) and was stopped, hang $hangs of ${SEMIO_BOOT_HANG_LIMIT:-3}; the next runtime is tried / $1 $2 zeigte innerhalb von ${SEMIO_BOOT_WATCHDOG_SECONDS:-90} s kein Lebenszeichen (kein state.json geschrieben) und wurde beendet, Hänger $hangs von ${SEMIO_BOOT_HANG_LIMIT:-3}; die nächste Laufzeit wird versucht"
+    else
+      park "$verdict" "$1" "$2"
+    fi
     return 0
   fi
+  hangs=0; parked=; reported=
   if [ "$rc" -eq 74 ] && [ -z "$stopping" ]; then
     lock="$worktree/.cache/f/daemon.lock"
     note "$1 $2 found the worktree or origin held by a live daemon (74): waiting for it to end, no restart loop / $1 $2 fand das Arbeitsverzeichnis oder den Ursprung von einem laufenden Daemon gehalten (74): wartet auf dessen Ende, keine Neustart-Schleife"
@@ -184,7 +228,12 @@ hygiene() {
   done
 }
 if [ "${1:-}" = hygiene ]; then hygiene "$(cat "$dir/worktree" 2>/dev/null)"; exit 0; fi
+if [ "${1:-}" = identity-digest ]; then identity_digest "$2"; exit 0; fi
+if [ "${1:-}" = start-verdict ]; then start_verdict "$2" "$3" "$4"; exit 0; fi
 delay=2
+hangs=0
+parked=
+reported=
 hygiene_started=
 while :; do
   worktree=$(cat "$dir/worktree" 2>/dev/null)
@@ -196,18 +245,19 @@ while :; do
   reseed_runtime
   for program in "$dir/boot.mjs" "$dir/boot.prev.mjs"; do
     [ -f "$program" ] || continue
-    if protected_worktree "$worktree" && launcher_consented "$worktree"; then ran=1; SEMIO_WORKSPACE_ROOT="$worktree"; export SEMIO_WORKSPACE_ROOT; tripped=; run_one "$launcher" "$program" "$@"; [ -n "$tripped" ] || continue; fi
-    if [ -n "$inside" ] && command -v repo >/dev/null 2>&1; then ran=1; run_one repo "$program" "$@"; fi
+    if protected_worktree "$worktree" && launcher_consented "$worktree"; then ran=1; SEMIO_WORKSPACE_ROOT="$worktree"; export SEMIO_WORKSPACE_ROOT; tripped=; run_one "$launcher" "$program" "$@"; [ -z "$parked" ] || break; [ -n "$tripped" ] || continue; fi
+    if [ -n "$inside" ] && command -v repo >/dev/null 2>&1; then ran=1; run_one repo "$program" "$@"; [ -z "$parked" ] || break; fi
     bun=$(cached_bun)
-    if [ -n "$bun" ]; then ran=1; run_one "$bun" "$program" "$@"; fi
-    if command -v bun >/dev/null 2>&1; then ran=1; run_one bun "$program" "$@"; fi
+    if [ -n "$bun" ]; then ran=1; run_one "$bun" "$program" "$@"; [ -z "$parked" ] || break; fi
+    if command -v bun >/dev/null 2>&1; then ran=1; run_one bun "$program" "$@"; [ -z "$parked" ] || break; fi
   done
   [ -n "$ran" ] || note "no boot program or no runtime (repo, cached bun, bun) found / kein Boot-Programm oder keine Laufzeit (repo, bun im Cache, bun) gefunden"
-  sleep "$delay" &
+  if [ -n "$parked" ]; then pause=$(recheck_seconds "$parked"); else pause=$delay; fi
+  sleep "$pause" &
   child=$!
   [ -z "$stopping" ] || kill -TERM "$child" 2>/dev/null
   wait "$child"
   child=
   [ -n "$stopping" ] && exit 143
-  [ "$delay" -ge 60 ] || delay=$(( delay * 2 ))
+  [ -n "$parked" ] || [ "$delay" -ge 60 ] || delay=$(( delay * 2 ))
 done

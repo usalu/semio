@@ -26,6 +26,8 @@ semio-framework-value-derive = { workspace = true }
 semio-s-artifact-remodel-remodeling-algebra = { workspace = true }
 semio-s-artifact-remodel-remodeling-lie = { workspace = true }
 semio-s-artifact-remodel-remodeling-model = { workspace = true }
+semio-s-artifact-stdio-semio-image = { workspace = true }
+semio-s-artifact-stdio-semio-mesh = { workspace = true }
 serde = { workspace = true }
 
 [dev-dependencies]

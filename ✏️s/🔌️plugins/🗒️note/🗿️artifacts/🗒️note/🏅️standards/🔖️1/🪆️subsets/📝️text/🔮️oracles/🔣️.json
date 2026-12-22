@@ -82,28 +82,28 @@
       "files": [
         {
           "role": "before-pdf",
-          "path": "../🧫️fixtures/✏️edits-the-intro-paragraph/📖️before.pdf",
+          "path": "../🧪️tests/🧫️fixtures/✏️edits-the-intro-paragraph/📖️before.pdf",
           "mediaType": "application/pdf",
           "sha256": "sha256:9968679f0fc791102940ea7e93cb1d0aeea2c315d880e8617f4ca6182f46b059",
           "bytes": 431
         },
         {
           "role": "after-pdf",
-          "path": "../🧫️fixtures/✏️edits-the-intro-paragraph/📕️after.pdf",
+          "path": "../🧪️tests/🧫️fixtures/✏️edits-the-intro-paragraph/📕️after.pdf",
           "mediaType": "application/pdf",
           "sha256": "sha256:28351770ea693d0983522d2b1c8a465cea463915d333580ea9876e88236c6599",
           "bytes": 448
         },
         {
           "role": "before-svg",
-          "path": "../🧫️fixtures/✏️edits-the-intro-paragraph/🖼️before.svg",
+          "path": "../🧪️tests/🧫️fixtures/✏️edits-the-intro-paragraph/🖼️before.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:33c861c534b51d3768bd43db877996b6e2d1ad7b5f1b7c57f983a0e7660944a8",
           "bytes": 852
         },
         {
           "role": "after-svg",
-          "path": "../🧫️fixtures/✏️edits-the-intro-paragraph/🎨️after.svg",
+          "path": "../🧪️tests/🧫️fixtures/✏️edits-the-intro-paragraph/🎨️after.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:57159317d0d938ac42f0d99b82a8a11a17aee90385f004503b1610286e8ec878",
           "bytes": 869

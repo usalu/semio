@@ -134,7 +134,9 @@ pub(super) fn registered_tex(root:&Path,cwd:&Path,tail:&[String],version:&str,la
 }
 
 pub(super) fn try_public(args:&[String])->Option<i32>{
-    let options=exec::arguments(args)?;
+    let prefix=usize::from(args.first().is_some_and(|word|word=="build"));
+    if args.get(prefix).is_none_or(|word|word!="units"){return None;}
+    let options=exec::arguments(&args[prefix+1..],None)?;
     let env=|name:&str|std::env::var(name).ok();
     if super::public::owned_route(&env)||env("SEMIO_UNITS_TRACE").is_some(){return None;}
     let start=version::start_directory(&env).ok()?;

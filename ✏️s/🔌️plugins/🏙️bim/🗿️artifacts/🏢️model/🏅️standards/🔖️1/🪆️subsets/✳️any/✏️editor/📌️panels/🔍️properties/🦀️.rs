@@ -119,12 +119,17 @@ fn authored_row(windows: &semio_plugin::TreeWindows<'_>, snapshot: &ModelSnapsho
     control_row(&id, label.as_str(), control)
 }
 
-fn inferred_rows(snapshot: &ModelSnapshot, inference: &ModelInference, row: &EntityKind, ids: &[&str], labels: &BimLabels) -> Vec<UiAssemblyResult<BuiltNode>> {
+/// ⏳️ The fields only the checks of the whole model answer: clashes, rules, findings, energy and the reach of a property template.
+fn waits_for_checks(kind: &str, key: &str) -> bool {
+    matches!(key, "hard" | "soft" | "tested" | "checked" | "violations" | "reached" | "envelope_surfaces" | "envelope_area" | "envelope_findings" | "glazing_area" | "glazing_ratio" | "open_length" | "h_t_prime" | "a_over_v" | "zone_h_t_prime" | "zone_a_over_v" | "zone_envelope_area" | "zone_glazing_ratio") || (key == "issues" && !kind.starts_with("family"))
+}
+
+fn inferred_rows(snapshot: &ModelSnapshot, inference: &ModelInference, row: &EntityKind, ids: &[&str], labels: &BimLabels, checking: bool) -> Vec<UiAssemblyResult<BuiltNode>> {
     let Some(id) = ids.first().filter(|_| ids.len() == 1) else { return Vec::new() };
     let conditions = snapshot.space_conditions.get(*id).map(|conditions| tree_item_desc(format!("{ROOT}.inferred.conditions"), ui_label(labels.env_conditions_row.as_str())?, Some(semio_s_artifact_bim_model_entities::editor::bim::entities::energy::summary(conditions))));
     row.inferred
         .iter()
-        .filter_map(|inferred| (inferred.read)(snapshot, inference, id).map(|value| tree_item_desc(format!("{ROOT}.inferred.{}", inferred.key), ui_label((inferred.label)(labels).as_str())?, Some(value))))
+        .filter_map(|inferred| if checking && waits_for_checks(row.kind, inferred.key) { Some(labels.status_checking.as_str().to_string()) } else { (inferred.read)(snapshot, inference, id) }.map(|value| tree_item_desc(format!("{ROOT}.inferred.{}", inferred.key), ui_label((inferred.label)(labels).as_str())?, Some(value))))
         .chain(conditions)
         .collect()
 }
@@ -241,7 +246,7 @@ fn property_rows(snapshot: &ModelSnapshot, id: &str, labels: &BimLabels) -> Vec<
 
 //#region 🔖️Render
 /// 🔍️ Renders the properties panel for the given selections.
-pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, elements: &[String], library: &[String], labels: &BimLabels, windows: &semio_plugin::TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, elements: &[String], library: &[String], labels: &BimLabels, windows: &semio_plugin::TreeWindows<'_>, checking: bool) -> UiAssemblyResult<BuiltNode> {
     let builder = PanelTreeBuilder::new(ROOT)?;
     let Some((row, ids)) = subject(snapshot, elements, library) else {
         let project = ui_node_list(PROJECT_FIELDS.iter().map(|field| authored_row(windows, snapshot, field, &[PROJECT_ID], labels)))?;
@@ -253,7 +258,7 @@ pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, elements: &[
     let heading = format!("{} {}", (row.label)(labels).as_str(), if ids.len() > 1 { format!("× {}", ids.len()) } else { (row.name)(snapshot, ids[0]).unwrap_or_default() });
     let authored = ui_node_list(fields_of(row).map(|field| authored_row(windows, snapshot, field, &ids, labels)))?;
     let mut builder = builder.section(format!("{ROOT}.authored"), Some(ui_label(&heading)?), true, authored)?;
-    let inferred = inferred_rows(snapshot, inference, row, &ids, labels);
+    let inferred = inferred_rows(snapshot, inference, row, &ids, labels, checking);
     if !inferred.is_empty() {
         builder = builder.section(format!("{ROOT}.inferred"), Some(ui_label(labels.section_inferred.as_str())?), true, ui_node_list(inferred)?)?;
     }

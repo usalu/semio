@@ -33,9 +33,9 @@ pub fn snapshot() -> Wfc3dSnapshot {
         seed: SEED,
         solver: Default::default(),
         slots: vec![
-            Slot3d { id: "corridor".into(), x: 1.0, y: 0.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None },
-            Slot3d { id: "room-a".into(), x: 0.0, y: 0.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None },
-            Slot3d { id: "room-b".into(), x: 2.0, y: 0.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None },
+            Slot3d { id: "corridor".into(), x: 1.0, y: 0.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
+            Slot3d { id: "room-a".into(), x: 0.0, y: 0.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
+            Slot3d { id: "room-b".into(), x: 2.0, y: 0.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
         ],
         edges: vec![
             SlotEdge { id: "edge-a-corridor".into(), from_slot_id: "room-a".into(), to_slot_id: "corridor".into(), relation: "beside".into() },

@@ -315,6 +315,12 @@ export function toolchainIdentityV1(root:string,inner:readonly string[],environm
  writeProbeMemoV1(memo,result.stdout);return result.stdout;
 }
 
+/** 🔖️ The commit of the compiler behind `inner` from its own `-vV` text, never from the identity a launcher states (`SEMIO_UNIT_CACHE_TOOLCHAIN` names a channel and holds no commit), kept once per Cargo process like {@link toolchainIdentityV1}; undefined when the compiler names none.
+ * @see ../🧭️remap/🟦️.ts */
+export function rustCommitV1(root:string,inner:readonly string[],environment:Readonly<Record<string,string|undefined>>):string|undefined{
+ return/^commit-hash: ([0-9a-f]{40})$/mu.exec(toolchainIdentityV1(root,inner,{...environment,SEMIO_UNIT_CACHE_TOOLCHAIN:undefined}))?.[1];
+}
+
 /** 📍️ The sysroot of the compiler behind `inner` (`--print sysroot`), kept once per Cargo process like {@link toolchainIdentityV1}; undefined when the probe fails. */
 export function rustSysrootV1(root:string,inner:readonly string[],environment:Readonly<Record<string,string|undefined>>):string|undefined{
  const memo=join(root,"sr-"+sha256V1(inner.join("\0")+"\0"+(environment.RUSTUP_TOOLCHAIN??"")).slice(0,16)),known=readProbeMemoV1(memo);
@@ -399,7 +405,8 @@ export function unitKeyComponentsV1(input:Parameters<typeof unitKeyV1>[0],extra:
  if(!input.sourceSha256.startsWith("run:")){components.determinism=part(OUTPUT_DETERMINISM_V1.version);}
  if(extra.platform!==undefined)components.platform=part(extra.platform);
  if(extra.roots!==undefined)components.roots=part(extra.roots);
- for(const row of input.externs)components["extern:"+row.name]=/^[0-9a-f]{16,}$/u.test(row.sha256)?row.sha256.slice(0,width):part(row.sha256);
+ const artifacts=new Map<string,string[]>();for(const row of input.externs)artifacts.set(row.name,[...artifacts.get(row.name)??[],row.sha256]);
+ for(const [name,[first,...more]] of artifacts)components["extern:"+name]=more.length>0?part([first,...more]):/^[0-9a-f]{16,}$/u.test(first!)?first!.slice(0,width):part(first);
  for(const [name,value] of input.environment){components["env:"+name]=part(value);if(VALUE_ENVIRONMENT.has(name)&&Object.keys(values).length<policy.lookups.maximumValues)values["env:"+name]=value.slice(0,policy.lookups.valueCharacters);}
  const shown=new Set(["diagnostics","codegen","features","cfg","lints","unstable","kind","edition","target","remap"]);
  for(const [name,list] of argumentClassesV1(input.normalized)){

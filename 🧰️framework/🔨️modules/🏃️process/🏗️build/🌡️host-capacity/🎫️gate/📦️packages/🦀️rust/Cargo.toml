@@ -16,6 +16,14 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[[test]]
+name = "ledger-transactions"
+path = "../../🧪️tests/transactions.rs"
+
+[[test]]
+name = "ledger-receipts"
+path = "../../📜️receipt/🧪️tests/receipts.rs"
+
 [dependencies]
 semio-framework-capacity-run-child = { path = "../../🧒️child/📦️packages/🦀️rust" }
 semio-framework-filesystem-workspace = { path = "../../../../../../📁️filesystem/📝️workspace/📦️packages/🦀️rust" }

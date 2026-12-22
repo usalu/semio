@@ -43,6 +43,15 @@
     { "name": "a combobox keeps its typeahead", "mode": "paint", "event": { "key": "v" }, "focus": "combobox", "expected": null },
     { "name": "a non-editing grid cell lets the key through", "mode": "table", "event": { "key": "a" }, "focus": "gridcell", "expected": "append" }
   ],
+  "shiftedDigitChords": [
+    { "layout": "us", "chord": "shift+1", "event": { "key": "!", "code": "Digit1", "shiftKey": true }, "matches": true },
+    { "layout": "de", "chord": "shift+2", "event": { "key": "\"", "code": "Digit2", "shiftKey": true }, "matches": true },
+    { "layout": "de-CH", "chord": "shift+1", "event": { "key": "+", "code": "Digit1", "shiftKey": true }, "matches": true },
+    { "layout": "fr", "chord": "shift+1", "event": { "key": "1", "code": "Digit1", "shiftKey": true }, "matches": true },
+    { "layout": "us", "chord": "shift+1", "event": { "key": "@", "code": "Digit2", "shiftKey": true }, "matches": false },
+    { "layout": "us", "chord": "shift+1", "event": { "key": "1", "code": "Digit1" }, "matches": false },
+    { "layout": "us", "chord": "shift+1", "event": { "key": "!", "code": "Digit1", "shiftKey": true, "metaKey": true }, "matches": false }
+  ],
   "chords": [
     { "chord": "v", "event": { "key": "v" }, "matches": true },
     { "chord": "v", "event": { "key": "v", "ctrlKey": true }, "matches": false },

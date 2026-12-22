@@ -2378,7 +2378,7 @@ fn page_requests_of_an_unchanged_canvas_reuse_the_prepared_pages_and_any_changed
     let reference = |doc: &PdfSnapshot, selected: &[String], locale: Locale| {
         let paint = canvas_paint(doc, selected.iter().map(String::as_str), locale);
         let description = paint.description(locale);
-        format!("{:?}", semio_plugin::scene_surface_with_resources(BODY_KEY, semio_ui_contract::SurfaceKind::Canvas2d, &scene_for_view(doc, paint.layers, &view, viewport, Vec::new()), pdf_editor_labels(locale).canvas_name.as_str(), Some(description.as_str()), &requests).unwrap())
+        format!("{:?}", semio_plugin::scene_surface_with_resources(BODY_KEY, semio_ui_contract::SurfaceKind::Canvas2d, scene_for_view(doc, paint.layers, &view, viewport, Vec::new()), pdf_editor_labels(locale).canvas_name.as_str(), Some(description.as_str()), &requests).unwrap())
     };
     let first = render(&doc, &[], Locale::En);
     assert_eq!(first, reference(&doc, &[], Locale::En));

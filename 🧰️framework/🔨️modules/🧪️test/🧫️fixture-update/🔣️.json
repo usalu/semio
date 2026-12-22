@@ -1,0 +1,471 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://json.schemas.assets.semio-tech.com/framework/test/fixture-update.json",
+  "title": "Fixture update mode",
+  "description": "🧫️ A test never writes a tracked file during a normal run. Committed fixtures (golden files, expected outputs, recorded vectors) change only in the update mode, switched on by exactly one environment variable that every tool passes through (bun, cargo, python, repo). In a normal run a fixture that would change fails the test with a diff (path, expected against actual). / Ein Test schreibt in einem normalen Lauf nie eine versionierte Datei. Eingecheckte Fixtures (Golden-Dateien, erwartete Ausgaben, aufgezeichnete Vektoren) ändern sich nur im Aktualisierungsmodus, den genau eine Umgebungsvariable einschaltet, die jedes Werkzeug durchreicht (bun, cargo, python, repo). In einem normalen Lauf lässt eine Fixture, die sich ändern würde, den Test mit einem Diff (Pfad, erwartet gegen tatsächlich) scheitern.",
+  "definitions": {
+    "Switch": {
+      "description": "🔀️ The one switch: `SEMIO_FIXTURES_UPDATE=1` runs the update mode (fixtures that differ are rewritten, a bless run of the source snapshot publishes them to the live tree); unset or any other value is a normal run. Example: `SEMIO_FIXTURES_UPDATE=1 repo test-file <file> --language=en`. / Der eine Schalter: `SEMIO_FIXTURES_UPDATE=1` startet den Aktualisierungsmodus (abweichende Fixtures werden neu geschrieben, ein Bless-Lauf der Quelltext-Momentaufnahme veröffentlicht sie in den lebenden Baum); nicht gesetzt oder ein anderer Wert ist ein normaler Lauf.",
+      "const": {
+        "environment": "SEMIO_FIXTURES_UPDATE",
+        "enabled": "1",
+        "excerptCharacters": 160
+      }
+    },
+    "Mode": {
+      "enum": [
+        "normal",
+        "update"
+      ]
+    },
+    "Outcome": {
+      "description": "🏁️ What the update mode did with one fixture: `same` it already held the bytes, `written` it was created or rewritten. / Was der Aktualisierungsmodus mit einer Fixture tat: `same` sie hielt die Bytes schon, `written` sie wurde angelegt oder neu geschrieben.",
+      "enum": [
+        "same",
+        "written"
+      ]
+    },
+    "Mismatch": {
+      "description": "🔺️ Why a normal run refused a fixture: the path, whether it is missing or changed, both sizes, line counts and short hashes, and the first differing line with both excerpts. / Warum ein normaler Lauf eine Fixture abwies: der Pfad, ob sie fehlt oder abweicht, beide Grössen, Zeilenzahlen und kurzen Hashes und die erste abweichende Zeile mit beiden Auszügen.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "kind",
+        "expectedBytes",
+        "actualBytes",
+        "expectedLines",
+        "actualLines",
+        "expectedSha256",
+        "actualSha256",
+        "line",
+        "expectedLine",
+        "actualLine"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "missing",
+            "changed"
+          ]
+        },
+        "expectedBytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "actualBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expectedLines": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "actualLines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expectedSha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{12}$"
+        },
+        "actualSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "expectedLine": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "actualLine": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Finding": {
+      "description": "🚨️ One guard finding in a test source: `write` a write into the test's own source location (a tracked fixture) outside the update mode helper, `switch` a private update switch other than the one switch, or a command-line flag (`--write`, …) in a file that writes into its own source location. / Ein Befund der Wache in einer Testquelle: `write` ein Schreibzugriff in den eigenen Quellort des Tests (eine versionierte Fixture) ausserhalb des Helfers für den Aktualisierungsmodus, `switch` ein privater Aktualisierungsschalter neben dem einen Schalter oder ein Kommandozeilen-Flag (`--write`, …) in einer Datei, die in den eigenen Quellort schreibt.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "line",
+        "kind",
+        "detail"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "kind": {
+          "enum": [
+            "write",
+            "switch"
+          ]
+        },
+        "detail": {
+          "type": "string"
+        }
+      }
+    },
+    "Guard": {
+      "description": "🛡️ The scan of the test sources: which files count as test sources, the source anchors per language (a path built from them points into the tracked tree), the write calls with the index of their target argument, the scratch and content markers that make an expression no tracked path, whether names bound inside a block carry their value (`localValues`; dense script closures keep only module-level values, local names only shadow), and the private switch names. / Der Scan der Testquellen: welche Dateien als Testquellen gelten, die Quellanker je Sprache (ein daraus gebauter Pfad zeigt in den versionierten Baum), die Schreibaufrufe mit dem Index ihres Zielarguments, die Marker für Scratch und Inhalt, die einen Ausdruck zu keinem versionierten Pfad machen, ob in einem Block gebundene Namen ihren Wert tragen (`localValues`; dichte Skript-Closures behalten nur Werte auf Modulebene, lokale Namen verdecken nur) und die Namen privater Schalter.",
+      "const": {
+        "roots": [
+          "🧰️framework",
+          "✏️s",
+          "🌎️hub",
+          "🏢️semio-tech",
+          "🎓️teaching",
+          "🧪️tests",
+          "👴️leutwiler",
+          "♻️mit-bestand"
+        ],
+        "excludedSegments": [
+          "node_modules",
+          "target",
+          "dist",
+          "bazel-out",
+          "🗑️generated",
+          ".cache",
+          ".nx",
+          ".git",
+          ".🧬semio",
+          "🧫️fixtures"
+        ],
+        "testSegments": [
+          "🧪️tests"
+        ],
+        "testNames": "\\.test\\.[cm]?[jt]s$",
+        "maximumBytes": 4194304,
+        "sanctioned": [
+          "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🟦️.ts",
+          "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🦀️.rs",
+          "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+        ],
+        "switchName": "(?:^|_)(?:UPDATE|REGEN|REGENERATE|BLESS|GOLDEN|FIXTURE_WRITE|WRITE_FIXTURE|WRITE_FIXTURES|RECORD_PHASE|FREEZE)(?:_|$)",
+        "flags": [
+          "--write",
+          "--update",
+          "--bless",
+          "--regenerate",
+          "--regen",
+          "--update-fixtures"
+        ],
+        "languages": {
+          "script": {
+            "extensions": [
+              ".ts",
+              ".mts",
+              ".cts",
+              ".mjs",
+              ".cjs",
+              ".js"
+            ],
+            "rewrites": [],
+            "anchors": [
+              "import\\.meta\\.(?:dir|dirname|url|path|filename)\\b",
+              "(?<![\\w$])__dirname(?![\\w$])",
+              "(?<![\\w$])__filename(?![\\w$])"
+            ],
+            "temporary": [
+              "mkdtemp",
+              "tmpdir\\s*\\(",
+              "SEMIO_TEST_ARTIFACT_DIR",
+              "hermeticScratch",
+              "[Ss]cratch",
+              "generated"
+            ],
+            "contents": [
+              "readFileSync",
+              "readFile\\s*\\(",
+              "JSON\\.parse",
+              "(?<![\\w$])import\\s*\\(",
+              "(?<![\\w$])require\\s*\\(",
+              "\\.text\\s*\\(\\s*\\)",
+              "\\.json\\s*\\(\\s*\\)",
+              "spawnSync",
+              "Bun\\.spawn",
+              "readdirSync",
+              "existsSync",
+              "statSync"
+            ],
+            "bindings": [
+              "(?<![\\w$.])(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s*(?::[^=;]+)?=(?![=>])"
+            ],
+            "declarators": "\\s*([A-Za-z_$][\\w$]*)\\s*(?::[^=;,]+)?=(?![=>])",
+            "functions": [
+              "(?<![\\w$.])function\\s*\\*?\\s*([A-Za-z_$][\\w$]*)\\s*\\("
+            ],
+            "declarations": [
+              {
+                "pattern": "(?<![\\w$.])(?:const|let|var)\\s*([\\[{][^=;]*?[\\]}])\\s*(?:=|of\\b|in\\b)",
+                "names": "[A-Za-z_$][\\w$]*",
+                "scope": "block"
+              },
+              {
+                "pattern": "(?<![\\w$.])(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s+(?:of|in)\\b",
+                "names": "[A-Za-z_$][\\w$]*",
+                "scope": "block"
+              },
+              {
+                "pattern": "\\(([^()]*)\\)\\s*(?::[^=;{()]*)?=>",
+                "names": "[A-Za-z_$][\\w$]*",
+                "scope": "statement"
+              },
+              {
+                "pattern": "(?<![\\w$.])([A-Za-z_$][\\w$]*)\\s*=>",
+                "names": "[A-Za-z_$][\\w$]*",
+                "scope": "statement"
+              },
+              {
+                "pattern": "(?<![\\w$.])function\\s*\\*?\\s*[\\w$]*\\s*\\(([^()]*)\\)",
+                "names": "[A-Za-z_$][\\w$]*",
+                "scope": "body"
+              },
+              {
+                "pattern": "(?<![\\w$.])catch\\s*\\(\\s*([A-Za-z_$][\\w$]*)",
+                "names": "[A-Za-z_$][\\w$]*",
+                "scope": "block"
+              }
+            ],
+            "localValues": false,
+            "writes": [
+              {
+                "call": "(?<![\\w$.])(?:(?:fs|fsp|promises)\\.)?(?:writeFileSync|writeFile|appendFileSync|appendFile|createWriteStream)\\s*\\(",
+                "target": 0
+              },
+              {
+                "call": "(?<![\\w$.])Bun\\.write\\s*\\(",
+                "target": 0
+              },
+              {
+                "call": "(?<![\\w$.])(?:(?:fs|fsp|promises)\\.)?(?:copyFileSync|copyFile|cpSync|renameSync)\\s*\\(",
+                "target": 1
+              }
+            ],
+            "switches": [
+              "process\\.env\\.([A-Z][A-Z0-9_]*)",
+              "process\\.env\\[\\s*[\"']([A-Z][A-Z0-9_]*)[\"']\\s*\\]",
+              "Bun\\.env\\.([A-Z][A-Z0-9_]*)"
+            ],
+            "arguments": "process\\.argv|Bun\\.argv"
+          },
+          "rust": {
+            "extensions": [
+              ".rs"
+            ],
+            "rewrites": [
+              {
+                "pattern": "env!\\( *\"CARGO_MANIFEST_DIR\" *\\)",
+                "token": "MANIFEST_DIR!()"
+              },
+              {
+                "pattern": "env::var(?:_os)?\\( *\"CARGO_MANIFEST_DIR\" *\\)",
+                "token": "MANIFEST_DIR!()"
+              }
+            ],
+            "anchors": [
+              "(?<!\\w)MANIFEST_DIR!\\(\\)",
+              "(?<!\\w)(?:runtime_)?manifest_dir!?\\s*\\(",
+              "(?<!\\w)fixture_path!?\\s*\\(",
+              "(?<!\\w)path_in\\s*\\(",
+              "(?<!\\w)repo_root!?\\s*\\("
+            ],
+            "temporary": [
+              "temp_dir\\s*\\(",
+              "TempDir",
+              "tempfile",
+              "tempdir",
+              "[Ss]cratch",
+              "SEMIO_TEST_ARTIFACT_DIR",
+              "generated"
+            ],
+            "contents": [
+              "read_to_string",
+              "fs::read\\s*\\(",
+              "from_str",
+              "from_slice",
+              "include_str!",
+              "include_bytes!",
+              "Command::new",
+              "read_dir",
+              "\\.exists\\s*\\(",
+              "metadata\\s*\\("
+            ],
+            "bindings": [
+              "(?<![\\w.])let\\s+(?:mut\\s+)?([A-Za-z_]\\w*)\\s*(?::[^=;]+)?=(?![=>])",
+              "(?<![\\w.])(?:const|static)\\s+([A-Z_][A-Z0-9_]*)\\s*:[^=;]+=(?![=>])"
+            ],
+            "declarators": "",
+            "functions": [
+              "(?<![\\w.])fn\\s+([A-Za-z_]\\w*)\\s*(?:<[^>{(]*>)?\\s*\\("
+            ],
+            "declarations": [
+              {
+                "pattern": "(?<![\\w.])fn\\s+[A-Za-z_]\\w*\\s*(?:<[^>{(]*>)?\\s*\\(([^()]*(?:\\([^()]*\\)[^()]*)*)\\)",
+                "names": "([A-Za-z_]\\w*)\\s*:(?!:)",
+                "scope": "body"
+              },
+              {
+                "pattern": "\\|([^|]*)\\|",
+                "names": "[A-Za-z_]\\w*",
+                "scope": "statement"
+              },
+              {
+                "pattern": "(?<![\\w.])for\\s+(\\([^)]*\\)|(?:mut\\s+)?[A-Za-z_]\\w*)\\s+in\\b",
+                "names": "[A-Za-z_]\\w*",
+                "scope": "block"
+              },
+              {
+                "pattern": "(?<![\\w.])let\\s*(\\([^)]*\\))\\s*(?::[^=;]+)?=",
+                "names": "[A-Za-z_]\\w*",
+                "scope": "block"
+              },
+              {
+                "pattern": "(?<![\\w.])(?:if|while)\\s+let\\s+[\\w:]*\\s*\\(([^)]*)\\)",
+                "names": "[A-Za-z_]\\w*",
+                "scope": "block"
+              },
+              {
+                "pattern": "(?<![\\w.])let\\s+(?:mut\\s+)?([A-Za-z_]\\w*)\\s*(?::[^=;]+)?;",
+                "names": "[A-Za-z_]\\w*",
+                "scope": "block"
+              }
+            ],
+            "localValues": true,
+            "writes": [
+              {
+                "call": "(?<![\\w:])(?:std::)?fs::write\\s*\\(",
+                "target": 0
+              },
+              {
+                "call": "(?<![\\w:])(?:(?:std::)?fs::)?File::create\\s*\\(",
+                "target": 0
+              },
+              {
+                "call": "(?<![\\w:])(?:std::)?fs::(?:copy|rename|hard_link)\\s*\\(",
+                "target": 1
+              }
+            ],
+            "switches": [
+              "env::var(?:_os)?\\(\\s*\"([A-Z][A-Z0-9_]*)\"",
+              "option_env!\\(\\s*\"([A-Z][A-Z0-9_]*)\""
+            ],
+            "arguments": "env::args"
+          },
+          "python": {
+            "extensions": [
+              ".py"
+            ],
+            "rewrites": [],
+            "anchors": [
+              "(?<!\\w)__file__(?!\\w)"
+            ],
+            "temporary": [
+              "tempfile",
+              "mkdtemp",
+              "TemporaryDirectory",
+              "gettempdir",
+              "SEMIO_TEST_ARTIFACT_DIR",
+              "[Ss]cratch",
+              "generated"
+            ],
+            "contents": [
+              "read_text",
+              "read_bytes",
+              "json\\.load",
+              "\\.read\\s*\\(",
+              "subprocess",
+              "\\.exists\\s*\\(",
+              "\\.iterdir\\s*\\(",
+              "\\.glob\\s*\\("
+            ],
+            "bindings": [
+              "^[ \\t]*([A-Za-z_]\\w*)\\s*(?::[^=\\n]+)?=(?!=)"
+            ],
+            "declarators": "",
+            "functions": [
+              "^[ \\t]*def\\s+([A-Za-z_]\\w*)\\s*\\("
+            ],
+            "declarations": [
+              {
+                "pattern": "(?<![\\w.])def\\s+[A-Za-z_]\\w*\\s*\\(([^)]*)\\)",
+                "names": "(?:^|,)\\s*\\*{0,2}([A-Za-z_]\\w*)",
+                "scope": "body"
+              },
+              {
+                "pattern": "(?<![\\w.])for\\s+([\\w\\s,()]+?)\\s+in\\b",
+                "names": "[A-Za-z_]\\w*",
+                "scope": "block"
+              },
+              {
+                "pattern": "(?<![\\w.])as\\s+([A-Za-z_]\\w*)",
+                "names": "[A-Za-z_]\\w*",
+                "scope": "block"
+              },
+              {
+                "pattern": "(?<![\\w.])lambda\\s*([^:]*):",
+                "names": "[A-Za-z_]\\w*",
+                "scope": "statement"
+              }
+            ],
+            "localValues": true,
+            "writes": [
+              {
+                "call": "\\.(?:write_text|write_bytes)\\s*\\(",
+                "target": -1
+              },
+              {
+                "call": "(?<![\\w.])open\\s*\\(",
+                "target": 0,
+                "mode": 1
+              },
+              {
+                "call": "(?<![\\w.])shutil\\.(?:copy|copy2|copyfile|copytree|move)\\s*\\(",
+                "target": 1
+              },
+              {
+                "call": "(?<![\\w.])os\\.(?:replace|rename)\\s*\\(",
+                "target": 1
+              }
+            ],
+            "switches": [
+              "environ(?:\\.get)?\\s*[\\[(]\\s*[\"']([A-Z][A-Z0-9_]*)[\"']",
+              "getenv\\(\\s*[\"']([A-Z][A-Z0-9_]*)[\"']"
+            ],
+            "arguments": "sys\\.argv|argparse"
+          }
+        }
+      }
+    }
+  }
+}

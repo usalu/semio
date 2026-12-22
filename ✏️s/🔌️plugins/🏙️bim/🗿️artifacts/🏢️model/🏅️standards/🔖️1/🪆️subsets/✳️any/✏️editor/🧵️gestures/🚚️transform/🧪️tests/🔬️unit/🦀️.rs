@@ -29,7 +29,7 @@ async fn clicking_the_base_and_the_target_moves_too_and_shift_locks_the_directio
     rig.selected = vec!["w-south".into()];
     rig.click(1.0, 1.0);
     assert!(rig.snapshot == room(), "the base click only arms the move");
-    let step = rig.send(ToolEvent::Down(rig.pointer(1.0, 4.0, Modifiers { shift: true, ctrl: false, meta: false })));
+    let step = rig.send(ToolEvent::Down(rig.pointer(1.0, 4.0, Modifiers { shift: true, ctrl: false, alt: false, meta: false })));
     let ModelMutation::MoveElements(moved) = only(&step.mutations) else { panic!("a move-elements") };
     assert!(moved.vector.x.abs() < 1e-9 && (moved.vector.y - 3.0).abs() < 1e-9);
     let mut rig = Rig::plan("move", room());
@@ -73,7 +73,7 @@ async fn shift_quantises_the_turn_to_fifteen_degrees_and_a_zero_turn_writes_noth
     rig.click(0.0, 0.0);
     rig.click(1.0, 0.0);
     let angle = 20.0_f64.to_radians();
-    let step = rig.send(ToolEvent::Down(rig.pointer(angle.cos(), angle.sin(), Modifiers { shift: true, ctrl: false, meta: false })));
+    let step = rig.send(ToolEvent::Down(rig.pointer(angle.cos(), angle.sin(), Modifiers { shift: true, ctrl: false, alt: false, meta: false })));
     let ModelMutation::RotateElements(turned) = only(&step.mutations) else { panic!("a rotate-elements") };
     assert!((turned.angle - 15.0_f64.to_radians()).abs() < 1e-9);
     let mut rig = Rig::plan("rotate", room());

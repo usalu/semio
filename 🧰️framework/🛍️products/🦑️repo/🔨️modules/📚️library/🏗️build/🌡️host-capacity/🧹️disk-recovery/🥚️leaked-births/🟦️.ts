@@ -1,4 +1,4 @@
-import {lstatSync,readdirSync,rmSync} from "node:fs";
+import {chmodSync,lstatSync,readdirSync,rmSync} from "node:fs";
 import {join} from "node:path";
 import {formatDiskBytesV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
 import {repositoryPartitionRowDirectoryV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🏠️short-root.ts";
@@ -116,8 +116,16 @@ export async function sweepLeakedBirthsV1(root:string,ports:LeakedBirthPortsV1,o
  return Object.freeze(rows);
 }
 
+/** 🔓️ Gives the owner back every directory below `directory` that a dependency seal left without its access bits, so its entries can be removed; links are not followed.
+ * @see ../../../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🔒️seal/🟦️.ts */
+function unsealDirectoriesV1(directory:string):void{
+ const mode=lstatSync(directory).mode&0o7777;
+ if((mode&0o700)!==0o700)chmodSync(directory,mode|0o700);
+ for(const entry of readdirSync(directory,{withFileTypes:true}))if(entry.isDirectory())unsealDirectoriesV1(join(directory,entry.name));
+}
+
 /** 🥚️ The machine as the sweep asks it: the real orphan-image ports (`hdiutil info -plist`, `lsof` without the disk image helper, `hdiutil detach`, each bounded) and the file system. */
 export function realLeakedBirthPortsV1(signal?:AbortSignal):LeakedBirthPortsV1{
  const real=realOrphanImagePortsV1(signal);
- return Object.freeze({...real,candidates:root=>readLeakedBirthCandidatesV1(root),remove:async directory=>{rmSync(directory,{recursive:true,force:true,maxRetries:2});}});
+ return Object.freeze({...real,candidates:root=>readLeakedBirthCandidatesV1(root),remove:async directory=>{if(process.platform!=="win32")unsealDirectoriesV1(directory);rmSync(directory,{recursive:true,force:true,maxRetries:2});}});
 }

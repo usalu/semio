@@ -424,6 +424,14 @@ impl Workspace {
         }
     }
 
+    /// 🔖️ Reports a bounded regular file's facts without reading it, distinguishing a missing entry from a refused one.
+    pub fn observe_optional_file_facts(&self, path: &str, maximum: u64, cancelled: &dyn Fn() -> bool) -> Result<Option<EntryFacts>, Error> {
+        let Some(facts) = self.entry_facts(path, cancelled)? else { return Ok(None); };
+        if facts.directory { return Err(error(ErrorKind::NotFile, path, "Regular source file required")); }
+        if facts.byte_length() > maximum { return Err(error(ErrorKind::TooLarge, path, format!("Source exceeds {maximum} bytes"))); }
+        Ok(Some(facts))
+    }
+
     fn open_file(&self, path: &str, cancelled: &dyn Fn() -> bool) -> Result<Option<(OpenedFile, u64)>, Error> {
         validate_relative(path)?;
         bounded(&self.root.join(path))?;

@@ -11,7 +11,7 @@
 use semio_s_artifact_stdio_step_snapshot::standards::v_ap214::subsets::base::schema::snapshot::StepSnapshot;
 use framework_schema::ArtifactSchema;
 
-use super::bounds::compute_step_bounds;
+use super::bounds::{compute_step_bounds, compute_step_bounds_checkpointed};
 //#region 🔖️Inference
 /// 💡️ Everything inferable from a STEP AP214 snapshot. One field per named inference under
 /// `💡️inferences/` (currently: `bounds`, backed by the `📦bounds/` slug dir).
@@ -25,10 +25,11 @@ pub struct StepInference {
 
 impl protocol::Inference<StepSnapshot> for StepInference {
     fn infer(snapshot: &StepSnapshot) -> Result<Self, semio_framework_value::ValueError> {
-        Ok({
-        Self { bounds: compute_step_bounds(snapshot) }
-    
-        })
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &StepSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        Ok(Self { bounds: compute_step_bounds_checkpointed(snapshot, checkpoint)? })
     }
 }
 

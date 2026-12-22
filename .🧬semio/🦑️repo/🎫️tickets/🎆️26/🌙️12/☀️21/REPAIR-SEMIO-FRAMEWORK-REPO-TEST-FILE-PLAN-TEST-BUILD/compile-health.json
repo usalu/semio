@@ -3,16 +3,9 @@
  "crate": "semio-framework-repo-test-file-plan",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261221T1200",
+ "status": "ok",
+ "revision": "tree-20261222T0000",
  "origin": "g1-m02",
- "atMs": 1797874414651,
- "digest": "70f31d047fdca563",
- "firstError": {
-  "code": "E0425",
-  "target": "lib:semio_framework_repo_test_file_plan",
-  "message": "cannot find function `manifest_path_limit` in module `workspace`",
-  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/⌨️command/../🧭️runner/🦀️.rs",
-  "line": 61
- }
+ "atMs": 1797916923696,
+ "digest": ""
 }

@@ -10,7 +10,14 @@ import { InstallScript } from "./📥️installation/🟦️.ts";
 /** 🟢️ The install of the repo command, then the publication of the generation it activated as a green generation of the fleet. */
 class PublishingInstallScript extends InstallScript {
  override async run(segments:string[]):Promise<void>{
+  const [{readyFitInstallV1,readyFitTextV1,readyFitOutputFreshV1},green,policy,{homedir:home}]=await Promise.all([import("../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧲️fit/🟦️.ts"),import("./🔨️build/🟢️green/🟦️.ts"),import("../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts"),import("node:os")]);
+  const fit=await readyFitInstallV1({root:this.repoRoot,source:process.env[policy.GREEN_GENERATION_POLICY_V1.sourceEnvironment]??""});
+  if(fit.keeps){console.log(fit.line);return;}
+  if(fit.holds&&!await readyFitOutputFreshV1({root:this.repoRoot})){console.log(readyFitTextV1("failed",{reason:"-"}));return;}
+  const before=green.greenInstalledV1(home());
   await super.run(segments);
+  const after=green.greenInstalledV1(home());
+  if(after?.adoption!==undefined&&after.generation!==before?.generation)console.log(readyFitTextV1("adopted",{release:after.adoption.binary,generation:after.generation}));
   const [{publishGreenRepoReleaseV1,greenInstalledV1},{fleetFetchContextV1},{canonicalMcpBinV1},{homedir}]=await Promise.all([import("./🔨️build/🟢️green/🟦️.ts"),import("../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts"),import("../../📚️library/📦️packages/🟦️typescript/🚨️policy/🖥️cli/🟦️.ts"),import("node:os")]);
   const active=greenInstalledV1(homedir());
   const [{nativeReleaseOriginV1},{readFleetMachineV1}]=await Promise.all([import("./📥️installation/🟦️.ts"),import("../../📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts")]);

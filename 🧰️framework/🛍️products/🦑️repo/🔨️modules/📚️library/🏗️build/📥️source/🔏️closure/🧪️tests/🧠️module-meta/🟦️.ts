@@ -7,20 +7,20 @@ import{tmpdir as temporaryDirectoryV1}from"node:os";
 import{dirname,join}from"node:path";
 import{buildSourceClosureStreamLoaderV1}from"../../🟦️.ts";
 import fixture from"./🔣️.json";
+import{manifestOfFilesV1}from"../🗃️contents/🟦️.ts";
 import pinned from"./📌️pinned-reader.json";
 
 const environmentV1={...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"};
 
 /** 🧱️ The snapshot text of a file tree rooted at `root`: rows sorted as the capture writes them, every relative import mapped to its own path. */
-function snapshotOfV1(root:string,files:Readonly<Record<string,string>>):{text:string;sha256:string}{
- const rows=Object.entries(files).sort(([a],[b])=>Buffer.compare(Buffer.from(a),Buffer.from(b))).map(([path,body])=>({path,sha256:createHash("sha256").update(body).digest("hex"),base64:Buffer.from(body).toString("base64"),imports:Object.fromEntries([...body.matchAll(/from"\.\/([^"]+)"/gu)].map(match=>["./"+match[1]!,match[1]!]))})),text=JSON.stringify({version:1,root,entry:"entry.ts",files:rows});
- return{text,sha256:createHash("sha256").update(text).digest("hex")};
+function snapshotOfV1(area:string,root:string,files:Readonly<Record<string,string>>){
+ return manifestOfFilesV1(area,root,"entry.ts",files,(_path,body)=>Object.fromEntries([...body.matchAll(/from"\.\/([^"]+)"/gu)].map(match=>["./"+match[1]!,match[1]!])));
 }
 
 /** 🏃️ Runs the tree under the aux loader, the snapshot an inherited file descriptor 3 as the command publishes it. */
 function runLoadedV1(area:string,files:Readonly<Record<string,string>>):{status:number|null;out:string;err:string}{
- const root=join(area,"loaded"),{text,sha256}=snapshotOfV1(root,files),file=join(area,"snapshot.json");writeFileSyncV1(file,text);const descriptor=openFileV1(file,"r");
- try{const run=spawnSyncV1(process.execPath,[...capturedLoaderPrefixV1(buildSourceClosureStreamLoaderV1),sha256],{encoding:"utf8",env:environmentV1,stdio:["ignore","pipe","pipe",descriptor]});return{status:run.status,out:run.stdout,err:run.stderr};}finally{closeFileV1(descriptor);}
+ const root=join(area,"loaded"),{text,sha256,environment}=snapshotOfV1(area,root,files),file=join(area,"snapshot.json");writeFileSyncV1(file,text);const descriptor=openFileV1(file,"r");
+ try{const run=spawnSyncV1(process.execPath,[...capturedLoaderPrefixV1(buildSourceClosureStreamLoaderV1),sha256],{encoding:"utf8",env:{...environmentV1,...environment},stdio:["ignore","pipe","pipe",descriptor]});return{status:run.status,out:run.stdout,err:run.stderr};}finally{closeFileV1(descriptor);}
 }
 
 /** 🌍️ Runs the same tree natively from disk by Bun's own module loader, the independent implementation the loader is checked against. */

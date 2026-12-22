@@ -20,6 +20,7 @@ fn icon_png_export_matches_canvas_straight_alpha_pixels() {
     assert!(job.take_png().is_none());
     while !job.advance().unwrap() {}
     let bytes = job.take_png().unwrap();
+    assert_eq!((&bytes[37..41], bytes[41]), (&b"sRGB"[..], 0));
     let decoded = semio_framework_pixels::decode_png(&bytes).unwrap();
     assert_eq!((decoded.width, decoded.height), (width, 1));
     assert_eq!(decoded.pixels, fixture_bytes(&fixture, "straight"));
@@ -55,4 +56,14 @@ fn icon_png_export_bounds_each_phase_and_discards_cancelled_candidates() {
     assert!(IconPngExport::new(0, 1, Vec::new()).is_err());
     assert!(IconPngExport::new(1, 1, vec![0; 3]).is_err());
     assert!(IconPngExport::new(16385, 1, Vec::new()).is_err());
+}
+
+#[test]
+fn icon_png_export_keeps_straight_alpha_pixels_unchanged() {
+    let fixture = contract();
+    let width = fixture["cases"].as_array().unwrap().len() as u32;
+    let mut job = IconPngExport::straight(width, 1, fixture_bytes(&fixture, "straight")).unwrap();
+    while !job.advance().unwrap() {}
+    assert_eq!(semio_framework_pixels::decode_png(&job.take_png().unwrap()).unwrap().pixels, fixture_bytes(&fixture, "straight"));
+    assert!(IconPngExport::straight(1, 1, vec![0; 3]).is_err());
 }

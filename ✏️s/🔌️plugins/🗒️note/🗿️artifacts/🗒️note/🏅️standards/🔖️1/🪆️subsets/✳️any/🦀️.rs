@@ -27,7 +27,7 @@ where
 {
     SubsetDeclaration {
         dialect: crate::NOTE_DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::note_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::NoteInference, _>(crate::NOTE_DIALECT.artifact_kind, schema::note_artifact_schema_descriptor(), inference_descriptors()),
         io: io::io(),
         viewer: viewer_surface::<viewer::NoteViewer, PA>(viewer::create_note_viewer()),
         editor: editor_surface::<editor::NotePlayApp, PA>(editor::create_note_app()),

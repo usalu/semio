@@ -1,0 +1,61 @@
+{
+  "attempts": 6,
+  "updates": [
+    {
+      "name": "a daemon update keeps the learned run",
+      "previous": {
+        "incarnation": "instance-1-2-3",
+        "startedMs": 1000,
+        "runId": "run-a"
+      },
+      "next": {
+        "incarnation": "instance-1-2-3",
+        "startedMs": 1000,
+        "runId": null
+      },
+      "expected": "run-a"
+    },
+    {
+      "name": "a restarted task starts without a run",
+      "previous": {
+        "incarnation": "instance-1-2-3",
+        "startedMs": 1000,
+        "runId": "run-a"
+      },
+      "next": {
+        "incarnation": "instance-1-2-4",
+        "startedMs": 2000,
+        "runId": null
+      },
+      "expected": null
+    },
+    {
+      "name": "a later process of the same task starts without a run",
+      "previous": {
+        "incarnation": "instance-1-2-3",
+        "startedMs": 1000,
+        "runId": "run-a"
+      },
+      "next": {
+        "incarnation": "instance-1-2-3",
+        "startedMs": 2000,
+        "runId": null
+      },
+      "expected": null
+    },
+    {
+      "name": "a newly learned run replaces none",
+      "previous": {
+        "incarnation": "instance-1-2-3",
+        "startedMs": 1000,
+        "runId": null
+      },
+      "next": {
+        "incarnation": "instance-1-2-3",
+        "startedMs": 1000,
+        "runId": "run-b"
+      },
+      "expected": "run-b"
+    }
+  ]
+}

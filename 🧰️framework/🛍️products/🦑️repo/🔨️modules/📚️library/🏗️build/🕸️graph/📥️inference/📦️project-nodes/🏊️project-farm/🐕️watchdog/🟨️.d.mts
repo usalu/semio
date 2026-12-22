@@ -3,3 +3,5 @@
  * @see ../🧪️tests/🪦️busy-orphan/🟦️.ts
  * @see ../🪆️captured/🟨️.mjs */
 export const WATCHDOG_SOURCE_V1: "import { workerData } from \"node:worker_threads\";\nconst { parentPid, watchMilliseconds = 1000, windows = process.platform === \"win32\" } = workerData;\nconst alive = pid => { try { process.kill(pid, 0); return true; } catch (error) { return error?.code === \"EPERM\"; } };\nsetInterval(() => { if (!alive(parentPid) || !windows && process.ppid !== parentPid) { try { process.kill(process.pid, \"SIGKILL\"); } catch {} process.exit(1); } }, watchMilliseconds);\n";
+/** 🚀️ Starts the watchdog thread of this process over the parent it has now; a refusal throws. */
+export function startParentWatchdogV1(): void;

@@ -12,7 +12,7 @@
 use crate::Puzzle2dSnapshot;
 use ::semio_framework_schema::ArtifactSchema;
 
-use super::flat_position::compute_flat_position;
+use super::flat_position::compute_flat_position_checkpointed;
 //#region 🔖️Inference
 /// 💡️ Everything inferable from a puzzle2d snapshot. One field per named inference under
 /// `💡️inferences/` (currently: `flatPosition`, backed by the `🎛️flat-position/` slug dir).
@@ -26,10 +26,11 @@ pub struct Puzzle2dInference {
 
 impl protocol::Inference<Puzzle2dSnapshot> for Puzzle2dInference {
     fn infer(snapshot: &Puzzle2dSnapshot) -> Result<Self, semio_framework_value::ValueError> {
-        Ok({
-        Self { flat_position: compute_flat_position(snapshot) }
-    
-        })
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &Puzzle2dSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        Ok(Self { flat_position: compute_flat_position_checkpointed(snapshot, checkpoint)? })
     }
 }
 
@@ -82,8 +83,13 @@ fn round_f(v: f64) -> f64 {
 
 /// 🔗 Compose-parity fastened layout: places nodes from edge gap/shift/rise/rotation/turn/tilt + x/y using the diagram-center rule.
 pub fn fastened_layout_snapshot(snapshot: &mut Puzzle2dSnapshot) {
+    fastened_layout_snapshot_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`fastened_layout_snapshot`] with a cancellation checkpoint before each placed node; a refusal leaves `snapshot` unchanged.
+pub fn fastened_layout_snapshot_checkpointed(snapshot: &mut Puzzle2dSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<(), semio_framework_value::ValueError> {
     if snapshot.nodes.is_empty() {
-        return;
+        return Ok(());
     }
     let node_map: HashMap<semio_framework_value::paged::PagedUtf8<{ usize::MAX }>, &Puzzle2dNode> = snapshot.nodes.iter().map(|node| (node.id.clone(), node)).collect();
     let mut adjacency: HashMap<semio_framework_value::paged::PagedUtf8<{ usize::MAX }>, Vec<(semio_framework_value::paged::PagedUtf8<{ usize::MAX }>, usize)>> = HashMap::new();
@@ -108,6 +114,7 @@ pub fn fastened_layout_snapshot(snapshot: &mut Puzzle2dSnapshot) {
         visited.insert(node.id.clone());
         centers.insert(node.id.clone(), [node.x, node.y]);
         while let Some(current_id) = queue.pop_front() {
+            checkpoint()?;
             let parent_center = *centers.get(&current_id).unwrap_or(&[0.0, 0.0]);
             let neighbors = adjacency.get(&current_id).cloned().unwrap_or_default();
             for (neighbor_id, edge_index) in neighbors {
@@ -158,6 +165,7 @@ pub fn fastened_layout_snapshot(snapshot: &mut Puzzle2dSnapshot) {
             node.y = center[1];
         }
     }
+    Ok(())
 }
 
 #[cfg(test)]

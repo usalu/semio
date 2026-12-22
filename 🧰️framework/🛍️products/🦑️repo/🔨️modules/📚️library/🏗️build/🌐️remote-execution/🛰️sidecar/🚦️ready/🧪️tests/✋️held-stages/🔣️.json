@@ -1,0 +1,311 @@
+{
+ "stages": [
+  "native",
+  "repo-mcp",
+  "dependencies",
+  "fleet-host",
+  "worker-status",
+  "tools",
+  "workspace"
+ ],
+ "cases": [
+  {
+   "name": "the next stage is held and waits",
+   "done": [
+    "native",
+    "repo-mcp",
+    "dependencies",
+    "fleet-host",
+    "tools",
+    "workspace"
+   ],
+   "held": [
+    "fleet-host",
+    "worker-status",
+    "native"
+   ],
+   "inflight": null,
+   "recent": null,
+   "failure": null,
+   "now": 1000,
+   "expected": {
+    "action": "wait",
+    "stageIndex": 4,
+    "code": "stage-held",
+    "waitMilliseconds": 300000
+   }
+  },
+  {
+   "name": "fleet-host is held",
+   "done": [
+    "native",
+    "repo-mcp",
+    "dependencies",
+    "worker-status",
+    "workspace"
+   ],
+   "held": [
+    "fleet-host",
+    "worker-status",
+    "native"
+   ],
+   "inflight": null,
+   "recent": null,
+   "failure": null,
+   "now": 1000,
+   "expected": {
+    "action": "wait",
+    "stageIndex": 3,
+    "code": "stage-held",
+    "waitMilliseconds": 300000
+   }
+  },
+  {
+   "name": "native is held on a fresh machine",
+   "done": [],
+   "held": [
+    "fleet-host",
+    "worker-status",
+    "native"
+   ],
+   "inflight": null,
+   "recent": null,
+   "failure": null,
+   "now": 1000,
+   "expected": {
+    "action": "wait",
+    "stageIndex": 0,
+    "code": "stage-held",
+    "waitMilliseconds": 300000
+   }
+  },
+  {
+   "name": "an unfinished earlier stage runs before a held stage",
+   "done": [
+    "native",
+    "repo-mcp"
+   ],
+   "held": [
+    "fleet-host",
+    "worker-status",
+    "native"
+   ],
+   "inflight": null,
+   "recent": null,
+   "failure": null,
+   "now": 1000,
+   "expected": {
+    "action": "run",
+    "stageIndex": 2,
+    "code": null,
+    "waitMilliseconds": 0
+   }
+  },
+  {
+   "name": "a later stage stays behind a held stage",
+   "done": [
+    "native",
+    "repo-mcp",
+    "dependencies",
+    "fleet-host"
+   ],
+   "held": [
+    "fleet-host",
+    "worker-status",
+    "native"
+   ],
+   "inflight": null,
+   "recent": null,
+   "failure": null,
+   "now": 1000,
+   "expected": {
+    "action": "wait",
+    "stageIndex": 4,
+    "code": "stage-held",
+    "waitMilliseconds": 300000
+   }
+  },
+  {
+   "name": "without a hold the stage runs",
+   "done": [
+    "native",
+    "repo-mcp",
+    "dependencies",
+    "fleet-host",
+    "tools",
+    "workspace"
+   ],
+   "held": [],
+   "inflight": null,
+   "recent": null,
+   "failure": null,
+   "now": 1000,
+   "expected": {
+    "action": "run",
+    "stageIndex": 4,
+    "code": null,
+    "waitMilliseconds": 0
+   }
+  },
+  {
+   "name": "a held stage in its back-off is held",
+   "done": [
+    "native",
+    "repo-mcp",
+    "dependencies",
+    "fleet-host",
+    "tools",
+    "workspace"
+   ],
+   "held": [
+    "fleet-host",
+    "worker-status",
+    "native"
+   ],
+   "inflight": null,
+   "recent": null,
+   "failure": {
+    "stage": "worker-status",
+    "nextAttemptMs": 9000
+   },
+   "now": 1000,
+   "expected": {
+    "action": "wait",
+    "stageIndex": 4,
+    "code": "stage-held",
+    "waitMilliseconds": 300000
+   }
+  },
+  {
+   "name": "the end of a back-off of a held stage is held, not a run",
+   "done": [
+    "native",
+    "repo-mcp",
+    "dependencies",
+    "fleet-host",
+    "tools",
+    "workspace"
+   ],
+   "held": [
+    "fleet-host",
+    "worker-status",
+    "native"
+   ],
+   "inflight": null,
+   "recent": null,
+   "failure": {
+    "stage": "worker-status",
+    "nextAttemptMs": 500
+   },
+   "now": 1000,
+   "expected": {
+    "action": "wait",
+    "stageIndex": 4,
+    "code": "stage-held",
+    "waitMilliseconds": 300000
+   }
+  },
+  {
+   "name": "a run of a held stage already in flight is adopted",
+   "done": [
+    "native",
+    "repo-mcp",
+    "dependencies",
+    "fleet-host",
+    "tools",
+    "workspace"
+   ],
+   "held": [
+    "fleet-host",
+    "worker-status",
+    "native"
+   ],
+   "inflight": "worker-status",
+   "recent": null,
+   "failure": null,
+   "now": 1000,
+   "expected": {
+    "action": "run",
+    "stageIndex": 4,
+    "code": null,
+    "waitMilliseconds": 0
+   }
+  },
+  {
+   "name": "with another stage in flight that one is adopted",
+   "done": [
+    "native",
+    "repo-mcp",
+    "dependencies",
+    "fleet-host",
+    "workspace"
+   ],
+   "held": [
+    "fleet-host",
+    "worker-status",
+    "native"
+   ],
+   "inflight": "tools",
+   "recent": null,
+   "failure": null,
+   "now": 1000,
+   "expected": {
+    "action": "run",
+    "stageIndex": 5,
+    "code": null,
+    "waitMilliseconds": 0
+   }
+  },
+  {
+   "name": "a held stage does not come before an earlier stale stage that is recent",
+   "done": [
+    "native",
+    "repo-mcp"
+   ],
+   "held": [
+    "fleet-host",
+    "worker-status",
+    "native"
+   ],
+   "inflight": null,
+   "recent": [
+    "dependencies"
+   ],
+   "failure": null,
+   "now": 1000,
+   "expected": {
+    "action": "run",
+    "stageIndex": 2,
+    "code": null,
+    "waitMilliseconds": 0
+   }
+  },
+  {
+   "name": "a recent held stage does not stop a later stage that never passed",
+   "done": [
+    "native",
+    "repo-mcp",
+    "dependencies",
+    "fleet-host",
+    "workspace"
+   ],
+   "held": [
+    "fleet-host",
+    "worker-status",
+    "native"
+   ],
+   "inflight": null,
+   "recent": [
+    "worker-status"
+   ],
+   "failure": null,
+   "now": 1000,
+   "expected": {
+    "action": "run",
+    "stageIndex": 5,
+    "code": null,
+    "waitMilliseconds": 0
+   }
+  }
+ ]
+}

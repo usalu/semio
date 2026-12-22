@@ -18,7 +18,7 @@ afterAll(()=>{for(const path of scratches)rmSync(path,{recursive:true,force:true
 const world=()=>{const root=realpathSync(mkdtempSync(join(tmpdir(),"bless-")));scratches.push(root);const live=join(root,"live"),snapshot=join(root,"snapshot");mkdirSync(live);mkdirSync(snapshot);return {root,live,snapshot};};
 const put=(root:string,path:string,text:string)=>{const file=join(root,...path.split("/"));mkdirSync(dirname(file),{recursive:true});writeFileSync(file,text);return file;};
 const text=(root:string,path:string):string|null=>{try{return readFileSync(join(root,...path.split("/")),"utf8");}catch{return null;}};
-const oracle=JSON.parse(spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json"),join(import.meta.dir,"../../🔣️.json")],{encoding:"utf8"}).stdout) as {decisions:string[];switches:(string|null)[]};
+const oracle=JSON.parse(spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json"),join(import.meta.dir,"../../🔣️.json"),join(import.meta.dir,"../../../../../../../../🔨️modules/🧪️test/🧫️fixture-update/🔣️.json")],{encoding:"utf8"}).stdout) as {decisions:string[];switches:(string|null)[]};
 
 const run=()=>{
  const {root,live,snapshot}=world(),frozen=new Map<string,string>(),real=cases.filter(row=>row.snapshot!==undefined);
@@ -84,7 +84,7 @@ test("a file above the byte bound is refused and the live file stays",()=>{
 });
 
 test("the switch table equals an independent Python implementation",()=>{
- const observed=fixture.switches.map(row=>snapshotBlessSwitchV1(row.environment,policy)??null);
+ const observed=fixture.switches.map(row=>snapshotBlessSwitchV1(row.environment)??null);
  expect(observed).toEqual(fixture.switches.map(row=>row.expect));
  expect(oracle.switches).toEqual(observed);
 });
@@ -114,9 +114,9 @@ test("more rewritten files than the policy bound fail without publishing anythin
 });
 
 test("the policy declares the bless run under the closed schema and refuses unknown keys",()=>{
- expect(readSnapshotPolicyV1(policy).bless.environment).toContain("SEMIO_UPDATE_GOLDEN");
+ expect(Object.keys(readSnapshotPolicyV1(policy).bless).sort()).toEqual(["examples","maximumBytes","maximumFiles","slackMilliseconds"]);
  expect(()=>readSnapshotPolicyV1({...policy,bless:{...policy.bless,extra:1}})).toThrow();
- expect(()=>readSnapshotPolicyV1({...policy,bless:{...policy.bless,environment:[]}})).toThrow();
+ expect(()=>readSnapshotPolicyV1({...policy,bless:{...policy.bless,environment:["SEMIO_UPDATE_GOLDEN"]}})).toThrow();
  expect(schema.definitions.Policy.required).toContain("bless");
  expect(validateSnapshotDocumentV1).toBeFunction();
 });

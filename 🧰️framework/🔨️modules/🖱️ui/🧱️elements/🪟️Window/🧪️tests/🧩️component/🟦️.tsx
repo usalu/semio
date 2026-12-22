@@ -19,6 +19,7 @@ import { UiMobileProvider } from "../../../../🔨️modules/📱️ui-mobile-co
 import { createMemoryStoragePort } from "../../../../🔨️modules/🗄️storage-port/🟦️.ts";
 import { ShellScopeProvider, createShellScope } from "../../../🐚️ShellScope/🟦️.tsx";
 import paneEdges from "../🧫️fixtures/pane-edges.json";
+import toolSteps from "../🧫️fixtures/🪜️tool-step/🔣️.json";
 import { Pane } from "../../../📌️WindowPane/🟦️.tsx";
 import { type Anchor } from "../../../../🔨️modules/⚓️panel-anchor/🟦️.ts";
 import Decimal from "decimal.js";
@@ -367,4 +368,60 @@ describe("Window Actions and Window Options panes", () => {
       expect(view.queryByTestId("actions-body")).toBeNull();
     } finally { done(); }
   });
+});
+
+it("shows the armed tool's next step while the Actions pane is folded and announces only its changes", () => {
+  for (const entry of toolSteps.cases) {
+    const window = (step: string | null) => <Window id="step-window" engagement={step ? { sessionActive: true, status: [{ id: "engagement-step", content: step }, { id: "other", content: "Storey 1" }] } : undefined}>Body</Window>;
+    const view = render(window(null));
+    try {
+      const announcement = view.container.querySelector('[data-slot="window-tool-announcement"]')!;
+      expect(announcement.getAttribute("aria-live"), entry.locale).toBe("polite");
+      expect(announcement.textContent).toBe("");
+      view.rerender(window(entry.first));
+      expect(announcement.textContent).toBe(entry.first);
+      expect(view.container.querySelector('[data-slot="window-tool-step"]')!.textContent).toBe(entry.first);
+      view.rerender(window(entry.next));
+      expect(view.container.querySelector('[data-slot="window-tool-announcement"]')).toBe(announcement);
+      expect(announcement.textContent).toBe(entry.next);
+      fireEvent.click(view.container.querySelector('[id="framework.window.stepWindow.engagement.toggle"]')!);
+      expect(view.container.querySelector('[data-slot="window-tool-step"]')).toBeNull();
+      expect(view.container.querySelector('[data-slot="engagement-step-heading"]')!.textContent).toBe(entry.next);
+      view.rerender(window(null));
+      expect(announcement.textContent).toBe("");
+    } finally { view.unmount(); }
+  }
+});
+
+it("unfolds the Utilities rail when a tool with options is armed and lets the person fold it again", () => {
+  const window = (reveal: string | undefined) => <Window id="reveal-window" utilityBar={<div data-testid="tool-options">Options</div>} revealUtilityBar={reveal}>Body</Window>;
+  const view = render(window(undefined));
+  try {
+    expect(view.queryByTestId("tool-options")).toBeNull();
+    view.rerender(window("wall"));
+    expect(view.queryByTestId("tool-options")).not.toBeNull();
+    fireEvent.click(view.container.querySelector('[id="framework.window.revealWindow.utilityBar.fold"]')!);
+    view.rerender(window("wall"));
+    expect(view.queryByTestId("tool-options")).toBeNull();
+    view.rerender(window("door"));
+    expect(view.queryByTestId("tool-options")).not.toBeNull();
+  } finally { view.unmount(); }
+});
+
+it("announces the result of a background check once, never its progress", () => {
+  const window = (id: string, content: string) => <Window id="check-window" actionsFolded={false} engagement={{ status: [{ id: "storey", content: "Storey 1" }, { id, content }] }}>Body</Window>;
+  const view = render(window("engagement-progress", "Checking model… 10%"));
+  try {
+    const announcement = view.container.querySelector('[data-slot="window-result-announcement"]')!;
+    const live = view.container.querySelector('[data-slot="engagement-status"]')!;
+    for (const progress of ["Checking model… 10%", "Checking model… 60%"]) {
+      view.rerender(window("engagement-progress", progress));
+      expect(announcement.textContent).toBe("");
+      expect(live.textContent).toBe("Storey 1");
+      expect(view.container.querySelector('[data-slot="engagement-check"]')!.textContent).toBe(progress);
+    }
+    view.rerender(window("engagement-result", "Errors: 2"));
+    expect(announcement.textContent).toBe("Errors: 2");
+    expect(live.textContent).toBe("Storey 1");
+  } finally { view.unmount(); }
 });

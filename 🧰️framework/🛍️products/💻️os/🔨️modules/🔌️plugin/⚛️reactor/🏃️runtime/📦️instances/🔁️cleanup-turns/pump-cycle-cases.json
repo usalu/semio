@@ -1,0 +1,202 @@
+{
+  "cycle": [
+    "step",
+    "publish",
+    "acknowledge",
+    "resume",
+    "retire"
+  ],
+  "cyclesPerTurn": 32,
+  "gate": [
+    {
+      "id": "first-event-always",
+      "event": 0,
+      "ready": true,
+      "cancelled": false,
+      "yielding": false,
+      "items": 8,
+      "depth": 4,
+      "further": false,
+      "open": true
+    },
+    {
+      "id": "first-event-even-when-spent",
+      "event": 0,
+      "ready": true,
+      "cancelled": false,
+      "yielding": true,
+      "items": 0,
+      "depth": 4,
+      "further": false,
+      "open": true
+    },
+    {
+      "id": "second-event",
+      "event": 1,
+      "ready": true,
+      "cancelled": false,
+      "yielding": false,
+      "items": 8,
+      "depth": 4,
+      "further": false,
+      "open": true
+    },
+    {
+      "id": "last-event",
+      "event": 4,
+      "ready": true,
+      "cancelled": false,
+      "yielding": false,
+      "items": 8,
+      "depth": 4,
+      "further": false,
+      "open": true
+    },
+    {
+      "id": "cycle-complete",
+      "event": 5,
+      "ready": true,
+      "cancelled": false,
+      "yielding": false,
+      "items": 8,
+      "depth": 4,
+      "further": false,
+      "open": false
+    },
+    {
+      "id": "pump-waits-or-faults",
+      "event": 2,
+      "ready": false,
+      "cancelled": false,
+      "yielding": false,
+      "items": 8,
+      "depth": 4,
+      "further": false,
+      "open": false
+    },
+    {
+      "id": "cancelled",
+      "event": 2,
+      "ready": true,
+      "cancelled": true,
+      "yielding": false,
+      "items": 8,
+      "depth": 4,
+      "further": false,
+      "open": false
+    },
+    {
+      "id": "turn-yields",
+      "event": 2,
+      "ready": true,
+      "cancelled": false,
+      "yielding": true,
+      "items": 8,
+      "depth": 4,
+      "further": false,
+      "open": false
+    },
+    {
+      "id": "items-spent",
+      "event": 1,
+      "ready": true,
+      "cancelled": false,
+      "yielding": false,
+      "items": 0,
+      "depth": 4,
+      "further": false,
+      "open": false
+    },
+    {
+      "id": "depth-spent",
+      "event": 1,
+      "ready": true,
+      "cancelled": false,
+      "yielding": false,
+      "items": 8,
+      "depth": 0,
+      "further": false,
+      "open": false
+    },
+    {
+      "id": "second-cycle-while-useful",
+      "event": 5,
+      "ready": true,
+      "cancelled": false,
+      "yielding": false,
+      "items": 8,
+      "depth": 4,
+      "further": true,
+      "open": true
+    },
+    {
+      "id": "second-cycle-cancelled",
+      "event": 5,
+      "ready": true,
+      "cancelled": true,
+      "yielding": false,
+      "items": 8,
+      "depth": 4,
+      "further": true,
+      "open": false
+    },
+    {
+      "id": "second-cycle-turn-yields",
+      "event": 5,
+      "ready": true,
+      "cancelled": false,
+      "yielding": true,
+      "items": 8,
+      "depth": 4,
+      "further": true,
+      "open": false
+    },
+    {
+      "id": "second-cycle-items-spent",
+      "event": 5,
+      "ready": true,
+      "cancelled": false,
+      "yielding": false,
+      "items": 0,
+      "depth": 4,
+      "further": true,
+      "open": false
+    },
+    {
+      "id": "last-bounded-event",
+      "event": 159,
+      "ready": true,
+      "cancelled": false,
+      "yielding": false,
+      "items": 8,
+      "depth": 4,
+      "further": true,
+      "open": true
+    },
+    {
+      "id": "cycle-bound",
+      "event": 160,
+      "ready": true,
+      "cancelled": false,
+      "yielding": false,
+      "items": 8,
+      "depth": 4,
+      "further": true,
+      "open": false
+    }
+  ],
+  "turns": [
+    {
+      "id": "five-turns-per-step-before",
+      "eventsPerTurn": 1,
+      "steps": 40,
+      "turns": 196
+    },
+    {
+      "id": "one-turn-per-step",
+      "eventsPerTurn": 5,
+      "steps": 40,
+      "turns": 40
+    }
+  ]
+}

@@ -372,6 +372,9 @@ macro_rules! space_member_delegation {
             async fn document_pack_bytes(&self) -> Result<Vec<u8>, $crate::os_store::VcsError> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::document_pack_bytes(m.as_ref()).await),+ }
             }
+            async fn document_json(&self) -> Result<String, $crate::os_store::VcsError> {
+                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::document_json(m.as_ref()).await),+ }
+            }
             async fn envelope_pack_bytes(&self) -> Result<Vec<u8>, $crate::os_store::VcsError> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::envelope_pack_bytes(m.as_ref()).await),+ }
             }

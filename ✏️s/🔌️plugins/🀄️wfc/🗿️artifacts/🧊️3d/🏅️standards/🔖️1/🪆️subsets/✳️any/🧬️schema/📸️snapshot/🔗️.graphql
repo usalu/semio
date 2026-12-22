@@ -51,6 +51,7 @@ type Slot3d {
   height: Float!
   depth: Float!
   pinnedTileId: String
+  restrictedTileIds: [String!]
 }
 
 type SlotEdge {

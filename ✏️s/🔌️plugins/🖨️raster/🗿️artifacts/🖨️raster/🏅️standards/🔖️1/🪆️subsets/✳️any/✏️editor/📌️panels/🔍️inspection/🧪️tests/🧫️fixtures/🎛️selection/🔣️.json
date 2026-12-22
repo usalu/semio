@@ -86,8 +86,8 @@
     }
   ],
   "singlePixelSections": {
-    "unmasked": { "properties": 18, "operations": 17 },
-    "masked": { "properties": 29, "operations": 17 }
+    "unmasked": { "properties": 18, "operations": 23 },
+    "masked": { "properties": 29, "operations": 23 }
   },
   "blendModes": [
     "normal",

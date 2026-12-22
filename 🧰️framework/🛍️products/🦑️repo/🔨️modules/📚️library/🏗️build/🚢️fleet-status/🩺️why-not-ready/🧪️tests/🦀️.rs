@@ -1,6 +1,6 @@
 //! 🧪️ The native reader and renderer use the shared oracle vectors.
 
-use super::{blocker, read, report, select_origin};
+use super::{blocker, last_causes, read, report, select_origin};
 use serde_json::{Value, json};
 use std::{fs, time::{Duration, UNIX_EPOCH}};
 
@@ -70,6 +70,32 @@ fn the_store_reports_the_sealed_fallback_and_compares_repo_generations_with_the_
     assert_eq!(seen, [("g1-m01","ready","current"),("g1-m02","binary-behind","behind"),("g1-m03","ready","unreported"),("g1-m04","sealed-fallback","current")]
         .map(|(a, b, c)| (a.to_string(), b.to_string(), c.to_string())));
     assert!(rows[3]["en"].as_str().unwrap().contains("Cannot find module"));
+}
+
+#[test]
+fn the_store_names_the_switch_that_keeps_the_readiness_role_off_until_a_later_readiness_record() {
+    let root = std::env::temp_dir().join(format!("blocker-roles-{}", std::process::id()));
+    struct Fixture(std::path::PathBuf);
+    impl Drop for Fixture {
+        fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+    }
+    let fixture = Fixture(root);
+    let origin = |name: &str, updated: u64, ready: Value| {
+        let folder = fixture.0.join("v1/origins").join(name);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("fleet-auth.json"), b"{}").unwrap();
+        fs::write(folder.join("ready.json"), json!({"version":1,"origin":name,"state":"ready","platform":"linux","ready":true,"stage":null,"stageIndex":5,"stageCount":5,"updatedMs":updated}).to_string()).unwrap();
+        fs::write(folder.join("roles.json"), json!({"version":1,"pid":4242,"agentVersion":"0123456789abcdef","wallMs":2000000,"roles":{"ready":ready}}).to_string()).unwrap();
+    };
+    origin("g1-m01", 1000000, json!({"state":"off","switch":"SEMIO_READY","atMs":2000000}));
+    origin("g1-m02", 9990000, json!({"state":"off","switch":"SEMIO_READY","atMs":2000000}));
+    origin("g1-m03", 1000000, json!({"state":"started","atMs":2000000}));
+    origin("g1-m04", 1000000, json!({"state":"off","switch":"SEMIO_ELSEWHERE","atMs":2000000}));
+    let rows = serde_json::to_value(read(&fixture.0, None, || 10000000).unwrap()).unwrap();
+    let kinds: Vec<(&str, &str)> = rows.as_array().unwrap().iter().map(|row| (row["origin"].as_str().unwrap(), row["kind"].as_str().unwrap())).collect();
+    assert_eq!(kinds, [("g1-m01", "roles-off"), ("g1-m02", "ready"), ("g1-m03", "unverified-record"), ("g1-m04", "unverified-record")]);
+    assert_eq!(rows[0]["en"], "g1-m01: roles switched off by SEMIO_READY=off in the service environment (operator); its build agent starts no readiness role until the switch is removed and the agent is restarted.");
+    assert_eq!(rows[0]["de"], "g1-m01: Rollen durch SEMIO_READY=off in der Dienstumgebung abgeschaltet (Betreiber); sein Build-Agent startet keine Bereitschaftsrolle, bis der Schalter entfernt und der Agent neu gestartet ist.");
 }
 
 #[test]
@@ -150,3 +176,80 @@ fn a_blocked_report_retains_the_machine_facing_shape() {
     assert_eq!(report(&[worker], None), fixture["reports"]["blocked"]);
     assert_eq!(report(&[], Some("unknown-worker")), fixture["reports"]["unknown"]);
 }
+
+#[test]
+fn a_fresh_serve_verdict_names_a_worker_that_does_not_serve_and_one_that_serves_its_previous_implementation() {
+    let root = std::env::temp_dir().join(format!("blocker-serving-{}", std::process::id()));
+    struct Fixture(std::path::PathBuf);
+    impl Drop for Fixture {
+        fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+    }
+    let fixture = Fixture(root);
+    let fixture_cases: Value = serde_json::from_str(include_str!("../🧪️cases.json")).unwrap();
+    let verdict = |name: &str| fixture_cases["cases"].as_array().unwrap().iter().find(|row| row["name"] == name).unwrap()["evidence"]["serving"].clone();
+    let (promoting, previous) = (verdict("a ready worker whose new implementation is being promoted serves nothing until promoted"),
+        verdict("a ready worker that serves its previous implementation while the new one is promoted is ready and says so"));
+    let origin = |name: &str, serving: &Value, updated: u64| {
+        let folder = fixture.0.join("v1/origins").join(name);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("fleet-auth.json"), b"{}").unwrap();
+        fs::write(folder.join("ready.json"), json!({"version":1,"origin":name,"state":"ready","platform":"linux","ready":true,"stage":null,"stageIndex":0,"stageCount":5,"updatedMs":999999}).to_string()).unwrap();
+        fs::write(folder.join("serving.json"), json!({"version":1,"origin":name,"updatedMs":updated,"verdict":serving}).to_string()).unwrap();
+    };
+    origin("g1-m11", &promoting, 999_000);
+    origin("g1-m12", &previous, 999_000);
+    origin("g1-m13", &promoting, 940_000);
+    let mut workers = read(&fixture.0, None, || 1_000_000).unwrap();
+    let rows = serde_json::to_value(&workers).unwrap();
+    let seen: Vec<(&str, &str)> = rows.as_array().unwrap().iter().map(|row| (row["origin"].as_str().unwrap(), row["kind"].as_str().unwrap())).collect();
+    assert_eq!(seen, [("g1-m11", "not-serving"), ("g1-m12", "ready"), ("g1-m13", "ready")]);
+    assert_eq!(rows[0]["serving"], promoting);
+    assert!(rows[2].get("serving").is_none());
+    assert_eq!(rows[0]["en"], "g1-m11: ready, but not serving until promoted: the new implementation has been promoting for 42 s.");
+    let roster = json!(["g1-m12", "g1-m13"].map(|origin| json!({"origin":origin,"concurrency":1,"running":0,"properties":[{"name":"OSFamily","value":"linux"},{"name":"Arch","value":"amd64"}]})));
+    super::observe_scheduler(&mut workers, || Ok(roster), || 1_000_001);
+    assert_eq!(workers[1].en, format!("g1-m12: {}; registered with the scheduler.", previous["en"].as_str().unwrap()));
+    assert_eq!(workers[1].de, format!("g1-m12: {}; beim Scheduler registriert.", previous["de"].as_str().unwrap()));
+    assert_eq!(workers[2].en, "g1-m13: reports setup ready and is registered with the scheduler.");
+    assert_eq!(super::exit_code(&workers), 1);
+    assert_eq!(super::exit_code(&workers[1..]), 0);
+}
+
+#[test]
+fn the_last_cause_of_each_stage_matches_the_shared_vectors() {
+    let fixture: Value = serde_json::from_str(include_str!("../🧪️cases.json")).unwrap();
+    for row in fixture["lastCauses"].as_array().unwrap() {
+        assert_eq!(last_causes(&row["timings"]), row["expected"], "{}", row["name"]);
+    }
+}
+
+#[test]
+fn a_store_names_the_cause_of_a_supervisor_stop_and_of_a_run_without_output() {
+    let root = std::env::temp_dir().join(format!("blocker-cause-{}", std::process::id()));
+    struct Fixture(std::path::PathBuf);
+    impl Drop for Fixture {
+        fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+    }
+    let fixture = Fixture(root);
+    let causes: Value = serde_json::from_str(include_str!("../🧪️cases.json")).unwrap();
+    let vector = &causes["lastCauses"][0]["timings"]["runs"];
+    let (stalled, silent) = (vector[0]["cause"].clone(), vector[1]["cause"].clone());
+    let origin = |name: &str, stage: &str, runs: Value| {
+        let folder = fixture.0.join("v1/origins").join(name);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("fleet-auth.json"), b"{}").unwrap();
+        fs::write(folder.join("ready.json"), json!({"version":1,"origin":name,"state":"ready","platform":"linux","ready":false,"stage":stage,"stageIndex":2,"stageCount":5,"fault":"boom","updatedMs":999999}).to_string()).unwrap();
+        fs::write(folder.join("ready-timings.json"), json!({"version":1,"origin":name,"updatedMs":999000,"runs":runs}).to_string()).unwrap();
+    };
+    let run = |stage: &str, ended: u64, cause: &Value| json!({"stage":stage,"startedMs":1,"endedMs":ended,"seconds":1,"exit":1,"outcome":"stage-failed","peakMegabytes":null,"attempts":1,"digest":null,"cause":cause});
+    origin("g1-m16", "native", json!([run("native", 960_000, &stalled)]));
+    origin("g1-m17", "repo-mcp", json!([run("repo-mcp", 905_000, &silent)]));
+    let rows = serde_json::to_value(read(&fixture.0, None, || 1_000_000).unwrap()).unwrap();
+    assert_eq!(rows[0]["en"], format!("g1-m16: working in stage native 2/5: boom; last cause in stage native: {}", stalled["en"].as_str().unwrap()));
+    assert_eq!(rows[0]["de"], format!("g1-m16: arbeitet in Stufe native 2/5: boom; letzte Ursache in Stufe native: {}", stalled["de"].as_str().unwrap()));
+    assert_eq!(rows[0]["lastCause"], json!({"stage":"native","endedMs":960_000,"cause":stalled}));
+    assert_eq!(rows[1]["en"], "g1-m17: working in stage repo-mcp 2/5: boom; last cause in stage repo-mcp: no output; exit 1");
+    assert_eq!(rows[1]["de"], "g1-m17: arbeitet in Stufe repo-mcp 2/5: boom; letzte Ursache in Stufe repo-mcp: keine Ausgabe; Exit 1");
+    assert_eq!(rows[1]["lastCause"]["cause"]["kind"], "no-output");
+}
+

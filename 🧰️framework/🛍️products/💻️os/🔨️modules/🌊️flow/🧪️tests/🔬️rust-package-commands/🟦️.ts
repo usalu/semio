@@ -8,7 +8,7 @@ import { join } from "node:path";
 export async function runFormSourceScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, args:string[]): Promise<void> {
 if(args.length)throw new Error("test-form-source accepts no arguments");
 const base=join(context.root,"../../📝️forms/🧬️schema");
-const schema=JSON.parse(readFileSync(join(base,"🔣️.json"),"utf8"));const corpus=JSON.parse(readFileSync(join(base,"🧪️tests/🧫️fixtures/🔣️.json"),"utf8"));
+const schema=JSON.parse(readFileSync(join(base,"🔣️.json"),"utf8"));const corpus=JSON.parse(readFileSync(join(base,"../🧪️tests/🧫️fixtures/🔣️.json"),"utf8"));
 const validate=new Ajv({strict:true,allErrors:true}).compile(schema);assert.equal(validate(corpus),true,JSON.stringify(validate.errors));
 const bad=structuredClone(corpus);bad.widgets[0].value="3";assert.equal(validate(bad),false);
 const source=readFileSync(join(context.root,"../../🌿️vcs/🦀️.rs"),"utf8");assert.ok(source.includes("P:crate::forms::FlowFormProducer"));assert.ok(!source.includes("PlaybookBlock")&&!source.includes("PlaybookSpec"));

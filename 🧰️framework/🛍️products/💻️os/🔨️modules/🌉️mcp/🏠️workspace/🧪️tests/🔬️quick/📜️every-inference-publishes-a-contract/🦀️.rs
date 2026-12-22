@@ -31,7 +31,7 @@ fn every_declared_inference_publishes_a_payload_contract() {
 #[test]
 fn a_pack_bytes_binding_writes_the_artifact_pack_as_the_whole_body() {
     let declared = bound_inference_row(true, semio_framework::INFERENCE_ARTIFACT_PACK_BYTES);
-    let command = bound_inference_command(Some(ArtifactDocumentBinding { pack: b"PACK-BYTES".to_vec(), spr: b"SPR".to_vec() }), b"{}");
+    let command = bound_inference_command(Some(ArtifactDocumentBinding { pack: b"PACK-BYTES".to_vec(), spr: b"SPR".to_vec(), children: Vec::new() }), b"{}");
     assert_eq!(bind_inference_document(&declared, &command).expect("a named artifact binds"), b"PACK-BYTES".to_vec());
     let fault = bind_inference_document(&declared, &bound_inference_command(None, b"{}")).expect_err("no artifact named");
     assert!(fault.message.contains("artifactId"), "{}", fault.message);

@@ -1,7 +1,7 @@
 import {withFrozenReleaseSourceLaneV1} from "../../../../📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧊️release-lane/🟦️.ts";
 import {nativeRepoPublicationV1} from "../📍️publication/🟦️.ts";
 import {createHash} from "node:crypto";
-import {lstat,mkdir,mkdtemp,realpath,rm,writeFile} from "node:fs/promises";
+import {lstat,mkdir,mkdtemp,readFile,realpath,rm,writeFile} from "node:fs/promises";
 import {basename,dirname,isAbsolute,join,normalize,relative,resolve} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {
@@ -35,6 +35,7 @@ import {GREEN_GENERATION_POLICY_V1,greenInstallSourcePolicyV1,runGreenInstallSou
 import {homedir} from "node:os";
 import {releaseArtifactSigningV1,shareReleaseArtifactsV1,signedReleaseBinaryV1} from "./🔏️signed/🟦️.ts";
 import {nativeFallbackArgumentsV1,nativeFallbackBuildV1,nativeFallbackDecisionV1} from "./🛟️native-fallback/🟦️.ts";
+import {fallbackInputSourcesV1,provenanceInputSourcesV1,recordReleaseInputsV1} from "./🧾️native-inputs/🟦️.ts";
 import {scopedSnapshotLockSettlerV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔒️lock-settle/🟦️.ts";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {runSealedPhaseV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🔒️sealed/🟦️.ts";
@@ -227,13 +228,16 @@ export async function prepareFrozenRepoReleaseCutV1(options:FrozenReleaseOptions
  });
 }
 
-/** 🏭️ Produces a release through Cargo's admitted immutable source and retains its exact publication. */
+/** 🏭️ Produces a release through Cargo's admitted immutable source and retains its exact publication; a worker of a fleet first adopts the promoted release of its tree (`adoptPromotedNativeForWorkerV1`) and compiles only when none matches, locally and unpublished.
+ * @see ../../📥️installation/🛬️adoption/🧬️schema/🔣️.json */
 export async function buildFrozenRepoReleaseV1(options:FrozenReleaseOptions):Promise<void>{
  const {workspace,invocation,control,replay}=options;
  const {binary,owner}=repoReleasePlacementV1(workspace,invocation,control,options.destination);
  return withReleaseLeaseNamespaceV1(workspace,invocation,control,async()=>{
   const prior=priorRepoReleaseForSourceVerificationV1();
-   const source=process.env[GREEN_GENERATION_POLICY_V1.sourceEnvironment]??"",sourcePolicy=greenInstallSourcePolicyV1(source);
+   const requested=process.env[GREEN_GENERATION_POLICY_V1.sourceEnvironment]??"",{readyFitInstallV1,readyFitTextV1}=await import("../../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧲️fit/🟦️.ts"),fit=await readyFitInstallV1({root:workspace,source:requested});
+   if(fit.keeps){console.log(fit.line);return;}
+   const source=fit.source,sourcePolicy=greenInstallSourcePolicyV1(source);
    if(replay&&sourcePolicy.replay){
    await withExistingCheckoutSnapshotV1(workspace,replay.root,control.signal,async snapshot=>{
     if(snapshot.digest!==replay.digest)throw Error("Frozen release replay requires its exact source digest");
@@ -243,16 +247,25 @@ export async function buildFrozenRepoReleaseV1(options:FrozenReleaseOptions):Pro
    return;
   }
   const check=()=>checkResourceLeaseControl(control);let context:ReturnType<typeof fleetFetchContextV1>|undefined;const fleet=()=>context??=fleetFetchContextV1(process.env,workspace),adopt=async()=>{
-    const {adoptGreenRepoReleaseV1}=await import("../🟢️green/🟦️.ts");
-    const signing=releaseArtifactSigningV1({check});
+    const [{adoptGreenRepoReleaseV1},{greenAdoptionTrustV1}]=await Promise.all([import("../🟢️green/🟦️.ts"),import("../../📥️installation/🛬️adoption/🟦️.ts")]);
+    const signing=releaseArtifactSigningV1({check}),trust=await greenAdoptionTrustV1(workspace,check);
     if(signing===undefined)return {state:"build" as const,reason:"Machine signing identity unavailable / Signaturidentität dieses Rechners nicht verfügbar"};
-    return adoptGreenRepoReleaseV1({binary,publication:{owner,leaseDirectory:repositoryLeaseDirectoryV1(workspace),control},context:fleet(),home:homedir(),check,stale:source===GREEN_GENERATION_POLICY_V1.sourceHeal,source,...signing.verify===undefined?{}:{verifyArtifact:signing.verify}});
+    return adoptGreenRepoReleaseV1({binary,publication:{owner,leaseDirectory:repositoryLeaseDirectoryV1(workspace),control},context:fleet(),home:homedir(),check,stale:requested===GREEN_GENERATION_POLICY_V1.sourceHeal,source,...signing.verify===undefined?{}:{verifyArtifact:signing.verify},...trust===undefined?{}:{trust}});
   };
-  return runGreenInstallSourceV1(source,{adopt,heal:async adoption=>{
+  const held=async()=>{try{return await adopt();}catch(error){check();return {state:"build" as const,reason:String((error as Error)?.message??error).slice(0,200)};}};
+  return runGreenInstallSourceV1(source,{adopt:fit.holds?held:adopt,heal:async adoption=>{
+    if(fit.holds)return adoption;
     const {awaitGreenHealInstallV1}=await import("../../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩹️green-heal/🔌️real/🟦️.ts");
     const waited=await awaitGreenHealInstallV1({root:workspace,storeRoot:fleet().storeRoot,source,adopt,check:()=>checkResourceLeaseControl(control),say:line=>console.log(line)});
     return waited.adoption??adoption;
-   },accept:async adoption=>(await import("../🟢️green/🟦️.ts")).requireGreenAdoptionV1(source,adoption),build:()=>produceReleaseWithFallbackV1(options,prior)});
+   },accept:async adoption=>{
+    if(fit.holds&&adoption.state==="build"){console.log(readyFitTextV1("failed",{reason:adoption.reason??"?"}));return true;}
+    return (await import("../🟢️green/🟦️.ts")).requireGreenAdoptionV1(source,adoption);
+   },build:async()=>{
+    const {adoptPromotedNativeForWorkerV1}=await import("../../📥️installation/🛬️adoption/🟦️.ts");
+    if(await adoptPromotedNativeForWorkerV1({workspace,binary,scratch:machinePathV1(workspace,checkoutSnapshotProtocolV1().stateDirectory),check,say:line=>console.log(line),publish:(files,digests)=>stageVerifiedArtifactsV1(dirname(binary),owner,files,digests,{leaseDirectory:repositoryLeaseDirectoryV1(workspace),control})}))return;
+    await produceReleaseWithFallbackV1(options,prior);
+   }});
  });
 }
 
@@ -334,7 +347,7 @@ async function produceFrozenRepoReleaseV1(options:FrozenReleaseOptions,cut:Sourc
   await mkdir(cut.state,{recursive:true});
   const retained=await mkdtemp(join(cut.state,"rp-"));
   try{
-   let facts:ReleaseFacts|undefined;
+   let facts:ReleaseFacts|undefined,sources:readonly string[]|undefined;
    let consume:((capture:CapturedCargoArtifactsV1)=>Promise<void>)|undefined;
    await withRepositoryCargoArtifactPlanV1(sourceManifest,cargoArguments,workspace,{producer:"artifact",sourceRoot:cut.root,releaseSourceCut,invocation,control,network:repositoryCargoNetworkV1(invocation,workspace),deliverables:[name,dispatcherName],consume(capture){if(!consume)throw Error("Live frozen release plan required");return consume(capture);}},"produce",async plan=>{
     facts=undefined;
@@ -342,7 +355,8 @@ async function produceFrozenRepoReleaseV1(options:FrozenReleaseOptions,cut:Sourc
     consume=capture=>withCapturedCargoArtifactsTaskV1(capture,async view=>{
      const [binary,dispatcher]=observeFrozenRepoExecutablesV1(view.files,process.platform,()=>checkResourceLeaseControl(view.control));
      await requireExecutableCaptureV1(view.files);
-     const [lock,configuration,toolchain]=await repoReleaseInputsV1(cut,sourceManifest,decodeCargoProvenanceV1(view.observation));
+     const provenance=decodeCargoProvenanceV1(view.observation),[lock,configuration,toolchain]=await repoReleaseInputsV1(cut,sourceManifest,provenance);
+     sources=await provenanceInputSourcesV1(provenance,path=>readFile(path,"utf8")).catch(()=>undefined);
      if(lock!==checkedLock)throw Error("Release compiler observation differs from the checked frozen lock");
      await stageVerifiedArtifactsV1(retained,owner+":capture",view.files,new Map([[binary.name,binary.sha256],[dispatcher.name,dispatcher.sha256]]),{leaseDirectory,control:view.control});
      facts={version:1,source:cut.digest,lock,configuration,toolchain,toolchainIdentity:sha256(plan.facts.toolchain),recipe:plan.facts.configuration,plan:plan.identity,observation:view.observationSha256,binary,dispatcher};
@@ -351,6 +365,7 @@ async function produceFrozenRepoReleaseV1(options:FrozenReleaseOptions,cut:Sourc
    });
    if(!facts)throw Error("Actual frozen release compiler publication required");
    await stageFrozenRepoReleaseV1({cut,facts,source:join(retained,name),dispatcherSource:join(retained,dispatcherName),destination:dirname(binary),owner,leaseDirectory,control,...prior?{verification:{invocation,prior}}:{}});
+   await recordReleaseInputsV1({root:cut.root,binary,receipt:join(dirname(binary),receiptName),sources:async()=>{if(sources===undefined)throw Error("build script outputs unreadable");return sources;},say:line=>console.log(line)});
   }finally{await rm(retained,{recursive:true,force:true});}
  });
  const compileNative=async():Promise<void>=>{
@@ -358,7 +373,7 @@ async function produceFrozenRepoReleaseV1(options:FrozenReleaseOptions,cut:Sourc
   await mkdir(cut.state,{recursive:true});
   const retained=await mkdtemp(join(cut.state,"rp-"));
   try{
-   const {toolchainIdentity}=await nativeFallbackBuildV1({root:cut.root,manifest:sourceManifest,digest:cut.digest,names:[name,dispatcherName],destination:retained,invocation,control,workspace,frame:await repositoryCargoSnapshotEnvironmentV1(cut.root,cut.origin).catch(()=>({})),say:line=>console.log(line)});
+   const {toolchainIdentity,directory}=await nativeFallbackBuildV1({root:cut.root,manifest:sourceManifest,digest:cut.digest,names:[name,dispatcherName],destination:retained,invocation,control,workspace,frame:await repositoryCargoSnapshotEnvironmentV1(cut.root,cut.origin).catch(()=>({})),say:line=>console.log(line)});
    const paths=new Map([[name,join(retained,name)],[dispatcherName,join(retained,dispatcherName)]]);
    const [builtBinary,builtDispatcher]=observeFrozenRepoExecutablesV1(paths,process.platform,()=>checkResourceLeaseControl(control));
    await requireExecutableCaptureV1(paths);
@@ -366,6 +381,7 @@ async function produceFrozenRepoReleaseV1(options:FrozenReleaseOptions,cut:Sourc
    const recipe=sha256(JSON.stringify(nativeFallbackArgumentsV1(tail)));
    const facts:ReleaseFacts={version:1,source:cut.digest,lock,configuration,toolchain,toolchainIdentity,recipe,plan:sha256(JSON.stringify([cut.digest,toolchainIdentity,recipe])),observation:sha256(builtBinary.sha256+":"+builtDispatcher.sha256),binary:builtBinary,dispatcher:builtDispatcher};
    await stageFrozenRepoReleaseV1({cut,facts,source:join(retained,name),dispatcherSource:join(retained,dispatcherName),destination:dirname(binary),owner,leaseDirectory,control,...prior?{verification:{invocation,prior}}:{}});
+   await recordReleaseInputsV1({root:cut.root,binary,receipt:join(dirname(binary),receiptName),sources:()=>fallbackInputSourcesV1(directory,[name,dispatcherName],cut.root),say:line=>console.log(line)});
   }finally{await rm(retained,{recursive:true,force:true});}
  };
  const identity=builtArtifactsIdentityV1(cut.root,["rust-toolchain.toml",".cargo/config.toml"]);

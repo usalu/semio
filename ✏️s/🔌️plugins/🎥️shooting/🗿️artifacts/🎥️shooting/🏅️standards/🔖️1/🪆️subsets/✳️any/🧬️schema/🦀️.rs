@@ -131,6 +131,7 @@ pub use crate::ShootingAsset;
 /// 🔁️ Entities this module's schema exports and its crate declares elsewhere.
 pub use crate::ShootingCamera;
 pub use crate::ShootingDrawing;
+pub use crate::ShootingLayerMapping;
 pub use crate::ShootingSavedCamera;
 pub use crate::ShootingSceneLighting;
 pub use crate::ShootingShot;
@@ -138,7 +139,7 @@ pub use crate::ShootingShot;
 
 //#region 🧩️ArtifactItems8
 pub mod artifact_items_8 {
-use crate::{ShootingAsset, ShootingCamera, ShootingDrawing, ShootingSavedCamera, ShootingShot};
+use crate::{ShootingAsset, ShootingCamera, ShootingDrawing, ShootingLayerMapping, ShootingSavedCamera, ShootingShot};
 use protocol::Patchable;
 
 //#region 🔖️CollectionSupport
@@ -233,7 +234,15 @@ pub struct ShootingDrawingPatch {
     #[value(skip_serializing_if = "Option::is_none")]
     pub line_easing: Option<f64>,
     #[value(skip_serializing_if = "Option::is_none")]
-    pub merge_lines: Option<bool>,
+    pub crease_angle: Option<f64>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub intersection_lines: Option<bool>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub fill_style: Option<String>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub fill_tones: Option<u32>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub layer_mappings: Option<Vec<ShootingLayerMapping>>,
     #[value(skip_serializing_if = "is_false")]
     pub restore_absent: bool,
 }
@@ -262,7 +271,11 @@ impl ShootingDrawingPatch {
             hidden_width: self.hidden_width.unwrap_or(current.hidden_width),
             outline_width: self.outline_width.unwrap_or(current.outline_width),
             line_easing: self.line_easing.unwrap_or(current.line_easing),
-            merge_lines: self.merge_lines.unwrap_or(current.merge_lines),
+            crease_angle: self.crease_angle.unwrap_or(current.crease_angle),
+            intersection_lines: self.intersection_lines.unwrap_or(current.intersection_lines),
+            fill_style: self.fill_style.clone().unwrap_or_else(|| current.fill_style.clone()),
+            fill_tones: self.fill_tones.unwrap_or(current.fill_tones),
+            layer_mappings: self.layer_mappings.clone().unwrap_or_else(|| current.layer_mappings.clone()),
         };
         (!self.restore_absent || drawing != defaults).then_some(drawing)
     }
@@ -286,7 +299,11 @@ impl ShootingDrawingPatch {
             hidden_width: self.hidden_width.as_ref().map(|_| current.hidden_width),
             outline_width: self.outline_width.as_ref().map(|_| current.outline_width),
             line_easing: self.line_easing.as_ref().map(|_| current.line_easing),
-            merge_lines: self.merge_lines.as_ref().map(|_| current.merge_lines),
+            crease_angle: self.crease_angle.as_ref().map(|_| current.crease_angle),
+            intersection_lines: self.intersection_lines.as_ref().map(|_| current.intersection_lines),
+            fill_style: self.fill_style.as_ref().map(|_| current.fill_style.clone()),
+            fill_tones: self.fill_tones.as_ref().map(|_| current.fill_tones),
+            layer_mappings: self.layer_mappings.as_ref().map(|_| current.layer_mappings.clone()),
             restore_absent: base.is_none(),
         }
     }
@@ -308,7 +325,11 @@ impl ShootingDrawingPatch {
             hidden_width: later.hidden_width.or_else(|| self.hidden_width.take()),
             outline_width: later.outline_width.or_else(|| self.outline_width.take()),
             line_easing: later.line_easing.or_else(|| self.line_easing.take()),
-            merge_lines: later.merge_lines.or_else(|| self.merge_lines.take()),
+            crease_angle: later.crease_angle.or_else(|| self.crease_angle.take()),
+            intersection_lines: later.intersection_lines.or_else(|| self.intersection_lines.take()),
+            fill_style: later.fill_style.or_else(|| self.fill_style.take()),
+            fill_tones: later.fill_tones.or_else(|| self.fill_tones.take()),
+            layer_mappings: later.layer_mappings.or_else(|| self.layer_mappings.take()),
             restore_absent: later.restore_absent,
         };
     }

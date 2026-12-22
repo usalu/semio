@@ -494,7 +494,7 @@ pub fn assembly() -> Result<semio_s_artifact_stdio_contract::ArtifactAssembly, s
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     let formats = formats()?;
-    semio_plugin::ArtifactDeclaration::builder(definition).schema(semio_s_artifact_stdio_html_schema::standards::v5::subsets::any::schema::html_artifact_schema_descriptor()).formats(formats).document_codec_bare::<HtmlSnapshot, HtmlMutation>(STDIO_HTML_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.html", standard: StandardId("5"), subset: SubsetId("*") }).try_build()
+    semio_plugin::ArtifactDeclaration::builder(definition).schema(semio_s_artifact_stdio_html_schema::standards::v5::subsets::any::schema::html_artifact_schema_descriptor()).snapshot_inference::<semio_s_artifact_stdio_html_inferences::standards::v5::subsets::any::schema::inferences::HtmlInference, _>(semio_s_artifact_stdio_html_inferences::standards::v5::subsets::any::schema::inferences::html_artifact_inference_descriptor()).formats(formats).document_codec_bare::<HtmlSnapshot, HtmlMutation>(STDIO_HTML_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.html", standard: StandardId("5"), subset: SubsetId("*") }).try_build()
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9

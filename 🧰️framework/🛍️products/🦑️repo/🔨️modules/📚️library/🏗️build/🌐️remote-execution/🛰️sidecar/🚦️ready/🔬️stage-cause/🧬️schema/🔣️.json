@@ -1,0 +1,132 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/products/repo/build/remote-execution/sidecar/ready/stage-cause.json",
+ "title": "Ready Stage Cause",
+ "description": "EN: The cause of every failed, stalled, interrupted or cancelled readiness stage run: the first real error line of its output (wrapper lines that only repeat an exit status, run endings, disk facts and capacity admissions skipped; the most specific error wins, the earliest among equals), the exit status or signal, who stopped it (supervisor, host warden, deadline, cancel, outside) and the bilingual sentence. Every timed run that did not pass carries its cause in `runs[].cause` of `v1/origins/<origin>/ready-timings.json` (`StageCause` of the readiness schema). DE: Die Ursache jedes gescheiterten, festgefahrenen, unterbrochenen oder abgebrochenen Laufs einer Bereitschaftsstufe: die erste echte Fehlerzeile seiner Ausgabe (Hüllzeilen, die nur einen Exit-Status wiederholen, Laufenden, Plattenfakten und Kapazitätszulassungen übersprungen; der spezifischste Fehler gewinnt, unter gleichen der früheste), der Exit-Status oder das Signal, wer ihn stoppte (Aufseher, Host-Wächter, Frist, Abbruch, von außen) und der zweisprachige Satz. Jeder gemessene Lauf, der nicht bestand, trägt seine Ursache in `runs[].cause` von `v1/origins/<origin>/ready-timings.json` (`StageCause` des Bereitschaftsschemas).",
+ "definitions": {
+  "Kind": {
+   "description": "EN: What ended the run: a real error line, an exit without one, a signal from outside, no output at all, or the stopper (stalled: the supervisor, timeout: the deadline, cancelled: a cancel, warden: the host warden). DE: Was den Lauf beendete: eine echte Fehlerzeile, ein Exit ohne eine solche, ein Signal von außen, gar keine Ausgabe oder der Stoppende (stalled: der Aufseher, timeout: die Frist, cancelled: ein Abbruch, warden: der Host-Wächter).",
+   "enum": ["error", "exit", "signal", "stalled", "timeout", "cancelled", "warden", "no-output"]
+  },
+  "Stopper": {
+   "description": "EN: Who stopped the run. DE: Wer den Lauf stoppte.",
+   "enum": ["supervisor", "warden", "timeout", "cancel", "outside"]
+  },
+  "Cause": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["kind", "firstError", "exitCode", "signal", "stoppedBy", "summary", "en", "de"],
+   "properties": {
+    "kind": {"$ref": "#/definitions/Kind"},
+    "firstError": {"type": ["string", "null"]},
+    "exitCode": {"type": ["integer", "null"]},
+    "signal": {"type": ["string", "null"]},
+    "stoppedBy": {"oneOf": [{"$ref": "#/definitions/Stopper"}, {"type": "null"}]},
+    "summary": {"description": "EN: The stable English summary for the blocker: no seconds, sizes or full waiting lines, so the same cause on many workers reads the same. DE: Die stabile englische Zusammenfassung für den Blocker: ohne Sekunden, Größen oder ganze Warte-Zeilen, damit dieselbe Ursache vieler Worker gleich lautet.", "type": "string"},
+    "en": {"type": "string"},
+    "de": {"type": "string"}
+   }
+  },
+  "CausePolicy": {
+   "const": {
+    "version": 1,
+    "maximumErrorCharacters": 300,
+    "maximumLineCharacters": 300,
+    "ansi": "\\u001b\\[[0-9;?]*[A-Za-z]",
+    "bilingualTail": " / .*$",
+    "errorPatterns": [
+     {"rank": 4, "pattern": "^\\s*\\[DATA\\] Fault detail / Fehlerdetail [0-9a-f]+ \\[\\{\"name\":\"\\w+\",\"message\":\"([^\"]*failed with exit \\d+)\""},
+     {"rank": 4, "pattern": "^\\s*(?:Internal error|Interner Fehler): ([^/]*failed with exit \\d+)(?: \\(reference [0-9a-f]+\\))?\\s*$"},
+     {"rank": 4, "pattern": "^\\s*(?:Internal error|Interner Fehler): ((?:/|[A-Za-z]:\\\\)\\S* failed \\(\\d+\\))"},
+     {"rank": 3, "pattern": "^\\s*First failure \\([^)]*\\)(?: in \\S+)?: (error: (?:could not compile|aborting due to) .*?)(?: / .*)?$"},
+     {"rank": 3, "pattern": "^\\s*(error: (?:could not compile|aborting due to) .*)$"},
+     {"rank": 1, "pattern": "^\\s*First failure \\([^)]*\\)(?: in \\S+)?: (.*?)(?: / .*)?$"},
+     {"rank": 1, "pattern": "^\\s*(error\\[E\\d{4}\\]: .*)$"},
+     {"rank": 1, "pattern": "^\\s*\\[DATA\\] Fault detail / Fehlerdetail [0-9a-f]+ \\[\\{\"name\":\"((?!Error\")\\w+)\",\"message\":\"((?:[^\"\\\\]|\\\\.)*)\"", "render": "{1}: {2}"},
+     {"rank": 1, "pattern": "^\\s*(thread '[^']*')(?: \\(\\d+\\))? (panicked at .*?):?\\s*$", "render": "{1} {2}", "next": true},
+     {"rank": 1, "pattern": "^\\s*([A-Z]\\w*Error: \\S.*)$"},
+     {"rank": 1, "pattern": "^\\s*(\\S+\\.[cm]?tsx?\\(\\d+,\\d+\\): error TS\\d+: .*)$"},
+     {"rank": 1, "pattern": "^\\s*(error TS\\d+: .*)$"},
+     {"rank": 1, "pattern": "^\\s*(error: \\S.*)$"},
+     {"rank": 1, "pattern": "^\\s*(fatal(?: error)?: \\S.*)$"},
+     {"rank": 2, "pattern": "^\\s*\\[DATA\\] Fault detail / Fehlerdetail [0-9a-f]+ \\[\\{\"name\":\"Error\",\"message\":\"((?:[^\"\\\\]|\\\\.)*)\""},
+     {"rank": 2, "pattern": "^\\s*(?:Internal error|Interner Fehler): (.*?)(?: \\(reference [0-9a-f]+\\))?(?: / .*)?$"},
+     {"rank": 2, "pattern": "^\\s*(Repository installation unavailable) / [^:]*: (.*?)(?: / .*)?$", "render": "{1}: {2}"},
+     {"rank": 2, "pattern": "^\\s*(Rust crate \\S+ has \\d+ active source lines before compilation\\..*)$"},
+     {"rank": 2, "pattern": "^\\s*((?:Import refused|Repository runtime registry handoff refused|Exact qualified dependency graph status required)\\b.*)$"},
+     {"rank": 2, "pattern": "^\\s*(Error: \\S.*)$"},
+     {"rank": 2, "pattern": "^\\s*(npm ERR! .*)$"},
+     {"rank": 2, "pattern": "^\\s*((?:Segmentation fault|Bus error|Abort trap|Killed: 9)\\b.*)$"},
+     {"rank": 2, "pattern": "^\\s*(.*\\bENOSPC\\b.*)$"}
+    ],
+    "wrapperPatterns": [
+     "^\\s*\\d{4}-\\d{2}-\\d{2}T[0-9:.]+Z \\S+\\s*$",
+     "^\\s*(?:stage|Stufe) \\S+ \\((?:process|Prozess) \\d+\\) (?:started|gestartet) ",
+     "^\\s*\\S+ failed with exit code \\d+\\s*$",
+     "^\\s*(?:Run|Lauf) \\S+ (?:ended|endete) ",
+     "^\\s*The repo install (?:failed|was cancelled)",
+     "^\\s*Stopped by this readiness supervisor ",
+     "^\\s*stage \\S+ failed \\([^)]*\\); the lines above are its last output",
+     "^\\s*(?:Cause|Ursache): ",
+     "^\\s*the stage process was ended by signal ",
+     "^\\s*disk facts ",
+     "^\\s*(?:/|[A-Za-z]:\\\\)[^:]*: \\d+ of \\d+, inodes \\d+ of \\d+\\s*$",
+     "^\\s*\\[capacity\\] ",
+     "^\\s*Partition \\S+ has [\\d.]+ \\S+ free; the command starts",
+     "^\\s*graph: ",
+     "^\\s*Bun v\\d",
+     "^\\s*note: run with `RUST_BACKTRACE",
+     "^\\s+at \\S",
+     "^\\s*\\d+ \\|",
+     "^\\s*\\^+\\s*$"
+    ],
+    "waitingPatterns": [
+     {"pattern": "^\\s*(Waiting for [^,(/]*?)\\s*(?:,|\\(|/|$)", "key": "{1}"},
+     {"pattern": "^\\s*\\[capacity\\] (?:\\S+: work has to run, )?waiting \\d+s (?:for \\S+|to grow the reservation from \\d+ MB to \\d+ MB): ([^(,;]*?)\\s*(?:\\(|,|;|$)", "key": "[capacity] waiting: {1}"},
+     {"pattern": "^\\s*Reading the project graph slice \\(\\d+ s\\): ([^;(]*?)\\s*(?:;|\\(|$)", "key": "Reading the project graph slice: {1}"},
+     {"pattern": "^\\s*\\[repo cargo\\] waiting \\d+ s for ([^:]*?)\\s*(?::|$)", "key": "[repo cargo] waiting for {1}"},
+     {"pattern": "^\\s*Waited \\d+ s to read the project graph slice\\. ([^(.]*?)\\s*(?:\\(|\\.|$)", "key": "{1}"}
+    ],
+    "stopReasons": {"stall": "supervisor", "overdue": "supervisor", "restart": "supervisor", "timeout": "timeout", "cancel": "cancel"},
+    "senders": {"supervisor": "supervisor", "warden": "warden", "deadline": "timeout", "outside": "outside", "runner": "outside"},
+    "outcomeStoppers": {"stalled": "supervisor", "stage-timeout": "timeout", "interrupted": "outside", "stage-stall-exhausted": "supervisor", "memory-cancelled": "warden"},
+    "kinds": {"supervisor": "stalled", "warden": "warden", "timeout": "timeout", "cancel": "cancelled", "outside": "signal"},
+    "texts": {
+     "ending": {
+      "exit": {"en": "exit {exit}", "de": "Exit {exit}"},
+      "signal": {"en": "signal {signal}", "de": "Signal {signal}"},
+      "none": {"en": "no exit status", "de": "kein Exit-Status"}
+     },
+     "detail": {
+      "waiting": {"en": "while waiting: {line}", "de": "beim Warten: {line}"},
+      "error": {"en": "after the error: {line}", "de": "nach dem Fehler: {line}"},
+      "line": {"en": "last line: {line}", "de": "letzte Zeile: {line}"},
+      "none": {"en": "without output", "de": "ohne Ausgabe"}
+     },
+     "kinds": {
+      "error": {"en": "{error} ({ending})", "de": "{error} ({ending})"},
+      "exit": {"en": "{ending} after: {line}", "de": "{ending} nach: {line}"},
+      "no-output": {"en": "no output; {ending}", "de": "keine Ausgabe; {ending}"},
+      "signal": {"en": "ended from outside the supervisor ({ending}) after {seconds} s {detail}", "de": "von außerhalb des Aufsehers beendet ({ending}) nach {seconds} s {detail}"},
+      "stalled": {"en": "stopped by supervisor after {seconds} s {detail}", "de": "vom Aufseher nach {seconds} s gestoppt {detail}"},
+      "timeout": {"en": "stopped by the deadline after {seconds} s {detail}", "de": "von der Frist nach {seconds} s gestoppt {detail}"},
+      "cancelled": {"en": "cancelled after {seconds} s {detail}", "de": "nach {seconds} s abgebrochen {detail}"},
+      "warden": {"en": "stopped by the host warden ({reason}, {megabytes} MB) after {seconds} s {detail}", "de": "vom Host-Wächter gestoppt ({reason}, {megabytes} MB) nach {seconds} s {detail}"}
+     },
+     "summaries": {
+      "error": "{error}",
+      "exit": "Ended with {ending} after: {line}",
+      "no-output": "No output; {ending}",
+      "signal": "Ended from outside the supervisor ({ending}) {detail}",
+      "stalled": "Stopped by the supervisor {detail}",
+      "timeout": "Stopped by the deadline {detail}",
+      "cancelled": "Cancelled {detail}",
+      "warden": "Stopped by the host warden ({reason}) {detail}"
+     },
+     "unknown": "-",
+     "line": {"en": "Cause: {text}", "de": "Ursache: {text}"}
+    }
+   }
+  }
+ }
+}

@@ -171,6 +171,14 @@ impl UiPipelines {
     pub fn new(device:&gpu_device::Device,queue:&gpu_device::Queue,format:gpu_device::TextureFormat)->Self{Self{resources:PipelineResources::new(device,queue,format)}}
     /// 📐️ Publishes the surface scale factor every scissor and scene viewport is multiplied by.
     /// Ignores a non-positive or non-finite value rather than collapsing every clip rectangle.
+    pub fn set_sample_offset(&mut self, sample_offset: [f32; 2]) {
+        self.resources.sample_offset = sample_offset;
+    }
+
+    pub(super) fn world_globals(&self, pass: &ScenePass3d) -> World3dGlobals {
+        World3dGlobals::from_pass(pass).jittered(self.resources.sample_offset)
+    }
+
     pub fn set_surface_scale(&mut self, surface_scale: f32) {
         if surface_scale.is_finite() && surface_scale > 0.0 {
             self.resources.surface_scale = surface_scale;

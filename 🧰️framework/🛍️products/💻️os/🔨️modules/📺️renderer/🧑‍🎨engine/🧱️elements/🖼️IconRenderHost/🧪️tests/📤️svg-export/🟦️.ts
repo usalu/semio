@@ -1,4 +1,4 @@
-/** 📐️ Actual Three SVGRenderer and Sharp oracle for first-party Icon SVG export. */
+/** 📐️ Three projections, colour arithmetic and SVGRenderer geometry with Sharp pixels as oracle for the first-party Icon SVG export. */
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +8,7 @@ import { AmbientLight, BufferGeometry, Color, DirectionalLight, EdgesGeometry, F
 import { SVGRenderer } from "three/examples/jsm/renderers/SVGRenderer.js";
 import { clipIconSvgMarkupToEllipse } from "@semio-tech/ui-react";
 import { describe, expect, it } from "vitest";
-import { paintIconDrawing } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🟦️.ts";
+import { drawIconSvg } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🟦️.ts";
 import type { IconRenderRequest } from "@semio-tech/ui-styling";
 
 const host = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -23,6 +23,17 @@ function fixtureCamera(): PerspectiveCamera {
   camera.updateMatrixWorld();
   return camera;
 }
+
+const emissiveIntensity = 9;
+
+/** 💡️ The lit facet colour by three.js colour arithmetic in linear light: the face looks straight into the sun. */
+function lit(): Color {
+  const { lighting, material } = fixture;
+  const light = new Color(lighting.ambientColor).multiplyScalar(lighting.ambientIntensity).add(new Color(lighting.sunColor).multiplyScalar(lighting.sunIntensity));
+  return new Color(material.color).multiply(light).add(new Color(material.emissive).multiplyScalar(emissiveIntensity));
+}
+
+const lights = { ...fixture.lighting, sunAzimuth: 0, sunElevation: 90 };
 
 function renderFixture(): string {
   const geometry = new BufferGeometry();
@@ -47,28 +58,52 @@ function renderFixture(): string {
   scene.add(sun);
   const camera = fixtureCamera();
   const renderer = new SVGRenderer();
+  renderer.overdraw = 0;
   renderer.setSize(fixture.width, fixture.height);
   renderer.render(scene, camera);
-  const markup = new XMLSerializer().serializeToString(renderer.domElement);
+  const element = renderer.domElement;
+  const backdrop = element.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "rect");
+  for (const [name, value] of Object.entries({ x: -fixture.width / 2, y: -fixture.height / 2, width: fixture.width, height: fixture.height, fill: new Color(fixture.background).getStyle() })) backdrop.setAttribute(name, String(value));
+  element.removeAttribute("style");
+  element.prepend(backdrop);
+  const face = [...element.querySelectorAll("path")].find((path) => path.getAttribute("style")?.includes("fill:rgb("))!;
+  face.setAttribute("style", `fill:${lit().getStyle()}`);
+  const markup = new XMLSerializer().serializeToString(element);
   return fixture.shape === "ellipse" ? clipIconSvgMarkupToEllipse(markup, fixture.width, fixture.height) : markup;
 }
 
 describe("📐️ Icon SVG export", () => {
   
 
-  it("matches installed Three SVGRenderer geometry, flat lighting, outlines, ellipse, and Sharp pixels", async () => {
-    const markup = renderFixture();
+  it("draws the triangle Three projects, lit in linear light, with its profile, ellipse and Sharp pixels", async () => {
+    const material = new MeshStandardMaterial({ color: fixture.material.color, emissive: fixture.material.emissive, emissiveIntensity, metalness: fixture.material.metalness, roughness: fixture.material.roughness });
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(fixture.geometry.positions.flat(), 3));
+    geometry.setIndex(fixture.geometry.indices);
+    const scene = new Scene();
+    scene.add(new Mesh(geometry, material));
+    const request: IconRenderRequest = {
+      assetUrl: "fixture.glb", camera: { ...fixture.camera, projection: "perspective", zoom: 1 }, lights,
+      width: fixture.width, height: fixture.height, format: "svg", background: fixture.background,
+    };
+    const markup = clipIconSvgMarkupToEllipse(await drawIconSvg(scene, fixtureCamera(), request, { stroke: fixture.material.stroke }), fixture.width, fixture.height);
     const document = new DOMParser().parseFromString(markup, "image/svg+xml");
     const paths = [...document.querySelectorAll("path")];
     expect(paths).toHaveLength(fixture.expected.pathCount);
-    expect(paths.some((path) => path.getAttribute("style")?.includes(`fill:${fixture.expected.fill}`))).toBe(true);
-    expect(paths.some((path) => path.getAttribute("style")?.includes(`stroke:${fixture.expected.stroke}`))).toBe(true);
+    expect(new Color(paths[0]!.getAttribute("fill")!).getStyle()).toBe(fixture.expected.fill);
+    expect(lit().getStyle()).toBe(fixture.expected.fill);
+    expect(new Color(paths[1]!.parentElement!.getAttribute("stroke")!).getStyle()).toBe(fixture.expected.stroke);
+    const points = (element: Element) => [...element.getAttribute("d")!.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((match) => [Number(match[1]), Number(match[2])]);
+    const reference = new DOMParser().parseFromString(renderFixture(), "image/svg+xml").querySelector('path[style^="fill:rgb"]')!;
+    for (const corner of points(reference)) expect(points(paths[0]!).some((point) => Math.hypot(point[0]! - corner[0]!, point[1]! - corner[1]!) < 0.01), corner.join()).toBe(true);
     expect(document.querySelector('clipPath[id="semio-icon-ellipse-clip"] ellipse')).not.toBeNull();
     const image = await sharp(Buffer.from(markup)).ensureAlpha().raw().toBuffer();
     for (const probe of fixture.expected.probes) {
       const offset = (probe.position[1] * fixture.width + probe.position[0]) * 4;
       expect([...image.subarray(offset, offset + 4)], probe.position.join(",")).toEqual(probe.rgba);
     }
+    geometry.dispose();
+    material.dispose();
   });
 });
 
@@ -95,12 +130,10 @@ describe("📚️ SVG drawing layers", () => {
       });
       const paths = points.map((point: Vector2, index: number) => {
         const next = (index + 1) % 3;
-        if (!radius) return emit("M", point) + emit("L", points[next]);
+        if (!radius) return (index === 0 ? emit("M", point) : "") + emit("L", points[next]);
         const from = cornerCurves[index];
         const to = cornerCurves[next];
-        if (drawing.mergeLines) return (index === 0 ? emit("M", from.v2) : "") + emit("L", to.v0) + emit("Q", to.v1) + emit(" ", to.v2);
-        return emit("M", from.getPoint(0.5)) + emit("Q", from.v1.clone().lerp(from.v2, 0.5))
-          + emit(" ", from.v2) + emit("L", to.v0) + emit("Q", to.v0.clone().lerp(to.v1, 0.5)) + emit(" ", to.getPoint(0.5));
+        return (index === 0 ? emit("M", from.v2) : "") + emit("L", to.v0) + emit("Q", to.v1) + emit(" ", to.v2);
       });
       const document = new DOMParser().parseFromString(renderFixture(), "image/svg+xml");
       const svg = document.documentElement;
@@ -109,7 +142,7 @@ describe("📚️ SVG drawing layers", () => {
       const fill = [...clip.querySelectorAll("path")].find((path) => path.getAttribute("style")?.includes("fill:rgb("))!;
       const line = document.createElementNS(svg.namespaceURI, "path");
       const stroke = new Color(drawing.outlineLines ? drawing.outlineColor : drawing.visibleColor ?? fixture.material.stroke).getStyle();
-      line.setAttribute("d", paths.join("") + (radius && drawing.mergeLines ? "Z" : ""));
+      line.setAttribute("d", paths.join("") + "Z");
       line.setAttribute("style", `fill:none;stroke:${stroke};stroke-width:${drawing.outlineLines ? drawing.outlineWidth : drawing.visibleWidth ?? 1};stroke-linecap:round`);
       clip.replaceChildren();
       const group = (id: string, child: Element) => {
@@ -146,28 +179,21 @@ describe("🖋️ React layered SVG output", () => {
   it("sends the same visible styles and layer controls as the reference", async () => {
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new Float32BufferAttribute(fixture.geometry.positions.flat(), 3));
-    geometry.setAttribute("normal", new Float32BufferAttribute(fixture.geometry.normals.flat(), 3));
     geometry.setIndex(fixture.geometry.indices);
     const scene = new Scene();
-    scene.background = new Color(fixture.background);
-    const material = new MeshStandardMaterial({ color: fixture.material.color });
+    const material = new MeshStandardMaterial({ color: fixture.material.color, emissive: fixture.material.emissive, emissiveIntensity });
     scene.add(new Mesh(geometry, material));
-    const edges = new EdgesGeometry(geometry);
     const camera = fixtureCamera();
     try {
       for (const sample of fixture.drawingCases) {
-        const renderer = new SVGRenderer();
-        renderer.setSize(fixture.width, fixture.height);
-        renderer.render(scene, camera);
         const request: IconRenderRequest = {
-          assetUrl: "fixture.glb", camera: { ...fixture.camera, projection: "perspective", zoom: 1 }, lights: fixture.lighting,
+          assetUrl: "fixture.glb", camera: { ...fixture.camera, projection: "perspective", zoom: 1 }, lights,
           width: fixture.width, height: fixture.height, format: "svg", background: sample.background ?? fixture.background, drawing: sample.drawing,
         };
-        await paintIconDrawing(renderer.domElement as SVGSVGElement, scene, camera, request, fixture.material.stroke);
-        const svg = renderer.domElement;
+        const markup = await drawIconSvg(scene, camera, request, { stroke: fixture.material.stroke });
+        const svg = new DOMParser().parseFromString(markup, "image/svg+xml").documentElement;
         expect([...svg.children].map((layer) => layer.id), sample.name).toEqual(sample.groups);
         if (sample.backgroundOpacity) {
-          const markup = new XMLSerializer().serializeToString(svg);
           const pixels = await sharp(Buffer.from(markup)).ensureAlpha().raw().toBuffer();
           const offset = (32 * fixture.width + 48) * 4;
           pixels.subarray(offset, offset + 4).forEach((channel, axis) => expect(Math.abs(channel - sample.center[axis]), sample.name).toBeLessThanOrEqual(1));
@@ -183,11 +209,10 @@ describe("🖋️ React layered SVG output", () => {
         if (sample.fill) {
           const fill = svg.querySelector("#fills");
           expect(Number(fill?.getAttribute("opacity"))).toBe(sample.drawing.fillOpacity);
-          expect(new Color(fill?.querySelector("path")?.style.fill ?? "").getStyle()).toBe(sample.fill);
+          expect(new Color(fill?.querySelector("path")?.getAttribute("fill") ?? "").getStyle()).toBe(sample.fill);
         }
       }
     } finally {
-      edges.dispose();
       geometry.dispose();
       material.dispose();
     }
@@ -200,7 +225,7 @@ it("preserves preview aspect ratio and straight alpha within the upload budget w
     const [width, height] = sample.sourceSize;
     const bound = Math.max(...sample.expectedSize);
     const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="${raster.fill}" fill-opacity="${raster.opacity}"/></svg>`;
-    const { data, info } = await sharp(Buffer.from(markup)).resize({ width: bound, height: bound, fit: "inside", withoutEnlargement: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const { data, info } = await sharp(Buffer.from(markup)).resize({ width: bound, height: bound, fit: "inside", withoutEnlargement: !("paneSize" in sample) }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     expect([info.width, info.height]).toEqual(sample.expectedSize);
     expect(data.length).toBeLessThanOrEqual(raster.byteBudget);
     data.subarray(0, 4).forEach((channel, axis) => expect(Math.abs(channel - raster.rgba[axis])).toBeLessThanOrEqual(1));

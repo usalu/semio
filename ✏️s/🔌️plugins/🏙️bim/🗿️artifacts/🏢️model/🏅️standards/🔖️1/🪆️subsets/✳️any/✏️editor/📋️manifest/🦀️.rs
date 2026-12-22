@@ -6,6 +6,10 @@ use semio_s_artifact_bim_model_coordination::editor::bim::panels::coordination a
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::BIM_MODEL_DIALECT;
 use semio_plugin::{ActionArgDef, ActionArgOption};
+use semio_framework::{ArgSchema, ReferenceIdType};
+
+#[path = "🗂️picks/🦀️.rs"]
+pub mod picks;
 use semio_s_artifact_bim_model_coordination::editor::bim::commands::create_view;
 use semio_plugin::{PanelGroup, PanelTabDefinition, PanelTabKind, FRAMEWORK_PANEL_TAB_CATALOGUE_ID, FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL, FRAMEWORK_PANEL_TAB_INSPECTION_ID, FRAMEWORK_PANEL_TAB_INSPECTION_LABEL};
 use semio_plugin::{ActionDefinition, CommandDefinition};
@@ -24,36 +28,51 @@ fn bim_action_args(id: &str) -> Vec<ActionArgDef> {
     let label = BimLabels::localized;
     let text = |name: &'static str, pick: fn(&BimLabels) -> semio_ui_locale::LabelText| ActionArgDef::text(name, label(pick));
     let kinds = |options: Vec<ActionArgOption>| ActionArgDef::select("kind", label(|labels| labels.arg_kind), options);
-    let ids = || ActionArgDef::text_list("ids", label(|labels| labels.arg_entities));
+    let reference = |name: &'static str, pick: fn(&BimLabels) -> semio_ui_locale::LabelText, kinds: &[&str], many: bool| ActionArgDef::with_schema(name, label(pick), ArgSchema::Reference { kinds: kinds.iter().map(|kind| kind.to_string()).collect(), domain: None, granularity: None, many, min_items: None, max_items: None, id_type: ReferenceIdType::String });
+    let one = |name: &'static str, pick: fn(&BimLabels) -> semio_ui_locale::LabelText, kind: &str| reference(name, pick, &[kind], false);
+    let ids_of = |kind: &str| reference("ids", |labels| labels.arg_entities, &[kind], true);
+    let ids = || ids_of(picks::ELEMENT);
+    let formats = |formats: &[&str]| ActionArgDef::select("format", label(|labels| labels.arg_format), formats.iter().map(|format| ActionArgOption::new(*format, LocalizedLabel::data(*format))).collect());
     match id {
-        "createEntity" => vec![kinds(creatable_kinds()).required(), text("parent", |labels| labels.arg_container), text("name", |labels| labels.arg_name)],
-        "createView" => vec![kinds(create_view::VIEW_KINDS.iter().map(|(kind, name)| ActionArgOption::new(*kind, label(*name))).collect()).required(), text("parent", |labels| labels.arg_container), text("name", |labels| labels.arg_name)],
-        "deleteSelection" | "flipWalls" | "storeyUp" | "storeyDown" | "clearConditions" => vec![ids()],
-        "applyConditions" => vec![ids(), text("source", |labels| labels.arg_source_space)],
-        "renameEntity" => vec![text("id", |labels| labels.arg_entity).required(), text("name", |labels| labels.arg_name).required()],
+        "createEntity" => vec![kinds(creatable_kinds()).required(), one("parent", |labels| labels.arg_container, picks::ELEMENT), text("name", |labels| labels.arg_name)],
+        "createView" => vec![kinds(create_view::VIEW_KINDS.iter().map(|(kind, name)| ActionArgOption::new(*kind, label(*name))).collect()).required(), reference("parent", |labels| labels.arg_container, &["building", "storey"], false), text("name", |labels| labels.arg_name)],
+        "deleteSelection" | "storeyUp" | "storeyDown" => vec![ids()],
+        "clearConditions" => vec![ids_of("space")],
+        "flipWalls" => vec![ids_of("wall")],
+        "copyToStoreys" => vec![ids(), reference("storeys", |labels| labels.arg_storeys, &["storey"], true), ActionArgDef::select("range", label(|labels| labels.arg_copy_range), [("one", (|labels: &BimLabels| labels.range_one) as fn(&BimLabels) -> semio_ui_locale::LabelText), ("above", |labels| labels.range_above), ("all", |labels| labels.range_all)].into_iter().map(|(value, name)| ActionArgOption::new(value, label(name))).collect())],
+        "toggleSnap" => vec![ActionArgDef::select("kind", label(|labels| labels.arg_kind), [("endpoint", (|labels: &BimLabels| labels.snap_endpoint) as fn(&BimLabels) -> semio_ui_locale::LabelText), ("intersection", |labels| labels.snap_intersection), ("midpoint", |labels| labels.snap_midpoint), ("opening", |labels| labels.snap_opening), ("perpendicular", |labels| labels.snap_perpendicular), ("grid", |labels| labels.snap_grid), ("edge", |labels| labels.snap_edge), ("face", |labels| labels.snap_face), ("underlay", |labels| labels.snap_underlay), ("extension", |labels| labels.snap_extension), ("orthogonal", |labels| labels.snap_orthogonal)].into_iter().map(|(value, name)| ActionArgOption::new(value, label(name))).collect()).required()],
+        "flipOpenings" => vec![ids_of("opening"), ActionArgDef::select("axis", label(|labels| labels.arg_flip_axis), [("hand", (|labels: &BimLabels| labels.field_flip_hand) as fn(&BimLabels) -> semio_ui_locale::LabelText), ("facing", |labels| labels.field_flip_facing)].into_iter().map(|(value, name)| ActionArgOption::new(value, label(name))).collect())],
+        "applyConditions" => vec![ids_of("space"), one("source", |labels| labels.arg_source_space, "space")],
+        "renameEntity" => vec![one("id", |labels| labels.arg_entity, picks::ANY).required(), text("name", |labels| labels.arg_name).required()],
         "setField" => vec![ids(), text("field", |labels| labels.arg_parameter).required(), text("value", |labels| labels.arg_value).required()],
         "setView" => vec![text("field", |labels| labels.arg_setting).required(), text("value", |labels| labels.arg_value)],
-        "editFamily" => vec![text("id", |labels| labels.arg_entity).required(), text("part", |labels| labels.arg_part).required(), text("op", |labels| labels.arg_operation).required(), text("key", |labels| labels.arg_key), text("value", |labels| labels.arg_value)],
-        "editSchedule" => vec![text("id", |labels| labels.arg_entity).required(), text("part", |labels| labels.arg_part).required(), text("op", |labels| labels.arg_operation).required(), text("key", |labels| labels.arg_key), text("value", |labels| labels.arg_value)],
-        "placeComponent" | "openFamily" => vec![text("family", |labels| labels.arg_family).required()],
+        "setToolOption" => vec![text("tool", |labels| labels.arg_tool).required(), text("option", |labels| labels.arg_setting).required(), text("value", |labels| labels.arg_value)],
+        "editFamily" => vec![one("id", |labels| labels.arg_entity, "family").required(), text("part", |labels| labels.arg_part).required(), text("op", |labels| labels.arg_operation).required(), text("key", |labels| labels.arg_key), text("value", |labels| labels.arg_value)],
+        "editSchedule" => vec![one("id", |labels| labels.arg_entity, "schedule").required(), text("part", |labels| labels.arg_part).required(), text("op", |labels| labels.arg_operation).required(), text("key", |labels| labels.arg_key), text("value", |labels| labels.arg_value)],
+        "placeComponent" | "openFamily" => vec![one("family", |labels| labels.arg_family, "family").required()],
         "searchFamilies" => vec![text("query", |labels| labels.arg_query), text("category", |labels| labels.field_category)],
-        "setOverride" => vec![text("component", |labels| labels.arg_component).required(), text("name", |labels| labels.arg_parameter).required(), text("value", |labels| labels.arg_value)],
-        "splitWall" => vec![ids(), text("at", |labels| labels.arg_fraction)],
-        "placeGridColumns" => vec![ids(), text("storey", |labels| labels.arg_container)],
-        "attachWalls" => vec![ids(), text("target", |labels| labels.arg_target)],
+        "setOverride" => vec![one("component", |labels| labels.arg_component, "component").required(), text("name", |labels| labels.arg_parameter).required(), text("value", |labels| labels.arg_value)],
+        "splitWall" => vec![ids_of("wall"), text("at", |labels| labels.arg_fraction)],
+        "placeGridColumns" => vec![ids_of("grid"), one("storey", |labels| labels.arg_container, "storey")],
+        "joinWalls" | "unjoinWalls" | "detachWalls" => vec![ids_of("wall")],
+        "attachWallBases" => vec![ids_of("wall"), one("target", |labels| labels.arg_target, "slab")],
+        "attachWalls" => vec![ids_of("wall"), reference("target", |labels| labels.arg_target, &["roof", "slab", "ceiling"], false)],
         "setProperty" => vec![ids(), text("pset", |labels| labels.arg_property_set), text("property", |labels| labels.arg_property), text("value", |labels| labels.arg_value).required()],
         "removeProperty" => vec![ids(), text("pset", |labels| labels.arg_property_set).required(), text("property", |labels| labels.arg_property).required()],
         "selectFindings" => vec![ids()],
-        "viewClash" => vec![text("first", |labels| labels.arg_first).required(), text("second", |labels| labels.arg_second).required(), text("mode", |labels| labels.arg_clash_mode)],
-        "raiseIssue" => vec![text("set", |labels| labels.arg_clash_set), text("first", |labels| labels.arg_first).required(), text("second", |labels| labels.arg_second).required()],
-        "captureViewpoint" | "restoreViewpoint" => vec![text("issue", |labels| labels.arg_issue).required()],
-        "removeClassification" => vec![ids(), text("system", |labels| labels.arg_classification_system).required()],
-        "setClassification" => vec![ids(), text("system", |labels| labels.arg_classification_system).required(), text("code", |labels| labels.arg_classification_code).required()],
-        "applyTemplate" => vec![ids(), text("template", |labels| labels.arg_template).required()],
-        "editTemplate" => vec![text("id", |labels| labels.arg_entity).required(), text("op", |labels| labels.arg_operation).required(), text("index", |labels| labels.arg_index), text("field", |labels| labels.arg_parameter), text("value", |labels| labels.arg_value)],
-        "editClassification" => vec![text("id", |labels| labels.arg_entity).required(), text("op", |labels| labels.arg_operation).required(), text("code", |labels| labels.arg_classification_code), text("title", |labels| labels.arg_classification_title), text("parent", |labels| labels.arg_parent)],
-        "searchClassification" => vec![text("system", |labels| labels.arg_classification_system).required(), text("query", |labels| labels.arg_query)],
+        "viewClash" => vec![one("first", |labels| labels.arg_first, picks::ELEMENT).required(), one("second", |labels| labels.arg_second, picks::ELEMENT).required(), text("mode", |labels| labels.arg_clash_mode)],
+        "raiseIssue" => vec![one("set", |labels| labels.arg_clash_set, "clash-set"), one("first", |labels| labels.arg_first, picks::ELEMENT).required(), one("second", |labels| labels.arg_second, picks::ELEMENT).required()],
+        "captureViewpoint" | "restoreViewpoint" => vec![one("issue", |labels| labels.arg_issue, "issue").required()],
+        "removeClassification" => vec![ids(), one("system", |labels| labels.arg_classification_system, "classification-system").required()],
+        "setClassification" => vec![ids(), one("system", |labels| labels.arg_classification_system, "classification-system").required(), one("code", |labels| labels.arg_classification_code, picks::CLASSIFICATION_CODE).required()],
+        "applyTemplate" => vec![ids(), one("template", |labels| labels.arg_template, "property-template").required()],
+        "editTemplate" => vec![one("id", |labels| labels.arg_entity, "property-template").required(), text("op", |labels| labels.arg_operation).required(), text("index", |labels| labels.arg_index), text("field", |labels| labels.arg_parameter), text("value", |labels| labels.arg_value)],
+        "editClassification" => vec![one("id", |labels| labels.arg_entity, "classification-system").required(), text("op", |labels| labels.arg_operation).required(), text("code", |labels| labels.arg_classification_code), text("title", |labels| labels.arg_classification_title), one("parent", |labels| labels.arg_parent, picks::CLASSIFICATION_CODE)],
+        "searchClassification" => vec![one("system", |labels| labels.arg_classification_system, "classification-system").required(), text("query", |labels| labels.arg_query)],
         "placeElements" => vec![ids(), text("at", |labels| labels.arg_position).required()],
+        "exportModel" => vec![formats(crate::editor::bim::commands::export_model::FORMATS)],
+        "exportSheets" => vec![formats(&["pdf", "svg"]), one("sheet", |labels| labels.arg_sheet, "sheet")],
+        "exportScheduleCsv" => vec![one("id", |labels| labels.arg_entity, "schedule")],
         "engagementInput" | "engagementSubmit" => vec![text("value", |labels| labels.arg_typed_line)],
         _ => Vec::new(),
     }
@@ -62,13 +81,13 @@ fn bim_action_args(id: &str) -> Vec<ActionArgDef> {
 /// 🗂️ The whole-artifact verbs, each with its footer category: they need no window, so they are declared as commands, not as window actions.
 pub const ARTIFACT_COMMAND_CATEGORIES: &[(&str, &str)] = &[
     ("createEntity", "document"), ("deleteSelection", "document"), ("renameEntity", "document"), ("setField", "document"), ("editFamily", "document"), ("editSchedule", "document"), ("setOverride", "document"),
-    ("flipWalls", "document"), ("attachWalls", "document"), ("storeyUp", "document"), ("storeyDown", "document"), ("splitWall", "document"), ("setProperty", "document"), ("removeProperty", "document"),
+    ("flipWalls", "document"), ("pasteInPlace", "document"), ("duplicateSelection", "document"), ("copyToStoreys", "document"), ("flipOpenings", "document"), ("attachWalls", "document"), ("joinWalls", "document"), ("unjoinWalls", "document"), ("attachWallBases", "document"), ("detachWalls", "document"), ("storeyUp", "document"), ("storeyDown", "document"), ("splitWall", "document"), ("setProperty", "document"), ("removeProperty", "document"),
     ("setClassification", "document"), ("removeClassification", "document"), ("applyTemplate", "document"), ("editTemplate", "document"), ("editClassification", "document"), ("placeElements", "document"),
-    ("raiseIssue", "document"), ("applyConditions", "document"), ("clearConditions", "document"), ("analyseModel", "document"), ("exportModel", "transfer"), ("exportSheets", "transfer"),
+    ("raiseIssue", "document"), ("importIssues", "transfer"), ("applyConditions", "document"), ("clearConditions", "document"), ("analyseModel", "document"), ("exportModel", "transfer"), ("exportSheets", "transfer"),
 ];
 
 /// ⌨️ The keys of the commands that are no utility: history, the delete keys and the wall flip.
-pub const COMMAND_KEYBINDINGS: &[(&str, &str)] = &[("mod+z", "undo"), ("mod+shift+z", "redo"), ("delete", "deleteSelection"), ("backspace", "deleteSelection"), ("shift+f", "flipWalls"), ("shift+r", "attachWalls"), ("alt+arrowup", "storeyUp"), ("alt+arrowdown", "storeyDown"), ("shift+h", "applyConditions"), ("alt+h", "clearConditions")];
+pub const COMMAND_KEYBINDINGS: &[(&str, &str)] = &[("mod+z", "undo"), ("mod+shift+z", "redo"), ("delete", "deleteSelection"), ("backspace", "deleteSelection"), ("shift+f", "flipWalls"), ("mod+shift+v", "pasteInPlace"), ("mod+d", "duplicateSelection"), ("mod+a", "selectPlaced"), ("shift+a", "selectSimilar"), ("h", "hideElements"), ("j", "isolateElements"), ("shift+j", "showAllElements"), ("pageup", "viewStoreyUp"), ("pagedown", "viewStoreyDown"), ("shift+r", "attachWalls"), ("shift+o", "joinWalls"), ("alt+o", "unjoinWalls"), ("alt+arrowup", "storeyUp"), ("alt+arrowdown", "storeyDown"), ("shift+h", "applyConditions"), ("alt+h", "clearConditions")];
 
 /// ⌨️ Every keybinding of the editor in registration order: the commands, the utilities and the keys of a gesture in progress. No key is bound twice.
 pub fn all_keybindings() -> Vec<(&'static str, &'static str)> {

@@ -1,0 +1,6 @@
+"🎵️ The vibration and buckling modes of a FEM document."
+type FemModesInference { modal: [FemVibrationMode!]! buckling: [FemBucklingCase!]! }
+type FemNodeDisplacement { nodeId: String! values: [Float!]! }
+type FemVibrationMode { frequencyHz: Float! displacements: [FemNodeDisplacement!]! }
+type FemBucklingMode { factor: Float! displacements: [FemNodeDisplacement!]! }
+type FemBucklingCase { sourceId: String! modes: [FemBucklingMode!]! error: String }

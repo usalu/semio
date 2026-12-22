@@ -86,6 +86,39 @@ fn retained_composite_applies_adjustments_and_updates_implicit_image_extents(){
     assert!(matches!(&host.document.layers[0],LayerNode::Pixel {width:1,height:1,..}));
 }
 
+fn filled(spec:&serde_json::Value)->semio_framework_pixels::RasterImage{
+    let(width,height)=(spec["size"][0].as_u64().unwrap() as u32,spec["size"][1].as_u64().unwrap() as u32);
+    let pixel:Vec<u8>=serde_json::from_value(spec["fill"].clone()).unwrap();
+    semio_framework_pixels::RasterImage {width,height,pixels:pixel.repeat(width as usize*height as usize)}
+}
+fn upload(host:&mut RasterHost,key:&str,image:&semio_framework_pixels::RasterImage){host.upload_raster_image_key(key,&semio_framework_pixels::encode_png(image).unwrap()).unwrap();}
+
+#[test]
+fn retained_composite_updates_equal_a_fresh_composite(){
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🧩️incremental-composite/🔣️.json")).unwrap();
+    let mut images:HashMap<String,semio_framework_pixels::RasterImage>=fixture["images"].as_object().unwrap().iter().map(|(key,spec)|(key.clone(),filled(spec))).collect();
+    let mut document=fixture["document"].to_string();
+    let mut host=RasterHost::new();host.sync_document_json(&document).unwrap();
+    for(key,image) in &images{upload(&mut host,key,image);}
+    complete_composite(&mut host);
+    for step in fixture["steps"].as_array().unwrap(){
+        if let Some(next)=step.get("document"){document=next.to_string();host.sync_document_json(&document).unwrap();}
+        if let Some(paint)=step.get("upload"){
+            let key=paint["key"].as_str().unwrap();let image=images.get_mut(key).unwrap();
+            let rect:[u32;4]=serde_json::from_value(paint["rect"].clone()).unwrap();let rgba:[u8;4]=serde_json::from_value(paint["rgba"].clone()).unwrap();
+            for y in rect[1]..rect[1]+rect[3]{for x in rect[0]..rect[0]+rect[2]{let at=(y*image.width+x) as usize*4;image.pixels[at..at+4].copy_from_slice(&rgba);}}
+            upload(&mut host,key,image);
+        }
+        complete_composite(&mut host);
+        let mut fresh=RasterHost::new();fresh.sync_document_json(&document).unwrap();
+        for(key,image) in &images{upload(&mut fresh,key,image);}
+        complete_composite(&mut fresh);
+        let(actual,expected)=(host.composite_pixels().unwrap(),fresh.composite_pixels().unwrap());
+        assert_eq!([actual.width,actual.height],[expected.width,expected.height],"{}",step["name"]);
+        assert!(actual.pixels==expected.pixels,"{}",step["name"]);
+    }
+}
+
 #[test]
 fn retained_composite_cancellation_keeps_the_last_complete_image(){
     let mut host=RasterHost::new();
@@ -1230,6 +1263,26 @@ fn queued_upload_decodes_in_slices_and_matches_the_image_crate() {
     assert!(slices>1,"decoding spans several slices");
     assert_eq!(host.buffers.paint["k"].pixels,image::load_from_memory(&bytes).unwrap().to_rgba8().into_raw());
     host.begin_upload_image_key("k",&png_bytes(3,3)).unwrap();host.cancel_uploads();assert!(!host.uploads_pending());assert_eq!(host.buffers.paint["k"].width,40);
+}
+
+/// 🚚️ Replays the shared edit sequence against the host: named uploads and shares install the right pixels, releases free them.
+#[test]
+fn uploads_shares_and_releases_keep_exactly_the_named_images() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🚚️asset-transport/🔣️.json")).unwrap();
+    let source=|name:&str|{let row=&fixture["images"][name];let pixel:Vec<u8>=row["rgba"].as_array().unwrap().iter().map(|channel|channel.as_u64().unwrap() as u8).collect();
+        image::RgbaImage::from_pixel(row["width"].as_u64().unwrap() as u32,row["height"].as_u64().unwrap() as u32,image::Rgba([pixel[0],pixel[1],pixel[2],pixel[3]]))};
+    let mut host=RasterHost::new();
+    for step in fixture["steps"].as_array().unwrap(){
+        let assets=step["assets"].as_object().unwrap();
+        for key in step["uploads"].as_array().unwrap(){let key=key.as_str().unwrap();host.begin_upload_image_key(key,&encoded(&source(assets[key].as_str().unwrap()))).unwrap();}
+        for pair in step["shares"].as_array().unwrap(){assert!(host.share_image_key(pair[0].as_str().unwrap(),pair[1].as_str().unwrap()),"{}",step["name"]);}
+        while host.uploads_pending(){host.advance_uploads(65536).unwrap();}
+        for key in step["releases"].as_array().unwrap(){host.release_image_key(key.as_str().unwrap());}
+        assert_eq!(host.buffers.paint.len(),assets.len(),"{}",step["name"]);
+        for (key,name) in assets{assert!(host.holds_image_key(key));assert_eq!(host.buffers.paint[key].pixels,source(name.as_str().unwrap()).into_raw(),"{}",step["name"]);}
+    }
+    assert!(!host.share_image_key("absent","base"));
+    assert!(Arc::ptr_eq(&host.buffers.paint["base"],&host.buffers.paint["copy"])&&Arc::ptr_eq(&host.buffers.paint["twin"],&host.buffers.paint["twin-copy"]));
 }
 
 fn perimeter_runs(pieces:Vec<([f64;2],[f64;2])>,rect:[f64;4])->Vec<(f64,f64)> {

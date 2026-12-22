@@ -1,0 +1,576 @@
+{
+  "sampleOffsets": [
+    [
+      -0.375,
+      -0.125
+    ],
+    [
+      0.125,
+      -0.375
+    ],
+    [
+      0.375,
+      0.125
+    ],
+    [
+      -0.125,
+      0.375
+    ]
+  ],
+  "plans": [
+    {
+      "name": "defaults shade on the GPU",
+      "request": {
+        "format": "png",
+        "width": 8,
+        "height": 8
+      },
+      "surfaces": true,
+      "opacity": 1.0,
+      "background": null,
+      "ellipse": false,
+      "vectorFill": false
+    },
+    {
+      "name": "opaque background and ellipse",
+      "request": {
+        "format": "png",
+        "background": "#102030",
+        "shape": "ellipse",
+        "drawing": {
+          "fillOpacity": 0.5
+        }
+      },
+      "surfaces": true,
+      "opacity": 0.5,
+      "background": [
+        16,
+        32,
+        48,
+        255
+      ],
+      "ellipse": true,
+      "vectorFill": false
+    },
+    {
+      "name": "flat fills stay vector",
+      "request": {
+        "format": "png",
+        "background": "transparent",
+        "drawing": {
+          "fillStyle": "flat"
+        }
+      },
+      "surfaces": false,
+      "opacity": 1.0,
+      "background": null,
+      "ellipse": false,
+      "vectorFill": true
+    },
+    {
+      "name": "tones stay vector",
+      "request": {
+        "format": "png",
+        "drawing": {
+          "fillStyle": "tones",
+          "fillTones": 4
+        }
+      },
+      "surfaces": false,
+      "opacity": 1.0,
+      "background": null,
+      "ellipse": false,
+      "vectorFill": true
+    },
+    {
+      "name": "one fill colour stays vector",
+      "request": {
+        "format": "png",
+        "drawing": {
+          "fillColor": "#ff0000"
+        }
+      },
+      "surfaces": false,
+      "opacity": 1.0,
+      "background": null,
+      "ellipse": false,
+      "vectorFill": true
+    },
+    {
+      "name": "a restyled layer fill stays vector",
+      "request": {
+        "format": "png",
+        "drawing": {
+          "layerMappings": [
+            {
+              "source": "walls",
+              "fillColor": "#ff0000"
+            }
+          ]
+        }
+      },
+      "surfaces": false,
+      "opacity": 1.0,
+      "background": null,
+      "ellipse": false,
+      "vectorFill": true
+    },
+    {
+      "name": "a hidden layer stays vector",
+      "request": {
+        "format": "png",
+        "drawing": {
+          "layerMappings": [
+            {
+              "source": "walls",
+              "visible": false
+            }
+          ]
+        }
+      },
+      "surfaces": false,
+      "opacity": 1.0,
+      "background": null,
+      "ellipse": false,
+      "vectorFill": true
+    },
+    {
+      "name": "a line restyle keeps GPU shading",
+      "request": {
+        "format": "png",
+        "drawing": {
+          "layerMappings": [
+            {
+              "source": "walls",
+              "color": "#ff0000",
+              "width": 2
+            }
+          ]
+        }
+      },
+      "surfaces": true,
+      "opacity": 1.0,
+      "background": null,
+      "ellipse": false,
+      "vectorFill": false
+    },
+    {
+      "name": "fill switched off",
+      "request": {
+        "format": "png",
+        "background": "#fff",
+        "drawing": {
+          "fill": false,
+          "background": false
+        }
+      },
+      "surfaces": false,
+      "opacity": 1.0,
+      "background": null,
+      "ellipse": false,
+      "vectorFill": false
+    }
+  ],
+  "drawings": [
+    {
+      "name": "odd size",
+      "width": 33,
+      "height": 21,
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-16.5 -10.5 33 21\" width=\"33\" height=\"21\"><g id=\"visible-lines\" fill=\"none\" stroke=\"#000000\" stroke-width=\"1\"><path d=\"M-14.5,-6L14.5,-6M-10,-1.5L-10,7.5M-4,-2L10,8\"/></g></svg>",
+      "probes": [
+        {
+          "at": [
+            16,
+            4
+          ],
+          "alpha": 255
+        },
+        {
+          "at": [
+            16,
+            3
+          ],
+          "alpha": 0
+        },
+        {
+          "at": [
+            16,
+            5
+          ],
+          "alpha": 0
+        },
+        {
+          "at": [
+            6,
+            12
+          ],
+          "alpha": 255
+        },
+        {
+          "at": [
+            5,
+            12
+          ],
+          "alpha": 0
+        },
+        {
+          "at": [
+            7,
+            12
+          ],
+          "alpha": 0
+        }
+      ],
+      "diagonal": {
+        "region": [
+          10,
+          7,
+          30,
+          20
+        ],
+        "ink": 17.2047,
+        "tolerance": 1.0
+      }
+    },
+    {
+      "name": "even size",
+      "width": 32,
+      "height": 20,
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-16 -10 32 20\" width=\"32\" height=\"20\"><g id=\"visible-lines\" fill=\"none\" stroke=\"#000000\" stroke-width=\"1\"><path d=\"M-14,-5.5L14,-5.5M-9.5,-1L-9.5,8M-3.5,-1.5L10.5,8.5\"/></g></svg>",
+      "probes": [
+        {
+          "at": [
+            16,
+            4
+          ],
+          "alpha": 255
+        },
+        {
+          "at": [
+            16,
+            3
+          ],
+          "alpha": 0
+        },
+        {
+          "at": [
+            16,
+            5
+          ],
+          "alpha": 0
+        },
+        {
+          "at": [
+            6,
+            12
+          ],
+          "alpha": 255
+        },
+        {
+          "at": [
+            5,
+            12
+          ],
+          "alpha": 0
+        },
+        {
+          "at": [
+            7,
+            12
+          ],
+          "alpha": 0
+        }
+      ],
+      "diagonal": {
+        "region": [
+          10,
+          7,
+          30,
+          20
+        ],
+        "ink": 17.2047,
+        "tolerance": 1.0
+      }
+    }
+  ],
+  "surfaces": [
+    {
+      "name": "flat colour keeps its bytes",
+      "samples": [
+        [
+          51,
+          102,
+          153,
+          255
+        ],
+        [
+          51,
+          102,
+          153,
+          255
+        ],
+        [
+          51,
+          102,
+          153,
+          255
+        ],
+        [
+          51,
+          102,
+          153,
+          255
+        ]
+      ],
+      "rgba": [
+        51,
+        102,
+        153,
+        255
+      ]
+    },
+    {
+      "name": "one of four samples",
+      "samples": [
+        [
+          51,
+          102,
+          153,
+          255
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "rgba": [
+        51,
+        102,
+        153,
+        64
+      ]
+    },
+    {
+      "name": "two of four samples",
+      "samples": [
+        [
+          51,
+          102,
+          153,
+          255
+        ],
+        [
+          51,
+          102,
+          153,
+          255
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "rgba": [
+        51,
+        102,
+        153,
+        128
+      ]
+    },
+    {
+      "name": "three of four samples",
+      "samples": [
+        [
+          51,
+          102,
+          153,
+          255
+        ],
+        [
+          51,
+          102,
+          153,
+          255
+        ],
+        [
+          51,
+          102,
+          153,
+          255
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "rgba": [
+        51,
+        102,
+        153,
+        191
+      ]
+    },
+    {
+      "name": "edge between two faces averages in linear light",
+      "samples": [
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          0,
+          255,
+          0,
+          255
+        ],
+        [
+          0,
+          255,
+          0,
+          255
+        ]
+      ],
+      "rgba": [
+        188,
+        188,
+        0,
+        255
+      ]
+    },
+    {
+      "name": "nothing covered",
+      "samples": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "rgba": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "lit": [
+    {
+      "name": "unit ambient keeps the diffuse bytes",
+      "color": "#336699",
+      "ambientIntensity": 1,
+      "sunIntensity": 0,
+      "emissive": "#000000",
+      "emissiveIntensity": 0,
+      "rgba": [
+        51,
+        102,
+        153,
+        255
+      ]
+    },
+    {
+      "name": "sun facing the surface adds to ambient",
+      "color": "#336699",
+      "ambientIntensity": 0.25,
+      "sunIntensity": 0.5,
+      "emissive": "#000000",
+      "emissiveIntensity": 0,
+      "rgba": [
+        44,
+        89,
+        134,
+        255
+      ]
+    },
+    {
+      "name": "ambient intensity scales the diffuse light",
+      "color": "#c08040",
+      "ambientIntensity": 0.4,
+      "sunIntensity": 0,
+      "emissive": "#000000",
+      "emissiveIntensity": 0,
+      "rgba": [
+        127,
+        83,
+        39,
+        255
+      ]
+    },
+    {
+      "name": "emissive adds its own intensity",
+      "color": "#336699",
+      "ambientIntensity": 0.5,
+      "sunIntensity": 0,
+      "emissive": "#ff8000",
+      "emissiveIntensity": 0.25,
+      "rgba": [
+        141,
+        97,
+        111,
+        255
+      ]
+    }
+  ],
+  "silhouette": {
+    "column": 16,
+    "fractions": [
+      0.1,
+      0.3,
+      0.5,
+      0.7,
+      0.9
+    ]
+  }
+}

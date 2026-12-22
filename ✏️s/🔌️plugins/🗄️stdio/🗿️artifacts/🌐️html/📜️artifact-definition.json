@@ -129,6 +129,17 @@
           "value": "s.stdio.html"
         }
       ]
+    },
+    {
+      "id": "s.stdio.html.inference.schema-s-stdio-html-inference.v1",
+      "category": "inference",
+      "descriptor": "runtime-capability:inference:schema:s.stdio.html.inference",
+      "claims": [
+        {
+          "namespace": "schema",
+          "value": "s.stdio.html.inference"
+        }
+      ]
     }
   ],
   "support_ledger": {

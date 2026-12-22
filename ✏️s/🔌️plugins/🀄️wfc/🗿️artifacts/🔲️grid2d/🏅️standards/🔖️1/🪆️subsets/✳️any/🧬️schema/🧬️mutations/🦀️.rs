@@ -36,6 +36,7 @@ pub enum Grid2dMutation {
     ChangeTileSymmetry(crate::standards::v1::subsets::any::schema::mutations::change_tile_symmetry::ChangeTileSymmetry),
     ChangeRule(crate::standards::v1::subsets::any::schema::mutations::change_rule::ChangeRule),
     ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
+    AssignCells(crate::standards::v1::subsets::any::schema::mutations::assign_cells::AssignCells),
 }
 
 //#region 🏷️Kinds
@@ -61,6 +62,7 @@ pub const KINDS: &[&str] = &[
     "change-tile-symmetry",
     "change-rule",
     "change-solver",
+    "assign-cells",
 ];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations
@@ -118,6 +120,11 @@ mod tests;
 //#endregion 🧪️Tests
 
 //#region 🔖️ConcreteBuilders
+/// 🏗️ Builder of the `assign_cells` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn assign_cells(cells: Vec<crate::schema::snapshot::WfcCellAssignment2d>) -> Grid2dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::assign_cells::assign_cells::<Grid2dMutation>(cells)
+}
+
 /// 🏗️ Builder of the `change_cell_size` leaf for this aggregate; the leaf builder stays generic over its aggregate.
 pub fn change_cell_size(cell_width: f64, cell_height: f64) -> Grid2dMutation {
     crate::standards::v1::subsets::any::schema::mutations::change_cell_size::change_cell_size::<Grid2dMutation>(cell_width, cell_height)

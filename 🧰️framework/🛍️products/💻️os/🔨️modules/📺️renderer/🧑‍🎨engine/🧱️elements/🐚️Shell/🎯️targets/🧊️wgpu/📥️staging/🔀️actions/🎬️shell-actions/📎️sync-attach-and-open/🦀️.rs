@@ -1,6 +1,7 @@
 //! 📎️ Sync attach and document open: the sync backbone attach, the document open preparation and finish and the sync card actions. See [`super`].
 
 use super::*;
+use semio_renderer_wgpu_shell_sync::ShellSeededDocument;
 
 //#region ShellActions
 impl<'ctx> ActionsCtx<'ctx> {
@@ -110,8 +111,8 @@ impl<'ctx> ActionsCtx<'ctx> {
     pub async fn open_document(&mut self, document_id: String, schema: String, bindings: Vec<PersistenceBinding>, surface: Option<String>, backbone_uri: Option<String>) -> Result<(), String> {
         let prepared = self.prepare_document_open(document_id, schema, bindings, surface, backbone_uri, None).await?;
         let pair = seed_hub_document(prepared.plugin.clone(), prepared.session.instance_id, prepared.seed.clone()).await.map_err(|refusal| self.prefs.note_refused_open(refusal, &mut self.chrome))?;
-        self.sync.install_document_seed(&prepared, pair)?;
-        self.finish_document_open(prepared).await?;
+        let hub_owner = self.sync.install_document_seed(&prepared, pair)?;
+        self.finish_document_open(prepared, hub_owner).await?;
         self.as_window_actions().refresh_ui(UiDirtyScope::Full).await
     }
 
@@ -146,8 +147,14 @@ impl<'ctx> ActionsCtx<'ctx> {
 
     /// 🔗️ Binds the prepared document once the guest holds it: the document actor opens, the guest's
     /// backbone binds to it and the history projection re-seeds. The caller owes the refresh.
-    pub async fn finish_document_open(&mut self, prepared: ShellPreparedDocumentOpen) -> Result<(), String> {
-        let ShellPreparedDocumentOpen { document_id, schema, bindings, backbone_uri, plugin, session, .. } = prepared;
+    pub async fn finish_document_open(&mut self, prepared: ShellPreparedDocumentOpen, hub_owner: Option<ShellSeededDocument>) -> Result<(), String> {
+        let ShellPreparedDocumentOpen { document_id, schema, bindings, backbone_uri, seed, plugin, session } = prepared;
+        match (&seed, &hub_owner) {
+            (None, None) => {}
+            (Some(seed), Some(owner)) if owner.scope.space_id == seed.scope.space_id
+                && owner.matches(&session.plugin_id, &session.app.id, session.instance_id, &document_id) => {}
+            _ => return Err("the installed checkpoint does not match the document owner".into()),
+        }
         let actor_uri = format!("actor://{document_id}");
         let binding_generation = self.sync.mint_sync_binding_generation()?;
         let actor = self.directory.current_shell_actor(session.instance_id);
@@ -168,7 +175,7 @@ impl<'ctx> ActionsCtx<'ctx> {
         self.sync.sync_link = DocumentLinkStatus::Linked;
         self.sync.sync_backbone_uri = Some(backbone_uri.unwrap_or_else(|| actor_uri.clone()));
         self.sync.sync_channel =
-            Some(ShellSyncChannel { document_id, document_key: channels.document_key, actor_uri, instance_id: session.instance_id, plugin_id: session.plugin_id.clone(), binding_generation, cmd_tx, events, connected_at_ms: chrome_now_ms() as i64 });
+            Some(ShellSyncChannel { document_id, document_key: channels.document_key, actor_uri, instance_id: session.instance_id, plugin_id: session.plugin_id.clone(), hub_owner, binding_generation, cmd_tx, events, connected_at_ms: chrome_now_ms() as i64 });
         let channel = self.sync.sync_channel.as_ref().expect("new sync channel is installed");
         let remaining = match route_document_backbone_effects(&channel.actor_uri, &channel.cmd_tx, binding_effects) {
             Ok(remaining) => remaining,

@@ -1,7 +1,8 @@
 /** 📝️ Window panes, staged args: the staged argument controls (reference, color, vector, number) and the form gate of an action. */
 import { type ActionArgControl, type ActionDefinition, argControl, stagedCollectionValue, unresolvedActionArgReasons, actionArgNumberFacets, type ActionArgNumberFacets, referenceIdText, referenceIdValue, type ReferenceIdType } from "@semio-tech/framework";
 import { Icon, IconSelector, Input, SharedBorderRow, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Slider, Stepper, Textarea, Toggle, ToggleGroup, uiDataLabel, type TreeDataItem, type UIDialogFieldBinding, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
-import { type ReactElement, useState } from "../../../⚛️react-port/🟦️.ts";
+import { type ReactElement, useContext, useEffect, useState } from "../../../⚛️react-port/🟦️.ts";
+import { type ArgumentOption, ArgumentOptionsContext, preselectedOptions, searchedOptions } from "./🗂️picks/🟦️.ts";
 import { parseUiColorHex, uiColorHex, uiNumberCrossedBound, uiNumberDisplay, uiNumberDisplayText, uiNumberFieldKey, uiNumberKeyValue, uiNumberTypedValue } from "@semio-tech/ui-contract/component";
 import type { InteractionState } from "@semio-tech/framework-interaction";
 import { actionArgStringOptions, currentShellLocaleV1, type ResolvedActionArgDef, shellLabel } from "../../🏷️labels/🟦️.tsx";
@@ -40,16 +41,73 @@ function stagedReferenceIds(value: unknown): readonly string[] {
   return (Array.isArray(value) ? value : [value]).flatMap((id) => referenceIdText(id) ?? []);
 }
 
+/** 🗂️ The rows of the entity kinds a reference names, asked for when its field opens. `listed` is false for a field that
+ * has no list at all; `state` says whether the rows are there, and `retry` asks again after a failure. */
+function useArgumentOptions(kinds: readonly string[]): { readonly listed: boolean; readonly state: "loading" | "ready" | "unavailable"; readonly rows: readonly ArgumentOption[] | undefined; readonly retry: () => void } {
+  const source = useContext(ArgumentOptionsContext);
+  const [answer, setAnswer] = useState<{ readonly rows: readonly ArgumentOption[] | undefined } | undefined>(undefined);
+  const [attempt, setAttempt] = useState(0);
+  const asked = kinds.join(" ");
+  const listed = source !== null && asked !== "";
+  useEffect(() => {
+    if (!listed) return;
+    const controller = new AbortController();
+    const settle = (rows: readonly ArgumentOption[] | undefined) => { if (!controller.signal.aborted) setAnswer({ rows }); };
+    void source.options(asked.split(" "), controller.signal).then(settle, () => settle(undefined));
+    return () => controller.abort();
+  }, [source?.options, asked, attempt]);
+  return { listed, state: answer === undefined ? "loading" : answer.rows === undefined ? "unavailable" : "ready", rows: answer?.rows, retry: () => { setAnswer(undefined); setAttempt((count) => count + 1); } };
+}
+
+/** 🚧️ The field of a list that is not there: the search field stays, a notice says why, and typing asks again. */
+function StagedOptionNotice({ id, state, disabled, retry }: { readonly id: string; readonly state: "loading" | "unavailable"; readonly disabled?: boolean; readonly retry: () => void }): ReactElement {
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-tiny" data-staged-options={state}>
+      <Input id={`${id}.search`} type="search" aria-label={String(shellLabel("ui.referenceList.search"))} aria-describedby={`${id}.notice`} placeholder={String(shellLabel("ui.referenceList.search"))} className="h-medium w-full min-w-0" value="" disabled={disabled} onChange={() => { if (state === "unavailable") retry(); }} />
+      <span id={`${id}.notice`} role="status" className="text-xs text-muted-foreground">{shellLabel(state === "loading" ? "ui.referenceList.loading" : "ui.referenceList.unavailable")}</span>
+    </div>
+  );
+}
+
+/** 🔍️ The pick list of a reference input: a search over long lists and the choice among the names. */
+function StagedOptionPicker({ id, labelledBy, rows, picked, disabled, onPick }: { readonly id: string; readonly labelledBy?: string; readonly rows: readonly ArgumentOption[]; readonly picked: readonly string[]; readonly disabled?: boolean; readonly onPick: (id: string) => void }): ReactElement {
+  const [query, setQuery] = useState("");
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-tiny" data-staged-options="">
+      {rows.length > 8 ? <Input id={`${id}.search`} type="search" aria-label={String(shellLabel("ui.referenceList.search"))} placeholder={String(shellLabel("ui.referenceList.search"))} className="h-medium w-full min-w-0" value={query} disabled={disabled} onChange={(event) => setQuery(event.target.value)} /> : null}
+      <Select id={`${id}.pick`} value="" disabled={disabled || rows.length === 0} onValueChange={onPick}>
+        <SelectTrigger id={`${id}.pick`} aria-labelledby={labelledBy} className="h-medium w-full min-w-0" size="sm">
+          <SelectValue placeholder={String(shellLabel("ui.referenceList.choose"))} />
+        </SelectTrigger>
+        <SelectContent>
+          {searchedOptions(rows, query, []).filter((row) => !picked.includes(row.id)).map((row) => (
+            <SelectItem key={row.id} value={row.id}>{row.name}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
 /** 🧷️ A staged reference input with the W1-E `reference_list` recipe semantics: one chip per referenced id that removes
  * it on activation (announced as "Remove <id>"), an empty line while there is none, and a "use current selection"
  * button that takes the live selection (capped at `maxItems`, the first id for a single reference). */
-export function StagedReferenceField({ id, labelledBy, value, many, maxItems, domain, idType, disabled, selection, onChange }: { readonly id: string; readonly labelledBy?: string; readonly value: unknown; readonly many: boolean; readonly maxItems?: number; readonly domain?: string; readonly idType?: ReferenceIdType; readonly disabled?: boolean; readonly selection?: StagedArgContextV1["selection"]; readonly onChange: (value: unknown) => void }): ReactElement {
+export function StagedReferenceField({ id, labelledBy, value, many, maxItems, kinds = [], domain, idType, disabled, selection, onChange }: { readonly id: string; readonly labelledBy?: string; readonly value: unknown; readonly many: boolean; readonly maxItems?: number; readonly kinds?: readonly string[]; readonly domain?: string; readonly idType?: ReferenceIdType; readonly disabled?: boolean; readonly selection?: StagedArgContextV1["selection"]; readonly onChange: (value: unknown) => void }): ReactElement {
   const ids = stagedReferenceIds(value);
   const removeLabel = (item: string) => String(shellLabel("ui.referenceList.remove", { item }));
   const commit = (next: readonly string[]) => {
     const values = next.flatMap((text) => referenceIdValue(idType, text) ?? []);
     onChange(many ? values : (values[0] ?? (idType === "integer" ? null : "")));
   };
+  const { listed, state, rows, retry } = useArgumentOptions(kinds);
+  const source = useContext(ArgumentOptionsContext);
+  const live = selection ?? source?.selection;
+  useEffect(() => {
+    if (rows === undefined || value !== undefined) return;
+    const preselected = preselectedOptions(rows, live?.(domain) ?? [], many);
+    if (preselected.length > 0) commit(preselected);
+  }, [rows]);
+  const nameOf = (item: string) => rows?.find((row) => row.id === item)?.name ?? (listed ? String(shellLabel("ui.referenceList.unnamed", { number: String(ids.indexOf(item) + 1) })) : item);
   return (
     <div id={id} role="group" aria-labelledby={labelledBy} data-staged-reference="" className="flex w-full min-w-0 flex-col gap-tiny">
       {ids.length === 0 ? (
@@ -57,15 +115,16 @@ export function StagedReferenceField({ id, labelledBy, value, many, maxItems, do
       ) : (
         <SharedBorderRow role="toolbar" aria-labelledby={labelledBy} className="max-w-full self-start">
           {ids.map((item) => (
-            <button key={item} type="button" data-staged-reference-chip={item} aria-label={removeLabel(item)} title={removeLabel(item)} disabled={disabled} data-shared-border-cell="" className="inline-flex min-w-0 items-center gap-tiny px-single text-xs" onClick={() => commit(ids.filter((other) => other !== item))}>
-              {item}
+            <button key={item} type="button" data-staged-reference-chip={item} aria-label={removeLabel(nameOf(item))} title={removeLabel(nameOf(item))} disabled={disabled} data-shared-border-cell="" className="inline-flex min-w-0 items-center gap-tiny px-single text-xs" onClick={() => commit(ids.filter((other) => other !== item))}>
+              {nameOf(item)}
               <Icon icon="x" size="small" />
             </button>
           ))}
         </SharedBorderRow>
       )}
-      <button {...sharedBorderlessBoxProps} type="button" data-staged-reference-use-selection="" disabled={disabled || selection === undefined} className="self-start text-xs underline" onClick={() => {
-        const picked = [...new Set(selection?.(domain) ?? [])];
+      {!listed ? null : rows === undefined ? <StagedOptionNotice id={id} state={state === "loading" ? "loading" : "unavailable"} disabled={disabled} retry={retry} /> : <StagedOptionPicker id={id} labelledBy={labelledBy} rows={rows} picked={ids} disabled={disabled} onPick={(picked) => commit(many ? [...ids, picked].slice(0, maxItems ?? ids.length + 1) : [picked])} />}
+      <button {...sharedBorderlessBoxProps} type="button" data-staged-reference-use-selection="" disabled={disabled || live === undefined} className="self-start text-xs underline" onClick={() => {
+        const picked = rows === undefined ? [...new Set(live?.(domain) ?? [])] : preselectedOptions(rows, [...new Set(live?.(domain) ?? [])], true);
         commit(many ? picked.slice(0, maxItems ?? picked.length) : picked.slice(0, 1));
       }}>
         {shellLabel("ui.referenceList.useSelection")}
@@ -335,7 +394,7 @@ function renderStagedArgValueControl(def: ResolvedActionArgDef, value: unknown, 
       );
     }
     case "reference":
-      return <StagedReferenceField id={fieldId} labelledBy={labelledBy} value={value} many={control.many ?? false} maxItems={control.maxItems} domain={control.domain} idType={control.idType} disabled={disabled} selection={context.selection} onChange={onChange} />;
+      return <StagedReferenceField id={fieldId} labelledBy={labelledBy} value={value} many={control.many ?? false} maxItems={control.maxItems} kinds={control.kinds} domain={control.domain} idType={control.idType} disabled={disabled} selection={context.selection} onChange={onChange} />;
     case "vector":
       return <StagedVectorField id={fieldId} labelledBy={labelledBy} value={value} dims={control.dims} facets={stagedNumberFacetsV1(def)} disabled={disabled} required={field?.required} onChange={onChange} />;
     case "color":

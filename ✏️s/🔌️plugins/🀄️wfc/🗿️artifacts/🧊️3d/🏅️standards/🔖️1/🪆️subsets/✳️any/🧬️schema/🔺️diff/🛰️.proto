@@ -13,6 +13,11 @@ message Wfc3dSlotPatch {
   optional double height = 5;
   optional double depth = 6;
   optional string pinned_tile_id = 7; // set or clear
+  Wfc3dTileIds restricted_tile_ids = 8; // absent leaves the list alone
+}
+
+message Wfc3dTileIds {
+  repeated string values = 1;
 }
 
 message Wfc3dSlotsRemoval {

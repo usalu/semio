@@ -124,10 +124,10 @@ fn the_overlay_layers_fold_onto_the_structure_layers_and_move_no_spine_byte() {
     assert!(cleared.split_lanes().1.iter().all(|lane| lane.key != overlay.key), "an empty overlay publishes no carrier");
     let mut merged = picked_spine;
     for lane in &picked_lanes {
-        assert!(merged.merge_carrier(lane.key, &Canvas2dScene::carrier_text(lane.key, &lane.payload)));
+        assert!(merged.merge_carrier(lane.key, &Canvas2dScene::carrier_text(lane.key, lane.payload.clone())));
     }
     assert_eq!(merged.folded_layers_json(), r#"[{"id":"a"},{"id":"sel-node-n1","overlay":true}]"#);
-    let torn = Canvas2dScene::carrier_text(overlay.key, &overlay.payload);
+    let torn = Canvas2dScene::carrier_text(overlay.key, overlay.payload.clone());
     let mut fresh = Canvas2dScene::base(0.0, 0.0, 1.0, "[]".into());
     assert!(!fresh.merge_carrier(overlay.key, &torn[..torn.len() - 1]), "a partial arrival is refused");
     assert_eq!(fresh.overlay_layers_json, None);

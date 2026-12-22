@@ -278,7 +278,7 @@ pub fn is_agent_principal(actor: &str) -> bool {
 }
 
 /// 🤖️ How an agent is NAMED wherever a human reads an actor — a roster row, the connection log, an
-/// attribution line. The identity itself is untouched: the hub keeps minting an opaque, per-session
+/// attribution line. The identity itself is untouched: the hub keeps minting an opaque, per-principal
 /// `hub.v1.<sha256>` socket actor, which is exactly what makes an agent's edits a different actor
 /// from the delegating human's and keeps per-actor undo separating them. Only the rendering changes,
 /// from "the human whose authority it borrows" to "the agent its human named".

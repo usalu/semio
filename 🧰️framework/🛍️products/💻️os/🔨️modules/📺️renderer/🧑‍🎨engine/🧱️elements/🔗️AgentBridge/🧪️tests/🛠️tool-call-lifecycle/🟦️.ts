@@ -255,7 +255,7 @@ describe("useAgentBridge approval withdrawal", () => {
 
 const updates = JSON.parse(readFileSync(join(here, "../🧫️fixtures/🪟️shell-update/🔣️.json"), "utf8")) as { command: { type: string }; frames: string[] }[];
 for (const { command, frames } of updates) {
-  it(`answers ${command.type} before publishing any committed shell state`, async () => {
+  it(`publishes the committed shell state before answering ${command.type}`, async () => {
     const { renderHook, act } = await import("@testing-library/react");
     const sent: ShellToGateway[] = [];
     let socket: Socket;
@@ -274,11 +274,11 @@ for (const { command, frames } of updates) {
       const wire = encodeGatewayToShell({ variant: "shellCommand", seq: 4n, command: new TextEncoder().encode(JSON.stringify(command)) });
       act(() => socket.onmessage?.({ data: Uint8Array.from(wire).buffer }));
       expect(sent.map(frame => frame.variant)).toEqual(frames);
-      expect(sent[0]).toMatchObject({ inReplyTo: 4n, ok: frames.length === 2 });
-      const snapshot = sent[1];
+      expect(sent.at(-1)).toMatchObject({ inReplyTo: 4n, ok: frames.length === 2 });
+      const snapshot = sent[0];
       if (snapshot?.variant === "shellState") {
-        expect(snapshot.revision).toBe(BigInt(hook.result.current.shellState.revision));
-        expect(JSON.parse(new TextDecoder().decode(snapshot.state))).toMatchObject({ panelsVisible: { left: false }, panelsPath: { left: ["artifacts"] } });
+        expect(snapshot.revision).toBe(1n);
+        expect(JSON.parse(new TextDecoder().decode(snapshot.state))).toMatchObject({ panelsVisible: { "top-left": false }, panelsPath: { "top-left": ["artifacts"] } });
       }
     } finally {
       hook.unmount();

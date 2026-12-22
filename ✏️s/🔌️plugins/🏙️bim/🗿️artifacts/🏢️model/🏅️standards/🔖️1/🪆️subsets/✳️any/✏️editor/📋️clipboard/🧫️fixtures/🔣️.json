@@ -1,0 +1,32 @@
+{
+  "placements": [
+    { "name": "a wall copied to the storey above keeps its plan position", "select": ["w-south"], "vector": [0, 0], "storeys": ["st-first"], "walls": [{ "storey": "st-first", "start": [0, 0], "end": [8, 0] }] },
+    { "name": "a wall duplicated aside stays on its storey", "select": ["w-south"], "vector": [0.5, -0.5], "storeys": [], "walls": [{ "storey": "st-ground", "start": [0.5, -0.5], "end": [8.5, -0.5] }] },
+    { "name": "a wall pasted on two storeys lands once on each", "select": ["w-south"], "vector": [0, 2], "storeys": ["st-ground", "st-first"], "walls": [{ "storey": "st-ground", "start": [0, 2], "end": [8, 2] }, { "storey": "st-first", "start": [0, 2], "end": [8, 2] }] }
+  ],
+  "targets": [
+    { "range": "one", "storeys": [], "targets": ["st-first"] },
+    { "range": "above", "storeys": [], "targets": ["st-first"] },
+    { "range": "all", "storeys": [], "targets": ["st-first"] },
+    { "range": "one", "storeys": ["st-ground", "st-first", "st-gone"], "targets": ["st-first"] }
+  ],
+  "flips": [
+    { "axis": "", "states": [[true, false], [false, true], [true, true], [false, false]] },
+    { "axis": "hand", "states": [[true, false], [false, false]] },
+    { "axis": "facing", "states": [[false, true], [false, false]] }
+  ],
+  "visible": [
+    { "hidden": ["w-south"], "isolated": [], "ids": ["w-south", "w-east"], "visible": ["w-east"] },
+    { "hidden": [], "isolated": ["w-south"], "ids": ["w-south", "w-east"], "visible": ["w-south"] },
+    { "hidden": [], "isolated": [], "ids": ["w-south"], "visible": ["w-south"] }
+  ],
+  "hosted": [
+    { "name": "a railing copied with its stair follows the copy", "select": ["rl-hosted", "s-host"], "storeys": ["st-first"], "host": "copy" },
+    { "name": "a railing duplicated alone stays on its stair", "select": ["rl-hosted"], "storeys": [], "host": "s-host" },
+    { "name": "a railing cannot leave its stair for another storey", "select": ["rl-hosted"], "storeys": ["st-first"], "code": "bim.clipboard.host-left" }
+  ],
+  "refusals": [
+    { "select": [], "code": "bim.clipboard.empty" },
+    { "select": ["st-ground"], "code": "bim.clipboard.empty" }
+  ]
+}

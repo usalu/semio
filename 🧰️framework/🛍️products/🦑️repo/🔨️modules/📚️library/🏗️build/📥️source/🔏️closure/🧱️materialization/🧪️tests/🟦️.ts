@@ -24,9 +24,9 @@ test.skipIf(!executable||!artifacts)("native materialization is byte-identical a
   await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:source-materialization",maximumElapsedMilliseconds:10000},{},Date.now()),async original=>{
    const control=createIssuedResourceControlV1(original,"test:source-materialization",5000);
    const inventory=await captureCompilerBuildSourceInventoryV1(root,fixture.entry,original,control);
-   const expected=buildSourceClosureTextV1({...inventory,files:inventory.files.map(({path,sha256,imports})=>({path,sha256,base64:Buffer.from(fixture.files.find(row=>row.path===path)!.source).toString("base64"),imports}))});
+   const contents=join(await realpath(artifacts!),"store-"+process.pid),expected=buildSourceClosureTextV1({...inventory,files:inventory.files.map(({path,sha256,imports})=>({path,sha256,size:Buffer.byteLength(fixture.files.find(row=>row.path===path)!.source),imports}))});
    let retired="";
-   expect(await withNativeSourceSnapshotV1(executable!,inventory,original,control,async receipt=>{
+   expect(await withNativeSourceSnapshotV1(executable!,inventory,original,control,contents,async receipt=>{
     retired=receipt.file;
     const name=basename(dirname(retired)),bound=DISK_BOUNDS_V1.temporaryDirectories;
     const entry={name,directory:true,newestMs:0,bytes:receipt.bytes};
@@ -41,13 +41,14 @@ test.skipIf(!executable||!artifacts)("native materialization is byte-identical a
     expect(digest(bytes)).toBe(expected.sha256);
     expect(receipt.sha256).toBe(expected.sha256);
     expect(receipt.bytes).toBe(bytes.length);
+    for(const row of fixture.files)expect(digest(await readFile(join(contents,"contents",digest(row.source).slice(0,2),digest(row.source))))).toBe(digest(row.source));
    })).toBe(true);
    await expect(readFile(retired)).rejects.toMatchObject({code:"ENOENT"});
    await writeFile(join(root,"a.json"),"null\n");
-   expect(await withNativeSourceSnapshotV1(executable!,inventory,original,control,async()=>{throw Error("Stale source published");})).toBe(false);
+   expect(await withNativeSourceSnapshotV1(executable!,inventory,original,control,contents,async()=>{throw Error("Stale source published");})).toBe(false);
    await writeFile(join(root,"a.json"),fixture.files[0]!.source);
    await link(join(root,"a.json"),join(root,"duplicate.json"));
-   expect(await withNativeSourceSnapshotV1(executable!,inventory,original,control,async()=>{throw Error("Linked source published");})).toBe(false);
+   expect(await withNativeSourceSnapshotV1(executable!,inventory,original,control,contents,async()=>{throw Error("Linked source published");})).toBe(false);
   });
  }finally{await rm(root,{force:true,recursive:true});}
 },15000);

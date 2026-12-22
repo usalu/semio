@@ -11,6 +11,12 @@ export function cargoUnitPackageNameV1(identity:string):string{
  return decodeURIComponent(fragment.includes("@")?fragment.slice(0,fragment.lastIndexOf("@")):location!.split("/").at(-1)!);
 }
 
+/** 🔢️ Reads the version Cargo's package identity ends with. */
+export function cargoUnitPackageVersionV1(identity:string):string{
+ const fragment=identity.split("#")[1]??"";
+ return fragment.slice(fragment.lastIndexOf("@")+1);
+}
+
 /** 📏️ Quotes intermediates and retained targets before any selected compiler unit starts. */
 export function cargoCompilerOutputPathsV1(buildDirectory:string,unit:CargoCompilerOutputUnitV1,flavor:"posix"|"win32"=process.platform==="win32"?"win32":"posix"):readonly string[]{
  const paths=flavor==="win32"?win32:posix;

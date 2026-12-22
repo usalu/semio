@@ -124,9 +124,9 @@ test("recognizes only issued mirror aliases for pinned WASM compiler inputs", as
 });
 
 test("orders Viewer first and parses each fresh full-run download", () => {
-  assert.deepEqual(scenariosV1.map(({ name, oracle }) => [name, oracle]), [["house-viewer", undefined], ["house", "house"], ["office", "office"], ["demo-edited", "demoEdited"]]);
+  assert.deepEqual(scenariosV1.map(({ name, oracle }) => [name, oracle]), [["house-viewer", undefined], ["house", "house"], ["office", "office"], ["demo-edited", "demoEdited"], ["model-from-scratch", undefined]]);
   assert.ok(scenariosV1[0].viewer && scenariosV1[3].edit);
-  assert.equal(new Set(scenariosV1.slice(1).map(s => s.file)).size, 3);
+  assert.equal(new Set(scenariosV1.slice(1).map(s => s.file)).size, 4);
 });
 
 test("sets exact Viewer and edited Demo flags and capacity", () => {

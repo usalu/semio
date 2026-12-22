@@ -68,6 +68,16 @@ type UnmaskCell {
   z: Int!
 }
 
+type RestrictCell {
+  restricted: Grid3dRestrictedCell!
+}
+
+type UnrestrictCell {
+  x: Int!
+  y: Int!
+  z: Int!
+}
+
 type ChangeRule {
   id: String!
   tileAId: String!
@@ -112,3 +122,5 @@ union Grid3dMutation =
   | ChangeTileLabel
   | RenameTile
   | ChangeSolver
+  | RestrictCell
+  | UnrestrictCell

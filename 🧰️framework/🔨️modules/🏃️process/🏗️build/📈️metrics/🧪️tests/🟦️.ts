@@ -1,9 +1,10 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {copyFileSync,mkdtempSync,openSync,closeSync,readFileSync,readdirSync,rmSync,statSync,writeFileSync,writeSync} from "node:fs";
+import {mkdtempSync,openSync,closeSync,readFileSync,readdirSync,rmSync,statSync,writeFileSync,writeSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {METRICS_CATALOGUE_V1,METRICS_RING_V1,metricSupportedOnV1,METRICS_SOURCES_V1,METRICS_TIERS_V1,closeMetricsRingsV1,createCounterDeltasV1,openMetricsRingsV1,readRingFileV1,readSeriesV1,recordSampleV1,type MetricsPointV1,type MetricsTierV1} from "../🟦️.ts";
+import {expectFixtureV1} from "../../../../🧪️test/🧫️fixture-update/🟦️.ts";
 import {requireTestToolV1} from "../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {metricWindowTotalsV1,pointShareV1} from "../🪟️windows/🟦️.ts";
@@ -231,9 +232,8 @@ test("golden: the TypeScript writer reproduces the checked-in rings byte for byt
  for(const sample of input.samples)recordSampleV1(handle,sample.at,sample.values);
  closeMetricsRingsV1(handle);
  const text=blocks(directory,input.ids);
- if(process.env["METRICS_GOLDEN_WRITE"]==="1"){for(const tier of input.tiers)copyFileSync(join(directory,`${tier.id}.ring`),join(golden,`${tier.id}.ring`));writeFileSync(join(golden,"series.tsv"),text);}
- for(const tier of input.tiers)expect(readFileSync(join(directory,`${tier.id}.ring`)).equals(readFileSync(join(golden,`${tier.id}.ring`))),`${tier.id}.ring drifted from the golden file`).toBe(true);
- expect(text).toBe(readFileSync(join(golden,"series.tsv"),"utf8"));
+ for(const tier of input.tiers)expectFixtureV1(join(golden,`${tier.id}.ring`),readFileSync(join(directory,`${tier.id}.ring`)));
+ expectFixtureV1(join(golden,"series.tsv"),text);
  expect(blocks(golden,input.ids)).toBe(text);
  const queries=readFileSync(join(golden,"queries.tsv"),"utf8").trim().split("\n"),perQuery=text.split("# ").slice(1);
  queries.forEach((row,at)=>{

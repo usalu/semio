@@ -17,7 +17,7 @@ const size=(project:any)=>JSON.stringify(project).length;
 const canonical=(value:unknown):string=>JSON.stringify(value,(_,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:a>b?1:0)):v);
 
 test("the batches equal the independent Python oracle for every vector",()=>{
- const python=spawnSync("python3",["-I",join(import.meta.dir,"../vectors/oracle-node-batches.py"),"--check"],{encoding:"utf8"});expect(python.status,python.stderr).toBe(0);
+ const python=spawnSync("python3",["-I",join(import.meta.dir,"../vectors/oracle-node-batches.py")],{encoding:"utf8"});expect(python.status,python.stderr).toBe(0);
  for(const row of vectors.cases)expect(planNodeBatchesV1(row.sizes,row.budget),JSON.stringify(row)).toEqual(row.batches);
 });
 

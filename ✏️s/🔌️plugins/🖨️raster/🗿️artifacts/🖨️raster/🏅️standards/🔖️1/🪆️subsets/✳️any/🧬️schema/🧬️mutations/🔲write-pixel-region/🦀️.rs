@@ -3,12 +3,14 @@
 //! from the base image), and a gesture of its own for a host that already holds the pixels to write.
 
 use semio_s_artifact_raster_raster_diff::{RasterDiff, RasterPixelRegion};
-use semio_s_artifact_raster_raster_diff::{canvas, inverse_pixel_region, rect_samples};
+use semio_s_artifact_raster_raster_diff::{canvas, rect_samples};
 use crate::paint_stroke::{painted_inverse, refused, RASTER_PAINT_TARGETS};
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 
 //#region 🔖️Payload
-/// 🔲 `width × height` RGBA8 `samples`, row-major, written at `(x, y)` of `layer_id`'s `target` image (`pixels` or `mask`).
+/// 🔲 RGBA8 `samples` written into the `width × height` rectangle at `(x, y)` of `layer_id`'s `target` image (`pixels` or
+/// `mask`). `runs` names the written pixels as little-endian `u32` `(start, length)` pairs over the rectangle's row-major
+/// pixels, ascending and disjoint; empty means every pixel. `samples` holds the written pixels alone, in that order.
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[mutation_leaf(contract = ::protocol)]
@@ -22,14 +24,97 @@ pub struct WritePixelRegion {
     pub height: u32,
     #[value(with = "semio_framework_value::bytes", serialize_controlled_with = "semio_framework_value::bytes::to_value_controlled")]
     pub samples: Vec<u8>,
+    #[value(with = "semio_framework_value::bytes", serialize_controlled_with = "semio_framework_value::bytes::to_value_controlled")]
+    pub runs: Vec<u8>,
 }
 
 impl WritePixelRegion {
-    fn region(&self) -> RasterPixelRegion {
-        RasterPixelRegion { layer_id: self.layer_id.clone(), target: self.target.clone(), x: self.x, y: self.y, width: self.width, height: self.height, samples: self.samples.clone() }
+    /// 🧱️ The dense rectangle this write leaves over `current`, the samples the rectangle holds now; `None` when `runs` or
+    /// `samples` do not describe pixels of it.
+    fn written(&self, current: &[u8]) -> Option<Vec<u8>> {
+        let area = (current.len() / 4) as u64;
+        if self.samples.len() as u64 != covered_pixels(&self.runs, area)? * 4 {
+            return None;
+        }
+        if self.runs.is_empty() {
+            return Some(self.samples.clone());
+        }
+        let mut written = current.to_vec();
+        let mut taken = 0;
+        for (start, length) in pixel_runs(&self.runs) {
+            let (at, bytes) = (start as usize * 4, length as usize * 4);
+            written[at..at + bytes].copy_from_slice(&self.samples[taken..taken + bytes]);
+            taken += bytes;
+        }
+        Some(written)
+    }
+
+    fn region(&self, samples: Vec<u8>) -> RasterPixelRegion {
+        RasterPixelRegion { layer_id: self.layer_id.clone(), target: self.target.clone(), x: self.x, y: self.y, width: self.width, height: self.height, samples }
     }
 }
 //#endregion 🔖️Payload
+
+//#region 🔖️Runs
+/// 🧵️ The `(start, length)` pairs of `runs`.
+pub fn pixel_runs(runs: &[u8]) -> impl Iterator<Item = (u32, u32)> + '_ {
+    runs.chunks_exact(8).map(|run| (u32::from_le_bytes([run[0], run[1], run[2], run[3]]), u32::from_le_bytes([run[4], run[5], run[6], run[7]])))
+}
+
+/// 🧮️ The pixels `runs` names in a rectangle of `area` pixels (all of them when empty); `None` unless every pair is whole,
+/// non-empty, ascending, disjoint and inside the rectangle.
+pub fn covered_pixels(runs: &[u8], area: u64) -> Option<u64> {
+    if runs.is_empty() {
+        return Some(area);
+    }
+    if runs.len() % 8 != 0 {
+        return None;
+    }
+    let (mut end, mut covered) = (0u64, 0u64);
+    for (start, length) in pixel_runs(runs) {
+        let (start, length) = (u64::from(start), u64::from(length));
+        if length == 0 || start < end || start + length > area {
+            return None;
+        }
+        end = start + length;
+        covered += length;
+    }
+    Some(covered)
+}
+
+/// ➕️ Adds `pixel`, past every pixel already in `runs`, extending the last run when it is adjacent.
+pub fn push_pixel(runs: &mut Vec<u8>, pixel: u32) {
+    if let Some((start, length)) = runs.len().checked_sub(8).and_then(|at| pixel_runs(&runs[at..]).next()) {
+        if start + length == pixel {
+            let at = runs.len() - 4;
+            runs[at..].copy_from_slice(&(length + 1).to_le_bytes());
+            return;
+        }
+    }
+    runs.extend_from_slice(&pixel.to_le_bytes());
+    runs.extend_from_slice(&1u32.to_le_bytes());
+}
+
+/// ↩️ The write that puts `before` back over `after` (the same rectangle's samples), naming only the pixels that differ;
+/// `None` when none does.
+pub fn restoration(before: RasterPixelRegion, after: &[u8]) -> Option<WritePixelRegion> {
+    let mut runs = Vec::new();
+    let mut samples = Vec::new();
+    for (pixel, (old, new)) in before.samples.chunks_exact(4).zip(after.chunks_exact(4)).enumerate() {
+        if old != new {
+            push_pixel(&mut runs, pixel as u32);
+            samples.extend_from_slice(old);
+        }
+    }
+    if samples.is_empty() {
+        return None;
+    }
+    if samples.len() == before.samples.len() {
+        runs = Vec::new();
+    }
+    Some(WritePixelRegion { layer_id: before.layer_id, target: before.target, x: before.x, y: before.y, width: before.width, height: before.height, samples, runs })
+}
+//#endregion 🔖️Runs
 
 //#region 🔖️Diff
 /// 🔺️ A sparse region on a bound image, or a filed image and binding on an unbound target. Error `target-missing`/`target-mismatch` when the layer or its image is
@@ -50,37 +135,42 @@ pub fn diff(payload: &WritePixelRegion, base: &RasterSnapshot) -> protocol::Muta
     let fits = payload.width > 0
         && payload.height > 0
         && payload.x.checked_add(payload.width).is_some_and(|end| end <= width)
-        && payload.y.checked_add(payload.height).is_some_and(|end| end <= height)
-        && payload.samples.len() == (payload.width as usize) * (payload.height as usize) * 4;
-    if !fits {
-        return protocol::MutationOutcome::fatal("mutation.invariant", format!("The {}×{} region at ({}, {}) must lie inside the {width}×{height} image and carry 4 samples per pixel.", payload.width, payload.height, payload.x, payload.y), ["region".to_string()]);
-    }
-    if rect_samples(&frame.rgba8, width, payload.x, payload.y, payload.width, payload.height).as_deref() == Some(payload.samples.as_slice()) {
+        && payload.y.checked_add(payload.height).is_some_and(|end| end <= height);
+    let current = if fits { rect_samples(&frame.rgba8, width, payload.x, payload.y, payload.width, payload.height) } else { None };
+    let Some((current, written)) = current.and_then(|current| payload.written(&current).map(|written| (current, written))) else {
+        return protocol::MutationOutcome::fatal("mutation.invariant", format!("The {}×{} region at ({}, {}) must lie inside the {width}×{height} image, name ascending runs inside itself and carry 4 samples per named pixel.", payload.width, payload.height, payload.x, payload.y), ["region".to_string()]);
+    };
+    if current == written {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("The region of layer \"{}\" already holds those samples.", payload.layer_id));
     }
     if target.previous.is_none() {
-        let Ok(painted) = semio_s_artifact_raster_raster_diff::painted_region(base, &payload.region()) else {
+        let Ok(painted) = semio_s_artifact_raster_raster_diff::painted_region(base, &payload.region(written)) else {
             return protocol::MutationOutcome::fatal("mutation.apply.invalid-region", "The validated pixel region could not be painted.", [payload.layer_id.clone()]);
         };
         return semio_s_artifact_raster_raster_diff::painted_diff(painted, base, &payload.layer_id, &payload.target, None);
     }
-    protocol::MutationOutcome::new(RasterDiff { pixels: vec![payload.region()], ..Default::default() })
+    protocol::MutationOutcome::new(RasterDiff { pixels: vec![payload.region(written)], ..Default::default() })
 }
 //#endregion 🔖️Diff
 
 //#region 🔖️Inverse
-/// ↩️ Restores prior samples sparsely, or restores an unbound target and its asset pool; no inverse for unchanged samples.
+/// ↩️ Restores the prior samples of the pixels this write changes, or restores an unbound target and its asset pool; no
+/// inverse for unchanged samples.
 pub fn inverse<Op: From<crate::add_layer_asset::mutation::AddLayerAsset> + From<crate::change_layer_mask::ChangeLayerMask> + From<crate::change_layer_pixels::ChangeLayerPixels> + From<crate::paint_stroke::PaintStroke> + From<crate::remove_layer_asset::mutation::RemoveLayerAsset> + From<crate::write_pixel_region::WritePixelRegion>>(payload: &WritePixelRegion, base: &RasterSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-    let Some(restore) = inverse_pixel_region(&payload.region(), base) else {
-        if !RASTER_PAINT_TARGETS.contains(&payload.target.as_str()) { return Ok(Vec::new()); }
-        let Ok(painted) = semio_s_artifact_raster_raster_diff::painted_region(base, &payload.region()) else { return Ok(Vec::new()); };
-        if painted.canvas.source.frames.first().map(|frame| &frame.rgba8) == painted.asset.frames.first().map(|frame| &frame.rgba8) { return Ok(Vec::new()); }
-        return painted_inverse(painted, base, &payload.layer_id, &payload.target, None);
-    };
-    if restore.samples == payload.samples {
+    if !RASTER_PAINT_TARGETS.contains(&payload.target.as_str()) {
         return Ok(Vec::new());
     }
-    Ok(vec![Op::from(WritePixelRegion { layer_id: restore.layer_id, target: restore.target, x: restore.x, y: restore.y, width: restore.width, height: restore.height, samples: restore.samples })])
+    let Ok(target) = canvas(&payload.layer_id, &payload.target, base) else { return Ok(Vec::new()) };
+    let Some(current) = target.source.frames.first().and_then(|frame| rect_samples(&frame.rgba8, target.source.width, payload.x, payload.y, payload.width, payload.height)) else { return Ok(Vec::new()) };
+    let Some(written) = payload.written(&current) else { return Ok(Vec::new()) };
+    if target.previous.is_some() {
+        return Ok(restoration(payload.region(current), &written).map(Op::from).into_iter().collect());
+    }
+    let Ok(painted) = semio_s_artifact_raster_raster_diff::painted_region(base, &payload.region(written)) else { return Ok(Vec::new()) };
+    if painted.canvas.source.frames.first().map(|frame| &frame.rgba8) == painted.asset.frames.first().map(|frame| &frame.rgba8) {
+        return Ok(Vec::new());
+    }
+    painted_inverse(painted, base, &payload.layer_id, &payload.target, None)
 }
 //#endregion 🔖️Inverse
 

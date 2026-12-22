@@ -177,7 +177,7 @@
         "version": "1.2.3",
         "role": "plugin",
         "executionProtocol": {
-          "appChannelVersion": 25
+          "appChannelVersion": 26
         },
         "dependencies": [],
         "component": {

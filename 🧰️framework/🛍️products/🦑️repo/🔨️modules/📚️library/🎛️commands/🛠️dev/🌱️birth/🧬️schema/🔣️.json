@@ -28,7 +28,6 @@
         "publishedEmitterFlag": "--published-emitter",
         "defaultSourceCutOperands": ["s", "react", "prototype"],
         "sourceCutFlag": "--source-cut",
-        "sourceSnapshotFlag": "--source-snapshot",
         "sourceCutGisFlag": "--source-cut=gis",
         "sourceCutGisDigestPrefix": "--source-cut=gis@",
         "sourceCutScopes": {
@@ -168,11 +167,10 @@
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
         },
-        "sourceSnapshotDigest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-        "compilerPlacement": {"const": "repository"},
         "sourceCutComponent": {
           "enum": ["gis", "norm", "xlsx"]
         },
+        "signedLayoutFixture": {"const": true},
         "freshLane": {
           "const": true
         },
@@ -188,8 +186,7 @@
         }
       },
       "allOf": [
-        {"if": {"required": ["compilerPlacement"]}, "then": {"properties": {"variant": {"const": "flow"}, "renderer": {"const": "react"}, "profile": {"const": "prototype"}}, "not": {"anyOf": [{"required": ["sourceCut"]}, {"required": ["freshLane"]}, {"required": ["serveExisting"]}, {"required": ["publishedEmitter"]}, {"required": ["rendererSourceCutDigest"]}]}}},
-        {"if": {"required": ["sourceSnapshotDigest"]}, "then": {"properties": {"variant": {"const": "flow"}, "renderer": {"const": "react"}, "profile": {"const": "prototype"}}, "not": {"anyOf": [{"required": ["sourceCut"]}, {"required": ["freshLane"]}, {"required": ["serveExisting"]}, {"required": ["publishedEmitter"]}, {"required": ["rendererSourceCutDigest"]}]}}},
+        {"if": {"required": ["signedLayoutFixture"]}, "then": {"required": ["sourceCut"], "properties": {"variant": {"const": "layout"}, "renderer": {"const": "react"}, "profile": {"const": "release"}}, "not": {"anyOf": [{"required": ["serveExisting"]}, {"required": ["freshLane"]}, {"required": ["publishedEmitter"]}, {"required": ["sourceCutComponent"]}]}}},
         {
           "if": {"required": ["drawAuthoredRaster"]},
           "then": {"properties": {"variant": {"const": "draw"}, "renderer": {"const": "native"}}}
@@ -272,9 +269,11 @@
                 "enum": ["react", "wgpu"]
               },
               "profile": {
-                "const": "prototype"
+                "enum": ["prototype", "release"]
               }
-            }
+            },
+            "if": {"not": {"required": ["signedLayoutFixture"]}},
+            "then": {"properties": {"profile": {"const": "prototype"}}}
           }
         },
         {

@@ -87,25 +87,13 @@ impl PendingResponsePage {
     }
 }
 
-/// 🪟️ What a HEADLESS agent's transaction carries of one previewed verb: its document operations and owned children, never [Design notes](README.md#source-notes-104).
+/// 🪟️ Classifies one previewed verb for a headless agent: every lane is kept, and a verb that changes only config/draft
+/// view state is marked for the headless view session. See [design notes](README.md#source-notes-104).
 #[cfg(not(target_arch = "wasm32"))]
-pub fn headless_agent_ops(capability_id: &str, ops: PreparedOps) -> Result<(PreparedOps, Vec<String>), Fault> {
-    let view_lanes = [("config", !ops.config.is_empty()), ("draft", !ops.draft.is_empty())].into_iter().filter_map(|(lane, held)| held.then_some(lane)).collect::<Vec<_>>();
-    if view_lanes.is_empty() {
-        return Ok((ops, Vec::new()));
-    }
-    if ops.document.is_empty() && ops.children.is_empty() {
-        return Err(Fault {
-            code: AGENT_LANE_UNCARRIED_FAULT_CODE.to_string(),
-            message: format!("action '{capability_id}' changes only {} view state, which a headless agent's transaction cannot carry; it runs only from the shell", view_lanes.join(" and ")),
-        });
-    }
-    Ok((PreparedOps { config: Vec::new(), draft: Vec::new(), ..ops }, vec![VIEW_STATE_OMITTED_WARNING.to_string()]))
+pub fn headless_agent_ops(ops: PreparedOps) -> (PreparedOps, Vec<String>) {
+    let view_only = ops.document.is_empty() && ops.children.is_empty() && !(ops.config.is_empty() && ops.draft.is_empty());
+    (ops, view_only.then(|| VIEW_SESSION_WARNING.to_string()).into_iter().collect())
 }
-
-/// 🪟️ The preview warning of a verb whose config/draft view state a headless agent's transaction leaves in the shell.
-#[cfg(not(target_arch = "wasm32"))]
-pub const VIEW_STATE_OMITTED_WARNING: &str = "view-state-omitted: the action's config/draft view state (a selection, a viewport, a mode) stays in the shell; this transaction commits its document operations only";
 
 /// 🧹️ Begins closing the exchange an ABANDONED command left on `instance` — a pending exchange whose seq is not `seq`'s —
 /// so the bounded teardown in `exchange_one_turn` retires it before the next command on the instance is admitted.

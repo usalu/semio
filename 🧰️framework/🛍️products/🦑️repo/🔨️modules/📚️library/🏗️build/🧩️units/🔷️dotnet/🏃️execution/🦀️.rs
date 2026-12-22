@@ -92,21 +92,30 @@ fn failure(diagnostics:String,outputs:String)->Evaluation{
     Evaluation{success:false,diagnostics,outputs,interface:None,artifact:None}
 }
 
+/// 🛂️ Refuses a configuration file that is not readable text or widens the project graph beyond the admitted unit.
+pub(super) fn validate_configuration(name:&str,bytes:&[u8],cancelled:&dyn Fn()->bool)->Result<(),i32>{
+    if cancelled(){return Err(CANCELLED);}
+    if !Path::new(name).extension().and_then(|extension|extension.to_str())
+        .is_some_and(|extension|matches!(extension.to_ascii_lowercase().as_str(),"csproj"|"props"|"targets")){return Ok(());}
+    let text=std::str::from_utf8(bytes).map_err(|_|ACTION_UNSUPPORTED)?;
+    match dotnet_contains_elements(text,&super::texts(&rules()["graphElements"]),cancelled){
+        Ok(false)=>Ok(()),
+        Err(code) if code==CANCELLED=>Err(CANCELLED),
+        _=>Err(ACTION_UNSUPPORTED),
+    }
+}
+
 pub(super) fn execute(unit:&Value,sources:&Sources<'_>,runner:&Runner<'_>,cancelled:&dyn Fn()->bool)->Result<Evaluation,i32>{
     let project=project(unit).ok_or(ACTION_UNSUPPORTED)?;
     let scratch=Scratch::new()?;
     let workspace=Workspace::new(&scratch.0).map_err(|_|2)?;
     let mut names=BTreeSet::new();
     let mut staged=Vec::new();
-    let graph_elements=super::texts(&rules()["graphElements"]);
     for (name,bytes) in sources{
         if cancelled(){return Err(CANCELLED);}
         let destination=format!("source/{name}");
         if !relative(name)||scratch.0.join(&destination).as_os_str().len()>maximum_path()||!names.insert(name.to_lowercase()){return Err(2);}
-        let configuration=Path::new(name).extension().and_then(|extension|extension.to_str())
-            .is_some_and(|extension|matches!(extension.to_ascii_lowercase().as_str(),"csproj"|"props"|"targets"));
-        if configuration&&dotnet_contains_elements(std::str::from_utf8(bytes).map_err(|_|ACTION_UNSUPPORTED)?,&graph_elements,cancelled)
-            .map_err(|code|if code==CANCELLED{CANCELLED}else{ACTION_UNSUPPORTED})?{return Err(ACTION_UNSUPPORTED);}
+        validate_configuration(name,bytes,cancelled)?;
         staged.push((destination,*bytes));
     }
     workspace.publish_artifacts(&staged.iter().map(|(name,bytes)|(name.as_str(),*bytes)).collect::<Vec<_>>(),cancelled)

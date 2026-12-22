@@ -1,0 +1,415 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🌉️bridge/🎞️scene-bridge/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🌉️bridge/🎞️scene-bridge/🦀️.rs
+@@ -384,6 +384,12 @@
+     #[serde(default)]
+     pub engagement_session_active: bool,
+     #[serde(default)]
++    pub engagement_plane: Option<semio_os_infinite_world_components::WorldWorkingPlane>,
++    #[serde(default)]
++    pub engagement_drag: bool,
++    #[serde(default)]
++    pub engagement_on_selection: bool,
++    #[serde(default)]
+     pub method: Option<String>,
+     #[serde(default)]
+     pub ids: Vec<String>,
+@@ -821,8 +827,14 @@
+         || record.method.as_ref().is_some_and(|method|selection_state.selection_method!=*method) || record.granularity.as_ref().is_some_and(|granularity|selection_state.granularity!=*granularity)
+         || record.targets.as_ref().is_some_and(|targets|selection_state.selection_targets!=*targets) || record.show_edges.is_some_and(|show_edges|selection_state.show_edges!=show_edges)
+         || record.transform_mode.as_ref().is_some_and(|mode|gumball_state.transform_mode!=*mode)
+-        || selection_state.engagement_session_active != record.engagement_session_active;
++        || selection_state.engagement_session_active != record.engagement_session_active
++        || selection_state.engagement_plane != record.engagement_plane.unwrap_or_default()
++        || selection_state.engagement_drag != record.engagement_drag
++        || selection_state.engagement_on_selection != record.engagement_on_selection;
+     selection_state.engagement_session_active = record.engagement_session_active;
++    selection_state.engagement_plane = record.engagement_plane.unwrap_or_default();
++    selection_state.engagement_drag = record.engagement_drag;
++    selection_state.engagement_on_selection = record.engagement_on_selection;
+     if let Some(method) = record.method {
+         selection_state.selection_method = method;
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/📜️journal-sequences/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/📜️journal-sequences/🦀️.rs
+@@ -136,7 +136,10 @@
+         camera.target = vector(&case["target"]);
+         camera.up = ui_scene::math::Vec3::new(0.0, 0.0, 1.0);
+         state.camera.orbit = ui_scene::math::OrbitController::from_camera(&camera);
+-        let selection = serde_json::json!({ "engagementSessionActive": case["active"] });
++        let mut selection = serde_json::json!({ "engagementSessionActive": case["active"] });
++        if let Some(plane) = case.get("plane") {
++            selection["engagementPlane"] = plane.clone();
++        }
+         semio_os_infinite_world_bridge::sync_world3d_scene_selection(&mut state.session, &mut state.selection, &mut state.gumball, &mut state.scene, &selection.to_string());
+         let [x, y] = serde_json::from_value::<[f32; 2]>(case["point"].clone()).unwrap();
+         let modifiers = PointerModifiers { shift: true, meta: true, ..PointerModifiers::default() };
+@@ -160,11 +163,10 @@
+             for (actual, target) in position.iter().zip(expected) {
+                 assert!((actual.as_f64().unwrap() - target.as_f64().unwrap()).abs() < 0.001, "{}", case["id"]);
+             }
+-            if action.action == "worldPointerDown" {
+-                assert_eq!(args["shiftKey"], true);
+-                assert_eq!(args["ctrlKey"], false);
+-                assert_eq!(args["metaKey"], true);
+-            }
++            assert!(args["unitsPerPixel"].as_f64().unwrap() > 0.0, "{}", case["id"]);
++            assert_eq!(args["shiftKey"], true);
++            assert_eq!(args["ctrlKey"], false);
++            assert_eq!(args["metaKey"], true);
+         }
+         semio_os_infinite_world_bridge::sync_world3d_scene_selection(&mut state.session, &mut state.selection, &mut state.gumball, &mut state.scene, "{}");
+         enqueue(&mut state, WorldInteractionIntent::pointer_button(x, y, false, 0, &modifiers));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🗃️model/🔖️interaction-transaction/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🗃️model/🔖️interaction-transaction/🦀️.rs
+@@ -545,6 +545,7 @@
+     TerrainMovePosition,
+     EngagementPointerDown,
+     EngagementPointerMove,
++    EngagementPointerUp,
+     Select,
+     Hover,
+     Camera,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/🦀️.rs
+@@ -109,6 +109,21 @@
+     pub camera_sync: WorldCameraSync,
+ }
+ 
++/// 📐️ The plane an engaged tool works on: an origin and two unit axes in world units; the ground when the scene states none.
++#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
++#[serde(rename_all = "camelCase")]
++pub struct WorldWorkingPlane {
++    pub origin: [f32; 3],
++    pub x_axis: [f32; 3],
++    pub y_axis: [f32; 3],
++}
++
++impl Default for WorldWorkingPlane {
++    fn default() -> Self {
++        Self { origin: [0.0; 3], x_axis: [1.0, 0.0, 0.0], y_axis: [0.0, 1.0, 0.0] }
++    }
++}
++
+ /// 🧩️ World3d selection component: hover, selection, marquee and pick-target state.
+ pub struct WorldSelectionState {
+ 
+@@ -164,7 +179,13 @@
+     pub interaction_mode: String,
+ 
+     pub engagement_session_active: bool,
++
++    pub engagement_plane: WorldWorkingPlane,
++
++    pub engagement_drag: bool,
+ 
++    pub engagement_on_selection: bool,
++
+     pub marquee_preview_ids: Vec<String>,
+ 
+     pub paint_stroke_active: bool,
+@@ -383,6 +404,16 @@
+ }
+ 
+ impl WorldSelectionState {
++    /// ✏️ Whether the armed tool owns every left press.
++    pub fn engaged_everywhere(&self) -> bool {
++        self.engagement_session_active && !self.engagement_on_selection
++    }
++
++    /// 👆️ Whether the instance under the pointer is already selected.
++    pub fn press_hits_selection(&self) -> bool {
++        self.local_hover_id.as_ref().is_some_and(|id| self.selected_ids.contains(id))
++    }
++
+     /// 🪪️ Tracks pointer publication without turning a graph-projected group into pointer debt.
+     pub fn has_published_pointer_instance_hover(&self) -> bool {
+         self.pointer_instance_hover_published || (self.scene_hovered_ids.is_none() && self.local_hover_id.is_some())
+@@ -447,6 +478,9 @@
+                         right_press_point: None,
+             scene_selection_digest: None,
+             engagement_session_active: false,
++            engagement_plane: WorldWorkingPlane::default(),
++            engagement_drag: false,
++            engagement_on_selection: false,
+             provisional_instance_ids: HashSet::new(),
+             highlighted_instance_ids: HashSet::new(),
+             disabled_instance_ids: HashSet::new(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧲️cursors/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧲️cursors/🦀️.rs
+@@ -5,7 +5,7 @@
+ #![cfg(any(test, not(all(target_arch = "wasm32", target_env = "p2"))))]
+ 
+ use semio_os_infinite_world_model::{ROTATE_SELECTION_ACTION_ID, SCALE_SELECTION_ACTION_ID, TRANSLATE_SELECTION_ACTION_ID, WORLD_INTERACTION_BYTE_CAPACITY, WORLD_INTERACTION_ID_BYTE_CAPACITY, WORLD_INTERACTION_MARQUEE_POINT_CAPACITY, WORLD_INTERACTION_MESH_CAPACITY, WORLD_INTERACTION_OBJECT_CAPACITY, world_pick_keys_match, world_pick_target_ray_score, WorldCancelReason, WorldFlatAction, WorldFlatActionKind, WorldInteractionMeshRegistry, WorldInteractionMeshToken, WorldInteractionObjectKind, WorldInteractionObjectRegistry, WorldInteractionObjectSlot, WorldInteractionObjectToken, WorldInteractionPlan, WorldInteractionSpan, WorldInteractionState, WorldInteractionStep, WorldMeshSource, WorldSessionState};
+-use semio_os_infinite_world_components::{GumballHandle, world3d_declares_action, World3dSceneGumballConfigRecord, WORLD_COMPONENT_TARGET_BYTE_CAPACITY, world_mesh_component_id, world_mesh_triangle, world_mesh_vertex, WorldCameraState, WorldComponentAddress, WorldGumballState, WorldSceneState, WorldSelectionState};
++use semio_os_infinite_world_components::{GumballHandle, world3d_declares_action, World3dSceneGumballConfigRecord, WORLD_COMPONENT_TARGET_BYTE_CAPACITY, world_mesh_component_id, world_mesh_triangle, world_mesh_vertex, WorldCameraState, WorldComponentAddress, WorldGumballState, WorldSceneState, WorldSelectionState, WorldWorkingPlane};
+ use semio_ui_declaration::layout::ActionDescriptor;
+ use ui_scene::math::{axis_rotate_angle, gumball_extent, gumball_eye, gumball_project_ray_onto_axis, interpolate_mesh_uv, Mat4, Mesh3dField, ray_aabb_slab, ray_plane_point, ray_segment_distance, Vec3};
+ use semio_ui_theme::geometry::Rect;
+@@ -72,26 +72,61 @@
+     position.iter().all(|coordinate| coordinate.is_finite()).then_some(position)
+ }
+ 
+-/// 📍️ Captures a bounded ground point with the explicit window and scene addresses.
+-pub fn plan_world3d_engagement_pointer(session: &WorldSessionState, camera: &WorldCameraState, intent: &semio_os_infinite_world_model::WorldInteractionIntent) -> Option<WorldInteractionPlan> {
+-    let (kind, action_id) = if intent.phase == semio_os_infinite_world_model::WorldInteractionPhase::PointerButton {
+-        (WorldFlatActionKind::EngagementPointerDown, "worldPointerDown")
+-    } else {
+-        (WorldFlatActionKind::EngagementPointerMove, "worldPointerMove")
++/// 🚫️ The smallest |cosine| between pointer ray and plane normal that still yields a point; a flatter ray would land far away.
++pub const WORKING_PLANE_MIN_INCIDENCE: f32 = 0.02;
++
++/// 📐️ Where the pointer ray meets the working plane, with the world length one pixel covers there, so tolerances follow zoom.
++pub fn world3d_working_plane_pick(session: &WorldSessionState, camera: &WorldCameraState, plane: &WorldWorkingPlane, x: f32, y: f32) -> Option<([f32; 3], f32)> {
++    let (x, y, viewport) = pointer_in_pick_rect(session, x, y)?;
++    let [u, v] = [plane.x_axis, plane.y_axis];
++    let cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
++    let length = cross.iter().map(|value| value * value).sum::<f32>().sqrt();
++    if !(length > 0.5) {
++        return None;
++    }
++    let normal = cross.map(|value| value / length);
++    let dot = |a: [f32; 3]| a[0] * normal[0] + a[1] * normal[1] + a[2] * normal[2];
++    let view = camera.orbit.to_camera();
++    let meet = |x: f32, y: f32| -> Option<[f32; 3]> {
++        let (origin, direction) = ui_scene::math::projection_spec_ray_from_screen(&view, camera.projection_spec, x, y, viewport.w, viewport.h);
++        let (origin, direction) = (origin.to_array(), direction.to_array());
++        let incidence = dot(direction);
++        if !(incidence.abs() >= WORKING_PLANE_MIN_INCIDENCE) {
++            return None;
++        }
++        let distance = dot([0, 1, 2].map(|index| plane.origin[index] - origin[index])) / incidence;
++        let position = [0, 1, 2].map(|index| origin[index] + direction[index] * distance);
++        (distance >= 0.0 && position.iter().all(|coordinate| coordinate.is_finite())).then_some(position)
+     };
++    let hit = meet(x, y)?;
++    let span = [meet(x + 1.0, y), meet(x, y + 1.0)]
++        .into_iter()
++        .flatten()
++        .map(|beside| [0, 1, 2].map(|index| (beside[index] - hit[index]).powi(2)).iter().sum::<f32>().sqrt())
++        .reduce(f32::min)?;
++    Some((hit, span))
++}
++
++/// 📍️ Captures a bounded working-plane point with the explicit window and scene addresses.
++pub fn plan_world3d_engagement_pointer(session: &WorldSessionState, camera: &WorldCameraState, selection: &WorldSelectionState, intent: &semio_os_infinite_world_model::WorldInteractionIntent) -> Option<WorldInteractionPlan> {
++    let (kind, action_id) = match (intent.phase, intent.down) {
++        (semio_os_infinite_world_model::WorldInteractionPhase::PointerButton, true) => (WorldFlatActionKind::EngagementPointerDown, "worldPointerDown"),
++        (semio_os_infinite_world_model::WorldInteractionPhase::PointerButton, false) => (WorldFlatActionKind::EngagementPointerUp, "worldPointerUp"),
++        _ => (WorldFlatActionKind::EngagementPointerMove, "worldPointerMove"),
++    };
+     let window = session.window_instance_id.as_deref()?;
+     if !world3d_declares_action(session, action_id)
+         || [window, &session.surface_id, &session.controller_id].into_iter().any(|id| id.is_empty() || id.len() > WORLD_INTERACTION_ID_BYTE_CAPACITY)
+     {
+         return None;
+     }
+-    let [x, y, _] = world3d_ground_plane_pick(session, camera, intent.x, intent.y, 0.0)?;
++    let ([x, y, z], units_per_pixel) = world3d_working_plane_pick(session, camera, &selection.engagement_plane, intent.x, intent.y)?;
+     let mut plan = WorldInteractionPlan::new(session.interaction_revision, intent.generation);
+     let controller = plan.push_string(&session.controller_id)?;
+     let surface = plan.push_string(&session.surface_id)?;
+     let window = plan.push_string(window)?;
+     let mut numbers = [0.0; 10];
+-    numbers[..5].copy_from_slice(&[x.into(), y.into(), u8::from(intent.shift).into(), u8::from(intent.ctrl).into(), u8::from(intent.meta).into()]);
++    numbers[..8].copy_from_slice(&[x.into(), y.into(), z.into(), units_per_pixel.into(), u8::from(intent.shift).into(), u8::from(intent.ctrl).into(), u8::from(intent.alt).into(), u8::from(intent.meta).into()]);
+     plan.push_action(WorldFlatAction { kind, strings: [Some(controller), Some(surface), Some(window), None, None, None, None, None], numbers }).then_some(plan)
+ }
+ 
+@@ -140,18 +175,19 @@
+     let surface = plan.string(action.strings[1].expect("engagement surface span"));
+     let window = plan.string(action.strings[2].expect("engagement window span"));
+     let pane = surface.rsplit('/').next().expect("engagement pane suffix");
+-    let press = action.kind == WorldFlatActionKind::EngagementPointerDown;
+-    let action_id = if press { "worldPointerDown" } else { "worldPointerMove" };
++    let action_id = match action.kind {
++        WorldFlatActionKind::EngagementPointerDown => "worldPointerDown",
++        WorldFlatActionKind::EngagementPointerUp => "worldPointerUp",
++        _ => "worldPointerMove",
++    };
+     if !selection.engagement_session_active || session.window_instance_id.as_deref() != Some(window)
+         || session.surface_id != surface || session.controller_id != controller || !world3d_declares_action(session, action_id)
+     {
+         return Ok(false);
+     }
+-    let modifiers = ["shiftKey", "ctrlKey", "metaKey"];
+-    let mut bytes = semio_ui_action::checked_action_string_bytes(&[controller, action_id, "surfaceId", surface, "windowId", window, "pane", pane, "position"])?;
+-    if press {
+-        bytes += semio_ui_action::checked_action_string_bytes(&modifiers)?;
+-    }
++    let modifiers = ["shiftKey", "ctrlKey", "altKey", "metaKey"];
++    let mut bytes = semio_ui_action::checked_action_string_bytes(&[controller, action_id, "surfaceId", surface, "windowId", window, "pane", pane, "position", "unitsPerPixel"])?;
++    bytes += semio_ui_action::checked_action_string_bytes(&modifiers)?;
+     let mut reservation = input.reserve_action(controller, action_id, bytes)?;
+     let builder = reservation.builder();
+     builder.begin_object(None)?;
+@@ -159,14 +195,13 @@
+     builder.string(Some("windowId"), window)?;
+     builder.string(Some("pane"), pane)?;
+     builder.begin_array(Some("position"))?;
+-    for value in [action.numbers[0], action.numbers[1], 0.0] {
+-        builder.number(None, value)?;
++    for value in &action.numbers[0..3] {
++        builder.number(None, *value)?;
+     }
+     builder.end_container()?;
+-    if press {
+-        for (key, value) in modifiers.into_iter().zip(&action.numbers[2..5]) {
+-            builder.boolean(Some(key), *value != 0.0)?;
+-        }
++    builder.number(Some("unitsPerPixel"), action.numbers[3])?;
++    for (key, value) in modifiers.into_iter().zip(&action.numbers[4..8]) {
++        builder.boolean(Some(key), *value != 0.0)?;
+     }
+     builder.end_container()?;
+     reservation.publish()?;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/⚙️authority-core/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/⚙️authority-core/🦀️.rs
+@@ -226,7 +226,7 @@
+                 context.consume_fuel(1);
+                 return WorldInteractionAuthorityStep::Pending;
+             }
+-            if selection_state.engagement_session_active {
++            if selection_state.engaged_everywhere() {
+                 camera_state.camera_sync.hover_owed = false;
+             }
+             if let (true, Some([x, y])) = (camera_state.camera_sync.hover_owed, camera_state.camera_sync.at) {
+@@ -346,7 +346,7 @@
+         }
+         let selection_utility = matches!(session_state.active_utility.as_str(), "select" | "transform");
+         let selection_gesture = selection_utility && selection_state.interaction_mode != "paint";
+-        if intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0 && intent.down && !selection_state.engagement_session_active && selection_gesture && self.gumball.is_none() && world3d_transform_gumball_is_active(session_state, gumball_state) {
++        if intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0 && intent.down && !selection_state.engaged_everywhere() && selection_gesture && self.gumball.is_none() && world3d_transform_gumball_is_active(session_state, gumball_state) {
+             self.active = Some(WorldInteractionActive::GumballPick { cursor: WorldGumballPickCursor::new(session_state, selection_state, generation, intent.x, intent.y), retirement: None });
+             context.consume_fuel(1);
+             return WorldInteractionAuthorityStep::Pending;
+@@ -389,15 +389,20 @@
+             context.consume_fuel(1);
+             return WorldInteractionAuthorityStep::Complete;
+         }
+-        if !world3d_relocate_active(gumball_state) && !world3d_relocate_mode(session_state) && (selection_state.engagement_session_active || self.engagement_press) {
+-            let button = intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0;
++        let everywhere = selection_state.engaged_everywhere();
++        let button = intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0;
++        let orbit_press = button && intent.down && intent.alt;
++        let starts = button && intent.down && !intent.alt && (everywhere || selection_state.engagement_session_active && !(intent.shift || intent.ctrl || intent.meta) && selection_state.press_hits_selection());
++        if !world3d_relocate_active(gumball_state) && !world3d_relocate_mode(session_state) && !self.left_orbit && !orbit_press && (everywhere || starts || self.engagement_press) {
+             let motion = intent.phase == WorldInteractionPhase::PointerMove && (!intent.down || intent.button == 0);
+             if button || motion {
++                let released = button && !intent.down && self.engagement_press && selection_state.engagement_drag;
+                 if button {
+-                    self.engagement_press = intent.down && selection_state.engagement_session_active;
++                    self.engagement_press = starts;
+                 }
+-                if selection_state.engagement_session_active && (motion || intent.down) {
+-                    self.active = plan_world3d_engagement_pointer(session_state, camera_state, &intent).map(|plan| WorldInteractionActive::Plan { plan, retirement: None });
++                let dragged = motion && self.engagement_press;
++                if selection_state.engagement_session_active && (everywhere && motion || starts || dragged || released) {
++                    self.active = plan_world3d_engagement_pointer(session_state, camera_state, selection_state, &intent).map(|plan| WorldInteractionActive::Plan { plan, retirement: None });
+                 }
+                 if self.active.is_none() {
+                     self.queue.retire_front(intent.generation);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/📜️plan-and-publish/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/📜️plan-and-publish/🦀️.rs
+@@ -143,7 +143,10 @@
+ 
+ /// 🖱️ Whether a plain left press on empty space orbits: no merge modifier and no utility, paint gesture or engagement session that owns the left button (`select` keeps its marquee and gumball).
+ pub fn world3d_left_press_orbits(session_state: &WorldSessionState, selection_state: &WorldSelectionState, modifiers: &PointerModifiers) -> bool {
+-    !(modifiers.shift || modifiers.ctrl || modifiers.meta || selection_state.engagement_session_active || selection_state.interaction_mode == "paint")
++    if selection_state.engaged_everywhere() {
++        return modifiers.alt && !(modifiers.shift || modifiers.ctrl || modifiers.meta);
++    }
++    !(modifiers.shift || modifiers.ctrl || modifiers.meta || selection_state.interaction_mode == "paint")
+         && !matches!(session_state.active_utility.as_str(), "select" | "fill" | "worldRelocate" | "brush" | "volumeBrush" | "surfaceBrush")
+ }
+ 
+@@ -439,7 +442,7 @@
+             builder.end_container()?;
+             reservation.publish()?;
+         }
+-        WorldFlatActionKind::EngagementPointerDown | WorldFlatActionKind::EngagementPointerMove => {
++        WorldFlatActionKind::EngagementPointerDown | WorldFlatActionKind::EngagementPointerMove | WorldFlatActionKind::EngagementPointerUp => {
+             if !publish_world3d_engagement_pointer(session_state, selection_state, plan, action, input)? {
+                 return Ok(WorldInteractionStep::Stale);
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/🦀️.rs
+@@ -343,7 +343,7 @@
+ }
+ 
+ pub fn enqueue_world3d_event(selection_state: &mut WorldSelectionState, authority_state: &mut WorldAuthorityState, mut intent: WorldInteractionIntent) -> Result<u64, WorldInteractionIntent> {
+-    let engagement_hover = !intent.down && selection_state.engagement_session_active;
++    let engagement_hover = !intent.down && selection_state.engaged_everywhere();
+     let folds = engagement_hover || world3d_pointer_move_folds(selection_state);
+     let Some(authority) = authority_state.interaction_authority.as_mut() else {
+         return Err(intent);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/🧪️tests/🖱️pointer-gestures/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/🧪️tests/🖱️pointer-gestures/🦀️.rs
+@@ -122,7 +122,7 @@
+             } else {
+                 WorldInteractionIntent::pointer_move(200.0, 200.0, 0.0, 0.0, false, 0, &modifiers)
+             };
+-            let plan = plan_world3d_engagement_pointer(&session, &camera, &intent).expect("declared engagement command");
++            let plan = plan_world3d_engagement_pointer(&session, &camera, &selection, &intent).expect("declared engagement command");
+             let action = plan.actions[0].unwrap();
+             let kind = if press { WorldFlatActionKind::EngagementPointerDown } else { WorldFlatActionKind::EngagementPointerMove };
+             assert_eq!(action.kind, kind);
+@@ -142,6 +142,7 @@
+                 for (value, expected) in point.iter().zip(law["position"].as_array().unwrap()) {
+                     assert!((value.as_f64().unwrap() - expected.as_f64().unwrap()).abs() < unproject_budget, "ground pick {point:?} strays beyond {unproject_budget} from {:?}", law["position"]);
+                 }
++                assert!(args.get("unitsPerPixel").and_then(semio_framework::DslValue::as_f64).is_some_and(|span| span > 0.0));
+                 for key in ["shiftKey", "ctrlKey", "metaKey"] {
+                     assert_eq!(args.get(key).and_then(semio_framework::DslValue::as_bool), command["modifiers"][key].as_bool());
+                 }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
+@@ -658,8 +658,8 @@
+ pub use world3d_host::{
+     apply_world3d_projection_action, apply_world3d_sun_action, default_world3d_selection, merge_world_selection_ids, mesh_kind_from_json, scene_lane_hash, world3d_camera_projection_json, world3d_default_camera, world3d_environment_json,
+     world3d_mesh_id_from_url, world3d_meshes_json_from_kinds, world3d_meshes_json_from_kinds_and_urls, world3d_meshes_json_from_urls, world3d_projection_action_moves_pose, world3d_projection_measures, world3d_projection_pose,
+-    world3d_projection_spec_json, world3d_scene, world3d_selection_json, world3d_selection_json_with_granularity, world3d_selection_json_with_hovered_ids, world3d_sun_measures, SceneLanePayload, SceneLaneRef, SelectionSet, World3dScene, World3dSceneLane, WorldProjectionConfig,
+-    World3dAngle, World3dAnnotation, World3dAnnotationLayer, World3dColorRamp, World3dDimension, World3dHighlight, World3dLeader, World3dLegendTick, World3dMarker, World3dMarkerShape, World3dModellingOptions, World3dPickGranularity, World3dPickTargets, World3dScalarDomain, World3dScalarField, World3dScalarLegend, World3dScalarRange, World3dSection, World3dSectionCap, World3dSubElementStyle, World3dText, World3dTone, WORLD3D_ANNOTATIONS_MAX, WorldSunConfig, WORLD3D_SCENE_LANE_BODY_KEYS, WORLD3D_SCENE_LANE_FIELDS, WORLD3D_SCENE_LANE_KEY_PREFIX, WORLD3D_SCENE_LANE_NAMES, WORLD3D_SCENE_LANE_OPTIONAL,
++    world3d_projection_spec_json, world3d_scene, world3d_selection_json, world3d_selection_json_engaged, world3d_selection_json_engaged_on_selection, world3d_selection_json_with_granularity, world3d_selection_json_with_hovered_ids, world3d_sun_measures, SceneLanePayload, SceneLaneRef, SelectionSet, World3dScene, World3dSceneLane, WorldProjectionConfig,
++    World3dAngle, World3dAnnotation, World3dAnnotationLayer, World3dColorRamp, World3dDimension, World3dHighlight, World3dLeader, World3dLegendTick, World3dMarker, World3dMarkerShape, World3dModellingOptions, World3dPickGranularity, World3dPickTargets, World3dScalarDomain, World3dScalarField, World3dScalarLegend, World3dScalarRange, World3dSection, World3dSectionCap, World3dSubElementStyle, World3dText, World3dTone, World3dWorkingPlane, WORLD3D_ANNOTATIONS_MAX, WorldSunConfig, WORLD3D_SCENE_LANE_BODY_KEYS, WORLD3D_SCENE_LANE_FIELDS, WORLD3D_SCENE_LANE_KEY_PREFIX, WORLD3D_SCENE_LANE_NAMES, WORLD3D_SCENE_LANE_OPTIONAL,
+ };
+ /// 📐️ The renderer-neutral window, engagement, measure, context-menu and panel-tab vocabulary plugins name through this
+ /// crate, re-exported from its owner `semio-ui-layout`.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🌍️world3d/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🌍️world3d/🦀️.rs
+@@ -505,7 +505,36 @@
+         }
+     }
+     value.to_string()
++}
++/// 📐️ The plane the host intersects the pointer ray with while a tool is engaged: an origin and two unit axes in world units.
++#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
++#[serde(rename_all = "camelCase")]
++pub struct World3dWorkingPlane {
++    pub origin: [f64; 3],
++    pub x_axis: [f64; 3],
++    pub y_axis: [f64; 3],
+ }
++impl World3dWorkingPlane {
++    /// 🌍️ The horizontal plane at `elevation`.
++    pub fn horizontal(elevation: f64) -> Self {
++        Self { origin: [0.0, 0.0, elevation], x_axis: [1.0, 0.0, 0.0], y_axis: [0.0, 1.0, 0.0] }
++    }
++}
++fn world3d_engaged(selection_json: &str, fields: Value) -> String {
++    let mut value = serde_json::from_str::<Value>(selection_json).unwrap_or_else(|_| json!({}));
++    if let (Some(object), Value::Object(fields)) = (value.as_object_mut(), fields) {
++        object.extend(fields);
++    }
++    value.to_string()
++}
++/// ✏️ A selection lane whose whole canvas belongs to the armed tool: every left press is the tool's; `drag` says the tool also takes the release (`worldPointerUp`).
++pub fn world3d_selection_json_engaged(selection_json: &str, plane: &World3dWorkingPlane, drag: bool) -> String {
++    world3d_engaged(selection_json, json!({ "engagementSessionActive": true, "engagementPlane": plane, "engagementDrag": drag }))
++}
++/// 👆️ A selection lane under the select tool: only a press on an already selected element is the tool's (press, drag, release); every other press selects and navigates as usual.
++pub fn world3d_selection_json_engaged_on_selection(selection_json: &str, plane: &World3dWorkingPlane) -> String {
++    world3d_engaged(selection_json, json!({ "engagementSessionActive": true, "engagementPlane": plane, "engagementDrag": true, "engagementOnSelection": true }))
++}
+ pub fn world3d_default_camera() -> String {
+     world3d_camera_json([4.0, -4.0, 3.0], [0.0, 0.0, 0.0], 45.0)
+ }

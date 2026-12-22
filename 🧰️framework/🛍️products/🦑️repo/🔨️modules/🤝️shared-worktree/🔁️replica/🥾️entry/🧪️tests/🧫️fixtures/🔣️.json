@@ -1,5 +1,16 @@
 {
  "version": 1,
+ "startWatch": [
+  {"name": "a first hang on macOS below Documents waits for the consent", "darwin": true, "protected": true, "hangs": 1, "expected": "consent-pending"},
+  {"name": "the consent case never counts toward the hang limit", "darwin": true, "protected": true, "hangs": 7, "expected": "consent-pending"},
+  {"name": "a first hang of an unprotected macOS worktree tries the next runtime", "darwin": true, "protected": false, "hangs": 1, "expected": "retry"},
+  {"name": "a second hang of an unprotected worktree still tries the next runtime", "darwin": true, "protected": false, "hangs": 2, "expected": "retry"},
+  {"name": "the third hang in a row stops trying on macOS", "darwin": true, "protected": false, "hangs": 3, "expected": "start-hung"},
+  {"name": "a first hang on Linux tries the next runtime", "darwin": false, "protected": false, "hangs": 1, "expected": "retry"},
+  {"name": "a Linux worktree is never a consent case even when the path looks protected", "darwin": false, "protected": true, "hangs": 2, "expected": "retry"},
+  {"name": "the third hang in a row stops trying on Linux", "darwin": false, "protected": false, "hangs": 3, "expected": "start-hung"},
+  {"name": "hangs beyond the limit stay stopped", "darwin": false, "protected": false, "hangs": 9, "expected": "start-hung"}
+ ],
  "watchdogSilence": [
   {
    "name": "missing-beat",

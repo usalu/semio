@@ -11,11 +11,35 @@ const num = (value: unknown, at: string): number => { if (typeof value !== "numb
 const count = (value: unknown, at: string): number => { if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) throw new TypeError(`${at} must be a non-negative safe integer`); return value; };
 const flag = (value: unknown, at: string): boolean => { if (typeof value !== "boolean") throw new TypeError(`${at} must be a boolean`); return value; };
 const list = <T,>(value: unknown, at: string, item: (entry: unknown, at: string) => T): T[] => { if (!Array.isArray(value)) throw new TypeError(`${at} must be an array`); return value.map((entry, index) => item(entry, `${at}[${index}]`)); };
+/** 🧩️ The option a window shows of one authored option group. */
+export interface BimOptionSelection {
+  group: string;
+  option: string;
+}
+/** 🚪️ Parses one exact option selection. */
+export function parseBimOptionSelection(value: unknown, at = "$"): BimOptionSelection {
+  const row = exact(value, at, ["group", "option"]);
+  return { group: text(row.group, `${at}.group`), option: text(row.option, `${at}.option`) };
+}
+/** 👁️ One local visibility override of an authored workset. */
+export interface BimWorksetVisibility {
+  workset: string;
+  visible: boolean;
+}
+/** 🚪️ Parses one exact workset override. */
+export function parseBimWorksetVisibility(value: unknown, at = "$"): BimWorksetVisibility {
+  const row = exact(value, at, ["workset", "visible"]);
+  return { workset: text(row.workset, `${at}.workset`), visible: flag(row.visible, `${at}.visible`) };
+}
 /** 🎚️ Persisted section or elevation view and navigation of one exact BIM section window. */
 export interface BimSectionWindowConfig {
   view: string;
   framed: boolean;
   viewport: Viewport2d;
+  isolatedElements: string[];
+  hiddenElements: string[];
+  selectedOptions: BimOptionSelection[];
+  worksetVisibility: BimWorksetVisibility[];
 }
 /** 🧬️ The one `replace` mutation of BimSectionWindowConfig: its payload is the window's whole configuration; its diff names only the fields that differ from the base. */
 export type BimSectionWindowConfigMutation = { kind: "replace"; config: BimSectionWindowConfig };
@@ -23,11 +47,15 @@ export type BimSectionWindowConfigMutation = { kind: "replace"; config: BimSecti
 export type BimSectionWindowConfigDiff = Partial<BimSectionWindowConfig>;
 /** 🚪️ Parses one exact BimSectionWindowConfig. */
 export function parseBimSectionWindowConfig(value: unknown): BimSectionWindowConfig {
-  const row = exact(value, "$", ["view", "framed", "viewport"]);
+  const row = exact(value, "$", ["view", "framed", "viewport", "isolatedElements", "hiddenElements", "selectedOptions", "worksetVisibility"]);
   return {
     view: text(row.view, "$.view"),
     framed: flag(row.framed, "$.framed"),
     viewport: parseViewport2d(row.viewport),
+    isolatedElements: list(row.isolatedElements, "$.isolatedElements", text),
+    hiddenElements: list(row.hiddenElements, "$.hiddenElements", text),
+    selectedOptions: list(row.selectedOptions, "$.selectedOptions", parseBimOptionSelection),
+    worksetVisibility: list(row.worksetVisibility, "$.worksetVisibility", parseBimWorksetVisibility),
   };
 }
 /** 🔺️ The sparse diff one exact BimSectionWindowConfig mutation produces over `base`. */

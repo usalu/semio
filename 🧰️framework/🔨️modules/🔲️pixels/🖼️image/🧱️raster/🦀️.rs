@@ -62,6 +62,12 @@ pub struct PagedRaster {
     pub samples: semio_framework_value_persistent::list::PagedList<[u8; 4], {usize::MAX}>,
 }
 
+/// 📖️ Borrows the existing RGBA sample pages as a byte source without copying.
+impl semio_framework_value::ByteReadSource for PagedRaster {
+    fn byte_len(&self)->usize { self.samples.len().saturating_mul(4) }
+    fn byte_at(&self,index:usize)->Option<u8> { self.samples.get(index/4).map(|sample|sample[index%4]) }
+}
+
 impl semio_framework_value::RetireOwned for PagedRaster {
     type RetirementCursor = semio_framework_value::retirement::PagedListRetirement<[u8; 4], {usize::MAX}>;
     fn retirement_seed(self) -> Self::RetirementCursor {
@@ -72,3 +78,14 @@ impl semio_framework_value::RetireOwned for PagedRaster {
 }
 
 //#endregion RasterImage
+
+#[cfg(test)]
+mod paged_byte_tests{
+ use super::*;
+ use semio_framework_value::ByteReadSource;
+ #[test]
+ fn paged_raster_exposes_original_rgba_bytes(){
+  let image=PagedRaster{width:2,height:1,samples:[[1,2,3,4],[5,6,7,8]].into_iter().collect()};
+  let mut output=[0;5];assert_eq!(image.byte_len(),8);assert_eq!(image.read_bytes(2,&mut output),5);assert_eq!(output,[3,4,5,6,7]);assert_eq!(image.byte_at(8),None);
+ }
+}

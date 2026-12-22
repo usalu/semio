@@ -127,7 +127,7 @@ pub struct InstanceBirth{pub identity_bound:bool,pub issuer_ready:bool,pub const
 /// futures its async methods return, which stay `?Send` per the guest ruling.
 #[dyn_enum(delegate)]
 pub trait PluginApp: Send + 'static {
-    /// 🔎️ Offers an opt-in, read-only request against this exact app instance.
+    /// 🔎️ Answers an opt-in bounded query against the committed document, or declines it.
     fn document_query(&self, _capability: &str, _payload: &[u8], _output: &mut [u8], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 🏇️ Advances the real live mounted owner under its original scheduling and physical turn.
     fn mounted_owner_maintenance_phase(&self) -> Result<MountedOwnerPhaseV1, Fault>;
@@ -470,6 +470,12 @@ pub trait PluginApp: Send + 'static {
     /// 🧮️ Object-safe counterpart to `ArtifactApp::Config`'s binary-pack encoding — the config-store
     /// twin of `document_pack` below.
     async fn config_pack(&self) -> Result<store::os_store::serialization::ArtifactPackFiles, Fault>;
+    /// 📝️ The draft lane's binary pack, the draft twin of `config_pack`.
+    async fn draft_pack(&self) -> Result<store::os_store::serialization::ArtifactPackFiles, Fault>;
+    /// 🔎️ Answers one `AppCommand::ReadState` query with UTF-8 JSON, without changing any state.
+    async fn read_state(&mut self, query: &[u8]) -> Result<Vec<u8>, Fault>;
+    /// 🪟️ Applies one committed agent verb's previewed view lanes (`AppCommand::ApplyViewOps`).
+    async fn apply_view_ops(&mut self, held: u64, config_ops: Vec<u8>, draft_ops: Vec<u8>, meta: &ActionMeta, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault>;
     /// 🧮️ Object-safe load of the config store from its binary pack.
     async fn load_config_pack(&mut self, files: &store::os_store::serialization::ArtifactPackFiles) -> Result<(), Fault>;
     /// 🪟️ Returns every exact persisted-local window config envelope.
@@ -749,7 +755,6 @@ pub trait PluginApp: Send + 'static {
     fn prepares_original_media_archive(&self,_port:&str,_media:&Media)->bool{false}
     /// 🫴️ Atomically admits a funded producer into the original command's retained receiver; pending leaves no producer or app-owned source borrow.
     fn begin_original_media_archive(&mut self,_port:&str,_media:&Media,_receiver:&mut Option<Box<dyn OriginalMediaArchiveProducer>>,_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"original media archive preparation is not implemented").into())}
-    /// 🎟️ Keeps an original media command open while its exact producer publishes and retires; it acknowledges only a result page the host already presented to the shell, so every page reaches the shell exactly once.
     /// 🧭️ Reborrows the current mounted target for one funded archive producer turn.
     fn advance_original_media_archive(
         &self, _port: &str, _media: &Media, _producer: &mut dyn OriginalMediaArchiveProducer,
@@ -757,6 +762,7 @@ pub trait PluginApp: Send + 'static {
     ) -> Result<bool, OriginalTurnFailure> {
         Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "original media archive target is unavailable").into())
     }
+    /// 🎟️ Keeps an original media command open while its exact producer publishes and retires; it acknowledges only a result page the host already presented to the shell, so every page reaches the shell exactly once.
     async fn advance_original_media_import(&mut self,_port:&str,_media:&mut Option<Media>,_meta:&ActionMeta,_progress:&mut OriginalMediaImport,_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"original media import is not implemented").into())}
     async fn import_media(&mut self,_port:&str,_media:&mut Option<Media>,_meta:&ActionMeta,_cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>{
         Err(plugin_sdk_fault(MediaError::NotImplemented.to_string()).into())

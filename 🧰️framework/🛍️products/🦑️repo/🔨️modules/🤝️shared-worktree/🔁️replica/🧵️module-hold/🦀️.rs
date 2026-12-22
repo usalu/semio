@@ -1,6 +1,7 @@
 //! 🧵️ The module hold of the shared worktree replica in Rust, the twin of `./🟦️.ts`: a changed TypeScript or JavaScript module that lost an export another module still imports, or that imports a relative target that does not exist, is held back for at most `holdMilliseconds`, released at once when it is consistent, and published with a `module-inconsistent` finding after the bound. Every number comes from `./🧬️schema/🔣️.json`.
 //! @see ./🧬️schema/🔣️.json
 
+use semio_framework_replica_journal::faults::finding_text_maximum;
 use serde_json::{json, Value};
 use std::{collections::{BTreeMap, BTreeSet, HashMap}, sync::LazyLock};
 
@@ -542,7 +543,7 @@ impl Hold {
             let variables = [("path", path.clone()), ("detail", row.verdict.detail.clone().unwrap_or_default()), ("importer", row.verdict.importer.clone().unwrap_or_default()), ("seconds", ((self.policy.hold_milliseconds + 500) / 1000).to_string())];
             let key = format!("finding.module-inconsistent.{}", row.verdict.reason);
             let sample: Vec<String> = match &row.verdict.importer { Some(importer) => vec![path.clone(), importer.clone()], None => vec![path.clone()] };
-            json!({"version": 1, "kind": "module-inconsistent", "origin": origin, "reason": row.verdict.reason, "count": 1, "sinceMs": row.since_ms, "sample": sample, "en": text("en", &key, &variables), "de": text("de", &key, &variables)})
+            json!({"version": 1, "kind": "module-inconsistent", "origin": origin, "reason": row.verdict.reason, "count": 1, "sinceMs": row.since_ms, "sample": sample.iter().map(|path| semio_framework_runtime_language::clipped(path, finding_text_maximum())).collect::<Vec<_>>(), "en": text("en", &key, &variables), "de": text("de", &key, &variables)})
         }).collect()
     }
 
@@ -553,7 +554,7 @@ impl Hold {
 /// 💬️ Renders one catalogue message in one language; no language is assumed.
 pub fn text(language: &str, key: &str, variables: &[(&str, String)]) -> String {
     let shown: Vec<(&str, &str)> = variables.iter().map(|(name, value)| (*name, value.as_str())).collect();
-    semio_framework_runtime_language::render(MESSAGES[key][language].as_str(), key, &shown)
+    semio_framework_runtime_language::render_bounded(MESSAGES[key][language].as_str(), key, &shown, finding_text_maximum())
 }
 
 #[cfg(test)]

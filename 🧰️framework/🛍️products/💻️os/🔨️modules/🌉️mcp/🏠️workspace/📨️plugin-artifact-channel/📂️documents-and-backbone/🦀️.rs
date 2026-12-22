@@ -11,6 +11,10 @@ fn archive_load_ready(stopped: Option<Fault>, retire: impl FnOnce(Fault) -> Faul
     match stopped { Some(fault) => Err(retire(fault)), None => Ok(()) }
 }
 
+/// 🔢️ The generation of the document backbone binding every session document load names.
+#[cfg(not(target_arch = "wasm32"))]
+const DOCUMENT_BACKBONE_BINDING_GENERATION: u64 = 1;
+
 //#region 🔖️ArtifactChannel
 #[cfg(not(target_arch = "wasm32"))]
 impl PluginArtifactChannel {
@@ -54,6 +58,9 @@ impl PluginArtifactChannel {
             rejected_command_builds: semio_framework::kernel::RejectedCommandBuildRegistry::new(),
             next_seq: 1,
             session_artifact_id: None,
+            local_inbox: None,
+            held_view_lanes: std::collections::BTreeMap::new(),
+            previewed_tickets: std::collections::VecDeque::new(),
             session_documents: HashMap::new(),
             backbone_egress: Vec::new(),
             backbone_bindings: std::collections::BTreeSet::new(),
@@ -190,10 +197,30 @@ impl PluginArtifactChannel {
         }
     }
 
+    /// 📄️ Loads `pack`/`spr` in place of the document and its history: a guest holding a session document is seeded anew,
+    /// so a refused load leaves the stored document as it was.
+    pub fn replace_document(&mut self, instance: u32, pack: &[u8], spr: &[u8], scope: &ActivationScope) -> Result<(), Fault> {
+        let Some(artifact_id) = self.session_documents.get(&instance).cloned() else { return self.load_document_archive(instance, pack, spr, scope) };
+        self.discard_instance(instance);
+        self.load_session_document(instance, &artifact_id, pack, spr, None, scope)?;
+        self.ensure_document_backbone(instance, scope)
+    }
+
     /// 🔁️ Throws this guest's session document away so the next [`Self::load_session_document`] seeds
     /// it from a new baseline — a guest can only be reseeded fresh, never while its backbone is bound.
     pub fn reseed_session_document(&mut self, instance: u32) {
         self.discard_instance(instance);
+    }
+
+    /// 🪪️ Makes `actor_label` the author of every guest this channel opens from now on — the actor a hub assigned this session — closing the guests opened under another.
+    pub fn rebind_actor(&mut self, actor_label: &str) {
+        if self.actor_label == actor_label {
+            return;
+        }
+        for instance in self.instances.keys().copied().collect::<Vec<_>>() {
+            self.discard_instance(instance);
+        }
+        self.actor_label = actor_label.to_string();
     }
 
     /// 📥️ Hands one mutation batch the hub document's actor delivered to this guest's bound document

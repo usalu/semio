@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-os-channel-archive",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-server",
+ "atMs": 1797921181933,
+ "digest": "7125b8835869f808",
+ "firstError": {
+  "target": "lib:semio_os_channel_archive",
+  "message": "couldn't find file `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📋️load-status/🦀️.rs`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🦀️.rs",
+  "line": 16
+ }
+}

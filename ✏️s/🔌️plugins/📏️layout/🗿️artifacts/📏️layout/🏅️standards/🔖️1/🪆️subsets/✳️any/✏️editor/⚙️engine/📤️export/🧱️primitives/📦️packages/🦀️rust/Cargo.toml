@@ -30,6 +30,7 @@ semio-s-artifact-layout-layout-metadata-index = { path = "../../../../🎬️sce
 semio-s-artifact-layout-layout-model = { workspace = true }
 
 [dev-dependencies]
+semio-framework-pixels = { workspace = true }
 semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-framework-pack-json = { workspace = true }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }

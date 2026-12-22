@@ -49,6 +49,19 @@ pub struct Degraded {
     pub capabilities_withheld: Vec<String>,
 }
 
+/// 🍽️ The serve verdict a worker publishes for itself as a whole (`Serving.verdict` of the readiness schema): `previous` serves the previous implementation while the new one is promoted, `promoting` and `promotion-failed` serve nothing until promoted.
+///
+/// @see ../🍽️serving/🟦️.ts `readyServingOfV1`
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Serving {
+    pub serves: bool,
+    pub reason: String,
+    pub detail: String,
+    pub en: String,
+    pub de: String,
+}
+
 /// 💓️ Fleet liveness based on both status and replica heartbeat age.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -75,6 +88,8 @@ pub struct Worker {
     pub recent: Option<Recent>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub degraded: Option<Degraded>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub serving: Option<Serving>,
 }
 
 /// 📄️ Reads a bounded record from a regular file, even if it grows while being read.
@@ -85,9 +100,18 @@ pub fn read_record(path: &Path, maximum: u64) -> Option<Vec<u8>> {
 }
 
 fn bounded_record(path: &Path, maximum: u64) -> Option<io::Take<std::fs::File>> {
-    let metadata = std::fs::metadata(path).ok()?;
+    let file = open_unblocked(path).ok()?;
+    let metadata = file.metadata().ok()?;
     if !metadata.is_file() || metadata.len() > maximum { return None; }
-    Some(std::fs::File::open(path).ok()?.take(maximum.saturating_add(1)))
+    Some(file.take(maximum.saturating_add(1)))
+}
+
+fn open_unblocked(path: &Path) -> io::Result<std::fs::File> {
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::custom_flags(&mut options, if cfg!(any(target_os = "linux", target_os = "android")) { 0o4000 } else { 0o4 });
+    options.open(path)
 }
 
 /// 🛑️ Reads a bounded record while its observer is active, checking between buffer fills.
@@ -155,7 +179,7 @@ fn readiness(origin: &str, status: &Value, heartbeat: Option<f64>, now: u64) -> 
         stage_index: count("stageIndex"), stage_count: count("stageCount"), attempts: count("attempts"),
         record_age_seconds: record_age.map(seconds), record_updated_ms, heartbeat_age_seconds: heartbeat_age.map(seconds), refusal,
         fault: status["fault"].as_str().filter(|text| !text.is_empty()).map(str::to_owned), recent: None,
-        degraded: degraded(&status["degraded"]),
+        degraded: degraded(&status["degraded"]), serving: None,
     }
 }
 
@@ -166,6 +190,33 @@ fn degraded(record: &Value) -> Option<Degraded> {
         .filter(|name| known.iter().any(|capability| capability == name))
         .map(str::to_owned).collect();
     Some(Degraded { stage: stage.to_owned(), capabilities_withheld: withheld })
+}
+
+fn serving_policy() -> &'static Value { &SCHEMA["definitions"]["ServingPolicy"]["const"] }
+
+fn keys_are(value: &Value, names: &[&str]) -> bool {
+    value.as_object().is_some_and(|map| map.len() == names.len() && names.iter().all(|name| map.contains_key(*name)))
+}
+
+/// 🔎️ The verdict of a stored record when it is a valid `Serving` of `origin` written no later than `now` and younger than `freshMilliseconds`.
+///
+/// @see ../🍽️serving/🧪️vectors.json
+pub fn serving_of(record: &Value, origin: &str, now: u64) -> Option<Serving> {
+    if !keys_are(record, &["version", "origin", "updatedMs", "verdict"]) || record["version"].as_u64() != Some(1) || record["origin"].as_str() != Some(origin) { return None; }
+    let updated = record["updatedMs"].as_u64().filter(|value| (1..=9_007_199_254_740_991).contains(value))?;
+    if updated > now || now - updated >= serving_policy()["freshMilliseconds"].as_u64().expect("serving fresh window") { return None; }
+    let verdict = &record["verdict"];
+    let reasons = SCHEMA["definitions"]["ServingReason"]["enum"].as_array().expect("serving reasons");
+    let sentences = ["en", "de"].iter().all(|key| verdict[*key].as_str().is_some_and(|text| !text.is_empty()));
+    if !keys_are(verdict, &["serves", "reason", "detail", "en", "de"]) || !verdict["serves"].is_boolean() || !reasons.contains(&verdict["reason"]) || !verdict["detail"].is_string() || !sentences { return None; }
+    serde_json::from_value(verdict.clone()).ok()
+}
+
+/// 📖️ The fresh serve verdict a worker published in its directory of the store.
+pub fn serving(directory: &Path, origin: &str, now: u64) -> Option<Serving> {
+    let policy = serving_policy();
+    let maximum = policy["maximumBytes"].as_u64().expect("serving record budget") as usize;
+    serving_of(&record(&directory.join(policy["name"].as_str().expect("serving record name")), maximum), origin, now)
 }
 
 fn recent(timings: &Value, stage: &str, now: u64) -> Option<Recent> {
@@ -184,14 +235,29 @@ fn recent(timings: &Value, stage: &str, now: u64) -> Option<Recent> {
     (ok + failed + stalled + timed_out > 0).then(|| Recent { hours, ok, failed, stalled, timed_out, seconds: seconds.round() })
 }
 
-/// 👁️ Reads the selected worker's current readiness and replica heartbeat.
+fn heartbeat_names() -> impl Iterator<Item = &'static str> {
+    policy()["heartbeatNames"].as_array().expect("heartbeat files").iter().filter_map(Value::as_str)
+}
+
+fn modified_milliseconds(path: &Path) -> Option<u64> {
+    let modified = std::fs::metadata(path).ok()?.modified().ok()?;
+    Some(modified.duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64)
+}
+
+/// 👁️ Reads the selected worker's current readiness and replica heartbeat, overlapping the store round trips.
 pub fn observe(directory: &Path, name: &str, now: u64) -> Worker {
-    let policy = policy();
-    let status = record(&directory.join(policy["statusName"].as_str().expect("status name")), limit("maximumStatusBytes"));
-    let heartbeat = policy["heartbeatNames"].as_array().expect("heartbeat files").iter().filter_map(Value::as_str)
-        .filter_map(|file| std::fs::metadata(directory.join(file)).ok()?.modified().ok())
-        .map(|time| time.duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64).max();
-    readiness(name, &status, heartbeat.map(|value| value as f64), now)
+    let (status, heartbeat) = std::thread::scope(|scope| {
+        let beats: Vec<_> = heartbeat_names().map(|file| scope.spawn(move || modified_milliseconds(&directory.join(file)))).collect();
+        let status = record(&directory.join(policy()["statusName"].as_str().expect("status name")), limit("maximumStatusBytes"));
+        (status, beats.into_iter().filter_map(|beat| beat.join().ok().flatten()).max())
+    });
+    Worker { serving: serving(directory, name, now), ..readiness(name, &status, heartbeat.map(|value| value as f64), now) }
+}
+
+/// 🔇️ The row of an origin whose records did not answer within the patience of its reader.
+pub fn unanswered(name: &str, now: u64) -> Worker {
+    let fault = limits()["unansweredFault"].as_str().expect("unanswered fault").to_owned();
+    Worker { fault: Some(fault), ..readiness(name, &Value::Null, None, now) }
 }
 
 /// 🎯️ Checks the exact ordinary origin directory and its same-device readiness and heartbeat records.
@@ -230,9 +296,13 @@ pub fn observe_named(base: &Path, name: &str, now: u64) -> io::Result<Worker> {
     {return Ok(absent());}
 
     let mut heartbeat=None;
-    for file in paths["heartbeatNames"].as_array().expect("heartbeat files").iter().filter_map(Value::as_str) {
-        let path=format!("{name}/{file}");
-        if let Some(facts)=root.entry_facts(&path,&unstopped).map_err(convert)? {
+    let beats: Vec<_> = std::thread::scope(|scope| {
+        let root = &root;
+        let reads: Vec<_> = heartbeat_names().map(|file| scope.spawn(move || root.entry_facts(&format!("{name}/{file}"), &|| false))).collect();
+        reads.into_iter().map(|read| read.join()).collect()
+    });
+    for facts in beats {
+        if let Some(facts)=facts.map_err(|_| io::Error::other("worker heartbeat read failed"))?.map_err(convert)? {
             if facts.directory || facts.link_count()!=1 || facts.physical_identity().0!=original.0 {
                 return Err(io::Error::other("invalid worker heartbeat record"));
             }
@@ -246,7 +316,7 @@ pub fn observe_named(base: &Path, name: &str, now: u64) -> io::Result<Worker> {
         && root.entry_facts(&status_path,&unstopped).map_err(convert)?.as_ref()==Some(&status_stamp)
         && Workspace::new(base).and_then(|current|current.root_identity()).map_err(convert)?==identity;
     if !unchanged { return Err(io::Error::other("worker directory changed while reading")); }
-    Ok(readiness(name,&status,heartbeat,now))
+    Ok(Worker { serving: serving(&base.join(name), name, now), ..readiness(name,&status,heartbeat,now) })
 }
 
 /// 📒️ Reads the selected stage's bounded published outcome journal.
@@ -254,3 +324,7 @@ pub fn recent_of(directory: &Path, stage: &str, now: u64) -> Option<Recent> {
     let name = policy()["timingsName"].as_str().expect("timings name");
     recent(&record(&directory.join(name), limit("maximumTimingsBytes")), stage, now)
 }
+
+#[cfg(test)]
+#[path = "../🍽️serving/🧪️tests/🦀️.rs"]
+mod serving_tests;

@@ -11,3 +11,6 @@ pub mod archive_reopen_route;
 pub(crate) mod original_close;
 #[cfg(test)]
 use semio_framework_value_testing_allocator as _;
+
+#[path = "📋️load-status/🦀️.rs"]
+pub mod load_status;

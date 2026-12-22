@@ -59,13 +59,18 @@ export function naturalFileNameV1(appId: string, extension: string, at: Date): s
   return `${kind}-${at.toISOString().replace(/[-:]/gu, "").replace(/\.\d{3}Z$/u, "Z")}${extension}`;
 }
 
-/** 🏷️ The file name a saved natural file carries: the original name of the file the document was opened from, its extension aligned to the declared representation (case-insensitive match keeps the original spelling), or the timestamped `naturalFileNameV1` for a document that never came from a file. */
-export function naturalFileSaveNameV1(originalName: string | undefined, appId: string, extension: string, at: Date): string {
+/** 🔁️ Whether the editor's natural format belongs to another artifact kind, so that opening converts the file and saving may hold less than the document. */
+export function naturalFileConvertsV1(app: AppDefinition, format: NaturalFileFormatV1): boolean {
+  return app.dialect !== undefined && format.formatKind.split("@")[0] !== app.dialect.artifactKind;
+}
+
+/** 🏷️ The file name a saved natural file carries: the original name of the file the document was opened from, its extension aligned to the declared representation (case-insensitive match keeps the original spelling) — for a converting editor a new name, `<stem>-semio<extension>`, so the original is never the default target — or the timestamped `naturalFileNameV1` for a document that never came from a file. */
+export function naturalFileSaveNameV1(originalName: string | undefined, appId: string, extension: string, at: Date, converts = false): string {
   const base = (originalName ?? "").split(/[/\\]/u).at(-1)?.replace(/[\u0000-\u001f<>:"|?*]/gu, "").trim() ?? "";
   if (base === "" || base === "." || base === "..") return naturalFileNameV1(appId, extension, at);
-  if (base.toLowerCase().endsWith(extension.toLowerCase()) && base.length > extension.length) return base;
+  if (!converts && base.toLowerCase().endsWith(extension.toLowerCase()) && base.length > extension.length) return base;
   const stem = base.replace(/\.[^.]*$/u, "");
-  return stem === "" ? naturalFileNameV1(appId, extension, at) : `${stem}${extension}`;
+  return stem === "" ? naturalFileNameV1(appId, extension, at) : `${stem}${converts && !stem.endsWith("-semio") ? "-semio" : ""}${extension}`;
 }
 
 /** 💾️ Why the Save command row is unavailable, or `undefined` when it is available: a time-travel session of the program Save acts on holds the document. Same text as the `file-save-history-active` notice `saveNaturalFile` raises. */
@@ -75,6 +80,21 @@ export function saveCommandUnavailableReasonV1(commandId: string, timeTravelActi
 
 /** 📄️ Exact natural representation mounted by one editor definition. */
 export type NaturalFileFormatV1 = Readonly<{ formatKind: string; extension: string; mediaType: string; binary: boolean }>;
+
+/** 📚️ What an import action declares about the file it takes; declaring it is the capability for the paged route. */
+export type NaturalFileActionV1 = Readonly<{ accept: readonly string[]; mediaType: string; maximumBytes: number }>;
+
+/** 📚️ Reads an action's file declaration from its argument defaults `fileAccept`, `fileMediaType` and `fileMaximumBytes`. */
+export function naturalFileActionV1(app: AppDefinition, actionId: string): NaturalFileActionV1 | null {
+  const verbs: readonly Readonly<{ id: string; args?: ActionDefinition["args"] }>[] = [...(app.actions ?? []), ...app.windowKinds.flatMap((kind) => kind.actions ?? []), ...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])];
+  const defaults = new Map((verbs.find((candidate) => candidate.id === actionId)?.args ?? []).map((argument) => [argument.id, argument.default]));
+  const accept = defaults.get("fileAccept");
+  const mediaType = defaults.get("fileMediaType");
+  const maximumBytes = defaults.get("fileMaximumBytes");
+  if (typeof accept !== "string" || typeof mediaType !== "string" || typeof maximumBytes !== "number" || maximumBytes < 1) return null;
+  const extensions = accept.split(",").map((entry) => entry.trim().toLowerCase()).filter((entry) => /^\.[a-z0-9]+$/u.test(entry));
+  return extensions.length === 0 ? null : { accept: extensions, mediaType, maximumBytes };
+}
 
 /** 📄️ Reads a native codec only from the paired Open/Save declaration — an action of the app or a window kind, or an app or mode command, whichever the program declares — and matching App I/O lists. */
 export function naturalFileFormatV1(app: AppDefinition): NaturalFileFormatV1 | null {
@@ -199,10 +219,12 @@ export type DocumentTransferNoticeV1 =
   | "export-failed"
   | "export-cancelled"
   | "file-saved"
+  | "file-saved-converted"
   | "file-save-failed"
   | "file-save-cancelled"
   | "file-save-history-active"
   | "file-opened"
+  | "file-opened-converted"
   | "file-open-failed"
   | "no-document"
   | "import-unreadable"
@@ -222,10 +244,12 @@ export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransfe
   "export-cancelled": { en: "Export of “{file}” cancelled.", de: "Export von „{file}“ abgebrochen." },
   "export-failed": { en: "The document could not be exported.", de: "Das Dokument konnte nicht exportiert werden." },
   "file-saved": { en: "Saved “{file}”.", de: "„{file}“ gespeichert." },
+  "file-saved-converted": { en: "Saved a new file “{file}”. This format holds less than the document; the document archive keeps everything.", de: "Neue Datei „{file}“ gespeichert. Dieses Format fasst weniger als das Dokument; das Dokumentarchiv enthält alles." },
   "file-save-failed": { en: "The file could not be saved.", de: "Die Datei konnte nicht gespeichert werden." },
   "file-save-cancelled": { en: "Saving “{file}” was cancelled.", de: "Das Speichern von „{file}“ wurde abgebrochen." },
   "file-save-history-active": { en: "Finish the history edit before saving the file.", de: "Schließe die Verlaufsbearbeitung ab, bevor du die Datei speicherst." },
   "file-opened": { en: "Opened “{file}”.", de: "„{file}“ geöffnet." },
+  "file-opened-converted": { en: "Converted and opened “{file}”. Anything that could not be imported is listed in the document’s issues.", de: "„{file}“ umgewandelt und geöffnet. Was nicht übernommen werden konnte, steht in den Problemen des Dokuments." },
   "file-open-failed": { en: "“{file}” could not be opened; the current document is unchanged.", de: "„{file}“ konnte nicht geöffnet werden; das aktuelle Dokument ist unverändert." },
   "no-document": { en: "Focus a document window first — the Home has no document to export or import into.", de: "Bitte zuerst ein Dokumentfenster wählen — die Startseite hat kein Dokument zum Exportieren oder Importieren." },
   "import-unreadable": { en: "“{file}” is not a document archive.", de: "„{file}“ ist kein Dokumentarchiv." },

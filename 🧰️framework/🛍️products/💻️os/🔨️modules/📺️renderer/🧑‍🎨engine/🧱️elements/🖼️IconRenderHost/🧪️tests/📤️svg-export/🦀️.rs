@@ -1,5 +1,5 @@
-use infinite_world::world::World3dMeshAsset;
-use super::IconSvgExport;
+use infinite_world::world::{World3dEdgeLayer, World3dMeshAsset, World3dSourceLayers};
+use super::{IconSvgExport, IconSvgModel, IconSvgParts};
 use ui_scene::math::Mesh3dField;
 use infinite_world::world::{World3dMeshAppearance, World3dPrimitiveMaterial};
 use semio_ui_scene_mesh::{mesh3d_allocate_step, mesh3d_begin, mesh3d_seal, mesh3d_write_edge, mesh3d_write_u32, mesh3d_write_vec3, Mesh3dSchema};
@@ -30,11 +30,7 @@ pub fn asset(generation: u64, fixture: &serde_json::Value) -> World3dMeshAsset {
         .iter()
         .map(|value| value.as_u64().expect("SVG fixture index") as u32)
         .collect();
-    let edges: Vec<_> = if let Some(edges) = fixture["geometry"]["edges"].as_array() {
-        edges.iter().map(|edge| std::array::from_fn(|endpoint| std::array::from_fn(|axis| edge[endpoint][axis].as_f64().unwrap() as f32))).collect()
-    } else {
-        indices.chunks_exact(3).flat_map(|triangle| [[positions[triangle[0] as usize], positions[triangle[1] as usize]], [positions[triangle[1] as usize], positions[triangle[2] as usize]], [positions[triangle[2] as usize], positions[triangle[0] as usize]]]).collect()
-    };
+    let edges: Vec<[[f32; 3]; 2]> = fixture["geometry"]["edges"].as_array().map_or_else(Vec::new, |edges| edges.iter().map(|edge| std::array::from_fn(|endpoint| std::array::from_fn(|axis| edge[endpoint][axis].as_f64().unwrap() as f32))).collect());
     let schema = Mesh3dSchema {
         vertices: positions.len() as u32,
         indices: indices.len() as u32,
@@ -75,7 +71,8 @@ pub fn asset(generation: u64, fixture: &serde_json::Value) -> World3dMeshAsset {
         metallic_roughness_texture:None,normal_texture:None,occlusion_texture:None,emissive_texture:None,additional_texture_samplers:[Default::default();4],
     normal_scale:[1.0;2],occlusion_strength:1.0,};
     let primitives = (schema.indices > 0).then_some(World3dPrimitiveMaterial { first_index: 0, index_count: schema.indices, material });
-    let appearance = World3dMeshAppearance::untextured(primitives.into_iter().collect()).expect("SVG appearance");
+    let mut appearance = World3dMeshAppearance::untextured(primitives.into_iter().collect()).expect("SVG appearance");
+    appearance.retain_source_layers(World3dSourceLayers { names: vec![String::new()], primitives: vec![0; appearance.primitives().len()], edges: vec![World3dEdgeLayer { first_edge: 0, edge_count: schema.edges, layer: 0, authored: true }] });
     World3dMeshAsset { mesh, appearance }
 }
 
@@ -115,39 +112,376 @@ pub fn request(value: &serde_json::Value) -> String {
     .to_string()
 }
 
+pub fn drive(export: &mut IconSvgExport) -> (String, usize) {
+    let (mut steps, mut completed) = (0, 0);
+    while !export.advance().expect("bounded SVG step") {
+        steps += 1;
+        let progress = export.progress();
+        assert_eq!(progress.2, 1000);
+        assert!(progress.1 >= completed, "progress is monotonic");
+        completed = progress.1;
+        assert!(steps < 1 << 20, "SVG export did not finish");
+    }
+    assert_eq!(export.progress().1, 1000);
+    (String::from_utf8(export.take_svg().expect("one SVG delivery")).expect("SVG text"), steps + 1)
+}
+
+pub fn retire(export: &mut IconSvgExport) {
+    export.cancel();
+    let mut steps = 0;
+    while !export.close_step() {
+        steps += 1;
+        assert!(steps < 1 << 20, "SVG retirement did not finish");
+    }
+    assert!(export.terminal_is_empty());
+}
+
+pub fn render(request: &str, asset: World3dMeshAsset) -> String {
+    let mut export = IconSvgExport::new(request, asset).expect("SVG export");
+    let (markup, _) = drive(&mut export);
+    retire(&mut export);
+    markup
+}
+
+#[derive(Debug, Default)]
+pub struct DrawnPath {
+    pub group: String,
+    pub layer: String,
+    pub style: String,
+    pub subpaths: Vec<(Vec<[f64; 2]>, bool)>,
+}
+
+#[derive(Debug, Default)]
+pub struct Drawn {
+    pub groups: Vec<String>,
+    pub layers: Vec<(String, String)>,
+    pub paths: Vec<DrawnPath>,
+}
+
+fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
+    tag.split_once(&format!(" {name}=\""))?.1.split('"').next()
+}
+
+fn subpaths(data: &str) -> Vec<(Vec<[f64; 2]>, bool)> {
+    data.split('M').skip(1).map(|part| {
+        let closed = part.ends_with('Z');
+        let points = part.trim_end_matches('Z').split(['L', 'Q', ' ']).map(|point| {
+            let (x, y) = point.split_once(',').unwrap_or_else(|| panic!("point {point}"));
+            [x.parse().expect("x"), y.parse().expect("y")]
+        }).collect();
+        (points, closed)
+    }).collect()
+}
+
+/// 🔎️ Reads the group tree and paths of one exported document.
+pub fn parse(markup: &str) -> Drawn {
+    let mut drawn = Drawn::default();
+    let mut stack: Vec<(String, Option<String>)> = Vec::new();
+    for tag in markup.split('<').skip(1) {
+        let tag = tag.split('>').next().unwrap();
+        if tag.starts_with("g ") {
+            let id = attribute(tag, "id").unwrap_or("").to_owned();
+            let layer = attribute(tag, "data-layer").map(str::to_owned);
+            if let Some(layer) = &layer {
+                drawn.layers.push((stack.iter().find(|(id, _)| !id.is_empty()).map_or_else(String::new, |(id, _)| id.clone()), layer.clone()));
+            } else if !id.is_empty() {
+                drawn.groups.push(id.clone());
+            }
+            stack.push((id, layer));
+        } else if tag == "/g" {
+            stack.pop().expect("balanced groups");
+        } else if tag.starts_with("path ") {
+            drawn.paths.push(DrawnPath {
+                group: stack.iter().find(|(id, _)| !id.is_empty()).map_or_else(String::new, |(id, _)| id.clone()),
+                layer: stack.last().and_then(|(_, layer)| layer.clone()).unwrap_or_default(),
+                style: attribute(tag, "style").unwrap_or("").to_owned(),
+                subpaths: subpaths(attribute(tag, "d").expect("path data")),
+            });
+        }
+    }
+    assert!(stack.is_empty(), "balanced groups: {markup}");
+    drawn
+}
+
+pub fn length(path: &DrawnPath) -> f64 {
+    path.subpaths.iter().map(|(points, closed)| {
+        let count = points.len() - usize::from(!closed);
+        (0..count).map(|index| {
+            let (a, b) = (points[index], points[(index + 1) % points.len()]);
+            (b[0] - a[0]).hypot(b[1] - a[1])
+        }).sum::<f64>()
+    }).sum()
+}
+
+fn area(path: &DrawnPath) -> f64 {
+    path.subpaths.iter().map(|(points, _)| {
+        (0..points.len()).map(|index| {
+            let (a, b) = (points[index], points[(index + 1) % points.len()]);
+            a[0] * b[1] - a[1] * b[0]
+        }).sum::<f64>() * 0.5
+    }).sum()
+}
+
+fn clean_fixture() -> serde_json::Value {
+    serde_json::from_str(include_str!("../🧫️fixtures/🖋️clean-drawing/🔣️.json")).expect("clean drawing fixture")
+}
+
+fn uv_sphere(mesh: &serde_json::Value) -> (Vec<[f32; 3]>, Vec<u32>) {
+    let segments = mesh["segments"].as_u64().unwrap() as u32;
+    let rings = mesh["rings"].as_u64().unwrap() as u32;
+    let radius = mesh["radius"].as_f64().unwrap();
+    let mut positions = vec![[0.0, 0.0, radius as f32]];
+    for k in 1..rings {
+        let t = std::f64::consts::PI * f64::from(k) / f64::from(rings);
+        for j in 0..segments {
+            let p = std::f64::consts::TAU * f64::from(j) / f64::from(segments);
+            positions.push([(radius * t.sin() * p.cos()) as f32, (radius * t.sin() * p.sin()) as f32, (radius * t.cos()) as f32]);
+        }
+    }
+    positions.push([0.0, 0.0, -radius as f32]);
+    let at = |k: u32, j: u32| 1 + (k - 1) * segments + j % segments;
+    let south = positions.len() as u32 - 1;
+    let mut indices = Vec::new();
+    for j in 0..segments {
+        indices.extend([0, at(1, j), at(1, j + 1)]);
+        for k in 1..rings - 1 {
+            indices.extend([at(k, j), at(k + 1, j), at(k + 1, j + 1), at(k, j), at(k + 1, j + 1), at(k, j + 1)]);
+        }
+        indices.extend([at(rings - 1, j), south, at(rings - 1, j + 1)]);
+    }
+    (positions, indices)
+}
+
+fn linear(color: &str) -> [f32; 3] {
+    [1, 3, 5].map(|at| {
+        let value = f32::from(u8::from_str_radix(&color[at..at + 2], 16).unwrap()) / 255.0;
+        if value <= 0.04045 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) }
+    })
+}
+
+/// 🧱️ Builds the decoded asset of one neutral mesh: one primitive range and layer per entry; `order` permutes the triangles.
+pub fn mesh_asset(generation: u64, mesh: &serde_json::Value, order: usize) -> World3dMeshAsset {
+    let parts: Vec<(Vec<[f32; 3]>, Vec<u32>, serde_json::Value)> = if mesh["generator"] == "uvSphere" {
+        let (positions, indices) = uv_sphere(mesh);
+        vec![(positions, indices, serde_json::json!({"layer": "", "color": mesh["color"], "opacity": 1, "doubleSided": false}))]
+    } else {
+        mesh["primitives"].as_array().unwrap().iter().map(|part| (fixture_vec3(&part["positions"]), part["indices"].as_array().unwrap().iter().map(|index| index.as_u64().unwrap() as u32).collect(), part.clone())).collect()
+    };
+    let (mut positions, mut indices, mut primitives, mut names, mut layers) = (Vec::new(), Vec::new(), Vec::new(), Vec::<String>::new(), Vec::new());
+    for (points, part_indices, part) in parts {
+        let base = positions.len() as u32;
+        let first_index = indices.len() as u32;
+        let mut triangles: Vec<&[u32]> = part_indices.chunks_exact(3).collect();
+        if order > 0 {
+            let count = triangles.len();
+            triangles = (0..count).map(|index| triangles[(index * order + 1) % count]).collect();
+        }
+        indices.extend(triangles.into_iter().flatten().map(|index| base + index));
+        positions.extend(points);
+        let color = linear(part["color"].as_str().unwrap());
+        let opacity = part["opacity"].as_f64().unwrap() as f32;
+        primitives.push(World3dPrimitiveMaterial {
+            first_index,
+            index_count: indices.len() as u32 - first_index,
+            material: SceneAuthoredMaterial3d {
+                base_color: [color[0], color[1], color[2], opacity],
+                emissive: [0.0; 3],
+                metalness: 0.0,
+                roughness: 1.0,
+                alpha: if opacity < 1.0 { SceneMaterialAlpha3d::Blend } else { SceneMaterialAlpha3d::Opaque },
+                alpha_cutoff: 0.5,
+                double_sided: part["doubleSided"].as_bool().unwrap(),
+                preserve_vertex_color: false,
+                base_color_texture: None,
+                texture_sampler: Default::default(),
+                metallic_roughness_texture: None, normal_texture: None, occlusion_texture: None, emissive_texture: None, additional_texture_samplers: [Default::default(); 4],
+                normal_scale: [1.0; 2], occlusion_strength: 1.0,
+            },
+        });
+        let name = part["layer"].as_str().unwrap();
+        layers.push(names.iter().position(|known| known == name).unwrap_or_else(|| {
+            names.push(name.to_owned());
+            names.len() - 1
+        }) as u16);
+    }
+    let schema = Mesh3dSchema { vertices: positions.len() as u32, indices: indices.len() as u32, face_ids: 0, vertex_ids: 0, edges: 0, edge_ids: 0, uvs: 0, colors: 0, surface_uvs: [0; 4], tangents: 0 };
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1 << 24, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 1 << 10 };
+    let (token, _) = mesh3d_begin(generation, generation, schema, grant).expect("mesh owner");
+    while !mesh3d_allocate_step(token, grant).expect("mesh allocation").complete {}
+    for position in &positions {
+        mesh3d_write_vec3(token, Mesh3dField::Positions, *position).unwrap();
+    }
+    for _ in &positions {
+        mesh3d_write_vec3(token, Mesh3dField::Normals, [0.0, 0.0, 1.0]).unwrap();
+    }
+    for index in indices {
+        mesh3d_write_u32(token, Mesh3dField::Indices, index).unwrap();
+    }
+    let mesh = mesh3d_seal(token).expect("mesh lease");
+    let mut appearance = World3dMeshAppearance::untextured(primitives).expect("appearance");
+    appearance.retain_source_layers(World3dSourceLayers { names, primitives: layers, edges: Vec::new() });
+    World3dMeshAsset { mesh, appearance }
+}
+
+pub fn case_request(case: &serde_json::Value) -> serde_json::Value {
+    let mut request = case["request"].clone();
+    request["assetUrl"] = "fixture.glb".into();
+    request["format"] = "svg".into();
+    request
+}
+
+fn close_to(actual: f64, expected: f64, context: &str) {
+    assert!((actual - expected).abs() <= (expected.abs() * 0.01).max(1.0), "{context}: {actual} != {expected}");
+}
+
+fn check_case(name: &str, markup: &str, expected: &serde_json::Value) {
+    let drawn = parse(markup);
+    let groups: Vec<&str> = expected["groups"].as_array().unwrap().iter().map(|group| group.as_str().unwrap()).collect();
+    assert_eq!(drawn.groups, groups, "{name}");
+    assert_eq!(markup.contains("clip-path="), expected["clip"].as_bool().unwrap_or(false), "{name}");
+    if let Some(layers) = expected["layers"].as_array() {
+        let mut targets: Vec<String> = Vec::new();
+        for (_, layer) in &drawn.layers {
+            if !targets.contains(layer) {
+                targets.push(layer.clone());
+            }
+        }
+        targets.sort();
+        let mut wanted: Vec<String> = layers.iter().map(|layer| layer.as_str().unwrap().to_owned()).collect();
+        wanted.sort();
+        assert_eq!(targets, wanted, "{name}");
+    } else {
+        assert!(drawn.layers.is_empty(), "{name}");
+    }
+    if let Some(fills) = expected["fills"].as_array() {
+        let paths: Vec<&DrawnPath> = drawn.paths.iter().filter(|path| path.group == "fills").collect();
+        assert_eq!(paths.len(), fills.len(), "{name}: {paths:?}");
+        for fill in fills {
+            let style = format!("fill:{};fill-opacity:{}", fill["color"].as_str().unwrap(), fill["opacity"]);
+            let path = paths.iter().find(|path| path.style == style && path.layer == fill["layer"].as_str().unwrap()).unwrap_or_else(|| panic!("{name}: no {style} in {paths:?}"));
+            close_to(area(path).abs(), fill["area"].as_f64().unwrap(), name);
+            if let Some(loops) = fill["loops"].as_u64() {
+                assert_eq!(path.subpaths.len() as u64, loops, "{name} {style}");
+            }
+        }
+        if let Some(order) = expected["fillOrder"].as_array() {
+            for (path, color) in paths.iter().zip(order) {
+                assert!(path.style.starts_with(&format!("fill:{};", color.as_str().unwrap())), "{name}");
+            }
+        }
+    }
+    let Some(lines) = expected["lines"].as_object() else { return };
+    for class in ["hidden", "visible", "outline"] {
+        let group = format!("{class}-lines");
+        let paths: Vec<&DrawnPath> = drawn.paths.iter().filter(|path| path.group == group).collect();
+        let wanted = lines.get(class).and_then(|value| value.as_array()).cloned().unwrap_or_default();
+        assert_eq!(paths.len(), wanted.len(), "{name} {class}: {markup}");
+        for line in wanted {
+            let layer = line["layer"].as_str().unwrap();
+            let path = paths.iter().find(|path| path.layer == layer).unwrap_or_else(|| panic!("{name}: no {class} layer {layer}"));
+            close_to(length(path), line["length"].as_f64().unwrap(), &format!("{name} {class} length"));
+            if let Some(polylines) = line["polylines"].as_u64() {
+                assert_eq!(path.subpaths.len() as u64, polylines, "{name} {class}: {path:?}");
+            }
+            if let Some(closed) = line["closed"].as_u64() {
+                assert_eq!(path.subpaths.iter().filter(|(_, closed)| *closed).count() as u64, closed, "{name} {class}: {path:?}");
+            }
+            assert!(path.style.contains(&format!("stroke:{};", line["stroke"].as_str().unwrap())), "{name} {class}: {}", path.style);
+            assert!(path.style.contains(&format!("stroke-width:{};", line["width"])), "{name} {class}: {}", path.style);
+            assert_eq!(path.style.contains("stroke-dasharray"), line["dashed"].as_bool().unwrap(), "{name} {class}");
+        }
+    }
+}
+
+#[test]
+fn clean_drawing_matches_the_neutral_fixture() {
+    let fixture = clean_fixture();
+    let output = std::env::var_os("CLEAN_DRAWING_OUT").map(std::path::PathBuf::from);
+    let mut failures = Vec::new();
+    for (index, case) in fixture["cases"].as_array().unwrap().iter().enumerate() {
+        let name = case["name"].as_str().unwrap();
+        let mesh = &fixture["meshes"][case["mesh"].as_str().unwrap()];
+        let request = case_request(case).to_string();
+        let markup = render(&request, mesh_asset(0x434c_4400 + index as u64 * 4, mesh, 0));
+        if let Some(output) = &output {
+            std::fs::write(output.join(format!("{name}.svg")), &markup).expect("oracle input");
+        }
+        if let Err(panic) = std::panic::catch_unwind(|| check_case(name, &markup, &case["expected"])) {
+            failures.push(panic.downcast_ref::<String>().cloned().unwrap_or_else(|| name.to_owned()));
+        }
+        assert_eq!(markup, render(&request, mesh_asset(0x434c_4401 + index as u64 * 4, mesh, 7)), "{name}: triangle order changed the drawing");
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n\n"));
+}
+
+#[test]
+fn a_retained_model_draws_the_same_document_as_the_asset() {
+    let fixture = clean_fixture();
+    let case = &fixture["cases"][2];
+    let mesh = &fixture["meshes"][case["mesh"].as_str().unwrap()];
+    let request = case_request(case);
+    let mut moved = request.clone();
+    moved["camera"]["position"] = serde_json::json!([-3, -4, 5]);
+    moved["transform"] = serde_json::json!({"position": [1, 0, 0], "rotation": [0, 0, 0, 1], "scale": [1, 2, 1]});
+    let mut first = IconSvgExport::new(&request.to_string(), mesh_asset(0x434c_4501, mesh, 0)).expect("SVG export");
+    drive(&mut first);
+    let mut model: IconSvgModel = first.take_model().expect("retained model");
+    assert_eq!(model.triangle_count(), 24);
+    retire(&mut first);
+    for (index, view) in [&moved, &request].into_iter().enumerate() {
+        let mut export = IconSvgExport::with_model(&view.to_string(), model).expect("SVG export");
+        let (markup, _) = drive(&mut export);
+        model = export.take_model().expect("retained model");
+        retire(&mut export);
+        assert_eq!(markup, render(&view.to_string(), mesh_asset(0x434c_4510 + index as u64, mesh, 0)));
+    }
+    let mut cancelled = IconSvgExport::with_model(&moved.to_string(), model).expect("SVG export");
+    cancelled.advance().expect("first slice");
+    let mut model = cancelled.take_model().expect("a cancelled drawing keeps its model");
+    assert!(cancelled.advance().is_err());
+    retire(&mut cancelled);
+    let mut rejected = IconSvgExport::with_model("{}", model).err().expect("invalid request");
+    model = rejected.take_model().expect("refused model");
+    while !model.close_step() {}
+    assert!(model.terminal_is_empty());
+}
+
+#[test]
+fn selected_parts_keep_the_same_lines() {
+    let fixture = clean_fixture();
+    let case = &fixture["cases"][0];
+    let mesh = &fixture["meshes"][case["mesh"].as_str().unwrap()];
+    let request = case_request(case).to_string();
+    let full = parse(&render(&request, mesh_asset(0x434c_4601, mesh, 0)));
+    let mut export = IconSvgExport::new(&request, mesh_asset(0x434c_4602, mesh, 0)).expect("SVG export").select(IconSvgParts { background: false, fills: false, lines: true });
+    let lines = parse(&drive(&mut export).0);
+    retire(&mut export);
+    assert_eq!(lines.groups, ["hidden-lines", "visible-lines", "outline-lines"]);
+    for (line, reference) in lines.paths.iter().zip(full.paths.iter().filter(|path| path.group != "fills")) {
+        assert_eq!(line.subpaths, reference.subpaths);
+    }
+}
+
 #[test]
 fn svg_export_matches_neutral_three_and_sharp_fixture_and_retires_before_delivery() {
     let fixture = fixture();
     let mut export = IconSvgExport::new(&request(&fixture), asset(0x5356_4701, &fixture)).expect("SVG export");
-    let initial_progress = export.progress();
-    assert_eq!((initial_progress.1, initial_progress.2), (0, 4));
-    let mut previous_completed = 0;
-    let mut retired_progress = None;
+    assert_eq!((export.progress().1, export.progress().2), (0, 1000));
     let mut steps = 0;
     while !export.advance().expect("bounded SVG step") {
         steps += 1;
-        let progress = export.progress();
-        assert_eq!(progress.2, initial_progress.2, "progress total survives exact asset retirement");
-        assert!(progress.1 >= previous_completed, "progress is monotonic");
-        previous_completed = progress.1;
-        if export.asset.is_none() {
-            retired_progress = Some(progress);
-        }
         assert!(steps < 256, "SVG export exceeded the bounded fixture ladder");
     }
     assert!(export.asset.is_none(), "decoded mesh and appearance retire before publication");
-    assert_eq!(retired_progress.map(|progress| (progress.1, progress.2)), Some((4, 4)));
     let bytes = export.take_svg().expect("one SVG delivery");
     assert!(export.take_svg().is_none(), "SVG delivery is one-shot");
     let markup = String::from_utf8(bytes).unwrap();
-    assert!(markup.contains(&format!("fill:{}", fixture["expected"]["fill"].as_str().unwrap())));
+    assert!(markup.contains(&format!("fill:{}", fixture["expected"]["fill"].as_str().unwrap())), "{markup}");
     assert!(markup.contains(&format!("stroke:{}", fixture["expected"]["stroke"].as_str().unwrap())));
     assert!(markup.contains("semio-icon-ellipse-clip"));
     assert!(markup.contains("<rect x=\"-48\" y=\"-32\" width=\"96\" height=\"64\" fill=\"rgb(16,32,48)\"/>"));
     assert_eq!(markup.matches("<path ").count(), fixture["expected"]["pathCount"].as_u64().unwrap() as usize);
-    export.cancel();
-    while !export.close_step() {}
-    assert!(export.terminal_is_empty());
+    retire(&mut export);
 }
 
 /// 🔄️ LAW (ticket 26/09/23 session 14d, WG11): the exporter culls exactly the faces three's `Projector` culls — winding judged
@@ -156,18 +490,9 @@ fn svg_export_matches_neutral_three_and_sharp_fixture_and_retires_before_deliver
 fn svg_export_culls_a_back_face_by_its_ndc_winding() {
     let mut fixture = fixture();
     fixture["geometry"]["indices"] = serde_json::json!([0, 2, 1]);
-    let mut export = IconSvgExport::new(&request(&fixture), asset(0x5356_4703, &fixture)).expect("SVG export");
-    let mut steps = 0;
-    while !export.advance().expect("bounded SVG step") {
-        steps += 1;
-        assert!(steps < 256, "SVG export exceeded the bounded fixture ladder");
-    }
-    let markup = String::from_utf8(export.take_svg().expect("one SVG delivery")).unwrap();
+    let markup = render(&request(&fixture), asset(0x5356_4703, &fixture));
     assert!(!markup.contains("fill:rgb("), "a back face paints no fill: {markup}");
     assert_eq!(markup.matches("<path ").count(), 1, "only the outline stroke remains");
-    export.cancel();
-    while !export.close_step() {}
-    assert!(export.terminal_is_empty());
 }
 
 #[test]
@@ -199,12 +524,6 @@ fn svg_export_applies_subject_transform_before_projection() {
     transformed_request["transform"] = case["transform"].clone();
     let mut expected = local.clone();
     expected["geometry"]["positions"] = case["worldPoints"].clone();
-    let render = |request: &str, asset| {
-        let mut export = IconSvgExport::new(request, asset).expect("SVG export");
-        let mut steps = 0;
-        while !export.advance().expect("SVG step") { steps += 1; assert!(steps < 256); }
-        String::from_utf8(export.take_svg().expect("SVG bytes")).expect("SVG text")
-    };
     for fit in [false, true] {
         transformed_request["fit"] = serde_json::json!({"enabled":fit,"padding":1.25});
         let mut expected_request: serde_json::Value = serde_json::from_str(&request(&expected)).expect("baked request");
@@ -229,18 +548,11 @@ fn svg_drawing_layers_and_line_options_match_neutral_fixture() {
         let mut request: serde_json::Value = serde_json::from_str(&request(&fixture)).unwrap();
         request["drawing"] = case["drawing"].clone();
         if case["background"].is_string() { request["background"] = case["background"].clone(); }
-        let mut export = IconSvgExport::new(&request.to_string(), asset(0x5356_4710 + index as u64, &fixture)).expect("SVG export");
-        let mut steps = 0;
-        while !export.advance().expect("SVG step") {
-            steps += 1;
-            assert!(steps < 256, "{}", case["name"]);
-        }
-        let markup = String::from_utf8(export.take_svg().unwrap()).unwrap();
-        let groups = markup.match_indices("<g id=\"").map(|(start, _)| markup[start + 7..].split('"').next().unwrap()).collect::<Vec<_>>();
+        let markup = render(&request.to_string(), asset(0x5356_4710 + index as u64, &fixture));
         let expected = case["groups"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()).collect::<Vec<_>>();
-        assert_eq!(groups, expected, "{}", case["name"]);
+        assert_eq!(parse(&markup).groups, expected, "{}", case["name"]);
         if let Some(opacity) = case["backgroundOpacity"].as_str() {
-            assert!(markup.contains(&format!("fill=\"rgb(16,32,48)\" fill-opacity=\"{opacity}\"")), "{}", case["name"]);
+            assert!(markup.contains(&format!("fill=\"rgb(16,32,48)\" fill-opacity=\"{opacity}\"")), "{}: {markup}", case["name"]);
         }
         if let Some(fill) = case["fill"].as_str() {
             assert!(markup.contains(&format!("fill:{fill};fill-opacity:1")), "{}", case["name"]);
@@ -253,8 +565,6 @@ fn svg_drawing_layers_and_line_options_match_neutral_fixture() {
             assert_eq!(markup.matches('M').count() as u64, case["moveCount"].as_u64().unwrap(), "{}", case["name"]);
             assert_eq!(markup.matches('Q').count() as u64, case["roundedCount"].as_u64().unwrap(), "{}", case["name"]);
         }
-        while !export.close_step() {}
-        assert!(export.terminal_is_empty());
     }
 }
 
@@ -278,7 +588,11 @@ fn svg_export_projects_trimmed_and_depth_bowed_edges_on_their_own_layers() {
         request["transform"] = serde_json::json!({"position":[x_offset,0,0],"rotation":[0,0,0,1],"scale":[1,1,1]});
         for (index, case) in ["mesh", "brep", "depth", "perspective", "reflected"].into_iter().enumerate() {
             let reference = &projection[case];
-            let render = |visible, hidden| {
+            let mut fixture = fixture.clone();
+            if reference.get("source").is_some() {
+                fixture["geometry"]["edges"] = serde_json::json!([]);
+            }
+            let render_layers = |visible, hidden| {
                 let mut request = request.clone();
                 request["drawing"] = serde_json::json!({"background":false,"fill":false,"visibleLines":visible,"hiddenLines":hidden});
                 if let Some(camera) = reference["camera"].as_object() {
@@ -292,45 +606,24 @@ fn svg_export_projects_trimmed_and_depth_bowed_edges_on_their_own_layers() {
                 if let Some(source) = reference.get("source") {
                     asset.appearance.retain_projected_curve_source(serde_json::to_vec(source).unwrap());
                 }
-                let mut export = IconSvgExport::new(&request.to_string(), asset).unwrap();
-                let mut steps = 0;
-                while !export.advance().unwrap() {
-                    steps += 1;
-                    assert!(steps < 4096, "{case}");
-                }
-                let markup = String::from_utf8(export.take_svg().unwrap()).unwrap();
-                while !export.close_step() {}
-                assert!(export.terminal_is_empty());
-                markup
+                parse(&render(&request.to_string(), asset))
             };
-            let full = render(true, true);
-            let visible_only = render(true, false);
-            let hidden_only = render(false, true);
-            let visible = svg_group(&full, "visible-lines");
-            assert_eq!(visible, svg_group(&visible_only, "visible-lines"), "{case}");
-            assert!(!visible_only.contains("id=\"hidden-lines\""));
-            let hidden = svg_group(&full, "hidden-lines");
-            assert_eq!(hidden, svg_group(&hidden_only, "hidden-lines"), "{case}");
-            assert!(!hidden_only.contains("id=\"visible-lines\""));
-            assert!(hidden.contains("stroke-dasharray:"), "{case}");
-            let hidden_end = reference["hiddenEnd"].as_f64().unwrap();
-            let visible_end = reference["visibleEnd"].as_f64().unwrap();
-            let extents = |group: &str| {
-                group.split(" d=\"").skip(1).flat_map(|path| path.split('\"').next().unwrap().split(['M', 'L']))
-                    .filter_map(|point| point.split_once(',').and_then(|(x, y)| Some((x.parse::<f64>().ok()?, y.parse::<f64>().ok()?))))
-                    .filter(|&(_, y)| y.abs() < 0.001).map(|(x, _)| x)
-                    .fold((f64::INFINITY, f64::NEG_INFINITY), |(min, max), x| (min.min(x), max.max(x)))
-            };
-            for ((min, max), expected) in [(extents(visible), visible_end), (extents(hidden), hidden_end)] {
-                assert!((min + expected).abs() < 0.02 && (max - expected).abs() < 0.02, "{case}: {min}..{max}, expected ±{expected}");
+            let full = render_layers(true, true);
+            let visible_only = render_layers(true, false);
+            let hidden_only = render_layers(false, true);
+            let group = |drawn: &Drawn, id: &str| drawn.paths.iter().filter(|path| path.group == id).flat_map(|path| path.subpaths.clone()).collect::<Vec<_>>();
+            assert_eq!(group(&full, "visible-lines"), group(&visible_only, "visible-lines"), "{case}");
+            assert_eq!(group(&full, "hidden-lines"), group(&hidden_only, "hidden-lines"), "{case}");
+            assert!(!visible_only.groups.contains(&"hidden-lines".to_owned()));
+            assert!(!hidden_only.groups.contains(&"visible-lines".to_owned()));
+            assert!(full.paths.iter().any(|path| path.group == "hidden-lines" && path.style.contains("stroke-dasharray:")), "{case}");
+            for (id, expected) in [("visible-lines", reference["visibleEnd"].as_f64().unwrap()), ("hidden-lines", reference["hiddenEnd"].as_f64().unwrap())] {
+                let (min, max) = group(&full, id).into_iter().flat_map(|(points, _)| points).filter(|point| point[1].abs() < 0.001)
+                    .fold((f64::INFINITY, f64::NEG_INFINITY), |(min, max), point| (min.min(point[0]), max.max(point[0])));
+                assert!((min + expected).abs() < 0.02 && (max - expected).abs() < 0.02, "{case} {id}: {min}..{max}, expected ±{expected}");
             }
         }
     }
-}
-
-fn svg_group<'a>(markup: &'a str, id: &str) -> &'a str {
-    markup.split_once(&format!("<g id=\"{id}\">")).unwrap_or_else(|| panic!("missing {id} in {markup}"))
-        .1.split_once("</g>").unwrap().0
 }
 
 #[test]
@@ -339,7 +632,7 @@ fn svg_export_projects_wire_geometry_without_a_triangle_primitive() {
     let projection = &fixture["projectionCases"];
     let positions = fixture_vec3(&projection["positions"]).into_iter().map(|[x, y, z]| [x, -z, y]).collect::<Vec<_>>();
     let camera = projection["camera"].clone();
-    let end = projection["wire"]["visibleEnd"].as_i64().unwrap();
+    let end = projection["wire"]["visibleEnd"].as_f64().unwrap();
     fixture["geometry"] = serde_json::json!({"positions":[],"normals":[],"indices":[],"edges":[[positions[3], positions[4]]]});
     fixture["width"] = serde_json::json!(128);
     let mut request: serde_json::Value = serde_json::from_str(&request(&fixture)).unwrap();
@@ -353,27 +646,80 @@ fn svg_export_projects_wire_geometry_without_a_triangle_primitive() {
             request["camera"]["target"][0] = serde_json::json!(offset);
             request["transform"] = serde_json::json!({"position":[offset,0,0],"rotation":[0,0,0,1],"scale":[1,1,1]});
             let generation = 0x5356_4770 + u64::from(fit) * 2 + index as u64;
-            let mut export = IconSvgExport::new(&request.to_string(), asset(generation, &fixture)).unwrap();
-            let mut steps = 0;
-            while !export.advance().unwrap() {
-                steps += 1;
-                assert!(steps < 256);
-            }
-            let markup = String::from_utf8(export.take_svg().unwrap()).unwrap();
-            let visible = svg_group(&markup, "visible-lines");
-            assert!(!markup.contains("id=\"fills\""));
-            assert!(!markup.contains("id=\"hidden-lines\""));
-            assert!(visible.contains("M-") && visible.contains("L"), "{visible}");
+            let drawn = parse(&render(&request.to_string(), asset(generation, &fixture)));
+            assert_eq!(drawn.groups, ["visible-lines"]);
+            let visible = drawn.paths[0].subpaths.clone();
             if !fit {
-                assert!(visible.contains(&format!("M-{end},0L{end},0")), "{visible}");
+                assert_eq!(visible, vec![(vec![[-end, 0.0], [end, 0.0]], false)]);
             }
             if let Some(baseline) = &baseline {
-                assert_eq!(visible, baseline, "fit={fit}, offset={offset}");
+                assert_eq!(&visible, baseline, "fit={fit}, offset={offset}");
             } else {
-                baseline = Some(visible.to_owned());
+                baseline = Some(visible);
             }
-            while !export.close_step() {}
-            assert!(export.terminal_is_empty());
+        }
+    }
+}
+
+fn box_field(side: u32, relief: f64) -> serde_json::Value {
+    let primitives: Vec<_> = (0..side * side).map(|index| {
+        let (column, row) = (f64::from(index % side), f64::from(index / side));
+        let step = 6.0 / f64::from(side);
+        let low = [column * step - 3.0, row * step - 3.0, 0.0];
+        let high = [low[0] + step * 0.7, low[1] + step * 0.7, step * relief * (0.2 + 0.8 * f64::from(index * 7 % 11) / 11.0)];
+        let positions: Vec<[f64; 3]> = (0..8).map(|corner| std::array::from_fn(|axis| if corner >> axis & 1 == 0 { low[axis] } else { high[axis] })).collect();
+        let indices: Vec<u32> = [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]].iter().flat_map(|&[a, b, c, d]| [a, b, c, a, c, d]).collect();
+        serde_json::json!({"layer": "", "color": "#8090a0", "opacity": 1, "doubleSided": false, "positions": positions, "indices": indices})
+    }).collect();
+    serde_json::json!({"primitives": primitives})
+}
+
+#[test]
+#[ignore = "benchmark: run with --ignored --nocapture in an optimized build"]
+fn benchmark_clean_drawing() {
+    let sphere = |segments: u32, rings: u32| serde_json::json!({"generator": "uvSphere", "segments": segments, "rings": rings, "radius": 2.5, "color": "#8090a0"});
+    let scenes = [("sphere 10k", sphere(71, 71)), ("sphere 100k", sphere(224, 224)), ("city 10k", box_field(29, 1.5)), ("city 100k", box_field(91, 1.5)), ("pins 10k", box_field(29, 4.8)), ("pins 100k", box_field(91, 15.0))];
+    let only = std::env::var("CLEAN_DRAWING_SCENE").ok();
+    for (index, (name, mesh)) in scenes.iter().enumerate().filter(|(_, (name, _))| only.as_deref().is_none_or(|only| *name == only)) {
+        for style in ["flat", "shaded"] {
+            let request = serde_json::json!({
+                "assetUrl": "bench.glb", "format": "svg", "width": 1600, "height": 1200,
+                "camera": {"projection": "perspective", "position": [6, -7, 5], "target": [0, 0, 0], "up": [0, 0, 1], "fov": 45},
+                "lights": {"ambientIntensity": 0.3, "sunIntensity": 0.8, "sunAzimuth": -60, "sunElevation": 40},
+                "drawing": {"fillStyle": style, "hiddenLines": false, "outlineLines": true},
+            });
+            let mut moved = request.clone();
+            moved["camera"]["position"] = serde_json::json!([5, -8, 4]);
+            let run = |export: &mut IconSvgExport| {
+                let start = std::time::Instant::now();
+                let (mut longest, mut slices) = (std::time::Duration::ZERO, 0);
+                let mut phases = [std::time::Duration::ZERO; 9];
+                loop {
+                    let phase = export.progress().0 as usize;
+                    let slice = std::time::Instant::now();
+                    let done = export.advance().expect("benchmark step");
+                    longest = longest.max(slice.elapsed());
+                    phases[phase] += slice.elapsed();
+                    slices += 1;
+                    if done {
+                        break;
+                    }
+                }
+                let millis: Vec<u128> = phases.iter().map(std::time::Duration::as_millis).collect();
+                (start.elapsed(), longest, slices, export.take_svg().expect("markup").len(), millis)
+            };
+            let mut first = IconSvgExport::new(&request.to_string(), mesh_asset(0x434c_5000 + index as u64 * 4 + u64::from(style == "flat"), mesh, 0)).expect("export");
+            let fresh = run(&mut first);
+            let model = first.take_model().expect("model");
+            retire(&mut first);
+            let triangles = model.triangle_count();
+            let mut again = IconSvgExport::with_model(&moved.to_string(), model).expect("export");
+            let reused = run(&mut again);
+            retire(&mut again);
+            println!("{name} {style} triangles={triangles}");
+            for (label, (total, longest, slices, bytes, millis)) in [("new", fresh), ("camera", reused)] {
+                println!("  {label}: {total:?}, {slices} slices, longest {longest:?}, {bytes} bytes, ms per phase (extract,retire,weld,intersect,draw,plan,write) {:?}", &millis[..7]);
+            }
         }
     }
 }

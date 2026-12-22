@@ -84,18 +84,26 @@ fn expand_entity(min: &mut [f64; 3], max: &mut [f64; 3], seen: &mut bool, entity
 /// nested `entities` — see module doc comment for the per-variant bounding rule.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn compute_dxf_bounds(snapshot: &DxfSnapshot) -> DxfBounds {
+    compute_dxf_bounds_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`compute_dxf_bounds`] with a cancellation checkpoint every 4096 records.
+pub fn compute_dxf_bounds_checkpointed(snapshot: &DxfSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<DxfBounds, semio_framework_value::ValueError> {
     let mut min = [0.0, 0.0, 0.0];
     let mut max = [0.0, 0.0, 0.0];
     let mut seen = false;
     let mut entity_count = 0u32;
 
     let entities = snapshot.entities.iter().chain(snapshot.blocks.iter().flat_map(|b| b.entities.iter()));
-    for entity in entities {
+    for (at, entity) in entities.enumerate() {
+        if at % 4096 == 0 {
+            checkpoint()?;
+        }
         entity_count += 1;
         expand_entity(&mut min, &mut max, &mut seen, entity);
     }
 
-    DxfBounds { min, max, entity_count }
+    Ok(DxfBounds { min, max, entity_count })
 }
 //#endregion 🔖️Bounds
 

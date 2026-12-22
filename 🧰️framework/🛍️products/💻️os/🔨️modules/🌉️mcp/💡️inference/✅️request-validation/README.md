@@ -12,7 +12,8 @@ carrying the exact field a client has to fix:
 1. an artifact-bound inference with neither `artifactId` nor a caller-authored payload field —
    the case that used to spend a whole component compile and 240 s of guest time before the
    guest answered `missing field 'snapshot'` (`📓️pz2-…md` §5.2, `📓️ce3-…md` §3.3);
-2. a caller payload missing a field the contract's own `input_schema` declares `required`;
+2. a call missing a field the contract's own `input_schema` declares `required` and the gateway does not bind itself,
+   whether or not it sends a payload;
 3. an inference that publishes NO contract at all AND was called with no payload — nothing in
    the tree can tell the caller what to send, so saying so beats dispatching `{}`.
 

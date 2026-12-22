@@ -307,7 +307,7 @@ async fn document_open_plan_exchange_route_is_authenticated_exact_hostile_and_si
     share_authority.parent_dialect = share_selection.parent_dialect;
     share_authority.surface = share_selection.surface;
     share_authority.grant = share_selection.grant;
-    share_authority.server_actor_id = socket_actor_id(&[0x44; 32], false);
+    share_authority.server_actor_id = share_actor_id(&[0x44; 32]);
     share_authority.validate().expect("share route authority");
     let share_plan = state.document_open_plans.issue_with_capability(share_authority.clone(), now + 6, now + 10_006, DocumentOpenPlanCapabilityV1::from_secret(document_open_plan_secret(46))).expect("share fixture plan");
     let share_authorization = format!("Bearer {share_token}");

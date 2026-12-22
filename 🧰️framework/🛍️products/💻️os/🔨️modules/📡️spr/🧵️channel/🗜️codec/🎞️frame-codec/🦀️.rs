@@ -90,6 +90,11 @@ pub async fn encode_app_frame(frame: &AppFrame) -> Vec<u8> {
             protocol::write_bytes(&mut out, diagnostics);
             protocol::write_bytes(&mut out, child_ops);
         }
+        AppFrame::State { in_reply_to, state } => {
+            out.push(35);
+            protocol::write_varint_u64(&mut out, *in_reply_to);
+            protocol::write_bytes(&mut out, state);
+        }
         AppFrame::Draft { in_reply_to, pack, spr, ops } => {
             out.push(11);
             protocol::write_varint_u64(&mut out, *in_reply_to);
@@ -178,7 +183,7 @@ pub async fn encode_app_frame(frame: &AppFrame) -> Vec<u8> {
             out.push(27);
             protocol::write_varint_u64(&mut out, *in_reply_to);
             protocol::write_varint_u64(&mut out, status.operation);
-            out.push(status.state.wire());
+            out.push(crate::archive_load::archive_load_state_wire(status.state));
             protocol::write_varint_u64(&mut out, status.completed);
             protocol::write_varint_u64(&mut out, status.total);
             protocol::write_varint_u64(&mut out, status.ahead);
@@ -337,7 +342,7 @@ pub async fn decode_app_frame(bytes: &[u8]) -> Result<AppFrame, protocol::Protoc
         27 => {
             let in_reply_to = protocol::read_varint_u64(bytes, &mut pos)?;
             let operation = protocol::read_varint_u64(bytes, &mut pos)?;
-            let state = DocumentArchiveLoadState::from_wire(*bytes.get(pos).ok_or_else(|| malformed("document archive load state", pos as u64, "truncated"))?)?;
+            let state = crate::archive_load::archive_load_state_from_wire(*bytes.get(pos).ok_or_else(|| malformed("document archive load state", pos as u64, "truncated"))?)?;
             pos += 1;
             let completed = protocol::read_varint_u64(bytes, &mut pos)?;
             let total = protocol::read_varint_u64(bytes, &mut pos)?;
@@ -389,6 +394,7 @@ pub async fn decode_app_frame(bytes: &[u8]) -> Result<AppFrame, protocol::Protoc
             AppFrame::DocumentIdentity { in_reply_to, identity: AppDocumentIdentity { app_instance_id, parent_document_id, base_revision: protocol::read_varint_u64(bytes, &mut pos)? } }
         }
         32 => AppFrame::ChildHeads { in_reply_to: protocol::read_varint_u64(bytes, &mut pos)?, entries: read_vec_child_head(bytes, &mut pos)? },
+        35 => AppFrame::State { in_reply_to: protocol::read_varint_u64(bytes, &mut pos)?, state: protocol::read_bytes(bytes, &mut pos)? },
         33 => {
             let in_reply_to = protocol::read_varint_u64(bytes, &mut pos)?;
             let operation = protocol::read_varint_u64(bytes, &mut pos)?;

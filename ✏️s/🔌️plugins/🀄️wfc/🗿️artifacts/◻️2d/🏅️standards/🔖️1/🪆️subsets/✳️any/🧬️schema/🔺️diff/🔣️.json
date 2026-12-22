@@ -251,7 +251,8 @@
                   "y",
                   "width",
                   "height",
-                  "pinnedTileId"
+                  "pinnedTileId",
+                  "allowedTileIds"
                 ],
                 "properties": {
                   "x": {
@@ -288,6 +289,20 @@
                     "anyOf": [
                       {
                         "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "allowedTileIds": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "uniqueItems": true
                       },
                       {
                         "type": "null"

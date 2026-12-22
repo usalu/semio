@@ -680,6 +680,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         ("s.imperative.procedure.standard.v1.profile.any", "profile", "any", &[], None),
         ("s.imperative.procedure.schema.artifact", "schema", "s.imperative.procedure", &[("schema", "s.imperative.procedure")], None),
         ("s.imperative.procedure.inference.artifact", "inference", "s.imperative.procedure.inference", &[("schema", "s.imperative.procedure.inference")], None),
+        ("s.imperative.procedure.inference.run", "inference", "s.imperative.procedure.run", &[("schema", "s.imperative.procedure.run")], None),
         ("s.imperative.procedure.composer.native", "composer", "s.imperative.procedure@1/*", &[("dialect", "s.imperative.procedure@1/*")], None),
         ("s.imperative.procedure.composer.json", "composer", "s.stdio.json@rfc8259/*", &[("composition-route", "26:s.imperative.procedure@1/*22:s.stdio.json@rfc8259/*")], None),
         ("s.imperative.procedure.grammar.document", "grammar", "procedure.document", &[("grammar", "procedure.document")], None),
@@ -707,7 +708,8 @@ pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::
     crate::standards::v1::subsets::any::io::bootstrap_imperative_runtime();
     semio_plugin::ArtifactDeclaration::builder(definition()?)
         .schema(crate::schema::procedure_artifact_schema_descriptor())
-        .inferences([crate::standards::v1::subsets::any::schema::inferences::procedure_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::standards::v1::subsets::any::schema::inferences::ProcedureInference, _>(crate::standards::v1::subsets::any::schema::inferences::procedure_artifact_inference_descriptor())
+        .snapshot_inference::<crate::standards::v1::subsets::any::schema::inferences::run::ProcedureRunInference, _>(crate::standards::v1::subsets::any::schema::inferences::run::procedure_run_inference_descriptor())
         .composers(crate::standards::v1::subsets::any::io::io_registry::entries())
         .languages(pilot_languages())
         .document_codec::<semio_plugin::EditorApp<crate::editor::procedure::ImperativePlayApp>>()

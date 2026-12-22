@@ -1,7 +1,7 @@
 {
  "$schema": "http://json-schema.org/draft-07/schema#",
  "title": "Why a worker is not ready / Warum ein Worker nicht bereit ist",
- "description": "EN: A worker's first setup blocker or current scheduler registration, with the timestamps of each observation. Setup readiness uses the sidecar's offline window. Scheduler registration describes the roster at the instant it was read. DE: Das erste Einrichtungshindernis oder die aktuelle Scheduler-Registrierung eines Workers mit den jeweiligen Beobachtungszeitpunkten. Für die Einrichtungsbereitschaft gilt die Offline-Frist des Sidecars. Die Scheduler-Registrierung beschreibt das Worker-Verzeichnis zum Lesezeitpunkt.",
+ "description": "EN: A worker's first setup blocker or current scheduler registration, with the timestamps of each observation. Setup readiness uses the sidecar's offline window. Scheduler registration describes the roster at the instant it was read. A readiness role that the role-state record of the build agent (`roles.json` of the origin folder) says is switched off, by a switch of its service environment, is named with that switch ahead of a missing or stale readiness record, unless a readiness record was written after that decision. A failed or stalled stage names the cause of its newest timed run (`runs[].cause` of `ready-timings.json`). DE: Das erste Einrichtungshindernis oder die aktuelle Scheduler-Registrierung eines Workers mit den jeweiligen Beobachtungszeitpunkten. Für die Einrichtungsbereitschaft gilt die Offline-Frist des Sidecars. Die Scheduler-Registrierung beschreibt das Worker-Verzeichnis zum Lesezeitpunkt. Eine Bereitschaftsrolle, die laut Rollenzustandssatz des Build-Agenten (`roles.json` des Origin-Ordners) durch einen Schalter seiner Dienstumgebung abgeschaltet ist, wird mit diesem Schalter vor einem fehlenden oder veralteten Bereitschaftseintrag genannt, sofern kein Bereitschaftseintrag nach dieser Entscheidung geschrieben wurde. Eine gescheiterte oder festgefahrene Stufe nennt die Ursache ihres neuesten gemessenen Laufs (`runs[].cause` von `ready-timings.json`).",
  "definitions": {
   "Timestamp": {
    "type": ["integer", "null"],
@@ -49,12 +49,14 @@
       "retired",
       "probation",
       "credential",
+      "roles-off",
       "no-record",
       "unverified-record",
       "refusal",
       "disk",
       "memory",
       "stage",
+      "not-serving",
       "degraded",
       "sealed-fallback",
       "binary-behind",
@@ -73,9 +75,40 @@
      "type": "string"
     },
     "observation": {"$ref": "#/definitions/Observation"},
-    "binary": {"$ref": "#/definitions/Binary"}
+    "binary": {"$ref": "#/definitions/Binary"},
+    "lastCause": {"$ref": "#/definitions/LastCause"},
+    "serving": {"description": "EN: The fresh serve verdict the worker publishes (`Serving` of the readiness schema), when it published one lately: `not-serving` names it, and a ready worker serving its previous implementation says so. DE: Das frische Bedienurteil, das der Worker veröffentlicht (`Serving` des Bereitschaftsschemas), wenn er zuletzt eines veröffentlichte: `not-serving` nennt es, und ein bereiter Worker, der mit seiner vorigen Implementierung bedient, sagt es.", "type": "object", "additionalProperties": false, "required": ["serves", "reason", "detail", "en", "de"], "properties": {"serves": {"type": "boolean"}, "reason": {"enum": ["sealed", "previous", "not-ready", "promoting", "promotion-failed", "recovery"]}, "detail": {"type": "string"}, "en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}}
    }
   },
+  "LastCause": {
+   "description": "EN: The cause of the newest timed run of the stage the blocker names (`runs[].cause` of `v1/origins/<origin>/ready-timings.json`), present when that run failed or stalled and the blocker is one of `policy.cause.kinds`: the stage, when the run ended and its cause. DE: Die Ursache des neuesten gemessenen Laufs der Stufe, die der Blocker nennt (`runs[].cause` von `v1/origins/<origin>/ready-timings.json`), vorhanden, wenn dieser Lauf scheiterte oder festfuhr und der Blocker einer aus `policy.cause.kinds` ist: die Stufe, wann der Lauf endete und seine Ursache.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["stage", "endedMs", "cause"],
+   "properties": {
+    "stage": {"type": "string", "minLength": 1},
+    "endedMs": {"$ref": "#/definitions/Timestamp"},
+    "cause": {"$ref": "#/definitions/StageCause"}
+   }
+  },
+  "StageCause": {
+   "description": "EN: `StageCause` of the readiness schema, field for field. DE: `StageCause` des Bereitschaftsschemas, Feld für Feld.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["kind", "firstError", "exitCode", "signal", "stoppedBy", "summary", "en", "de"],
+   "properties": {
+    "kind": {"$ref": "#/definitions/StageCauseKind"},
+    "firstError": {"type": ["string", "null"]},
+    "exitCode": {"type": ["integer", "null"]},
+    "signal": {"type": ["string", "null"]},
+    "stoppedBy": {"oneOf": [{"$ref": "#/definitions/StageCauseStopper"}, {"type": "null"}]},
+    "summary": {"type": "string"},
+    "en": {"type": "string"},
+    "de": {"type": "string"}
+   }
+  },
+  "StageCauseKind": {"enum": ["error", "exit", "signal", "stalled", "timeout", "cancelled", "warden", "no-output"]},
+  "StageCauseStopper": {"enum": ["supervisor", "warden", "timeout", "cancel", "outside"]},
   "Binary": {
    "description": "EN: The `repo` generation a worker reports in `ready.json` against the generation the group server reports: current, behind (the fresh binary is not adopted), unreported (the worker's readiness role predates the report) or unknown (the server reports none). DE: Die `repo`-Generation, die ein Worker in `ready.json` meldet, gegen die Generation des Gruppen-Servers: aktuell, zurück (das frische Binär ist nicht übernommen), ungemeldet (die Bereitschaftsrolle des Workers kennt die Meldung noch nicht) oder unbekannt (der Server meldet keine).",
    "type": "object",
@@ -121,12 +154,14 @@
    "retired",
    "probation",
    "credential",
+   "roles-off",
    "no-record",
    "unverified-record",
    "refusal",
    "disk",
    "memory",
    "stage",
+   "not-serving",
    "degraded",
    "sealed-fallback",
    "binary-behind",
@@ -168,6 +203,11 @@
    "keptLeaseMilliseconds": 300000,
    "agentRecordMaximumAgeMilliseconds": 90000,
    "keptName": "why-not-ready-scheduler.json"
+  },
+  "cause": {
+   "description": "EN: The blockers of a stage that say the last cause of that stage: the newest timed run of the stage (the degraded stage for `degraded`) in `ready-timings.json` of the worker, when it carries a cause (a newer passing run clears it), is appended to the sentence (its final full stop dropped), cut to maximumCharacters code points. DE: Die Blocker einer Stufe, die die letzte Ursache dieser Stufe nennen: der neueste gemessene Lauf der Stufe (bei `degraded` der eingeschränkten Stufe) in `ready-timings.json` des Workers wird, wenn er eine Ursache trägt (ein neuerer bestandener Lauf löscht sie), an den Satz (ohne seinen Schlusspunkt) angehängt, gekürzt auf maximumCharacters Codepunkte.",
+   "kinds": ["disk", "memory", "stage", "degraded"],
+   "maximumCharacters": 400
   }
  },
  "errors": {
@@ -182,6 +222,7 @@
    "retired": "{origin}: retired from the fleet; only the operator lifts that.",
    "probation": "{origin}: on probation for {minutes} more minutes after a retirement.",
    "credential": "{origin}: no usable fleet credential ({detail}).",
+   "roles-off": "{origin}: roles switched off by {detail}=off in the service environment (operator); its build agent starts no readiness role until the switch is removed and the agent is restarted.",
    "no-record": "{origin}: has published no readiness record yet.",
    "unverified-record": "{origin}: current setup readiness is unverified ({detail}).",
    "detail-record-unknown": "the readiness record has no valid timestamp",
@@ -196,24 +237,30 @@
    "stage": "{origin}: working in stage {stage} {index}/{count}: {detail}",
    "stage-plain": "{origin}: working in stage {stage} {index}/{count}.",
     "stage-previous": "{origin}: working in stage {stage} {index}/{count}; the previous attempt failed: {detail}",
+   "not-serving": "{origin}: ready, but {detail}.",
    "degraded": "{origin}: ready but degraded: stage {stage} keeps failing ({detail}); withholds {withheld}, retrying in the background.",
    "degraded-plain": "{origin}: ready but degraded: stage {stage} keeps failing; withholds {withheld}, retrying in the background.",
    "sealed-fallback": "{origin}: the readiness role runs from sealed code because the live tree does not import ({detail}).",
    "binary-behind": "{origin}: reports setup ready but runs repo generation {generation}, behind the server's {expected}; it has not adopted the fresh binary.",
    "ready": "{origin}: reports setup ready.",
+   "ready-previous": "{origin}: {detail}.",
    "scheduler-registered": "{origin}: reports setup ready and is registered with the scheduler.",
+   "scheduler-registered-previous": "{origin}: {detail}; registered with the scheduler.",
    "scheduler-missing": "{origin}: the scheduler has no registration for this worker.",
    "scheduler-ambiguous": "{origin}: the scheduler has multiple registrations for this worker.",
    "scheduler-invalid": "{origin}: the scheduler returned an invalid worker roster.",
    "scheduler-invalid-platform": "{origin}: the scheduler registration has invalid platform properties.",
    "scheduler-unavailable": "{origin}: scheduler registration could not be verified.",
    "detail-registration": "no fleet registration on this machine",
-   "detail-consent": "consent is blocked: give SemioFleetHost.app Full Disk Access once"
+   "detail-serving": "{serving}",
+   "detail-consent": "consent is blocked: switch on Documents Folder (and Network Volumes on a worker) for SemioFleetHost.app under Files & Folders once",
+   "last-cause": "{text}; last cause in stage {stage}: {cause}"
   },
   "de": {
    "retired": "{origin}: aus der Flotte ausgemustert; nur der Betreiber hebt das auf.",
    "probation": "{origin}: noch {minutes} Minuten auf Bewährung nach einer Ausmusterung.",
    "credential": "{origin}: keine nutzbaren Flotten-Zugangsdaten ({detail}).",
+   "roles-off": "{origin}: Rollen durch {detail}=off in der Dienstumgebung abgeschaltet (Betreiber); sein Build-Agent startet keine Bereitschaftsrolle, bis der Schalter entfernt und der Agent neu gestartet ist.",
    "no-record": "{origin}: hat noch keinen Bereitschaftseintrag veröffentlicht.",
    "unverified-record": "{origin}: die aktuelle Einrichtungsbereitschaft ist nicht bestätigt ({detail}).",
    "detail-record-unknown": "der Bereitschaftseintrag hat keinen gültigen Zeitstempel",
@@ -227,19 +274,24 @@
    "memory": "{origin}: vom Speicherwächter angehalten ({detail}).",
    "stage": "{origin}: arbeitet in Stufe {stage} {index}/{count}: {detail}",
    "stage-plain": "{origin}: arbeitet in Stufe {stage} {index}/{count}.", "stage-previous": "{origin}: arbeitet in Stufe {stage} {index}/{count}; der vorige Versuch scheiterte: {detail}",
+   "not-serving": "{origin}: bereit, aber {detail}.",
    "degraded": "{origin}: bereit, aber eingeschränkt: Stufe {stage} scheitert immer wieder ({detail}); hält {withheld} zurück, Wiederholung im Hintergrund.",
    "degraded-plain": "{origin}: bereit, aber eingeschränkt: Stufe {stage} scheitert immer wieder; hält {withheld} zurück, Wiederholung im Hintergrund.",
    "sealed-fallback": "{origin}: die Bereitschaftsrolle läuft aus versiegeltem Code, weil der lebende Baum nicht importierbar ist ({detail}).",
    "binary-behind": "{origin}: meldet Einrichtungsbereitschaft, führt aber die repo-Generation {generation} aus, hinter {expected} des Servers; das frische Binär ist nicht übernommen.",
    "ready": "{origin}: meldet Einrichtungsbereitschaft.",
+   "ready-previous": "{origin}: {detail}.",
    "scheduler-registered": "{origin}: meldet Einrichtungsbereitschaft und ist beim Scheduler registriert.",
+   "scheduler-registered-previous": "{origin}: {detail}; beim Scheduler registriert.",
    "scheduler-missing": "{origin}: der Scheduler hat keine Registrierung für diesen Worker.",
    "scheduler-ambiguous": "{origin}: der Scheduler hat mehrere Registrierungen für diesen Worker.",
    "scheduler-invalid": "{origin}: der Scheduler hat ein ungültiges Worker-Verzeichnis geliefert.",
    "scheduler-invalid-platform": "{origin}: die Scheduler-Registrierung hat ungültige Plattformeigenschaften.",
    "scheduler-unavailable": "{origin}: die Scheduler-Registrierung konnte nicht bestätigt werden.",
    "detail-registration": "keine Flottenregistrierung auf dieser Maschine",
-   "detail-consent": "Zustimmung blockiert: SemioFleetHost.app einmal Voller Festplattenzugriff geben"
+   "detail-serving": "{serving}",
+   "detail-consent": "Zustimmung blockiert: unter Dateien & Ordner einmal den Ordner Dokumente (und auf einem Worker Netzwerkvolumes) für SemioFleetHost.app einschalten",
+   "last-cause": "{text}; letzte Ursache in Stufe {stage}: {cause}"
   }
  }
 }

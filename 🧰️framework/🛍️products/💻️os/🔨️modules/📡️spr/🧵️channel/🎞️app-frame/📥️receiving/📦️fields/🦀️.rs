@@ -49,6 +49,7 @@ impl Fields{
  31=>AppFrame::DocumentIdentity{in_reply_to:self.n(0),identity:AppDocumentIdentity{app_instance_id:self.n(1)as u32,parent_document_id:if self.flags[0]==Some(1){Some(self.t(0))}else{None},base_revision:self.n(2)}},
  32=>AppFrame::ChildHeads{in_reply_to:self.n(0),entries:std::mem::take(&mut self.heads)},
  33=>AppFrame::ProjectionCaptureStatus{in_reply_to:self.n(0),operation:self.n(1),state:self.flags[0].unwrap(),completed:self.n(2),total:self.n(3),receipt:self.b(0),fault:self.b(1)},
+ 35=>AppFrame::State{in_reply_to:self.n(0),state:self.b(0)},
  34=>AppFrame::ProjectionCapturePage{in_reply_to:self.n(0),operation:self.n(1),offset:self.n(2),data:self.b(0),terminal:self.flags[0]==Some(1)},_=>unreachable!()
  }}
 }

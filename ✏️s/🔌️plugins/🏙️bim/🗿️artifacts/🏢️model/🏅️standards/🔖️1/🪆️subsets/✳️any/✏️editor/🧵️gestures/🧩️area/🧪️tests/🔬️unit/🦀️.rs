@@ -150,3 +150,24 @@ async fn the_ceiling_from_a_space_takes_the_room_around_the_click() {
     assert!(create.ceiling.holes.is_empty());
     assert_eq!(rig.down(30.0, 30.0).refused, Some(REJECTED), "outside no room is closed");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn backspace_removes_the_last_corner_of_the_polygon() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🔣️.json")).expect("the fixture is JSON");
+    let points = |value: &serde_json::Value| -> Vec<[f64; 2]> { value.as_array().expect("points").iter().map(|point| [point[0].as_f64().expect("x"), point[1].as_f64().expect("y")]).collect() };
+    for case in fixture["back"].as_array().expect("cases") {
+        let mut rig = Rig::plan("slab", model());
+        for [x, y] in points(&case["corners"]) {
+            rig.click(x, y);
+        }
+        for _ in 0..case["backs"].as_u64().expect("backs") {
+            assert!(rig.key(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::GestureKey::Back).0, "{case}");
+        }
+        for [x, y] in points(&case["then"]) {
+            rig.click(x, y);
+        }
+        let step = rig.finish();
+        let [ModelMutation::CreateSlab(create)] = step.mutations.as_slice() else { panic!("one create-slab: {case}") };
+        assert_eq!(ring(&create.slab.boundary), points(&case["boundary"]), "{case}");
+    }
+}

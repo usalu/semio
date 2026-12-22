@@ -9,6 +9,7 @@ import { MESH_DELIVERY_CATALOG } from "@semio-tech/framework/assets/mesh";
 export async function renderIconRequest(request: IconRenderRequest, signal?: AbortSignal, progress?: Parameters<typeof iconRenderPort.render>[2]) {
   signal?.throwIfAborted();
   const errors = validateJsonSchemaSubset(schema, request);
-  if (errors.length) throw new Error("Icon render request does not match the export schema");
+  const sources = request.drawing?.layerMappings?.map((mapping) => mapping.source) ?? [];
+  if (errors.length || new Set(sources).size !== sources.length) throw new Error("Icon render request does not match the export schema");
   return iconRenderPort.render({ ...request, assetUrl: publishedPageUrl(meshAssetTransportUrl(request.assetUrl, MESH_DELIVERY_CATALOG)) }, signal, progress);
 }

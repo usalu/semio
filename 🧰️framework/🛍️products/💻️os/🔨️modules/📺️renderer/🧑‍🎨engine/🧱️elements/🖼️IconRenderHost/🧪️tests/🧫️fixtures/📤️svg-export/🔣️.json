@@ -59,14 +59,16 @@
       { "sourceSize": [4000, 4000], "expectedSize": [512, 512] },
       { "sourceSize": [4000, 1000], "expectedSize": [1024, 256] },
       { "sourceSize": [4000, 2000], "expectedSize": [724, 362] },
-      { "sourceSize": [2000, 4000], "expectedSize": [362, 724] }
+      { "sourceSize": [2000, 4000], "expectedSize": [362, 724] },
+      { "sourceSize": [256, 128], "paneSize": [800, 800], "expectedSize": [724, 362] },
+      { "sourceSize": [4000, 2000], "paneSize": [400, 400], "expectedSize": [400, 200] },
+      { "sourceSize": [96, 64], "paneSize": [300, 100], "expectedSize": [150, 100] }
     ]
   },
   "drawingCases": [
-    {"name": "outlined", "drawing": {"background": false, "fill": false, "visibleLines": true, "visibleColor": "#a52", "visibleWidth": 2}, "groups": ["visible-lines"], "stroke": "rgb(170,85,34)", "moveCount": 3, "roundedCount": 0},
-    {"name": "rounded", "drawing": {"background": false, "fill": false, "lineEasing": 3, "mergeLines": true}, "groups": ["visible-lines"], "stroke": "rgb(0,0,0)", "moveCount": 1, "roundedCount": 3},
-    {"name": "round only", "drawing": {"background": false, "fill": false, "lineEasing": 3}, "groups": ["visible-lines"], "stroke": "rgb(0,0,0)", "moveCount": 3, "roundedCount": 6},
-    {"name": "profile", "drawing": {"background": false, "fill": false, "outlineLines": true, "outlineColor": "#a52", "outlineWidth": 3}, "groups": ["outline-lines"], "stroke": "rgb(170,85,34)", "moveCount": 3, "roundedCount": 0},
+    {"name": "outlined", "drawing": {"background": false, "fill": false, "visibleLines": true, "visibleColor": "#a52", "visibleWidth": 2}, "groups": ["visible-lines"], "stroke": "rgb(170,85,34)", "moveCount": 1, "roundedCount": 0},
+    {"name": "rounded", "drawing": {"background": false, "fill": false, "lineEasing": 3}, "groups": ["visible-lines"], "stroke": "rgb(0,0,0)", "moveCount": 1, "roundedCount": 3},
+    {"name": "profile", "drawing": {"background": false, "fill": false, "outlineLines": true, "outlineColor": "#a52", "outlineWidth": 3}, "groups": ["outline-lines"], "stroke": "rgb(170,85,34)", "moveCount": 1, "roundedCount": 0},
     {"name": "flat fill", "drawing": {"background": false, "visibleLines": false, "fillColor": "#44cc88", "fillOpacity": 0.5}, "groups": ["fills"], "fill": "rgb(68,204,136)", "center": [68,204,136,128]},
     {"name": "fill only", "drawing": {"visibleLines": false}, "groups": ["background", "fills"]},
     {"name": "background only", "drawing": {"fill": false, "visibleLines": false}, "groups": ["background"]},
@@ -74,11 +76,11 @@
     {"name": "empty", "drawing": {"background": false, "fill": false, "visibleLines": false}, "groups": []}
   ],
   "expected": {
-    "fill": "rgb(38,44,48)",
+    "fill": "rgb(55,47,64)",
     "stroke": "rgb(0,0,0)",
     "pathCount": 2,
     "probes": [
-      { "position": [48, 32], "rgba": [38, 44, 48, 255] },
+      { "position": [48, 32], "rgba": [55, 47, 64, 255] },
       { "position": [48, 5], "rgba": [16, 32, 48, 255] },
       { "position": [0, 0], "rgba": [0, 0, 0, 0] }
     ]

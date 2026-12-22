@@ -1,0 +1,111 @@
+{
+ "label": "tech.semio.fleet.replica",
+ "vectors": [
+  {
+   "name": "a re-provisioned agent runs under the host: Semio Fleet Host is responsible",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n<key>Label</key><string>tech.semio.fleet.replica</string>\n<key>ProgramArguments</key><array><string>/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost</string><string>/bin/sh</string><string>/Users/w/Library/Application Support/semio/fleet/entry/boot.sh</string><string>run</string></array>\n</dict>\n</plist>\n",
+   "expected": {
+    "kind": "host",
+    "name": "Semio Fleet Host",
+    "path": "/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app"
+   },
+   "binary": {
+    "en": "Semio Fleet Host (/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app)",
+    "de": "Semio Fleet Host (/Users/w/Library/Application Support/semio/fleet/host/SemioFleetHost.app)"
+   }
+  },
+  {
+   "name": "an agent from before the host starts /bin/sh with boot.sh: /bin/sh is responsible",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n<key>Label</key><string>tech.semio.fleet.replica</string>\n<key>ProgramArguments</key><array><string>/bin/sh</string><string>/Users/w/Library/Application Support/semio/fleet/entry/boot.sh</string><string>run</string></array>\n</dict>\n</plist>\n",
+   "expected": {
+    "kind": "program",
+    "name": "sh",
+    "path": "/bin/sh"
+   },
+   "binary": {
+    "en": "/bin/sh",
+    "de": "/bin/sh"
+   }
+  },
+  {
+   "name": "an agent that starts the repo launcher names the launcher as installed",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n<key>Label</key><string>tech.semio.fleet.replica</string>\n<key>ProgramArguments</key><array><string>/Users/w/.local/share/semio/launcher/bin/repo</string><string>replica</string><string>run</string></array>\n</dict>\n</plist>\n",
+   "expected": {
+    "kind": "program",
+    "name": "repo",
+    "path": "/Users/w/.local/share/semio/launcher/bin/repo"
+   },
+   "binary": {
+    "en": "/Users/w/.local/share/semio/launcher/bin/repo",
+    "de": "/Users/w/.local/share/semio/launcher/bin/repo"
+   }
+  },
+  {
+   "name": "escaped characters of the program are decoded",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n<key>Label</key><string>tech.semio.fleet.replica</string>\n<key>ProgramArguments</key><array><string>/opt/R&amp;D &lt;x&gt;/sh</string><string>run</string></array>\n</dict>\n</plist>\n",
+   "expected": {
+    "kind": "program",
+    "name": "sh",
+    "path": "/opt/R&D <x>/sh"
+   },
+   "binary": {
+    "en": "/opt/R&D <x>/sh",
+    "de": "/opt/R&D <x>/sh"
+   }
+  },
+  {
+   "name": "a missing property list names neither",
+   "plist": null,
+   "expected": null,
+   "binary": {
+    "en": "the program of tech.semio.fleet.replica",
+    "de": "das Programm von tech.semio.fleet.replica"
+   }
+  },
+  {
+   "name": "an empty file names neither",
+   "plist": "",
+   "expected": null,
+   "binary": {
+    "en": "the program of tech.semio.fleet.replica",
+    "de": "das Programm von tech.semio.fleet.replica"
+   }
+  },
+  {
+   "name": "a truncated property list names neither",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n<key>Label</key><string>tech.semio.fleet.replica</string>\n<key>ProgramArguments</key><array><string>/bin/sh</string><string>/Users/w/Library/Application Support/semio/fleet/entry/boot.sh</string><string>run</string></arra",
+   "expected": null,
+   "binary": {
+    "en": "the program of tech.semio.fleet.replica",
+    "de": "das Programm von tech.semio.fleet.replica"
+   }
+  },
+  {
+   "name": "text that is no property list names neither",
+   "plist": "launchd job tech.semio.fleet.replica\n",
+   "expected": null,
+   "binary": {
+    "en": "the program of tech.semio.fleet.replica",
+    "de": "das Programm von tech.semio.fleet.replica"
+   }
+  },
+  {
+   "name": "a property list without ProgramArguments names neither",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n<key>Label</key><string>tech.semio.fleet.replica</string>\n</dict>\n</plist>\n",
+   "expected": null,
+   "binary": {
+    "en": "the program of tech.semio.fleet.replica",
+    "de": "das Programm von tech.semio.fleet.replica"
+   }
+  },
+  {
+   "name": "an empty ProgramArguments names neither",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n<key>ProgramArguments</key><array></array>\n</dict>\n</plist>\n",
+   "expected": null,
+   "binary": {
+    "en": "the program of tech.semio.fleet.replica",
+    "de": "das Programm von tech.semio.fleet.replica"
+   }
+  }
+ ]
+}

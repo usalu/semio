@@ -1,0 +1,11 @@
+# Original command archive parent pages
+
+Restored authenticated g1-m02 command owner SHA256 da7afb2536a109bf36f2c22bdf02cb1d9f70b074845f55da23fcec52fbade95f and original decoder SHA256 862c359db3bba0c92eb807cad89733b5d20a2a73f5277677e6aad73bbf2a2b87. The decoder retains and meters paged parent data for the exact archive-load tag and transfers that owner with paid preparation; the accessor exposes that owner and its controlled retirement is paid. The other five inspected decoder sources match the authenticated peer, the archive ingress crate is already a direct dependency, and the paged reader method exists in the replication source reader.
+
+No Cargo build was started. repo limits --strict reports a separate test-unit source admission overage: semio-os-channel test has 4056/4000 active lines, requiring test topology separation; no production overage was reported in this check.
+
+The channel test closure was reduced by relocating its projection test to the existing channel companion and its two emit tests to the existing reply-prefix integration target; the corresponding public APIs and existing fixtures are used. Following the existing repository convention, the production library test harness is disabled while the four existing integration targets remain declared. TOML and path validation confirms those targets and the three moved test functions remain mounted; no dependency or lock edge changed.
+
+The library production closure was separately 4017/4000 active lines, so its pure archive-load state, status, outcome and refusal types were moved to the already-declared archive owner, with channel public reexports retained and the original wire mapping and errors kept in channel code. Strict limits now report zero over; the channel production unit remains near at 3971/4000. The rustfmt syntax check was cancelled while waiting for capacity to avoid competing with the active build. No Cargo test or compilation was launched.
+
+A read-only compile-contract audit found the extracted types have their existing archive-owner value dependency, channel root and testkit reexports are present, local wire functions preserve the original tags and malformed error, and the moved test functions use public APIs and existing dependencies. Rust compilation remains pending.

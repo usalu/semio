@@ -23,8 +23,8 @@ impl OwnedWebpPrelude{
         let state=PreludeState::capture(&cursor);let mut progress=turn.progress;progress.copied_items+=1;progress.copied_bytes+=own;self.state=state;Ok(Ok(Some(OwnedPreludeTurn{progress,outcome:self.state.outcome()})))
     }
     pub(crate) fn retirement_empty(&self)->bool{self.source.capacity()==0}
-    pub(crate) fn retirement_demand(&self)->crate::job::retire_one::Quote{crate::job::retire_one::vector(&self.source)}
-    pub(crate) fn retire_one(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,ValueError>{crate::job::retire_one::release_vec(&mut self.source,effect)}
+    pub(crate) fn retirement_demand(&self)->crate::retire_one::Quote{crate::retire_one::vector(&self.source)}
+    pub(crate) fn retire_one(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,ValueError>{crate::retire_one::release_vec(&mut self.source,effect)}
     /// 📤️ Returns the exact original bytes, abandoning any unfinished prelude.
     pub fn take_source(input:&mut Option<Self>,cancelled:bool,effect:&mut RetainedAllocationEffect<'_>)->Result<Result<Option<(Vec<u8>,RetainedCloneProgress)>,WebpPreludeError>,ValueError>{
         if cancelled{return Ok(Err(WebpPreludeError::Cancelled));}if input.is_none(){return Ok(Err(WebpPreludeError::MissingSource));}

@@ -1,6 +1,7 @@
 //! 🧯️ The mass-delete circuit breaker of the shared worktree replica in Rust, the twin of `./🟦️.ts`: more than `maximumDeletes` deletes of one origin within the window, or the delete of a root manifest, latches the breaker until the operator confirms. Every number comes from `./🧬️schema/🔣️.json`.
 //! @see ./🧬️schema/🔣️.json
 
+use semio_framework_replica_journal::faults::finding_text_maximum;
 use serde_json::{json, Value};
 use std::{collections::{BTreeMap, HashMap}, sync::LazyLock};
 
@@ -208,14 +209,14 @@ pub fn expand(groups: &[Value]) -> Vec<Item> {
 /// 💬️ Renders one catalogue message in one language.
 pub fn text(language: Language, key: &str, variables: &HashMap<&str, String>) -> String {
     let shown: Vec<(&str, &str)> = variables.iter().map(|(name, value)| (*name, value.as_str())).collect();
-    semio_framework_runtime_language::render(MESSAGES[key][match language { Language::En => "en", Language::De => "de" }].as_str(), key, &shown)
+    semio_framework_runtime_language::render_bounded(MESSAGES[key][match language { Language::En => "en", Language::De => "de" }].as_str(), key, &shown, finding_text_maximum())
 }
 
 /// 🩺️ The bilingual finding of a latched breaker for the health record; `kind` is `publish-paused` or `apply-quarantined`.
 pub fn finding(kind: &str, origin: &str, latch: &Latch, count: u64, policy: &Policy) -> Value {
     let variables = HashMap::from([("count", count.to_string()), ("origin", origin.to_owned()), ("limit", policy.maximum_deletes.to_string()), ("seconds", ((policy.window_milliseconds + 500) / 1000).to_string()), ("percent", (ShareRule::standard().basis_points as f64 / 100.0).to_string()), ("roots", latch.roots.iter().take(policy.sample_limit).cloned().collect::<Vec<_>>().join(", ")), ("paths", latch.sample.join(", "))]);
     let key = format!("finding.{kind}.{}", latch.reason.name());
-    json!({"version": 1, "kind": kind, "origin": origin, "reason": latch.reason.name(), "count": count, "sinceMs": latch.since_ms, "sample": latch.sample, "en": text(Language::En, &key, &variables), "de": text(Language::De, &key, &variables)})
+    json!({"version": 1, "kind": kind, "origin": origin, "reason": latch.reason.name(), "count": count, "sinceMs": latch.since_ms, "sample": latch.sample.iter().map(|path| semio_framework_runtime_language::clipped(path, finding_text_maximum())).collect::<Vec<_>>(), "en": text(Language::En, &key, &variables), "de": text(Language::De, &key, &variables)})
 }
 
 /// 🔬️ The latch of its JSON object.

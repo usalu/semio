@@ -16,7 +16,7 @@ const defaultModifiedMs=(path:string):number|undefined=>{try{return statSync(pat
 
 type CompilerSourceSpanV1=Readonly<{file_name?:unknown;is_primary?:unknown;expansion?:Readonly<{span?:CompilerSourceSpanV1}>|null}>;
 
-/** 📍️ Resolves Cargo's package-version paths and watches the outer call site of a macro expansion in the failing package. */
+/** 📍️ Resolves observed Cargo span paths and watches the outer call site of a macro expansion in the failing package. */
 export function failedCompilerMessageFilesV1(message:Readonly<{package_id?:unknown;manifest_path?:unknown;target?:Readonly<{src_path?:unknown}>;message?:Readonly<{spans?:readonly CompilerSourceSpanV1[]}>}>,cwd:string,cargoWorkspace:string,primarySpansOnly=false,exists:(path:string)=>boolean=existsSync):readonly string[]{
  const root=resolve(cwd),manifest=typeof message.manifest_path==="string"&&message.manifest_path?resolve(root,message.manifest_path):undefined;
  const workspace=resolve(cargoWorkspace);
@@ -52,7 +52,7 @@ export function failedCompilerMessageFilesV1(message:Readonly<{package_id?:unkno
   const repositoryRelative=sourceAnchors.includes(repositoryPath)||externalFolders.some(folder=>under(folder,repositoryPath))||(!workspacePresent&&(rootPresent||rootOwned));
   const base=remapped?(packageInWorkspace&&sourceName.startsWith(packageInWorkspace+"/")?root:pkg):repositoryRelative?root:workspace;
   const path=resolve(base,sourceName);
-  if(repositoryFile(path))files.add(path);
+  if(repositoryFile(path)&&exists(path))files.add(path);
  }
  return [...files];
 }

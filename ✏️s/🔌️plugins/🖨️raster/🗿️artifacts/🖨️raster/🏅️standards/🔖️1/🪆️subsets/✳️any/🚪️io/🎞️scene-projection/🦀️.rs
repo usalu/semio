@@ -1,7 +1,13 @@
 //! 🎞️ Shared read-only Raster scene projection.
 
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot;
 use semio_framework_pack_json::Value;
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::fmt::Write;
+use std::rc::Rc;
+use std::sync::{Arc, Weak};
 
 /// 📡️ Document JSON for the WASM compositor, omitting embedded assets — mirrors premigration
 /// `rasterDocumentToSyncJson`. Stays app-level next to {@link raster_scene}, its only caller.
@@ -19,20 +25,67 @@ pub fn document_sync_json(document: &RasterSnapshot) -> String {
     semio_framework_pack_json::from_dsl_value(&semio_framework_value::DslValue::Object(fields)).to_string()
 }
 
-/// 🧩️ Resolves every asset handle on `document.assets` back to its real `RasterImageAsset` bytes
-/// through the working-scene cache accessor (`crate::raster_asset`, ticket
-/// `26/08/12/UNIFIED-COMPOSABLE-ARTIFACT-SYSTEM` — `document.assets` now stores composed
-/// `stdio.semio.image` CHILD handles, not embedded bytes) — the ONE call site the WASM compositor's
-/// real pixel bytes funnel through. A handle whose content is not (or no longer) cached is honestly
-/// omitted rather than serialized as an empty/garbage blob (documented staleness gap, matches every
-/// other exemplar in this ticket).
+/// 🗃️ One image already encoded for a scene, kept while any snapshot still owns its decoded content.
+struct EncodedImage {
+    owner: Weak<SemioImageSnapshot>,
+    data: Rc<str>,
+}
+
+thread_local! {
+    static ENCODED_IMAGES: RefCell<BTreeMap<String, EncodedImage>> = const { RefCell::new(BTreeMap::new()) };
+}
+
+#[cfg(test)]
+thread_local! {
+    static IMAGE_ENCODES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// 🔢️ Images this thread has PNG-encoded, and the encodings it still holds.
+#[cfg(test)]
+pub(crate) fn scene_image_census() -> (usize, usize) {
+    (IMAGE_ENCODES.get(), ENCODED_IMAGES.with_borrow(BTreeMap::len))
+}
+
+/// 🪙️ The base64 PNG of the image named by the content digest `digest`, encoded on first sight only.
+fn encoded_image(memo: &mut BTreeMap<String, EncodedImage>, digest: &str, image: &Arc<SemioImageSnapshot>) -> Option<Rc<str>> {
+    if let Some(entry) = memo.get_mut(digest) {
+        entry.owner = Arc::downgrade(image);
+        return Some(entry.data.clone());
+    }
+    let asset = crate::raster_asset_from_semio_image_snapshot(image).ok()?;
+    #[cfg(test)]
+    IMAGE_ENCODES.set(IMAGE_ENCODES.get() + 1);
+    let data: Rc<str> = semio_framework_value::bytes::encode_base64(asset.data.as_slice()).into();
+    memo.insert(digest.to_owned(), EncodedImage { owner: Arc::downgrade(image), data: data.clone() });
+    Some(data)
+}
+
+/// 🧩️ Names every materialized image of `document.assets` by the content digest of its child handle, as
+/// `{ assetId: { digest, mime, width, height, data } }`. The bytes of a digest are PNG-encoded once and
+/// reused until no snapshot owns that content any more; a handle without materialized content is omitted.
+///
+/// @see the paint host's image ledger (`🖌️Paint2dHost/🖼️images`), which decodes a digest only when its canvas lacks it
 pub fn assets_json_from_document(document: &RasterSnapshot) -> String {
-    let resolved: std::collections::BTreeMap<String, semio_s_artifact_raster_raster_model::RasterImageAsset> = document.assets.keys().filter_map(|asset_id| crate::raster_asset(&document.assets, asset_id).map(|asset| (asset_id.clone(), asset))).collect();
-    let object: semio_framework_pack_json::Object = resolved.into_iter().map(|(id, asset)| {
-        let fields = [("mime".to_string(), Value::String(asset.mime)), ("data".to_string(), Value::String(semio_framework_value::bytes::encode_base64(asset.data.as_slice())))].into_iter().collect();
-        (id, Value::Object(fields))
-    }).collect();
-    semio_framework_pack_json::to_string(&Value::Object(object))
+    ENCODED_IMAGES.with_borrow_mut(|memo| {
+        let resolved: BTreeMap<&str, (&str, Arc<SemioImageSnapshot>, Rc<str>)> = document.assets.keys().filter_map(|asset_id| {
+            let handle = document.assets.get(asset_id)?;
+            let image = handle.local_owner::<SemioImageSnapshot>()?;
+            let data = encoded_image(memo, &handle.child_id, &image)?;
+            Some((asset_id.as_str(), (handle.child_id.as_str(), image, data)))
+        }).collect();
+        memo.retain(|_, entry| entry.owner.strong_count() > 0);
+        let quoted = |text: &str| semio_framework_pack_json::to_string(&Value::String(text.to_owned()));
+        let mut json = String::with_capacity(2 + resolved.values().map(|(_, _, data)| data.len() + 192).sum::<usize>());
+        json.push('{');
+        for (asset_id, (digest, image, data)) in resolved {
+            if json.len() > 1 {
+                json.push(',');
+            }
+            let _ = write!(json, "{}:{{\"digest\":{},\"mime\":\"image/png\",\"width\":{},\"height\":{},\"data\":\"{data}\"}}", quoted(asset_id), quoted(digest), image.width, image.height);
+        }
+        json.push('}');
+        json
+    })
 }
 
 
@@ -49,3 +102,9 @@ pub fn raster_readonly_scene(document: &RasterSnapshot, view_mode: &str) -> semi
         pixel_selection_json: None, view_mode: view_mode.into(), composite_viewport_json: None, lanes: Vec::new(),
     }
 }
+
+//#region 🧪️Tests
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;
+//#endregion 🧪️Tests

@@ -11,7 +11,10 @@ modules = [
     ("plan", "📐️instance-plan-math-and-outline/🦀️.rs"),
     ("lines", "📏️line-primitives/🦀️.rs"),
 ]
+layers = repo / "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🗃️model/🏷️source-layers/🦀️.rs"
 source = '''extern crate self as semio_framework_async_slots;
+extern crate self as infinite_world;
+#[path = "LAYERS"] pub mod world;
 pub fn boxed_fixed_slots<T, const N: usize>(mut f: impl FnMut() -> T) -> Box<[T; N]> { Box::new(std::array::from_fn(|_| f())) }
 mod outer {
     pub struct RendererAssetPageCursor;
@@ -24,7 +27,8 @@ mod outer {
     const RENDERER_ASSET_PARSE_BLOCK_BYTES: usize = 1024;
     mod glb {
         use super::*;
-        use std::collections::HashMap;
+        use std::collections::{BTreeMap, HashMap};
+        use infinite_world::world::World3dEdgeLayer;
         fn glb_texture_wrap(v: u16) -> Result<(), &'static str> { matches!(v, 33071 | 10497 | 33648).then_some(()).ok_or("wrap") }
         fn glb_mag_filter(v: Option<u16>) -> Result<(), &'static str> { matches!(v, None | Some(9729 | 9728)).then_some(()).ok_or("mag") }
         fn glb_min_filter(v: Option<u16>) -> Result<(), &'static str> { matches!(v, None | Some(9729 | 9728 | 9984 | 9985 | 9986 | 9987)).then_some(()).ok_or("min") }
@@ -46,5 +50,5 @@ impl GlbMaterializeCursor { fn new(_: GlbSchemaOutput) -> Self { Self } }
     }
 }
 '''
-output.write_text(source)
+output.write_text(source.replace('LAYERS', str(layers)))
 print(output)

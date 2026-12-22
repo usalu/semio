@@ -6,6 +6,10 @@
     "pageBytes": 131072,
     "maximumBytes": 4194304,
     "sceneSupportKey": "framework.resource.scene.v1",
+    "contentBodyKey": "framework.scene.content",
+    "contentBatchBytes": 786432,
+    "contentBatchResources": 96,
+    "contentSupportOffset": 1,
     "requestAction": "setWindowResourcePage",
     "requestOwnerArgument": "ownerKey"
   }

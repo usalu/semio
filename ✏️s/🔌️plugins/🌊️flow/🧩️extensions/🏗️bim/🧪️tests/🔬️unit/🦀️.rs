@@ -1,145 +1,171 @@
 use super::*;
 use flow_extension_sdk::{build_manifest_json, evaluate_json, flow_extension_topic_contribution};
+use neural_engine::{Atom, ColdOwner, Dictionary, Value};
+use semio_framework_pack_json::{JsonMemberPolicy, Value as Json};
+use std::collections::{BTreeSet, HashMap};
 
-/// 🧊️ One channel payload, cloned straight into a cold boundary: the clone outlives the OUT
-/// dictionary it came from, so it becomes the FINAL owner of its own pairs and must be retired.
-fn channel_payload(out: &Dictionary, channel: &str) -> neural_engine::ColdOwner<Dictionary> {
-    neural_engine::ColdOwner::new(out.get(channel).and_then(|v| v.as_dictionary()).cloned().expect("channel payload"))
+type Outputs = HashMap<String, ColdOwner<Dictionary>>;
+
+fn parse(text: &str) -> Json {
+    semio_framework_pack_json::parse(text, JsonMemberPolicy::Reject).unwrap()
 }
 
-/// 🌱️ Wire-shape twin of [`super::number_dictionary`], built with the first-party
-/// `pack::json::Value` instead of `Dictionary`'s own `serde` codec — for JSON-text tests only.
-fn json_number(value: f64) -> semio_framework_pack_json::Value {
-    semio_framework_pack_json::object([("$schema".to_string(), semio_framework_pack_json::Value::from("number")), ("value".to_string(), semio_framework_pack_json::Value::from(value))])
+fn fixtures() -> Vec<Json> {
+    parse(include_str!("../🧫️fixtures/🔣️.json")).get("cases").and_then(Json::as_array).unwrap().clone()
 }
 
-#[semio_framework_async_macros::async_test]
-async fn wall_element_emits_wall_schema() {
-    let mut reg = Registry::new();
-    register(&mut reg);
-    let reg = neural_engine::ColdOwner::new(reg);
-    let out = reg.dispatch_cold("bim.element.wall", Dictionary::new().insert("length", Value::Dictionary(number_dictionary(5.0))).insert("height", Value::Dictionary(number_dictionary(3.0))).insert("thickness", Value::Dictionary(number_dictionary(0.2))))
-        .unwrap();
-    let wall = channel_payload(&out, "wall");
-    assert_eq!(wall.schema(), Some("wall"));
-    assert_eq!(read_field_number(&wall, "length"), Some(5.0));
+fn text_at<'a>(value: &'a Json, key: &str) -> &'a str {
+    value.get(key).and_then(Json::as_str).unwrap_or_else(|| panic!("missing text {key}"))
 }
 
-#[semio_framework_async_macros::async_test]
-async fn assemble_story_splits_spaces() {
-    let mut reg = Registry::new();
-    register(&mut reg);
-    let reg = neural_engine::ColdOwner::new(reg);
-    let wall = channel_payload(
-        &reg.dispatch_cold("bim.element.wall", Dictionary::new().insert("length", Value::Dictionary(number_dictionary(4.0))).insert("height", Value::Dictionary(number_dictionary(2.8))).insert("thickness", Value::Dictionary(number_dictionary(0.2))))
-            .unwrap(),
-        "wall",
-    );
-    let space = channel_payload(
-        &reg.dispatch_cold("bim.element.space", Dictionary::new().insert("name", Value::Dictionary(text_dictionary("Lobby"))).insert("area", Value::Dictionary(number_dictionary(40.0))).insert("height", Value::Dictionary(number_dictionary(3.0))))
-            .unwrap(),
-        "space",
-    );
-    let slab = channel_payload(
-        &reg.dispatch_cold("bim.element.slab", Dictionary::new().insert("width", Value::Dictionary(number_dictionary(10.0))).insert("depth", Value::Dictionary(number_dictionary(8.0))).insert("thickness", Value::Dictionary(number_dictionary(0.25))))
-            .unwrap(),
-        "slab",
-    );
-    let story = channel_payload(
-        &reg.dispatch_cold(
-            "bim.assemble.story",
-            Dictionary::new()
-                .insert("elevation", Value::Dictionary(number_dictionary(0.0)))
-                .insert("height", Value::Dictionary(number_dictionary(3.0)))
-                .insert("slab", Value::Dictionary(slab.into_inner()))
-                .insert("elements", Value::Dictionary(Dictionary::new().insert("0", Value::Dictionary(wall.into_inner())).insert("1", Value::Dictionary(space.into_inner())))),
-        )
-        .unwrap(),
-        "story",
-    );
-    assert_eq!(story.schema(), Some("story"));
-    let elements = story.get("elements").and_then(|value| value.as_dictionary()).unwrap();
-    let spaces = story.get("spaces").and_then(|value| value.as_dictionary()).unwrap();
-    assert_eq!(list_indices(elements).len(), 1);
-    assert_eq!(list_indices(spaces).len(), 1);
-    assert_eq!(read_field_text(spaces.get("0").and_then(|value| value.as_dictionary()).unwrap(), "name"), Some("Lobby".into()));
+fn entries(value: Option<&Json>) -> Vec<(&str, &Json)> {
+    value.and_then(Json::as_object).map(|object| object.iter().collect()).unwrap_or_default()
 }
 
-#[semio_framework_async_macros::async_test]
-async fn assemble_building_and_measure_floor_area() {
-    let mut reg = Registry::new();
-    register(&mut reg);
-    let reg = neural_engine::ColdOwner::new(reg);
-    let slab = channel_payload(
-        &reg.dispatch_cold("bim.element.slab", Dictionary::new().insert("width", Value::Dictionary(number_dictionary(10.0))).insert("depth", Value::Dictionary(number_dictionary(8.0))).insert("thickness", Value::Dictionary(number_dictionary(0.25))))
-            .unwrap(),
-        "slab",
-    );
-    let story = channel_payload(
-        &reg.dispatch_cold("bim.assemble.story", Dictionary::new().insert("height", Value::Dictionary(number_dictionary(3.0))).insert("slab", Value::Dictionary(slab.into_inner())).insert("elements", Value::Dictionary(Dictionary::new()))).unwrap(),
-        "story",
-    );
-    let building = channel_payload(
-        &reg.dispatch_cold("bim.assemble.building", Dictionary::new().insert("name", Value::Dictionary(text_dictionary("Tower"))).insert("stories", Value::Dictionary(Dictionary::new().insert("0", Value::Dictionary(story.into_inner()))))).unwrap(),
-        "building",
-    );
-    assert_eq!(building.schema(), Some("building"));
-    let area = channel_payload(&reg.dispatch_cold("bim.measure.floorArea", Dictionary::new().insert("building", Value::Dictionary(building.into_inner()))).unwrap(), "floorArea");
-    assert_eq!(area.schema(), Some("number"));
-    assert_eq!(read_field_number(&area, "value"), Some(80.0));
+fn typed(schema: &str, value: Atom) -> Value {
+    Value::Dictionary(Dictionary::with_schema(schema).insert("value", Value::Atom(value)))
+}
+
+fn listed(items: impl Iterator<Item = Value>) -> Value {
+    Value::Dictionary(items.enumerate().fold(Dictionary::with_schema("list"), |list, (index, item)| list.insert(index.to_string(), item)))
+}
+
+/// 🧱️ A fixture value written as a record: atoms stay bare.
+fn raw(value: &Json) -> Value {
+    match value {
+        Json::Null => Value::Atom(Atom::Null),
+        Json::Bool(value) => Value::Atom(Atom::Boolean(*value)),
+        Json::Number(value) => Value::Atom(Atom::Decimal(value.as_f64())),
+        Json::String(value) => Value::Atom(Atom::String(value.clone())),
+        Json::Array(items) => listed(items.iter().map(raw)),
+        Json::Object(object) => Value::Dictionary(object.iter().fold(Dictionary::new(), |dictionary, (key, value)| dictionary.insert(key, raw(value)))),
+    }
+}
+
+/// 🔌️ A fixture value as it arrives on a wire: scalars are wrapped, references take an earlier output.
+fn wired(value: &Json, outputs: &Outputs) -> Value {
+    match value {
+        Json::Bool(value) => typed("boolean", Atom::Boolean(*value)),
+        Json::Number(value) => typed("number", Atom::Decimal(value.as_f64())),
+        Json::String(value) => typed("text", Atom::String(value.clone())),
+        Json::Array(items) => listed(items.iter().map(|item| wired(item, outputs))),
+        Json::Object(_) => match value.get("$ref").and_then(Json::as_str) {
+            Some(reference) => {
+                let (alias, channel) = reference.split_once('.').unwrap();
+                outputs[alias].get(channel).unwrap_or_else(|| panic!("no output {reference}")).clone()
+            }
+            None => raw(value),
+        },
+        Json::Null => Value::Atom(Atom::Null),
+    }
+}
+
+fn input_of(case: &Json, outputs: &Outputs) -> Dictionary {
+    entries(case.get("input")).into_iter().fold(Dictionary::new(), |input, (key, value)| input.insert(key, wired(value, outputs)))
+}
+
+fn lookup<'a>(output: &'a Dictionary, path: &str) -> Option<&'a Value> {
+    let mut segments = path.split('.');
+    let first = output.get(segments.next()?)?;
+    segments.try_fold(first, |value, segment| value.as_dictionary()?.get(segment))
+}
+
+fn assert_expected(name: &str, output: &Dictionary, path: &str, expected: &Json) {
+    let actual = lookup(output, path).filter(|value| !value.is_null()).map(|value| value.as_atom().unwrap_or_else(|| panic!("{name}: {path} is not an atom")));
+    match expected {
+        Json::Null => assert!(lookup(output, path).is_none_or(Value::is_null), "{name}: {path} should be absent"),
+        Json::Bool(expected) => assert_eq!(actual.and_then(Atom::as_bool), Some(*expected), "{name}: {path}"),
+        Json::String(expected) => assert_eq!(actual.and_then(Atom::as_str), Some(expected.as_str()), "{name}: {path}"),
+        Json::Number(expected) => {
+            let actual = actual.and_then(Atom::as_f64).unwrap_or_else(|| panic!("{name}: {path} is missing"));
+            assert!((actual - expected.as_f64()).abs() <= 1e-6 * expected.as_f64().abs().max(1.0), "{name}: {path} is {actual}");
+        }
+        _ => panic!("{name}: unsupported expectation"),
+    }
 }
 
 #[semio_framework_async_macros::async_test]
-async fn measure_gross_volume() {
-    let mut reg = Registry::new();
-    register(&mut reg);
-    let reg = neural_engine::ColdOwner::new(reg);
-    let slab = channel_payload(
-        &reg.dispatch_cold("bim.element.slab", Dictionary::new().insert("width", Value::Dictionary(number_dictionary(10.0))).insert("depth", Value::Dictionary(number_dictionary(10.0))).insert("thickness", Value::Dictionary(number_dictionary(0.25))))
-            .unwrap(),
-        "slab",
-    );
-    let story = channel_payload(
-        &reg.dispatch_cold("bim.assemble.story", Dictionary::new().insert("height", Value::Dictionary(number_dictionary(3.0))).insert("slab", Value::Dictionary(slab.into_inner())).insert("elements", Value::Dictionary(Dictionary::new()))).unwrap(),
-        "story",
-    );
-    let building = channel_payload(
-        &reg.dispatch_cold("bim.assemble.building", Dictionary::new().insert("name", Value::Dictionary(text_dictionary("Block"))).insert("stories", Value::Dictionary(Dictionary::new().insert("0", Value::Dictionary(story.into_inner()))))).unwrap(),
-        "building",
-    );
-    let volume = channel_payload(&reg.dispatch_cold("bim.measure.grossVolume", Dictionary::new().insert("building", Value::Dictionary(building.into_inner()))).unwrap(), "grossVolume");
-    assert_eq!(read_field_number(&volume, "value"), Some(300.0));
+async fn shared_cases_hold() {
+    let registry = ColdOwner::new(module_registry());
+    for case in fixtures() {
+        let name = text_at(&case, "name");
+        let mut outputs = Outputs::new();
+        for step in case.get("steps").and_then(Json::as_array).into_iter().flatten() {
+            let output = registry.dispatch_cold(text_at(step, "operator"), input_of(step, &outputs)).unwrap_or_else(|error| panic!("{name}: {error}"));
+            outputs.insert(text_at(step, "as").to_string(), output);
+        }
+        let result = registry.dispatch_cold(text_at(&case, "operator"), input_of(&case, &outputs));
+        match case.get("refusal").and_then(Json::as_str) {
+            Some(refusal) => assert_eq!(result.map(|_| ()).map_err(|error| error.to_string()), Err(format!("invalid input: {refusal}")), "{name}"),
+            None => {
+                let output = result.unwrap_or_else(|error| panic!("{name}: {error}"));
+                for (path, expected) in entries(case.get("expect")) {
+                    assert_expected(name, &output, path, expected);
+                }
+            }
+        }
+    }
+}
+
+fn assert_unique<'a>(operator: &str, what: &str, values: impl Iterator<Item = &'a str>) {
+    let values: Vec<&str> = values.collect();
+    assert_eq!(values.iter().collect::<BTreeSet<_>>().len(), values.len(), "{operator}: {what} repeat in {values:?}");
+}
+
+fn assert_translated(entry: Option<&Json>, id: &str) {
+    for language in ["en", "de"] {
+        let text = entry.and_then(|entry| entry.get(language)).and_then(Json::as_str).unwrap_or("");
+        assert!(!text.is_empty() && text != id, "{id}: {language} is missing");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn every_operator_is_complete() {
+    let registry = ColdOwner::new(module_registry());
+    let translations = parse(include_str!("../../🌐️translations/🔣️.json"));
+    let cases = fixtures();
+    for info in registry.operator_infos() {
+        let id = info.id.as_str();
+        let own: Vec<&Json> = cases.iter().filter(|case| text_at(case, "operator") == id).collect();
+        assert!(own.len() >= 3, "{id}: needs a normal, an edge and a refusal case");
+        assert!(info.group == ["Schemas"] || own.iter().any(|case| case.get("refusal").is_some()), "{id}: no refusal case");
+        assert!(info.icon.starts_with("emoji:"), "{id}: icon");
+        let entry = translations.get(id);
+        assert_translated(entry.and_then(|entry| entry.get("name")), id);
+        assert_translated(entry.and_then(|entry| entry.get("summary")), id);
+        for side in [&info.inputs, &info.outputs] {
+            for channel in side {
+                assert_translated(entry.and_then(|entry| entry.get("channels")).and_then(|channels| channels.get(&channel.name)), &format!("{id}.{}", channel.name));
+                assert!(!channel.value_types.is_empty(), "{id}.{}: value types", channel.name);
+            }
+            if info.group != ["Schemas"] {
+                assert_unique(id, "codes", side.iter().map(|channel| channel.code.as_str()));
+                assert_unique(id, "abbreviations", side.iter().map(|channel| channel.abbreviation.as_str()));
+                assert_unique(id, "names", side.iter().map(|channel| channel.full_name.as_str()));
+                assert!(side.iter().all(|channel| channel.code.len() <= 2 && channel.abbreviation.len() <= 4 && channel.code != "?"), "{id}: short names");
+                assert!(info.abbreviation.len() <= 4 && info.summary.chars().count() <= 80, "{id}: abbreviation or summary too long");
+            }
+        }
+        if let Some(variadic) = &info.variadic_input {
+            assert_translated(entry.and_then(|entry| entry.get("channels")).and_then(|channels| channels.get(&variadic.slot_key)), &format!("{id}.{}", variadic.slot_key));
+        }
+        assert!(info.inputs.iter().all(|input| info.group == ["Schemas"] || info.outputs.iter().all(|output| output.name != input.name)), "{id}: an output repeats an input");
+    }
 }
 
 #[semio_framework_async_macros::async_test]
 async fn manifest_lists_bim_operators() {
-    let json = build_manifest_json("bim", "Bim", "0.1.0", &neural_engine::ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![]);
-    assert!(json.contains("flow.extension"));
-    assert!(json.contains("bim.element.wall"));
-    assert!(json.contains("bim.assemble.building"));
-    assert!(json.contains("bim.measure.floorArea"));
-    assert!(json.contains("\"building\""));
+    let json = build_manifest_json("bim", "Bim", "0.1.0", &ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![]);
+    for id in ["flow.extension", "bim.element.wall", "bim.assemble.building", "bim.measure.floorArea", "bim.structure.place", "bim.check.model"] {
+        assert!(json.contains(id), "{id}");
+    }
 }
 
 #[semio_framework_async_macros::async_test]
 async fn evaluate_json_wall() {
-    let reg = neural_engine::ColdOwner::new(module_registry());
-    let input_json = semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("length".to_string(), json_number(4.0)), ("height".to_string(), json_number(2.8)), ("thickness".to_string(), json_number(0.2))]));
-    let out_json = evaluate_json(&reg, "bim.element.wall", &input_json);
-    let out = semio_framework_pack_json::parse(&out_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    assert_eq!(out.get("wall").and_then(|value| value.get("$schema")).and_then(semio_framework_pack_json::Value::as_str), Some("wall"));
-}
-
-#[semio_framework_async_macros::async_test]
-async fn schema_component_round_trips_wall() {
-    let mut reg = Registry::new();
-    register(&mut reg);
-    let reg = neural_engine::ColdOwner::new(reg);
-    let built =
-        reg.dispatch_cold("bim.wall", Dictionary::new().insert("length", Value::Dictionary(number_dictionary(5.0))).insert("height", Value::Dictionary(number_dictionary(3.0))).insert("thickness", Value::Dictionary(number_dictionary(0.2)))).unwrap();
-    let wall = channel_payload(&built, "wallOut");
-    let deconstructed = reg.dispatch_cold("bim.wall", Dictionary::new().insert("wall", Value::Dictionary(wall.into_inner()))).unwrap();
-    assert_eq!(deconstructed.get("lengthOut").and_then(|value| value.as_dictionary()).and_then(|dictionary| dictionary.get("value")).and_then(|value| value.as_atom()).and_then(|atom| atom.as_f64()), Some(5.0));
+    let registry = ColdOwner::new(module_registry());
+    let output = parse(&evaluate_json(&registry, "bim.element.wall", r#"{"length":{"$schema":"number","value":4}}"#));
+    assert_eq!(output.get("wall").and_then(|value| value.get("$schema")).and_then(Json::as_str), Some("wall"));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -148,7 +174,7 @@ async fn extension_bundle_extends_flow_and_evaluates() {
 
     let mut original_caller = semio_plugin::app::OriginalFixtureCaller::admit().expect("original extension fixture caller");
 
-    let manifest_json = build_manifest_json("bim", "Bim", "0.1.0", &neural_engine::ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![]);
+    let manifest_json = build_manifest_json("bim", "Bim", "0.1.0", &ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![]);
     let flow_topic = flow_extension_topic_contribution("flow-play", "bim", "Bim", "bim", &manifest_json);
     let procedural3d_topic = flow_extension_topic_contribution("procedural3d-play", "bim", "Bim", "bim", &manifest_json);
     let bundle = ExtensionBundle::new("flow-extension-bim", semio_plugin::LocalizedLabel::native("Bim", "BIM"), "0.1.0")
@@ -163,7 +189,7 @@ async fn extension_bundle_extends_flow_and_evaluates() {
     assert_eq!(installed.extends, "flow");
     assert_eq!(installed.topic_contributions.len(), 2);
     assert_eq!(installed.topic_contributions[0].topic, "flow.extension");
-    let input_json = semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("length".to_string(), json_number(4.0)), ("height".to_string(), json_number(2.8)), ("thickness".to_string(), json_number(0.2))]));
+    let input_json = r#"{"length":{"$schema":"number","value":4}}"#.to_string();
     let req =
         semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("operatorId".to_string(), semio_framework_pack_json::Value::from("bim.element.wall")), ("inputJson".to_string(), semio_framework_pack_json::Value::from(input_json)), ("nodeHash".to_string(), semio_framework_pack_json::Value::from(1_i64))]));
     let out_bytes = (0..65_536).find_map(|_| {

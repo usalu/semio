@@ -42,6 +42,9 @@ pub mod png_decoding;
 #[path = "📸️jpeg-decoding/🦀️.rs"]
 pub mod jpeg_decoding;
 
+#[path = "🎞️gif-decoding/🦀️.rs"]
+mod paged_gif_candidate;
+
 #[path = "🖼️image-decoding/🦀️.rs"]
 pub mod image_decoding;
 

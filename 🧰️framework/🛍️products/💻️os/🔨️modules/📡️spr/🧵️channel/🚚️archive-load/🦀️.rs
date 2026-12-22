@@ -1,76 +1,29 @@
 //! 🚚️ Document-archive load: the load state and status wire types, and the `DocumentArchiveLoadHost` step machine with its outcomes.
 
-use super::{AppCommand, AppFrame, DocumentArchivePack, malformed};
+use super::{AppCommand, AppFrame, DocumentArchivePack, DocumentArchiveLoadState, DocumentArchiveLoadStatus, DocumentArchiveLoadOutcome, DocumentArchiveLoadRefusal, malformed};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[derive(semio_framework_value::RetireOwned)]
-pub enum DocumentArchiveLoadState {
-    Pending,
-    Running,
-    Ready,
-    Cancelled,
-    Fault,
-}
-
-impl DocumentArchiveLoadState {
-    pub(super) fn wire(self) -> u8 {
-        match self {
-            Self::Pending => 0,
-            Self::Running => 1,
-            Self::Ready => 2,
-            Self::Cancelled => 3,
-            Self::Fault => 4,
-        }
-    }
-
-    pub(super) fn from_wire(value: u8) -> Result<Self, protocol::ProtocolError> {
-        match value {
-            0 => Ok(Self::Pending),
-            1 => Ok(Self::Running),
-            2 => Ok(Self::Ready),
-            3 => Ok(Self::Cancelled),
-            4 => Ok(Self::Fault),
-            _ => Err(malformed("document archive load state", 0, "unknown state")),
-        }
+pub(super) fn archive_load_state_wire(state: DocumentArchiveLoadState) -> u8 {
+    match state {
+        DocumentArchiveLoadState::Pending => 0, DocumentArchiveLoadState::Running => 1, DocumentArchiveLoadState::Ready => 2,
+        DocumentArchiveLoadState::Cancelled => 3, DocumentArchiveLoadState::Fault => 4,
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-#[derive(semio_framework_value::RetireOwned)]
-pub struct DocumentArchiveLoadStatus {
-    pub operation: u64,
-    pub state: DocumentArchiveLoadState,
-    pub completed: u64,
-    pub total: u64,
-    /// ⏭️ Events this program holds that the archive lacks: 0 for a replacement, the merge's own count otherwise.
-    pub ahead: u64,
-    pub fault: Vec<u8>,
+pub(super) fn archive_load_state_from_wire(value:u8) -> Result<DocumentArchiveLoadState,protocol::ProtocolError> {
+    match value {
+        0 => Ok(DocumentArchiveLoadState::Pending), 1 => Ok(DocumentArchiveLoadState::Running), 2 => Ok(DocumentArchiveLoadState::Ready),
+        3 => Ok(DocumentArchiveLoadState::Cancelled), 4 => Ok(DocumentArchiveLoadState::Fault),
+        _ => Err(malformed("document archive load state",0,"unknown state")),
+    }
 }
+
 //#region 🔖️DocumentArchiveLoadHost
-/// 🏁️ How one host-driven whole-document load ended (`📓️api-stepped-document-load.md` §2.3, ticket
-/// 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING). `Cancelled` and `Fault` both left the previous document exactly as it was;
-/// `Fault` carries the guest's encoded fault.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum DocumentArchiveLoadOutcome {
-    Ready,
-    Cancelled,
-    Fault(Vec<u8>),
-}
-
 /// 🧭️ What a host does next with one [`DocumentArchiveLoadHost`]: send this command, stamped with the sequence the host minted
 /// for it, or stop, because the load reached its acknowledged terminal or was cancelled before it was ever admitted.
 #[derive(Debug, PartialEq)]
 pub enum DocumentArchiveLoadStep {
     Send { seq: u64, command: AppCommand },
     Finished(DocumentArchiveLoadOutcome),
-}
-
-/// 🚧️ An answer a load cannot go on from: the guest refused the admission, a poll or an acknowledgement (its encoded fault), or the
-/// frame handed back answers some other command.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum DocumentArchiveLoadRefusal {
-    Refused(Vec<u8>),
-    Unanswered,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

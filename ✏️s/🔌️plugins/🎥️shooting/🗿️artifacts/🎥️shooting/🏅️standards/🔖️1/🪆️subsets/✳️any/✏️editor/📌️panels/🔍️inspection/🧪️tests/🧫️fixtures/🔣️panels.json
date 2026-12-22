@@ -10,7 +10,8 @@
         "Width",
         "Height"
       ],
-      "summary": "Inspection"
+      "summary": "Inspection",
+      "mappings": "Layer mappings"
     },
     {
       "locale": "de",
@@ -22,7 +23,8 @@
         "Breite",
         "Höhe"
       ],
-      "summary": "Inspektion"
+      "summary": "Inspektion",
+      "mappings": "Ebenenzuordnungen"
     }
   ],
   "editableFields": [
@@ -69,7 +71,19 @@
     "hiddenWidth",
     "outlineWidth",
     "lineEasing",
-    "mergeLines"
+    "creaseAngle",
+    "intersectionLines",
+    "fillStyle",
+    "addLayerMapping"
+  ],
+  "toneDrawingFields": [
+    "fillStyle",
+    "fillTones",
+    "addLayerMapping"
+  ],
+  "layerMappingSources": [
+    "Walls",
+    "Roof"
   ],
   "numericLimits": {
     "zoom": {

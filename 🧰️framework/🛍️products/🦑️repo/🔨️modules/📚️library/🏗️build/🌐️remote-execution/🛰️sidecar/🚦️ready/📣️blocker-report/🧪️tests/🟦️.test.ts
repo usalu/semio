@@ -1,4 +1,4 @@
-/** 📣️ Contract: the readiness supervisor reports a blocker for every failed stage and for degraded readiness through the blockers domain; the normalized summary equals the shared vectors and an independent Python model (`re`, `hashlib`), the same fault on many workers is one blocker with its occurrences and distinct origins counted, a retry is reported once per supervisor epoch, and a failing report never fails the supervisor.
+/** 📣️ Contract: the readiness supervisor reports a blocker for every failed stage and for degraded readiness through the blockers domain, keyed on the cause of the stage run; the normalized summary equals the shared vectors and an independent Python model (`re`, `hashlib`), the same cause on many workers is one blocker with its occurrences and distinct origins counted, a retry is reported once per supervisor epoch, and a failing report never fails the supervisor.
  * @see ../🟦️.ts @see ../🧪️vectors.json @see ../🐍️.py */
 import {afterAll,expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
@@ -9,14 +9,15 @@ import {fileURLToPath} from "node:url";
 import {Blockers,fingerprint} from "../../../../../../../🚧️blockers/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import vectors from "../🧪️vectors.json" with {type:"json"};
-import {createReadyBlockerReporterV1,readyBlockerCauseLineV1,readyBlockerCauseV1,readyBlockerFallbackRequestV1,readyBlockerFluxPersistingV1,readyBlockerDeferredRequestV1,readyBlockerFluxRequestV1,readyBlockerRequestV1,readyBlockerSummaryV1,type ReadyBlockerOccurrenceV1} from "../🟦️.ts";
+import {readyStageCauseLineV1,readyStageCauseV1} from "../../🔬️stage-cause/🟦️.ts";
+import {createReadyBlockerReporterV1,readyBlockerCauseV1,readyBlockerFallbackRequestV1,readyBlockerFluxPersistingV1,readyBlockerDeferredRequestV1,readyBlockerFluxRequestV1,readyBlockerRequestV1,readyBlockerSummaryV1,type ReadyBlockerOccurrenceV1} from "../🟦️.ts";
 
 const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const here=(name:string)=>fileURLToPath(new URL(name,import.meta.url));
 const python=process.env.SEMIO_PYTHON??"python3";
-const model=()=>{const run=spawnSync(python,["-I",here("../🐍️.py"),here("../🧬️schema/🔣️.json"),here("../🧪️vectors.json")],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout) as {summaries:{summary:string;fingerprint:string}[];causes:string[];causeLines:(string|null)[];flux:{summary:string;severity:string;fingerprint:string;detail:string}[];persistence:boolean[]};};
-const occurrence=(over:Partial<ReadyBlockerOccurrenceV1>={}):ReadyBlockerOccurrenceV1=>({stage:"native",state:"failed",code:"stage-failed",attempts:3,exit:1,lines:["Internal error: Existing lease database required (reference c267f9ab)"],...over});
+const model=()=>{const run=spawnSync(python,["-I",here("../🐍️.py"),here("../🧬️schema/🔣️.json"),here("../🧪️vectors.json")],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout) as {summaries:{summary:string;fingerprint:string}[];causes:string[];deferred:{summary:string;severity:string;fingerprint:string;detail:string}[];flux:{summary:string;severity:string;fingerprint:string;detail:string}[];persistence:boolean[]};};
+const occurrence=(over:Partial<ReadyBlockerOccurrenceV1>={}):ReadyBlockerOccurrenceV1=>{const lines=over.lines??["Internal error: Existing lease database required (reference c267f9ab)"];return {stage:"native",state:"failed",code:"stage-failed",attempts:3,exit:1,cause:readyStageCauseV1({lines,exit:over.exit??1,signal:null,outcome:"stage-failed",seconds:42}),...over,lines};};
 
 test("the normalized summary equals the vectors and the independent Python model, fingerprint included",()=>{
  const expected=model();
@@ -37,30 +38,21 @@ test("the cause line of a stage log skips run endings, exit codes, records and d
  });
 });
 
-test("the emitting side appends a cause line only when the log lacks a declared one, equal to the vectors and the Python model",()=>{
- const expected=model();
- vectors.causeLines.forEach((row,index)=>{
-  const got=readyBlockerCauseLineV1(row.lines,row.ending);
-  expect(got,row.name).toBe(row.expected);
-  expect(got,row.name).toBe(expected.causeLines[index]!);
-  if(got!==null)expect(readyBlockerCauseV1([...row.lines,got]),row.name).toBe(got);
- });
-});
-
-test("a log without any declared cause still gives one stage-independent summary through the appended cause line",()=>{
- const lines=["repository:command failed with exit code 1","Run 20261218T115318818Z-61490-qv0y0e ended with exit code 1: output and log in /Users/x/runs/x"],ending={en:"exit status 1",de:"Exit-Status 1"};
- const first=readyBlockerRequestV1("g1-m01",occurrence({stage:"native",lines:[...lines,readyBlockerCauseLineV1(lines,ending)!]}))!,second=readyBlockerRequestV1("g1-m02",occurrence({stage:"dependencies",lines:[...lines,readyBlockerCauseLineV1(lines,ending)!]}))!;
- expect(first.summary).toBe("the stage ended (exit status 1) and its log holds no cause line");
+test("a run that left only wrapper lines is one stage-independent blocker through its cause",()=>{
+ const lines=["repository:command failed with exit code 1","Run 20261218T115318818Z-61490-qv0y0e ended with exit code 1: output and log in /Users/x/runs/x"];
+ const first=readyBlockerRequestV1("g1-m01",occurrence({stage:"native",lines}))!,second=readyBlockerRequestV1("g1-m02",occurrence({stage:"dependencies",lines:[lines[0]!,"Run 20261219T010101010Z-7-abcdef ended with exit code 1: output and log in /Users/y/runs/y"]}))!;
+ expect(first.summary).toBe("No output; exit 1");
  expect(first.summary).toBe(second.summary);
 });
 
 test("the request is fleet scoped, blocking for a failed stage and degrading when degraded, with bilingual suggestion and evidence",()=>{
- const failed=readyBlockerRequestV1("g1-m01",occurrence())!,degraded=readyBlockerRequestV1("g1-m01",occurrence({state:"degraded"}))!;
+ const failed=readyBlockerRequestV1("g1-m01",occurrence())!,degraded=readyBlockerRequestV1("g1-m01",occurrence({state:"degraded"}))!,cause=occurrence().cause;
  expect(failed.severity).toBe("blocking");expect(degraded.severity).toBe("degrading");
  expect(failed.category).toBe("tooling");expect(failed.area).toBe("fleet readiness");expect(failed.detail).toContain("Stage native / Stufe native");expect(failed.suggestion.scope).toBe("fleet");
- expect(failed.suggestion.summary).toContain("Inspect the log");expect(failed.suggestion.summary).toContain("Das Protokoll");
- expect(failed.suggestion.summary).toContain("v1/origins/g1-m01/ready-log-native-failed.txt");
- expect(failed.evidence).toEqual(["v1/origins/g1-m01/ready-log-native-failed.txt","v1/origins/g1-m01/ready.json"]);
+ expect(failed.summary).toBe("Existing lease database required");expect(failed.detail!.split("\n")[0]).toBe(readyStageCauseLineV1(cause));
+ expect(failed.suggestion.summary).toContain(`Fix the cause of stage native: ${cause.en}.`);expect(failed.suggestion.summary).toContain(`Die Ursache der Stufe native beheben: ${cause.de}.`);
+ expect(failed.suggestion.summary).toContain("v1/origins/g1-m01/ready-log-native-failed.txt");expect(failed.suggestion.summary).toContain("runs[].cause of v1/origins/g1-m01/ready-timings.json");expect(failed.suggestion.summary).toContain("runs[].cause von v1/origins/g1-m01/ready-timings.json");
+ expect(failed.evidence).toEqual(["v1/origins/g1-m01/ready-log-native-failed.txt","v1/origins/g1-m01/ready.json","v1/origins/g1-m01/ready-timings.json"]);
  expect(readyBlockerRequestV1("g1-m01",occurrence({code:"interrupted"}))).toBeNull();
 });
 
@@ -128,7 +120,7 @@ test("an inline JSON tail is folded to its reason, so the numbers of one commitm
  const apfs=(reason:string,available:number)=>`APFS host commitment would exceed free space above its reserve: {"version":1,"reason":"${reason}","availableBytes":${available},"floorBytes":24510719591,"heldBytes":8589934592,"requestedBytes":4294967296}`;
  send("g1-m11",apfs("held-commitments",32982646784));send("g1-m18",apfs("held-commitments",49261187072));send("g1-m12",apfs("insufficient-free-after-floor",30320410624));
  const list=new Blockers(root,"g1-m01").list({},Date.now());
- expect(list.blockers.map(row=>row.summary).sort()).toEqual(["APFS host commitment would exceed free space above its reserve (held-commitments)","APFS host commitment would exceed free space above its reserve (insufficient-free-after-floor)"]);
+ expect(list.blockers.map(row=>row.summary).sort()).toEqual(["Ended with exit 1 after: APFS host commitment would exceed free space above its reserve (held-commitments)","Ended with exit 1 after: APFS host commitment would exceed free space above its reserve (insufficient-free-after-floor)"]);
 });
 
 test("a source-in-flux fault is one blocker per file and error code with the severity and detail of the vectors and the Python model",()=>{
@@ -175,9 +167,9 @@ test("no summary, cause line or request evidence is cut inside an emoji, so ever
  const line=`Internal error: ${"w".repeat(199)}🚧 tail`,request=readyBlockerRequestV1("g1-m08",occurrence({lines:[line]}));
  expect(request?.summary.isWellFormed()).toBe(true);
  expect(JSON.stringify(request).includes("\\ud83d")).toBe(false);
- const cause=readyBlockerCauseLineV1([`${"w".repeat(299)}🚧 tail`],{en:"ended",de:"beendet"});
- expect(cause?.isWellFormed()).toBe(true);
- expect(cause?.includes("🚧")).toBe(true);
+ const cause=readyStageCauseLineV1(readyStageCauseV1({lines:[`${"w".repeat(299)}🚧 tail`],exit:1,signal:null,outcome:"stage-failed",seconds:1}));
+ expect(cause.isWellFormed()).toBe(true);
+ expect(cause.includes("🚧")).toBe(true);
 });
 
 test("a persisting deferred promotion is one friction blocker for every worker and stage with the summary and detail of the vectors and the Python model",()=>{

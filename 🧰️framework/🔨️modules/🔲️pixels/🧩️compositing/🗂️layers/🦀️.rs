@@ -1,6 +1,7 @@
 //! 🗂️ Retained preparation of centered raster layers for the shared compositor.
 use super::*;
 use crate::retirement::MaskBytes;
+use crate::compositing::tiles::CompositeRefresh;
 use semio_framework_value::RetainedCloneGrant;
 use semio_framework_2d::retirement::EffectTurns;
 
@@ -63,11 +64,21 @@ fn refused(error:&'static str)->PixelEditError {PixelEditError::Invalid(error)}
 /// 🧵️ Plans centered layers, converts unique masks and composites them, every step funded by the caller's retained-work ledger; a keyless pixel layer keeps its bounds and composes as the identity adjustment.
 #[derive(semio_framework_value::RetireOwned)]
 #[value(send_only)]
-pub struct RasterStackJob {#[doc(hidden)] pub input:RasterStackInput,layers:Vec<CompositeLayer>,prepared:Vec<(RasterSourceLease,MaskLease)>,building:Option<Building>,scratch:String,composite:Option<CompositeJob>,output:Option<RasterStackResult>,phase:&'static str,frames:[Frame;33],at:[usize;33],depth:usize,nodes:usize,bounds:[f64;4],coverage_total:usize,planned:usize,origin:[f64;2],empty:bool,cancelled:bool,failed:Option<PixelEditError>,pending:RetirementDemand,last_work:u64,last_semantic:u64,step_cpu:u64}
+pub struct RasterStackJob {#[doc(hidden)] pub input:RasterStackInput,layers:Vec<CompositeLayer>,prepared:Vec<(RasterSourceLease,MaskLease)>,building:Option<Building>,scratch:String,composite:Option<CompositeJob>,refresh:Option<CompositeRefresh>,output:Option<RasterStackResult>,phase:&'static str,frames:[Frame;33],at:[usize;33],depth:usize,nodes:usize,bounds:[f64;4],coverage_total:usize,planned:usize,origin:[f64;2],empty:bool,cancelled:bool,failed:Option<PixelEditError>,pending:RetirementDemand,last_work:u64,last_semantic:u64,step_cpu:u64}
 impl RasterStackJob {
     pub fn new(input:RasterStackInput)->Self {
-        Self {input,layers:Vec::new(),prepared:Vec::new(),building:None,scratch:String::new(),composite:None,output:None,phase:"planning",frames:[Frame {world:IDENTITY,enabled:true,paint:true};33],at:[0;33],depth:0,nodes:0,bounds:[f64::INFINITY,f64::INFINITY,f64::NEG_INFINITY,f64::NEG_INFINITY],coverage_total:0,planned:0,origin:[0.0;2],empty:true,cancelled:false,failed:None,pending:RetirementDemand {depth:1,..Default::default()},last_work:0,last_semantic:0,step_cpu:0}
+        Self {input,layers:Vec::new(),prepared:Vec::new(),building:None,scratch:String::new(),composite:None,refresh:None,output:None,phase:"planning",frames:[Frame {world:IDENTITY,enabled:true,paint:true};33],at:[0;33],depth:0,nodes:0,bounds:[f64::INFINITY,f64::INFINITY,f64::NEG_INFINITY,f64::NEG_INFINITY],coverage_total:0,planned:0,origin:[0.0;2],empty:true,cancelled:false,failed:None,pending:RetirementDemand {depth:1,..Default::default()},last_work:0,last_semantic:0,step_cpu:0}
     }
+    /// ♻️ Composites only what differs from the shown picture once planning finished; see [`CompositeJob::refresh`].
+    pub fn refresh(&mut self,refresh:CompositeRefresh) {self.refresh=Some(refresh);}
+    /// 🎭️ Reuses mask coverage an earlier job prepared from the very same images, so an unchanged mask is neither converted again nor seen as changed.
+    pub fn seed_masks(&mut self,masks:Vec<(RasterSourceLease,MaskLease)>) {if self.prepared.is_empty(){self.prepared=masks;}}
+    /// 🎭️ Mask coverage prepared so far, keyed by its source image.
+    pub fn masks(&self)->&[(RasterSourceLease,MaskLease)] {&self.prepared}
+    pub fn composite(&self)->Option<&CompositeJob> {self.composite.as_ref()}
+    pub fn composite_mut(&mut self)->Option<&mut CompositeJob> {self.composite.as_mut()}
+    /// 🫥️ Whether the stack holds no visible pixel layer, known once planning finished.
+    pub fn is_empty_stack(&self)->bool {self.empty}
     pub fn progress(&self)->PixelProgress {
         let done=self.phase=="complete";
         let(completed,total)=match &self.composite {Some(job)=>{let p=job.progress();(self.planned+p.completed,self.planned+p.total)},None=>(self.planned,self.planned)};
@@ -107,7 +118,9 @@ impl RasterStackJob {
         if !origin.iter().all(|v|v.is_finite())||!extents.iter().all(|v|v.is_finite()&&*v<=16384.0){return Err(PixelEditError::Invalid("Raster stack bounds exceed allowed extents"));}
         let width=extents[0] as u32;let height=extents[1] as u32;validate_extent(width,height)?;
         self.origin=origin;self.empty=empty;
-        self.composite=Some(CompositeJob::new_owned(width,height,origin,std::mem::take(&mut self.input.images),std::mem::take(&mut self.layers)));
+        let mut composite=CompositeJob::new_owned(width,height,origin,std::mem::take(&mut self.input.images),std::mem::take(&mut self.layers));
+        if let Some(refresh)=self.refresh.take(){composite.refresh(refresh);}
+        self.composite=Some(composite);
         self.phase="compositing";Ok(true)
     }
     fn plan(&mut self,work:&mut RetainedWorkLedger,alloc:&mut Option<usize>)->Result<bool,PixelEditError> {

@@ -1,0 +1,269 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: Vectors of the life probe of the worker status install: verdicts of one look (`🧬️service.json#/$defs/life`, against the policy lifeMilliseconds of `#/$defs/lifecycle`) the binary and folder a consent-pending notice names (`#/$defs/consentSubject`), the life unit of Linux and the looks of systemd and the Windows task (`#/$defs/lifeLook`). DE: Vektoren der Lebensprobe der Worker-Status-Installation: Urteile eines Blicks (`🧬️service.json#/$defs/life`, gegen lifeMilliseconds der Richtlinie `#/$defs/lifecycle`) die Datei und der Ordner, die eine consent-pending-Meldung nennt (`#/$defs/consentSubject`), die Lebens-Unit unter Linux und die Blicke von systemd und der Windows-Aufgabe (`#/$defs/lifeLook`).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "verdicts",
+    "subjects",
+    "linuxUnits",
+    "linuxLooks",
+    "windowsLooks"
+  ],
+  "properties": {
+    "verdicts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "look",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "look": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "marked",
+              "loaded",
+              "running",
+              "exited",
+              "elapsedMilliseconds"
+            ],
+            "properties": {
+              "marked": {
+                "type": "boolean"
+              },
+              "loaded": {
+                "type": "boolean"
+              },
+              "running": {
+                "type": "boolean"
+              },
+              "exited": {
+                "type": "boolean"
+              },
+              "elapsedMilliseconds": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "expected": {
+            "enum": [
+              "alive",
+              "wait",
+              "failed",
+              "held",
+              "silent"
+            ]
+          }
+        }
+      }
+    },
+    "subjects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "plist",
+          "home",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "plist": {
+            "type": "string"
+          },
+          "home": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "binary",
+              "folder",
+              "directory"
+            ],
+            "properties": {
+              "binary": {
+                "type": "string"
+              },
+              "folder": {
+                "type": "string"
+              },
+              "directory": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "linuxUnits": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "unit",
+          "marker"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "marker": {
+            "type": "string"
+          }
+        },
+        "description": "The life unit is derived by the implementation and by the oracle independently and must agree; null when the unit names no `./📜️script.ts serve`."
+      }
+    },
+    "linuxLooks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "show",
+          "marked",
+          "elapsedMilliseconds",
+          "look",
+          "verdict"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "show": {
+            "type": "string"
+          },
+          "marked": {
+            "type": "boolean"
+          },
+          "elapsedMilliseconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "look": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "marked",
+              "loaded",
+              "running",
+              "exited"
+            ],
+            "properties": {
+              "marked": {
+                "type": "boolean"
+              },
+              "loaded": {
+                "type": "boolean"
+              },
+              "running": {
+                "type": "boolean"
+              },
+              "exited": {
+                "type": "boolean"
+              }
+            }
+          },
+          "verdict": {
+            "enum": [
+              "alive",
+              "wait",
+              "failed",
+              "held",
+              "silent"
+            ]
+          }
+        }
+      }
+    },
+    "windowsLooks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "look_text",
+          "marked",
+          "elapsedMilliseconds",
+          "look",
+          "verdict"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "look_text": {
+            "type": "string"
+          },
+          "marked": {
+            "type": "boolean"
+          },
+          "elapsedMilliseconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "look": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "marked",
+              "loaded",
+              "running",
+              "exited"
+            ],
+            "properties": {
+              "marked": {
+                "type": "boolean"
+              },
+              "loaded": {
+                "type": "boolean"
+              },
+              "running": {
+                "type": "boolean"
+              },
+              "exited": {
+                "type": "boolean"
+              }
+            }
+          },
+          "verdict": {
+            "enum": [
+              "alive",
+              "wait",
+              "failed",
+              "held",
+              "silent"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

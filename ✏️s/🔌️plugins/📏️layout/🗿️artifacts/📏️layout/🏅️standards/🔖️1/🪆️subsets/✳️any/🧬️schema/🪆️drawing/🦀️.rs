@@ -1,6 +1,6 @@
 //! 🪆️ Layout persists genuine Drawing member references while authored births retain a separate original payload.
 use semio_framework_value::{ToValue,FromValue};
-#[derive(Clone,Debug,PartialEq,ToValue,FromValue,semio_framework_value::RetainedClone,semio_framework_value::RetireOwned,semio_framework_value::CanonicalJsonTree,semio_framework_dsl_record_derive::DslRecord,semio_framework_value::NativeReceive)]
+#[derive(Clone,Debug,PartialEq,ToValue,FromValue,semio_framework_value::RetainedClone,semio_framework_value::RetireOwned,semio_framework_value::CanonicalJsonTree,semio_framework_dsl_record_derive::DslRecord,semio_framework_value::NativeReceive,semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[canonical_json(owner=semio_framework_pack_json)]
 #[value(rename_all="camelCase",deny_unknown_fields)]
 pub struct LayoutDrawingMember{pub handle:store::os_store::artifact_child::ArtifactChild<super::LayoutBackgroundDrawing>}
@@ -41,3 +41,12 @@ pub struct LayoutImportBundle<S:semio_framework_value::retirement::RetireOwned>{
 
 #[path="🌱️birth/📤️transfer/🦀️.rs"]pub mod transfer;
 pub use transfer::{drawing_birth_transfer_demand,transfer_drawing_birth,DrawingBirthTransfer};
+
+#[cfg(test)]
+mod receiving_tests {
+    #[test]
+    fn drawing_member_exposes_original_owned_receiving() {
+        fn requires_receiver<T: semio_framework_dsl_record::receiving::owned::DslOwnedReceivingField>() {}
+        requires_receiver::<super::LayoutDrawingMember>();
+    }
+}

@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "runtime": "node",
+  "arguments": [
+    "--experimental-vm-modules",
+    "--disable-warning=ExperimentalWarning",
+    "--input-type=module",
+    "--eval"
+  ],
+  "extensions": [
+    ".ts",
+    ".mts",
+    ".cts",
+    ".tsx",
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".jsx"
+  ],
+  "timeoutMilliseconds": 120000,
+  "progressEvery": 256,
+  "maximumRows": 64,
+  "maximumOutputBytes": 1048576,
+  "texts": {
+    "refused": {
+      "en": "[implementation] The sealed Node loader cannot compile this file as a module (TypeScript stripped in transform mode, parsed by V8): {message}",
+      "de": "[implementation] Der versiegelte Node-Lader kann diese Datei nicht als Modul übersetzen (TypeScript im Transformationsmodus entfernt, von V8 geparst): {message}"
+    },
+    "unavailable": {
+      "en": "[implementation] The strict parse of the sealed Node loader did not run ({reason}); the live tree is promoted only once it has run.",
+      "de": "[implementation] Die strenge Prüfung des versiegelten Node-Laders lief nicht ({reason}); der Arbeitsbaum wird erst befördert, wenn sie gelaufen ist."
+    },
+    "progress": {
+      "en": "[implementation] Strict parse: {done} of {total} file(s) compiled as the sealed Node loader compiles them.",
+      "de": "[implementation] Strenge Prüfung: {done} von {total} Datei(en) so übersetzt, wie der versiegelte Node-Lader sie übersetzt."
+    }
+  }
+}

@@ -45,6 +45,15 @@ impl protocol::InferenceSpec<WiresSnapshot> for WiresInference {
     fn fields() -> &'static [protocol::InferenceFieldSpec] {
         &[protocol::InferenceFieldSpec { id: "s.reasoning.wires.inference.topology", reads: &["content"] }]
     }
+    fn infer_composed(snapshot: &WiresSnapshot, children: &dyn protocol::InferenceChildren, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        let content: semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphSnapshot = protocol::inference_child(children, "content", &snapshot.content.child_id)?;
+        checkpoint()?;
+        use semio_framework_value::DslValue;
+        let text = |value: &str| DslValue::String(value.to_string());
+        let nodes = content.nodes.iter().map(|node| DslValue::object([("id".into(), text(&node.id.value))])).collect();
+        let edges = content.edges.iter().map(|edge| DslValue::object([("source".into(), text(&edge.source.value)), ("target".into(), text(&edge.target.value))])).collect();
+        Ok(Self { topology: super::topology::compute_wires_topology(&DslValue::object([("nodes".into(), DslValue::Array(nodes)), ("edges".into(), DslValue::Array(edges))])) })
+    }
 }
 //#endregion 🔖️Inference
 

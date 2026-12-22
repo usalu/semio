@@ -21,3 +21,6 @@ pub mod extensions {
 
 #[path = "📨️on-demand/🦀️.rs"]
 pub mod on_demand;
+
+#[path = "✍️authoring/🦀️.rs"]
+pub mod authoring;

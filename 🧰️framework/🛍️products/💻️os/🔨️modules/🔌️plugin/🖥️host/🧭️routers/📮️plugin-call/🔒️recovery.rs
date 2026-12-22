@@ -48,9 +48,26 @@ mod tests{
  use super::*;
  #[test]
  fn reservations_are_bounded_reusable_and_parked_slots_are_not_reissued(){
-  let pool=Pool::new();let mut permits=Vec::new();for _ in 0..CAPACITY{permits.push(pool.reserve().unwrap())}assert!(pool.reserve().is_none());assert_eq!(pool.counts(),(CAPACITY,0));
-  drop(permits.pop());assert_eq!(pool.counts(),(CAPACITY-1,0));let permit=pool.reserve().unwrap();assert!(permit.park(71u64).is_ok());assert_eq!(pool.counts(),(CAPACITY-1,1));assert!(pool.reserve().is_none());drop(permits);assert_eq!(pool.counts(),(0,1));
-  for _ in 0..CAPACITY-1{permits.push(pool.reserve().unwrap())}assert!(pool.reserve().is_none());drop(permits);assert_eq!(pool.counts(),(0,1));
+  let law: serde_json::Value = serde_json::from_str(include_str!("🔒️recovery-test.json")).unwrap();
+  let count = |key: &str| law[key].as_u64().unwrap() as usize;
+  assert_eq!(CAPACITY, count("capacity"));
+  let pool = Pool::new();
+  let mut permits: Vec<_> = (0..count("admitted")).map(|_| pool.reserve().unwrap()).collect();
+  assert!(pool.reserve().is_none());
+  assert_eq!(pool.counts(), (count("admitted"), 0));
+  for _ in 0..count("firstParked") {
+      drop(permits.pop());
+      assert!(pool.reserve().unwrap().park(71u64).is_ok());
+  }
+  assert!(pool.reserve().is_none());
+  drop(permits);
+  let remaining = &law["afterRelease"];
+  let after_release = (remaining["reserved"].as_u64().unwrap() as usize, remaining["parked"].as_u64().unwrap() as usize);
+  assert_eq!(pool.counts(), after_release);
+  let permits: Vec<_> = (0..count("admittedAfterRelease")).map(|_| pool.reserve().unwrap()).collect();
+  assert!(pool.reserve().is_none());
+  drop(permits);
+  assert_eq!(pool.counts(), after_release);
  }
  #[test]
  fn concurrent_reservations_cannot_exceed_fixed_custody(){

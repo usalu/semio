@@ -2,7 +2,7 @@
  "$schema": "http://json-schema.org/draft-07/schema#",
  "$id": "https://semio.tech/framework/products/repo/build/remote-execution/sidecar/ready/blocker-report.json",
  "title": "Ready Blocker Report",
- "description": "EN: How the readiness supervisor reports a failed stage or degraded readiness to the blockers domain: the summary normalization (time stamps, ids, paths, digests and sizes or durations stripped) and the stage-independent area that make the same fault on many workers and stages one blocker, the severities, the bilingual suggestion and the evidence paths. DE: Wie der Bereitschafts-Aufseher eine fehlgeschlagene Stufe oder eingeschränkte Bereitschaft an die Blocker-Domäne meldet: die Normalisierung der Zusammenfassung (Zeitstempel, Ids, Pfade, Digests sowie Größen und Dauern entfernt) und der stufenunabhängige Bereich, die denselben Fehler vieler Worker und Stufen zu einem Blocker machen, die Schweregrade, der zweisprachige Vorschlag und die Belegpfade.",
+ "description": "EN: How the readiness supervisor reports a failed stage or degraded readiness to the blockers domain: the summary is the stable summary of the stage run's cause (`../🔬️stage-cause`), normalized (time stamps, ids, paths, digests and sizes or durations stripped), and the stage-independent area makes the same cause on many workers and stages one blocker; the severities, the bilingual suggestion that names the cause and the evidence paths (log, record, the worker's timed runs, whose failed and stalled runs carry their cause). DE: Wie der Bereitschafts-Aufseher eine fehlgeschlagene Stufe oder eingeschränkte Bereitschaft an die Blocker-Domäne meldet: die Zusammenfassung ist die stabile Zusammenfassung der Ursache des Stufenlaufs (`../🔬️stage-cause`), normalisiert (Zeitstempel, Ids, Pfade, Digests sowie Größen und Dauern entfernt), und der stufenunabhängige Bereich macht dieselbe Ursache vieler Worker und Stufen zu einem Blocker; die Schweregrade, der zweisprachige Vorschlag, der die Ursache nennt, und die Belegpfade (Protokoll, Stand, die gemessenen Läufe des Workers, deren gescheiterte und festgefahrene Läufe ihre Ursache tragen).",
  "definitions": {
   "ReportPolicy": {
    "const": {
@@ -141,17 +141,17 @@
     ],
     "maximumSummaryCharacters": 200,
     "maximumDetailLines": 20,
-    "maximumCauseCharacters": 300,
     "logPath": "v1/origins/{origin}/ready-log-{stage}-failed.txt",
     "recordPath": "v1/origins/{origin}/ready.json",
+    "timingsPath": "v1/origins/{origin}/{file}",
     "texts": {
      "stage": {
       "en": "Stage {stage}",
       "de": "Stufe {stage}"
      },
      "suggestion": {
-      "en": "Inspect the log {log} of the fleet store and fix the cause of stage {stage}.",
-      "de": "Das Protokoll {log} des Flottenspeichers prüfen und die Ursache der Stufe {stage} beheben."
+      "en": "Fix the cause of stage {stage}: {cause}. The cause of every failed or stalled run of this worker is in runs[].cause of {timings} of the fleet store, the last failed log in {log}.",
+      "de": "Die Ursache der Stufe {stage} beheben: {cause}. Die Ursache jedes gescheiterten oder festgefahrenen Laufs dieses Workers steht in runs[].cause von {timings} des Flottenspeichers, das letzte gescheiterte Protokoll in {log}."
      },
      "fallback": {
       "summary": "The readiness role runs from sealed code because the live tree does not import: {cause}",
@@ -159,11 +159,6 @@
        "en": "Let the replica of this worker catch up or fix the import named in {record} (fallback.reason); the role returns to the live tree by itself once it imports cleanly.",
        "de": "Die Replica dieses Arbeiters aufholen lassen oder den in {record} (fallback.reason) genannten Import beheben; die Rolle kehrt von selbst in den lebenden Baum zurück, sobald er sauber importiert."
       }
-     },
-     "causeLog": "Cause: {line}",
-     "causeNone": {
-      "en": "Cause: the stage ended ({ending}) and its log holds no cause line",
-      "de": "Ursache: die Stufe endete ({ending}) und ihr Protokoll enthält keine Ursachenzeile"
      },
      "failed": {
       "en": "Blocker report failed: {reason}",

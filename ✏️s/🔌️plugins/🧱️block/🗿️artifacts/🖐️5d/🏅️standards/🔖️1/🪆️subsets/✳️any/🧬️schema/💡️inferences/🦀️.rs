@@ -22,7 +22,7 @@ extern crate semio_framework_value_derive as value_derive;
 use semio_s_artifact_block_5d_model::Block5dSnapshot;
 use ::semio_framework_schema::ArtifactSchema;
 
-use crate::bounds::compute_block5d_bounds;
+use crate::bounds::compute_block5d_bounds_checkpointed;
 //#region 🔖️Inference
 /// 💡️ Everything inferable from a block5d snapshot. One field per named inference under
 /// `💡️inferences/` (currently: `bounds`, backed by the `📦bounds/` slug dir).
@@ -38,10 +38,11 @@ pub struct Block5dInference {
 
 impl protocol::Inference<Block5dSnapshot> for Block5dInference {
     fn infer(snapshot: &Block5dSnapshot) -> Result<Self, semio_framework_value::ValueError> {
-        Ok({
-        Self { bounds: compute_block5d_bounds(snapshot) }
-    
-        })
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &Block5dSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        Ok(Self { bounds: compute_block5d_bounds_checkpointed(snapshot, checkpoint)? })
     }
 }
 

@@ -247,9 +247,11 @@ impl OriginalInferenceJob {
             if self.cancelled||self.failure.is_some(){gateway.begin_close();}
             if self.closing_failure.is_some(){if let Err(error)=Self::close_field(&mut self.closing_failure,&mut self.active,cx){self.secondary=Some(error)}return JobStep::Running(None)}
             if self.secondary.is_some()||self.active.is_some(){if let Err(error)=Self::close_field(&mut self.secondary,&mut self.active,cx){self.secondary=Some(error)}return JobStep::Running(None)}
+            let mut partial=None;
             for _ in 0..Self::GATEWAY_SLICES_PER_STEP {
                 let answer=semio_plugin_extension::inference_gateway::wire_artifact_infer(gateway,self.input.as_ref().unwrap(),cx);
-                let crossed=answer.refusal.is_some()||answer.payload.is_some();
+                let crossed=answer.refusal.is_some()||answer.payload.is_some()||answer.partial.is_some();
+                partial=answer.partial;
                 if let Some(cause)=answer.refusal{
                     if self.failure.is_none(){self.failure=Some(cause);}
                     else{assert!(self.closing_failure.is_none());self.closing_failure=Some(cause);}
@@ -259,7 +261,7 @@ impl OriginalInferenceJob {
                 if gateway.terminal_is_empty(){self.gateway=None;break;}
                 if crossed||answer.retained_progress==Default::default()||cx.should_yield()||cx.is_cancelled()||gateway.closing{break;}
             }
-            return JobStep::Running(None);
+            return JobStep::Running(partial);
         }
         match self.close_sources(cx){Ok(false)=>return JobStep::Running(None),Err(error)=>{assert!(self.secondary.is_none());self.secondary=Some(error.into());return JobStep::Running(None)},Ok(true)=>{}}
         if self.failure.is_some()&&self.reply.is_none(){self.reply=Some(semio_plugin_extension::extension_invocation_failure::RetainedExtensionFaultReply::new(semio_plugin_extension::extension_invocation_failure::ExtensionInvocationCause::Inference(self.failure.take().unwrap())));if let Err(error)=cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()}){self.secondary=Some(error.into());}return JobStep::Running(None)}
@@ -296,7 +298,7 @@ impl BoundedJob for OriginalInferenceJob {
         use semio_framework_value::{RetirementDemand,retirement::controlled::controlled_retirement_birth_demand as source};
         if let Some(active)=&self.active{return semio_framework_value::factory_ticket_demands(active,copy)}
         if let Some(value)=&self.closing_failure{return source(value)}if let Some(value)=&self.secondary{return source(value)}
-        if let Some(gateway)=&self.gateway{return if gateway.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{semio_plugin_extension::inference_gateway::original_inference_gateway_demands(gateway,copy)}}
+        if let Some(gateway)=&self.gateway{return if gateway.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{semio_plugin_extension::inference_gateway::original_inference_gateway_demands(gateway,self.input.as_deref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original inference demand lost its raw input"))?,copy)}}
         if let Some(reply)=&self.reply{return reply.demands(copy)}
         if let Some(value)=&self.closing_failure{return source(value)}if let Some(value)=&self.secondary{return source(value)}if let Some(value)=&self.failure{return source(value)}if let Some(value)=&self.output{return source(value)}if let Some(value)=&self.input{return source(value)}if let Some(value)=&self.restored{return source(value)}Ok(Default::default())
     }
@@ -306,12 +308,6 @@ impl BoundedJob for OriginalInferenceJob {
     fn terminal_drop_is_shallow(&self)->bool{self.input.is_none()&&self.restored.is_none()&&self.gateway.is_none()&&self.output.is_none()&&self.failure.is_none()&&self.closing_failure.is_none()&&self.reply.is_none()&&self.secondary.is_none()&&self.active.is_none()}
 }
 impl Drop for OriginalInferenceJob{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_drop_is_shallow(),"original inference job dropped before full source closure");}}
-
-// 🚫️async: E1 pure parse consumed by the sync factory above and by `decode`'s own body.
-fn decode_request(input: &[u8]) -> Result<semio_plugin_plugin_program::WireArtifactInferenceRequest, semio_framework::Fault> {
-    let input_text = std::str::from_utf8(input).map_err(|error| crate::fault("job.infer.decode", format!("invalid {} input: {error}", crate::JOB_KIND_INFER)))?;
-    semio_framework_pack_json::from_json_str(input_text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| crate::fault("job.infer.decode", format!("invalid {} input: {error}", crate::JOB_KIND_INFER)))
-}
 
 enum SeenInference { Yield, Preview(Vec<u8>), Checkpoint(Vec<u8>), Complete(Vec<u8>, Vec<u8>), Cancelled, Fault(Vec<u8>) }
 
@@ -336,53 +332,6 @@ fn copy_retained_payload(payload: &semio_framework_job_payload::RetainedJobPaylo
 
 fn bridge_fault(error: &InferenceBridgeError) -> semio_framework::Fault {
     crate::fault("job.infer.bridge", error.to_string())
-}
-
-/// 🧾️ The result of a completed interactive inference, reporting only what the host observed: the job completed (`complete`), faulted nowhere (`valid`),
-/// its final persisted state or last checkpoint is the resume state (`previous_state`), and it published no diagnostics on the success path. A fidelity the
-/// job never declared is `unreported`, never `exact`.
-fn encode_result(request: semio_plugin_plugin_program::WireArtifactInferenceRequest, canonical_payload: Vec<u8>, resume_state: Option<Vec<u8>>,retirement_progress:RetainedCloneProgress) -> Result<Vec<u8>, semio_framework::Fault> {
-    let allocation = usize::try_from(request.budgets.allocation_bytes).map_err(|_| crate::fault("job.infer.result", "allocation budget exceeds this runtime's address space"))?;
-    if canonical_payload.len() > allocation {
-        return Err(crate::fault("job.infer.result", format!("interactive inference result has {} bytes, above allocation budget {allocation}", canonical_payload.len())));
-    }
-    let provenance = semio_plugin_plugin_program::WireArtifactInferenceProvenance {
-        owner: request.owner.clone(),
-        inference_schema: request.inference_schema.clone(),
-        algorithm_version: request.algorithm_version,
-        policy_version: request.policy_version,
-        source_dialect: request.source_dialect.clone(),
-    };
-    let result = semio_plugin_plugin_program::WireArtifactInferenceResult {
-        retirement_progress,
-        wire_version: semio_plugin_plugin_program::ARTIFACT_INFERENCE_WIRE_VERSION,
-        owner: request.owner,
-        artifact_kind: request.artifact_kind,
-        artifact_schema: request.artifact_schema,
-        artifact_schema_version: request.artifact_schema_version,
-        inference_schema: request.inference_schema,
-        inference_schema_version: request.inference_schema_version,
-        algorithm_version: request.algorithm_version,
-        policy_version: request.policy_version,
-        revision: request.revision,
-        generation: request.generation,
-        source_dialect: request.source_dialect,
-        policy: request.policy,
-        budgets: request.budgets,
-        retained: request.retained,
-        previous_state: resume_state,
-        requested_cache_mode: request.requested_cache_mode.clone(),
-        canonical_payload:Some(canonical_payload),
-        dependencies: request.dependencies,
-        diagnostics: Vec::new(),
-        provenance,
-        validity: "valid".into(),
-        quality: "unreported".into(),
-        complete: true,
-        actual_cache_mode: request.requested_cache_mode,
-        cancellation_id: request.cancellation_id,
-    };
-    Ok(semio_framework_pack_json::to_json_string(&result).into_bytes())
 }
 
 #[doc(hidden)]

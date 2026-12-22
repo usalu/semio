@@ -1,5 +1,7 @@
 """🐍️ Independent Python oracle (standard library only) of the host warden: the decision law of one tick (runtime ceilings of compile units, guard, danger and resume lines, the headroom of available memory plus swap that can still grow, overdue suspensions, cancels, suspends, calm hysteresis), the classification of a process table into subjects (roots, identities, protected paths, never patterns, kinds, megabytes, owner label, ids), the discovery of workspace roots and the reading of swap facts from platform command text. It reads the policy and the pattern tables as data from the schema and the cases from the fixtures; it shares no code with the TypeScript implementation.
 `python3 🐍️.py --decide` prints the decisions of every case as JSON, `--classify` the subjects of every classification case, `--discover` the workspaces of every discovery case, `--swap` the swap facts of every swap case, `--write` stores all as `expect` in the fixtures, `--check` fails when the stored expectations are stale."""
+import importlib.util
+from pathlib import Path
 import hashlib
 import json
 import os
@@ -9,6 +11,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCHEMA = json.load(open(os.path.join(HERE, "..", "🧬️schema", "🔣️.json"), encoding="utf-8"))["definitions"]
 FIXTURES = os.path.join(HERE, "🧫️fixtures", "🔣️.json")
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 POLICY = SCHEMA["Policy"]["const"]
 KINDS = SCHEMA["Kinds"]["const"]
 ROOTS = SCHEMA["Roots"]["const"]
@@ -906,7 +912,7 @@ def unadmitted(case):
 
 
 def main():
-    mode = sys.argv[1] if len(sys.argv) > 1 else "--check"
+    mode = sys.argv[1] if len(sys.argv) > 1 else "--expect"
     fixture = json.load(open(FIXTURES, encoding="utf-8"))
     if mode in ("--acute", "--warning-churn"):
         sample = json.load(open(os.path.join(HERE, "🚨️swap-churn", "🔣️.json"), encoding="utf-8"))
@@ -946,30 +952,18 @@ def main():
         print(json.dumps([swap_growth(c) for c in fixture["growths"]]))
     elif mode == "--unadmitted":
         print(json.dumps([unadmitted(c) for c in fixture["unadmitted"]]))
-    elif mode in ("--write", "--check"):
+    elif mode == "--expect":
         extras = (("granted", lambda f: [granted(c) for c in f["granted"]]), ("foreign", lambda f: [foreign(c) for c in f["foreign"]]), ("others", lambda f: [others(c["rows"], c["subjects"], c["count"], c.get("prefixes", [])) for c in f["others"]]), ("holds", lambda f: [holds(c) for c in f["holds"]]), ("charges", lambda f: [charge(c) for c in f["charges"]]), ("growths", lambda f: [swap_growth(c) for c in f["growths"]]), ("unadmitted", lambda f: [unadmitted(c) for c in f["unadmitted"]]), ("marks", lambda f: [marks(c) for c in f["marks"]]), ("growings", lambda f: [growings(c) for c in f["growings"]]))
         for key, produce in (("discoveries", discoveries), ("swaps", swaps)) + extras:
             for case, expect in zip(fixture[key], produce(fixture)):
-                if mode == "--write":
-                    case["expect"] = expect
-                elif case.get("expect") != expect:
-                    sys.exit("stale %s expectation: %s" % (key, case["name"]))
+                case["expect"] = expect
         for case, expect in zip(fixture["decisions"], decisions(fixture)):
-            if mode == "--write":
-                case["expect"] = expect
-            elif case.get("expect") != expect:
-                sys.exit("stale decision expectation: " + case["name"])
+            case["expect"] = expect
         for case, expect in zip(fixture["classifications"], classifications(fixture)):
-            if mode == "--write":
-                case["expect"] = expect
-            elif case.get("expect") != expect:
-                sys.exit("stale classification expectation: " + case["name"])
-        if mode == "--write":
-            with open(FIXTURES, "w", encoding="utf-8") as handle:
-                json.dump(fixture, handle, ensure_ascii=False, indent=1)
-                handle.write("\n")
+            case["expect"] = expect
+        print(fixture_update.expect_fixture(FIXTURES, json.dumps(fixture, ensure_ascii=False, indent=1) + "\n"))
     else:
-        sys.exit("usage: 🐍️.py --acute|--warning-churn|--paging|--compressed|--decide|--classify|--discover|--swap|--others|--holds|--charge|--growth|--unadmitted|--marks|--growings|--write|--check")
+        sys.exit("usage: 🐍️.py --acute|--warning-churn|--paging|--compressed|--decide|--classify|--discover|--swap|--others|--holds|--charge|--growth|--unadmitted|--marks|--growings|--expect")
 
 
 if __name__ == "__main__":

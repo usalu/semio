@@ -4,6 +4,7 @@
  * (`🎯️targets/🧊️wgpu`) through the corpus `🧫️fixtures/🧫️gumball-dispatch`: a live gumball streams its gesture
  * (`phase` stream/commit/abort) into the app's ONE open tool transaction, a non-live one previews locally and dispatches
  * ONE one-shot pose delta on release (design §5, decision 2026-09-30 21:36). */
+import type { Canvas2dGumballGhostShape } from "../🖍️layer-paint/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "../../⚛️react-port/🟦️.ts";
 import { SPATIAL_AXIS_COLOR_REFS } from "@semio-tech/ui-styling";
 import type { CanvasCamera } from "../📷️camera-math/🟦️.ts";
@@ -58,7 +59,7 @@ export type Canvas2dGumballTransformPayload = {
 };
 
 /** ❓️ Why a host cancels the gesture in flight — the tool-machine abort reasons a canvas overlay observes. */
-export type Canvas2dGumballCancelReason = "blur" | "captureLost";
+export type Canvas2dGumballCancelReason = "blur" | "captureLost" | "escape";
 
 /** ✋️ One gumball gesture in flight: the handle, the press point, the pivot, the pinned ids, whether it streams, the last
  * cumulative pose delta (`null` until it moved) and whether a stream tick went out. */
@@ -253,19 +254,31 @@ type Canvas2dGumballOverlayProps = {
   readonly viewportWidth: number;
   readonly viewportHeight: number;
   readonly onDispatch: (action: string, args: Record<string, unknown>) => void;
+  readonly onGhost?: (shapes: readonly Canvas2dGumballGhostShape[] | null) => void;
 };
 
-/** 🫥️ What a non-live gesture paints while it previews locally: the gesture and the pointer it last saw. */
-type LocalPreview = {
-  readonly gesture: Canvas2dGumballGesture;
-  readonly pointer: { readonly x: number; readonly y: number };
-};
+export type { Canvas2dGumballGhostShape };
 
-export function Canvas2dGumballOverlay({ layersJson, activeUtility, camera, viewportWidth, viewportHeight, onDispatch }: Canvas2dGumballOverlayProps) {
+/** 👻️ The screen-space feedback of a gesture at pointer (`x`, `y`): the dragged offset of a move, the arm of a turn, the reach ring of a scaling. */
+export function canvas2dGumballGhost(gesture: Canvas2dGumballGesture, view: Canvas2dGumballView, x: number, y: number): readonly Canvas2dGumballGhostShape[] {
+  const pivot = canvas2dGumballPivotScreen(gesture.pivotLayer, view);
+  const { kind, start } = gesture;
+  if (kind === "moveBody" || kind === "moveX" || kind === "moveY") {
+    const end = { x: kind !== "moveY" ? pivot.x + x - start.x : pivot.x, y: kind !== "moveX" ? pivot.y + y - start.y : pivot.y };
+    return [{ kind: "line", x1: pivot.x, y1: pivot.y, x2: end.x, y2: end.y, dash: true }, { kind: "ring", cx: end.x, cy: end.y, r: 5 }];
+  }
+  if (kind === "rotate") return [{ kind: "line", x1: pivot.x, y1: pivot.y, x2: x, y2: y, dash: false }];
+  return [{ kind: "ring", cx: pivot.x, cy: pivot.y, r: Math.hypot(x - pivot.x, y - pivot.y), dash: true }];
+}
+
+export function Canvas2dGumballOverlay({ layersJson, activeUtility, camera, viewportWidth, viewportHeight, onDispatch, onGhost }: Canvas2dGumballOverlayProps) {
   const meta = useMemo(() => parseCanvas2dGumballMeta(layersJson), [layersJson]);
   const view: Canvas2dGumballView = useMemo(() => ({ camera, viewportWidth, viewportHeight }), [camera, viewportHeight, viewportWidth]);
   const gestureRef = useRef<Canvas2dGumballGesture | null>(null);
-  const [preview, setPreview] = useState<LocalPreview | null>(null);
+  const pointerRef = useRef<number | null>(null);
+  const [active, setActive] = useState(false);
+  const onGhostRef = useRef(onGhost);
+  onGhostRef.current = onGhost;
   const visible = activeUtility === "transform" && meta != null && viewportWidth > 0 && viewportHeight > 0;
   const pivotScreen = useMemo(() => (meta ? canvas2dGumballPivotScreen(meta.pivotLayer, view) : null), [meta, view]);
 
@@ -278,7 +291,8 @@ export function Canvas2dGumballOverlay({ layersJson, activeUtility, camera, view
 
   const end = useCallback(() => {
     gestureRef.current = null;
-    setPreview(null);
+    setActive(false);
+    onGhostRef.current?.(null);
   }, []);
 
   const cancel = useCallback(
@@ -302,6 +316,21 @@ export function Canvas2dGumballOverlay({ layersJson, activeUtility, camera, view
     };
   }, []);
 
+  useEffect(() => {
+    if (!visible && gestureRef.current) cancelRef.current("captureLost");
+  }, [visible]);
+  useEffect(() => {
+    if (!active) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !gestureRef.current) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      cancelRef.current("escape");
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [active]);
+
   const localPoint = useCallback((event: ReactPointerEvent<Element>) => {
     const host = event.currentTarget.closest(".semio-canvas-2d-host") as HTMLElement | null;
     const rect = host?.getBoundingClientRect();
@@ -314,26 +343,29 @@ export function Canvas2dGumballOverlay({ layersJson, activeUtility, camera, view
       if (!meta) return;
       event.preventDefault();
       event.stopPropagation();
+      if (gestureRef.current) return;
+      pointerRef.current = event.pointerId;
       (event.currentTarget as SVGElement).setPointerCapture(event.pointerId);
       const point = localPoint(event);
       const gesture = canvas2dGumballBegin(meta, kind, point.x, point.y);
       gestureRef.current = gesture;
-      setPreview({ gesture, pointer: point });
+      setActive(true);
+      onGhostRef.current?.(canvas2dGumballGhost(gesture, view, point.x, point.y));
     },
-    [localPoint, meta],
+    [localPoint, meta, view],
   );
 
   const onPointerMove = useCallback(
     (event: ReactPointerEvent<SVGSVGElement>) => {
       const gesture = gestureRef.current;
-      if (!gesture) return;
+      if (!gesture || event.pointerId !== pointerRef.current) return;
       event.preventDefault();
       event.stopPropagation();
       const point = localPoint(event);
       const step = canvas2dGumballDrag(gesture, view, point.x, point.y);
       gestureRef.current = step.gesture;
+      onGhostRef.current?.(canvas2dGumballGhost(step.gesture, view, point.x, point.y));
       send(step.dispatch);
-      if (!gesture.live) setPreview({ gesture: step.gesture, pointer: point });
     },
     [localPoint, send, view],
   );
@@ -341,7 +373,7 @@ export function Canvas2dGumballOverlay({ layersJson, activeUtility, camera, view
   const onPointerUp = useCallback(
     (event: ReactPointerEvent<SVGSVGElement>) => {
       const gesture = gestureRef.current;
-      if (!gesture) return;
+      if (!gesture || event.pointerId !== pointerRef.current) return;
       event.preventDefault();
       event.stopPropagation();
       const point = localPoint(event);
@@ -353,7 +385,7 @@ export function Canvas2dGumballOverlay({ layersJson, activeUtility, camera, view
 
   const onPointerCancel = useCallback(
     (event: ReactPointerEvent<SVGSVGElement>) => {
-      if (!gestureRef.current) return;
+      if (!gestureRef.current || event.pointerId !== pointerRef.current) return;
       event.preventDefault();
       event.stopPropagation();
       cancel("captureLost");
@@ -367,7 +399,6 @@ export function Canvas2dGumballOverlay({ layersJson, activeUtility, camera, view
   const cy = pivotScreen.y;
   const knobs = canvas2dGumballKnobs(pivotScreen);
   const knob = (kind: Exclude<Canvas2dGumballHandleKind, "rotate">) => knobs.find((candidate) => candidate.kind === kind) ?? { x: cx, y: cy };
-  const ghost = preview && !preview.gesture.live ? preview : null;
   const bodies = handleEnabled("moveBody", config) ? (meta.bodies ?? []).map((body) => bodyScreen(body, view)) : [];
 
   return (
@@ -409,28 +440,9 @@ export function Canvas2dGumballOverlay({ layersJson, activeUtility, camera, view
         <circle className="pointer-events-auto cursor-nwse-resize" cx={knob("scaleUniform").x} cy={knob("scaleUniform").y} r={CANVAS2D_GUMBALL_HIT_RADIUS} fill={SPATIAL_AXIS_COLOR_REFS.z} onPointerDown={(event) => onPointerDown("scaleUniform", event)} />
       ) : null}
       <circle cx={cx} cy={cy} r={4} fill="var(--foreground)" stroke="var(--muted-foreground)" strokeWidth={1} />
-      {ghost ? <Canvas2dGumballGhost preview={ghost} pivot={pivotScreen} /> : null}
-      {preview ? <circle cx={cx} cy={cy} r={3} fill="var(--warning-border)" fillOpacity={0.9} /> : null}
+      {active ? <circle cx={cx} cy={cy} r={3} fill="var(--warning-border)" fillOpacity={0.9} /> : null}
     </svg>
   );
 }
 
-/** 👻️ A non-live gesture's local preview in screen space: the dragged axis offset for a move, the arm to the pointer for
- * a turn, the reach ring for a scaling. The document only changes on release. */
-function Canvas2dGumballGhost({ preview, pivot }: { readonly preview: LocalPreview; readonly pivot: { readonly x: number; readonly y: number } }) {
-  const { gesture, pointer } = preview;
-  const stroke = "var(--warning-border)";
-  if (gesture.kind === "moveBody" || gesture.kind === "moveX" || gesture.kind === "moveY") {
-    const x = gesture.kind !== "moveY" ? pivot.x + pointer.x - gesture.start.x : pivot.x;
-    const y = gesture.kind !== "moveX" ? pivot.y + pointer.y - gesture.start.y : pivot.y;
-    return (
-      <>
-        <line x1={pivot.x} y1={pivot.y} x2={x} y2={y} stroke={stroke} strokeOpacity={0.9} strokeWidth={1.5} strokeDasharray="3 3" />
-        <circle cx={x} cy={y} r={5} fill="none" stroke={stroke} strokeOpacity={0.9} strokeWidth={2} />
-      </>
-    );
-  }
-  if (gesture.kind === "rotate") return <line x1={pivot.x} y1={pivot.y} x2={pointer.x} y2={pointer.y} stroke={stroke} strokeOpacity={0.9} strokeWidth={2} />;
-  return <circle cx={pivot.x} cy={pivot.y} r={Math.hypot(pointer.x - pivot.x, pointer.y - pivot.y)} fill="none" stroke={stroke} strokeOpacity={0.9} strokeWidth={1.5} strokeDasharray="3 3" />;
-}
 //#endregion 🧭️Canvas2dGumballOverlay

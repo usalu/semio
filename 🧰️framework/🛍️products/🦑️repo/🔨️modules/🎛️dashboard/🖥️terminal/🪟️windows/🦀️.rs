@@ -98,6 +98,7 @@ pub struct ContextMenu { pub node: NodeId, pub window: usize, pub actions: Vec<O
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReadyRequest {
     pub session_id: String,
+    pub incarnation: String,
     pub pid: Option<u32>,
     pub started_ms: u64,
     pub url: String,
@@ -146,6 +147,8 @@ pub struct Dashboard {
     pub agent_jobs_current: bool,
     pub agent_jobs_revision: u64,
     pub agent_jobs_aged: usize,
+    pub(super) agent_jobs_age_check: Option<(u64, Option<u64>)>,
+    pub(super) run_lookups: super::sessions::RunLookups,
     pub hidden: HashSet<String>,
     pub shutdown_since: Option<std::time::Instant>,
     pub effects: Vec<Effect>,
@@ -174,7 +177,7 @@ impl Dashboard {
         let light = preferences.appearance == "light";
         let mut dashboard = Self {
             agent_scope: dashboard_wire::ipc::workspace_key(&root), root, source: Default::default(), source_effects: Vec::new(), registry: None, catalogue: None, inventory: None, pending_worker_test: None, phase: None, last_progress: 0, preferences, preference_path, shared_preferences, saving_preferences: None, opening_url: None, keymap, locale, light, layout, shell, windows: Vec::new(), next_serial: 2, armed: false, armed_at: None, input_mode: false, restore_focus: false,
-            link: Link::default(), state: LinkState::Connecting, notice: None, diagnostics: Default::default(), sessions: Sessions::default(), agent_jobs: Vec::new(), agent_jobs_current: false, agent_jobs_revision: 0, agent_jobs_aged: 0, hidden: HashSet::new(), shutdown_since: None, effects: Vec::new(), quit_requested: false, last_focus: std::cell::Cell::new(0), menu: None, glyphs: GlyphSet::Unicode, waker: None, fleet: Default::default(), plane: Default::default(), signal_sink: |_, _, _| {},
+            link: Link::default(), state: LinkState::Connecting, notice: None, diagnostics: Default::default(), sessions: Sessions::default(), agent_jobs: Vec::new(), agent_jobs_current: false, agent_jobs_revision: 0, agent_jobs_aged: 0, agent_jobs_age_check: None, run_lookups: Default::default(), hidden: HashSet::new(), shutdown_since: None, effects: Vec::new(), quit_requested: false, last_focus: std::cell::Cell::new(0), menu: None, glyphs: GlyphSet::Unicode, waker: None, fleet: Default::default(), plane: Default::default(), signal_sink: |_, _, _| {},
         };
         let (id, chrome) = dashboard.shell.windows[0].clone();
         let window = dashboard.build_window(tui, id, chrome, Kind::Overview, None);

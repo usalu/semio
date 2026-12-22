@@ -22,7 +22,7 @@ test("independent SQLite exposes all thirty-seven literal Flow entity tables", (
   } finally { db.close(); }
 });
 test("independent SQLite interprets exact decimal words and signed neural integers", () => {
-  const db = new Database(":memory:");
+  const db = new Database(":memory:", { safeIntegers: true });
   try {
     db.exec(sql);
     for (const [index, hex] of (fixture.binary64Bits as string[]).entries()) {
@@ -30,13 +30,13 @@ test("independent SQLite interprets exact decimal words and signed neural intege
       const kind = Number.isNaN(numeric) ? "nan" : numeric === Infinity ? "positiveInfinity" : numeric === -Infinity ? "negativeInfinity" : "finite";
       db.query("INSERT INTO flow_neural_value VALUES (?,?)").run(index + 1, "decimal");
       db.query("INSERT INTO flow_neural_decimal VALUES (?,?,?,?,?)").run(index + 1, index + 1, Number.isNaN(numeric) ? null : numeric, BigInt.asIntN(64, bits), kind);
-      const row = db.query("SELECT value_ieee754_bits AS bits,value_numeric_class AS class FROM flow_neural_decimal WHERE id=?").safeIntegers(true).get(index + 1) as { bits: bigint; class: string };
+      const row = db.query("SELECT value_ieee754_bits AS bits,value_numeric_class AS class FROM flow_neural_decimal WHERE id=?").get(index + 1) as { bits: bigint; class: string };
       expect(BigInt.asUintN(64, row.bits).toString(16).padStart(16, "0")).toBe(hex); expect(row.class).toBe(kind);
     }
     for (const [index, decimal] of (fixture.signedWords as string[]).entries()) {
       db.query("INSERT INTO flow_neural_value VALUES (?,?)").run(index + 100, "integer");
       db.query("INSERT INTO flow_neural_integer VALUES (?,?,?)").run(index + 100, index + 100, BigInt(decimal));
-      const row = db.query("SELECT value FROM flow_neural_integer WHERE id=?").safeIntegers(true).get(index + 100) as { value: bigint }; expect(row.value.toString()).toBe(decimal);
+      const row = db.query("SELECT value FROM flow_neural_integer WHERE id=?").get(index + 100) as { value: bigint }; expect(row.value.toString()).toBe(decimal);
     }
   } finally { db.close(); }
 });

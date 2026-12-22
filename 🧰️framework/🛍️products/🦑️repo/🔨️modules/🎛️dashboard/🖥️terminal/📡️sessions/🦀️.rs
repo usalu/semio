@@ -90,6 +90,10 @@ fn stoppable_group(session: &SessionInfo) -> Option<&str> {
     }
 }
 
+#[path = "🔎️run-lookups/🦀️.rs"]
+mod run_lookups;
+pub(super) use run_lookups::RunLookups;
+
 fn same_overview_session(left: &SessionInfo, right: &SessionInfo) -> bool {
     let SessionInfo { session_id, incarnation, command, status, pid, code, started_ms, ended_ms, ready_url, title: _, group, run_id: _ } = left;
     session_id == &right.session_id && incarnation == &right.incarnation && command == &right.command
@@ -105,8 +109,11 @@ impl Sessions {
 
     pub fn activity(&self) -> &TaskActivity { &self.activity }
 
-    pub fn insert(&mut self, id: String, session: SessionInfo) {
+    pub fn insert(&mut self, id: String, mut session: SessionInfo) {
         let previous = self.rows.get(&id);
+        if session.run_id.is_none() {
+            session.run_id = previous.filter(|old| old.incarnation == session.incarnation && old.started_ms == session.started_ms).and_then(|old| old.run_id.clone());
+        }
         let overview_changed = previous.is_none_or(|old| !same_overview_session(old, &session));
         if !overview_changed && previous.is_some_and(|old| old.title == session.title && old.run_id == session.run_id) { return; }
         self.activity.move_status(previous.map(|old| old.status), Some(session.status));
@@ -513,6 +520,11 @@ impl Dashboard {
         } else {
             text.stop_queued
         })
+    }
+
+    /// 🧾️ The id of the run the selected task recorded, the argument of `repo run-record show`.
+    pub fn selected_run_id(&self, index: usize) -> Option<&str> {
+        self.sessions.get(self.selected_session_id(index)?)?.run_id.as_deref()
     }
 
     /// 🚀️ Reads the selected launch phase from its current queue, receipt, or daemon observation.

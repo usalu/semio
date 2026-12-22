@@ -1,0 +1,147 @@
+{
+  "id": "20261220T213500000Z-42-a1b2c3",
+  "commandLines": [
+    {
+      "args": [
+        "run-record",
+        "show",
+        "20261220T213500000Z-42-a1b2c3"
+      ],
+      "served": true,
+      "usage": false,
+      "json": false
+    },
+    {
+      "args": [
+        "--language=de",
+        "run-record",
+        "show",
+        "20261220T213500000Z-42-a1b2c3",
+        "--json"
+      ],
+      "served": true,
+      "usage": false,
+      "json": true
+    },
+    {
+      "args": [
+        "run-record",
+        "show",
+        "--language",
+        "en",
+        "20261220T213500000Z-42-a1b2c3"
+      ],
+      "served": true,
+      "usage": false,
+      "json": false
+    },
+    {
+      "args": [
+        "run-record",
+        "show"
+      ],
+      "served": true,
+      "usage": true
+    },
+    {
+      "args": [
+        "run-record",
+        "list"
+      ],
+      "served": true,
+      "usage": true
+    },
+    {
+      "args": [
+        "run",
+        "x:show"
+      ],
+      "served": false
+    }
+  ],
+  "ids": [
+    {
+      "id": "20261220T213500000Z-42-a1b2c3",
+      "valid": true
+    },
+    {
+      "id": "20261220T213500000Z-042-a1b2c3",
+      "valid": false
+    },
+    {
+      "id": "20261220T213500000Z-42-A1b2c3",
+      "valid": false
+    },
+    {
+      "id": "20261220T213500000Z-42-a1b2c3-x",
+      "valid": false
+    },
+    {
+      "id": "../20261220T213500000Z-42-a1b2c3",
+      "valid": false
+    }
+  ],
+  "records": [
+    {
+      "name": "a settled run",
+      "record": {
+        "version": 1,
+        "id": "20261220T213500000Z-42-a1b2c3",
+        "command": "repo tools verify rust",
+        "pid": 42,
+        "startedAtMs": 1000000,
+        "state": "failed",
+        "exitCode": 101,
+        "durationMs": 1500,
+        "result": [
+          "x"
+        ]
+      },
+      "owner": "gone",
+      "receipt": {
+        "id": "20261220T213500000Z-42-a1b2c3",
+        "command": "repo tools verify rust",
+        "state": "failed",
+        "exitCode": 101,
+        "durationMs": 1500,
+        "verdict": "finished"
+      }
+    },
+    {
+      "name": "a running record whose owner is gone",
+      "record": {
+        "version": 1,
+        "id": "20261220T213500000Z-42-a1b2c3",
+        "command": "repo run x:y",
+        "pid": 42,
+        "startedAtMs": 1000000,
+        "state": "running"
+      },
+      "owner": "gone",
+      "receipt": {
+        "id": "20261220T213500000Z-42-a1b2c3",
+        "command": "repo run x:y",
+        "state": "running",
+        "verdict": "lost"
+      }
+    },
+    {
+      "name": "a running record whose owner cannot be told",
+      "record": {
+        "version": 1,
+        "id": "20261220T213500000Z-42-a1b2c3",
+        "command": "repo run x:y",
+        "pid": 42,
+        "startedAtMs": 1000000,
+        "state": "running"
+      },
+      "owner": "unknown",
+      "receipt": {
+        "id": "20261220T213500000Z-42-a1b2c3",
+        "command": "repo run x:y",
+        "state": "running",
+        "verdict": "unverified"
+      }
+    }
+  ]
+}

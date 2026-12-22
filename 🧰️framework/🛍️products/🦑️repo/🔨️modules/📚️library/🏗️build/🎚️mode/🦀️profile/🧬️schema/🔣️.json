@@ -443,6 +443,7 @@
               "semio-hub-draw-component",
               "semio-hub-flow-component",
               "semio-hub-gis-component",
+              "semio-hub-layout-component",
               "semio-hub-norm-component",
               "semio-hub-norm-energy-component",
               "semio-hub-norm-eurocode-component",

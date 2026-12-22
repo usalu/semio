@@ -1,6 +1,8 @@
 import {expect,test} from "bun:test";
-import {mkdtempSync,rmSync} from "node:fs";
+import {mkdtempSync,rmSync,mkdirSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {inspectSchedulerReceiptExecutablesV1,schedulerReceiptMissLineV1} from "../../🟦️.ts";
+import {inspectSchedulerReceiptExecutablesV1,schedulerReceiptMissLineV1,captureSchedulerReceiptV1,writeSchedulerReceiptV1} from "../../🟦️.ts";
 test("missing scheduler receipt refuses reuse without probing source",()=>{const root=mkdtempSync(join(tmpdir(),"receipt-miss-"));try{let probes=0;const result=inspectSchedulerReceiptExecutablesV1(join(root,"absent"),"identity",join(root,"Cargo.toml"),()=>{probes++;return "x"});expect(result.value).toBeUndefined();expect(result.reason).toBeDefined();expect(schedulerReceiptMissLineV1(result.reason!)).toContain(result.reason!);expect(probes).toBe(0);}finally{rmSync(root,{recursive:true,force:true});}});
+
+test("changed identity, unavailable source and unproven executable refuse reuse",()=>{const root=mkdtempSync(join(tmpdir(),"receipt-proof-"));try{const manifest=join(root,"Cargo.toml"),binary=join(root,"scheduler"),file=join(root,"receipt");mkdirSync(join(root,"src"));writeFileSync(manifest,"[package]\nname = \"fixture\"\nversion = \"0.1.0\"\n[[bin]]\nname = \"fixture-bin\"\npath = \"src/main.rs\"\n");writeFileSync(join(root,"Cargo.lock"),"version = 4\n");writeFileSync(join(root,"src/main.rs"),"fn main() {}");writeFileSync(binary,"not executable");const receipt=captureSchedulerReceiptV1("a".repeat(64),manifest,new Map([["semio-build-scheduler",binary]]))!;expect(receipt).toBeDefined();writeSchedulerReceiptV1(file,receipt);expect(inspectSchedulerReceiptExecutablesV1(file,"other",manifest,()=>"x").reason).toBe("compiler-environment-identity");expect(inspectSchedulerReceiptExecutablesV1(file,"a".repeat(64),manifest,()=>{throw Error("missing")}).reason).toBe("source-unreadable");expect(inspectSchedulerReceiptExecutablesV1(file,"a".repeat(64),manifest,()=>"x").reason).toBe("executable-self-proof");}finally{rmSync(root,{recursive:true,force:true});}});

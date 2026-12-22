@@ -20,8 +20,18 @@ fn say(language: &str, key: &str, fields: &[(&str, &str)]) -> String {
 /// 📜️ Whether a graph policy plans from the sealed generation: the explicit `current` and the unnamed default; `fresh` and every other policy keep the live tree and the TypeScript door.
 fn sealed_policy(policy: Option<&str>) -> bool { policy.is_none_or(|name| Some(name) == rule("Policy")["graphPolicy"].as_str()) }
 
+/// 🧾️ A parsed current-graph request with the tool it was made under.
+pub(crate) type ReadOnlyPlan = (Plan, String);
+
+/// ⏩️ Whether a command line may be a read-only plan that is answered before the mesh is ensured: an explicit dry run of `run` that nothing else claims.
+pub(crate) fn before_mesh_candidate(args: &[String], claimed: impl FnOnce() -> bool) -> bool {
+    crate::repo_cli::version::command_words(args).first().is_some_and(|word| word == "run")
+        && args.iter().take_while(|word| *word != "--").any(|word| matches!(word.as_str(), "--dry-run" | "--dry-run=true"))
+        && !claimed()
+}
+
 /// 📥️ Admits a single-task run or plan whose graph policy is the sealed generation, under the registered tool.
-pub(crate) fn request(args: &[String], env: version::Environment<'_>) -> Option<(Plan, String)> {
+pub(crate) fn request(args: &[String], env: version::Environment<'_>) -> Option<ReadOnlyPlan> {
     let (task, policy, tool) = super::pinned_inputs::plan_words(args, env)?;
     if !sealed_policy(policy.as_deref()) { return None; }
     let stop = observe_cancellation()?;
@@ -315,6 +325,15 @@ fn finish(run: &mut Option<Run>, code: i32) -> Option<i32> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn early_plan_candidates_match_shared_vectors() {
+        let rows: Value = serde_json::from_str(include_str!("🧪️tests/⏩️before-mesh/🔣️.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let args: Vec<String> = serde_json::from_value(row["args"].clone()).unwrap();
+            assert_eq!(before_mesh_candidate(&args, || row["claimed"] == true), row["candidate"] == true, "{row}");
+        }
+    }
 
     #[test]
     fn literal_commands_follow_the_typescript_native_launch() {

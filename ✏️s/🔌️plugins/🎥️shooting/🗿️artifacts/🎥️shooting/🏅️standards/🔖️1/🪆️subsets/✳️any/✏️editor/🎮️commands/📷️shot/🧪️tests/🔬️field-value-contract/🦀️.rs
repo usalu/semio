@@ -79,3 +79,31 @@ fn shooting_drawing_values_are_applied_or_refused_with_a_localized_notice() {
         assert_eq!(label.resolve(semio_ui_locale::Terminology::Native, locale), notice[key].as_str().expect("notice text"));
     }
 }
+
+#[test]
+fn shooting_layer_mappings_are_added_edited_and_removed_as_the_json_oracle_lists() {
+    let vectors: serde_json::Value = serde_json::from_str(fixture_text!("../../🎮️commands/📷️shot/🧪️tests/🧫️fixtures/🔢️field-values.json")).expect("neutral input vectors");
+    for vector in vectors["layerMappingKeys"].as_array().expect("keys") {
+        let mapping = crate::ShootingLayerMapping::new(vector["source"].as_str().expect("source"));
+        assert_eq!(mapping.key(), vector["key"].as_str().expect("key"));
+    }
+    let mut snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    let history = semio_plugin::HistoryView::empty();
+    let config = ShootingConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    for vector in vectors["layerMappingCases"].as_array().expect("mapping cases") {
+        let field = vector["field"].as_str().expect("field");
+        let value = vector["value"].as_str().expect("input string");
+        let payload = patch_shots::PatchShots { shot_ids: vec![snapshot.shots[0].id.clone()], field: field.into(), value: value.into() };
+        let result = patch_shots::handle(&payload, &ArtifactView::new(&snapshot, &history), &cfg, &mut ShootingDispatchCtx::default());
+        if !vector["accepted"].as_bool().expect("verdict") {
+            assert_eq!(result.err().expect("refused mapping edit").code.0, "shooting.shot.value-invalid", "{field}={value}");
+            continue;
+        }
+        let emit = result.expect("accepted mapping edit");
+        let (next, _) = store::apply_mutation(&snapshot, &emit.artifact_mutations[0]).expect("apply mapping edit");
+        snapshot = next;
+        let json: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&snapshot)).expect("independent snapshot oracle");
+        assert_eq!(json["shots"][0]["drawing"]["layerMappings"], vector["expected"], "{field}={value}");
+    }
+}

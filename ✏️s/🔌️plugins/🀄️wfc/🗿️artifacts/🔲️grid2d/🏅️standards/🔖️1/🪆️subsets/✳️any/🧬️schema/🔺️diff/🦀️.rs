@@ -1,7 +1,7 @@
 //! 🔺️ `Grid2dDiff` — a field-sparse, id-keyed delta over `Grid2dSnapshot`: scalars are optional absolute values, every list carries removed identities, added rows
 //! (landing at their canonical position) and per-row field patches — never a whole row or list copy. `absorb` coalesces per id and per field, `inverse` restores exact base values.
 
-use crate::schema::snapshot::{Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcPinnedCell2d, WfcSolver2d, WfcTileSymmetry2d, WfcTile2d, WfcTileMedia2d};
+use crate::schema::snapshot::{Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcPinnedCell2d, WfcRestrictedCell2d, WfcSolver2d, WfcTileSymmetry2d, WfcTile2d, WfcTileMedia2d};
 use ::semio_framework_schema::ArtifactSchema;
 use semio_framework_value_derive::{FromValue, ToValue};
 
@@ -104,6 +104,20 @@ protocol::list_delta! {
     pub Grid2dPinnedDelta { removal: Grid2dPinnedRemoval, insertion: Grid2dPinnedInsertion, relocation: Grid2dPinnedRelocation, modification: Grid2dPinnedModification, row: WfcPinnedCell2d, patch: Grid2dPinnedPatch, list: Vec<WfcPinnedCell2d>, key: String = keyed, values_only }
 }
 
+impl Grid2dRow for WfcRestrictedCell2d {
+    fn insert_at(items: &[Self], row: &Self) -> usize {
+        items.iter().position(|item| (item.y, item.x) > (row.y, row.x)).unwrap_or(items.len())
+    }
+}
+
+wfc_patch!(/// 🧺️ Field patch over a restricted cell (its `x,y` is the row identity).
+    Grid2dRestrictedPatch for WfcRestrictedCell2d { plain { tile_ids: Vec<String> } optional {  } });
+
+protocol::list_delta! {
+    /// 📂 Row delta over the restricted.
+    pub Grid2dRestrictedDelta { removal: Grid2dRestrictedRemoval, insertion: Grid2dRestrictedInsertion, relocation: Grid2dRestrictedRelocation, modification: Grid2dRestrictedModification, row: WfcRestrictedCell2d, patch: Grid2dRestrictedPatch, list: Vec<WfcRestrictedCell2d>, key: String = keyed, values_only }
+}
+
 impl Grid2dRow for WfcCell2d {
     fn insert_at(items: &[Self], row: &Self) -> usize {
         items.iter().position(|item| (item.y, item.x) > (row.y, row.x)).unwrap_or(items.len())
@@ -151,6 +165,8 @@ pub struct Grid2dDiff {
     pub pinned: Grid2dPinnedDelta,
     #[state(artifact)]
     pub masked: Grid2dMaskedDelta,
+    #[state(artifact)]
+    pub restricted: Grid2dRestrictedDelta,
 }
 //#endregion 🔖️Diff
 
@@ -190,6 +206,7 @@ impl protocol::ColdMutationDiff<Grid2dSnapshot> for Grid2dDiff {
         self.rules.absorb(later.rules);
         self.pinned.absorb(later.pinned);
         self.masked.absorb(later.masked);
+        self.restricted.absorb(later.restricted);
     }
 
     fn apply(&self, unpublished: &mut Grid2dSnapshot, capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -226,6 +243,7 @@ impl protocol::ColdMutationDiff<Grid2dSnapshot> for Grid2dDiff {
         next.rules = self.rules.commit_onto(&base.rules, capability).map_err(|error| error.under(["rules"]))?;
         next.pinned = self.pinned.commit_onto(&base.pinned, capability).map_err(|error| error.under(["pinned"]))?;
         next.masked = self.masked.commit_onto(&base.masked, capability).map_err(|error| error.under(["masked"]))?;
+        next.restricted = self.restricted.commit_onto(&base.restricted, capability).map_err(|error| error.under(["restricted"]))?;
         *unpublished = next;
         Ok(())
     }
@@ -246,6 +264,7 @@ impl protocol::DiffAlgebra<Grid2dSnapshot> for Grid2dDiff {
             && self.rules.is_empty()
             && self.pinned.is_empty()
             && self.masked.is_empty()
+            && self.restricted.is_empty()
     }
 }
 
@@ -265,6 +284,7 @@ impl protocol::ColdDiffAlgebra<Grid2dSnapshot> for Grid2dDiff {
             rules: self.rules.inverse(&base.rules),
             pinned: self.pinned.inverse(&base.pinned),
             masked: self.masked.inverse(&base.masked),
+            restricted: self.restricted.inverse(&base.restricted),
         }
     }
 }

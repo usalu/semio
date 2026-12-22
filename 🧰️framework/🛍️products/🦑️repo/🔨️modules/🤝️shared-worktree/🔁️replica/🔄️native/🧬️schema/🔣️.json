@@ -17,8 +17,8 @@
       }
     },
     "Publication": {
-      "const": {"directory": ["v1", "native"], "record": "native.json", "keep": 4, "maximumRecordBytes": 4096, "maximumRecords": 32, "maximumAgeMilliseconds": 604800000, "timeDigits": 15, "upgradeEveryMilliseconds": 300000, "upgradeAfterMilliseconds": 120000, "promotion": {"file": "promoted.json", "maximumBytes": 2048, "proofPrefix": "promotion/v1"}, "takeoverDwellMilliseconds": 1800000, "takeoverQuietMilliseconds": 600000, "rebaselineHoldMaximumMilliseconds": 1800000, "promotionDwellMilliseconds": 1800000, "bootstrap": {"directory": ["v1", "bootstrap", "code"], "seal": "sealed.json", "files": "files", "moduleRoot": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"}},
-      "description": "EN: Where an install publishes the native binary of a platform for the fleet: `<store>/v1/native/<target>/<publishedAtMs padded to timeDigits>-<sha256[0..16]>/` holds `native.json` (a `Record`) and the binary under its `Layout` name. Content addressed (the record names the sha256 of the bytes), complete by construction (the directory is renamed into place), the newest `keep` stay. A worker checks every `upgradeEveryMilliseconds`, after `upgradeAfterMilliseconds` of uptime. The same publication also writes the one entry that every native daemon shipped before this layout reads (its updater asks for `<store>/v1/bootstrap/code/<source digest>/files/bin/repo-<target>`, `bootstrap`): a sealed code snapshot named by the record's source digest whose only file is the binary under its `Layout` snapshot name, a hard link to the payload of the record (a copy where the volume cannot link), complete by one rename and checked after it, kept by the code pruning as long as a record names its digest; a record without a source digest writes none. A record is promoted without a person (`Verification`): the running daemon that has run the binary of a record healthy for `promotionDwellMilliseconds` writes its marker. A rebaseline holds a takeover for at most `rebaselineHoldMaximumMilliseconds` (`Hold`). DE: Wo eine Installation die native Binärdatei einer Plattform für die Flotte veröffentlicht: `<store>/v1/native/<target>/<publishedAtMs aufgefüllt auf timeDigits>-<sha256[0..16]>/` enthält `native.json` (ein `Record`) und die Binärdatei unter ihrem `Layout`-Namen. Inhaltsadressiert (der Eintrag nennt das sha256 der Bytes), vollständig durch Konstruktion (das Verzeichnis wird an seinen Platz umbenannt), die neuesten `keep` bleiben. Ein Arbeiter prüft alle `upgradeEveryMilliseconds` nach `upgradeAfterMilliseconds` Laufzeit. Dieselbe Veröffentlichung schreibt auch den einen Eintrag, den jeder vor diesem Layout ausgelieferte native Daemon liest (sein Aktualisierer fragt `<store>/v1/bootstrap/code/<Quell-Digest>/files/bin/repo-<target>`, `bootstrap`): ein versiegelter Code-Snapshot, benannt nach dem Quell-Digest des Eintrags, dessen einzige Datei die Binärdatei unter dem Snapshot-Namen von `Layout` ist, ein Hardlink auf die Nutzdaten des Eintrags (eine Kopie, wo das Volume nicht verlinken kann), vollständig durch eine Umbenennung und danach geprüft, von der Code-Bereinigung behalten, solange ein Eintrag seinen Digest nennt; ein Eintrag ohne Quell-Digest schreibt keinen. Ein Eintrag wird ohne Person befördert (`Verification`): der laufende Daemon, der die Binärdatei eines Eintrags `promotionDwellMilliseconds` lang gesund betrieben hat, schreibt dessen Markierung. Eine Neubasierung hält eine Übernahme höchstens `rebaselineHoldMaximumMilliseconds` zurück (`Hold`)."
+      "const": {"directory": ["v1", "native"], "record": "native.json", "keep": 4, "maximumRecordBytes": 4096, "maximumRecords": 32, "maximumAgeMilliseconds": 604800000, "timeDigits": 15, "upgradeEveryMilliseconds": 300000, "upgradeAfterMilliseconds": 120000, "promotion": {"file": "promoted.json", "maximumBytes": 2048, "proofPrefix": "promotion/v1"}, "takeoverDwellMilliseconds": 1800000, "takeoverQuietMilliseconds": 600000, "rebaselineHoldMaximumMilliseconds": 1800000, "promotionDwellMilliseconds": 1800000, "bootstrap": {"directory": ["v1", "bootstrap", "code"], "seal": "sealed.json", "files": "files", "moduleRoot": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"}, "release": {"file": "release.json", "receipt": "release-source.json", "dispatcher": "repo-dispatch", "dispatcherWindows": "repo-dispatch.exe", "inputs": "native-inputs.json", "maximumReceiptBytes": 8192, "maximumInputsBytes": 8388608}, "withdrawal": {"file": "withdrawn.json", "maximumBytes": 2048, "maximumReasonCharacters": 512}},
+      "description": "EN: Where an install publishes the native binary of a platform for the fleet: `<store>/v1/native/<target>/<publishedAtMs padded to timeDigits>-<sha256[0..16]>/` holds `native.json` (a `Record`) and the binary under its `Layout` name. Content addressed (the record names the sha256 of the bytes), complete by construction (the directory is renamed into place), the newest `keep` stay and so does the newest promoted record that is not withdrawn, however many newer records were published after it (`Prune`). A record of an install also holds the members of its release beside it, in the same directory and the same rename: `release.json` (`RecordRelease`) names by their sha256 the receipt `release-source.json` that binds the binary, the dispatcher it names and `native-inputs.json` (`NativeInputs`), so a worker can adopt the build instead of compiling; `native.json` keeps its shape, so every daemon of the fleet, however old, still reads the record. A worker checks every `upgradeEveryMilliseconds`, after `upgradeAfterMilliseconds` of uptime. The same publication also writes the one entry that every native daemon shipped before this layout reads (its updater asks for `<store>/v1/bootstrap/code/<source digest>/files/bin/repo-<target>`, `bootstrap`): a sealed code snapshot named by the record's source digest whose only file is the binary under its `Layout` snapshot name, a hard link to the payload of the record (a copy where the volume cannot link), complete by one rename and checked after it, kept by the code pruning as long as a record names its digest; a record without a source digest writes none. A record is promoted without a person (`Verification`): the running daemon that has run the binary of a record healthy for `promotionDwellMilliseconds` writes its marker. A rebaseline holds a takeover for at most `rebaselineHoldMaximumMilliseconds` (`Hold`). DE: Wo eine Installation die native Binärdatei einer Plattform für die Flotte veröffentlicht: `<store>/v1/native/<target>/<publishedAtMs aufgefüllt auf timeDigits>-<sha256[0..16]>/` enthält `native.json` (ein `Record`) und die Binärdatei unter ihrem `Layout`-Namen. Inhaltsadressiert (der Eintrag nennt das sha256 der Bytes), vollständig durch Konstruktion (das Verzeichnis wird an seinen Platz umbenannt), die neuesten `keep` bleiben und ebenso der neueste beförderte, nicht zurückgezogene Eintrag, wie viele neuere Einträge auch danach veröffentlicht wurden (`Prune`). Ein Eintrag einer Installation enthält auch die Teile seines Releases daneben, im selben Ordner und mit derselben Umbenennung: `release.json` (`RecordRelease`) nennt mit ihrem sha256 den Nachweis `release-source.json`, der die Binärdatei bindet, den darin genannten Starter und `native-inputs.json` (`NativeInputs`), damit ein Arbeiter den Build übernehmen kann, statt zu kompilieren; `native.json` behält seine Form, also liest jeder Daemon der Flotte, wie alt auch immer, den Eintrag weiter. Ein Arbeiter prüft alle `upgradeEveryMilliseconds` nach `upgradeAfterMilliseconds` Laufzeit. Dieselbe Veröffentlichung schreibt auch den einen Eintrag, den jeder vor diesem Layout ausgelieferte native Daemon liest (sein Aktualisierer fragt `<store>/v1/bootstrap/code/<Quell-Digest>/files/bin/repo-<target>`, `bootstrap`): ein versiegelter Code-Snapshot, benannt nach dem Quell-Digest des Eintrags, dessen einzige Datei die Binärdatei unter dem Snapshot-Namen von `Layout` ist, ein Hardlink auf die Nutzdaten des Eintrags (eine Kopie, wo das Volume nicht verlinken kann), vollständig durch eine Umbenennung und danach geprüft, von der Code-Bereinigung behalten, solange ein Eintrag seinen Digest nennt; ein Eintrag ohne Quell-Digest schreibt keinen. Ein Eintrag wird ohne Person befördert (`Verification`): der laufende Daemon, der die Binärdatei eines Eintrags `promotionDwellMilliseconds` lang gesund betrieben hat, schreibt dessen Markierung. Eine Neubasierung hält eine Übernahme höchstens `rebaselineHoldMaximumMilliseconds` zurück (`Hold`)."
     },
     "Sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "Record": {
@@ -36,9 +36,78 @@
         "publisher": {"type": "string", "minLength": 1, "maxLength": 128}
       }
     },
+    "RecordRelease": {
+      "type": "object",
+      "required": ["version", "receipt", "dispatcher", "inputs"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"const": 1},
+        "receipt": {"$ref": "#/definitions/Sha256", "description": "EN: sha256 of `release-source.json` in the record directory. DE: sha256 von `release-source.json` im Eintragsordner."},
+        "dispatcher": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Sha256"}], "description": "EN: sha256 of the dispatcher the receipt names, null when it names none. DE: sha256 des im Nachweis genannten Starters, null wenn er keinen nennt."},
+        "inputs": {"$ref": "#/definitions/Sha256", "description": "EN: sha256 of `native-inputs.json` in the record directory. DE: sha256 von `native-inputs.json` im Eintragsordner."}
+      },
+      "description": "EN: `release.json` in a record directory: the release members a record holds beside its binary (`Publication.release` names the files); a record without it, or with one that is not of this shape, offers no adoption. The receipt binds the bytes of the binary and of its dispatcher, the inputs name every file of the tree the build read. DE: `release.json` im Eintragsordner: die Release-Teile, die ein Eintrag neben seiner Binärdatei enthält; ein Eintrag ohne sie oder mit einer anderen Form bietet keine Übernahme an. Der Nachweis bindet die Bytes der Binärdatei und ihres Starters, die Eingaben nennen jede Datei des Baums, die der Build gelesen hat."
+    },
+    "NativeInputs": {
+      "type": "object",
+      "required": ["version", "source", "inputs", "digest"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"const": 1},
+        "source": {"$ref": "#/definitions/Sha256", "description": "EN: The digest of the frozen source cut the build compiled (the `source` of its release receipt). DE: Der Digest des eingefrorenen Quellstands, den der Build kompiliert hat (`source` seines Release-Nachweises)."},
+        "inputs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 1024}, "description": "EN: Root-relative paths (`/` separated, sorted) of every file of the tree the build read: the dep-info of every compiled unit and the rerun-if-changed paths of every build script. DE: Wurzelrelative Pfade (mit `/` getrennt, sortiert) jeder Datei des Baums, die der Build gelesen hat: die dep-info jeder kompilierten Einheit und die rerun-if-changed-Pfade jedes Build-Skripts."},
+        "digest": {"$ref": "#/definitions/Sha256", "description": "EN: `readyNativeInputDigestV1(root, inputs)` of the tree the build compiled. DE: `readyNativeInputDigestV1(root, inputs)` des kompilierten Baums."}
+      },
+      "description": "EN: `native-inputs.json`, written by the release producer and the native fallback build next to the binary and stored with its record; its shape and digest are owned by the readiness sidecar (`readyNativeInputRecordV1`, `readyNativeInputDigestV1`). A tree matches the build when `readyNativeInputDigestV1(tree, inputs)` equals `digest`. DE: `native-inputs.json`, vom Release-Erzeuger und vom nativen Fallback-Build neben die Binärdatei geschrieben und mit ihrem Eintrag gespeichert; Form und Digest gehören dem Bereitschafts-Sidecar. Ein Baum passt zum Build, wenn `readyNativeInputDigestV1(tree, inputs)` gleich `digest` ist."
+    },
+    "Withdrawal": {
+      "type": "object",
+      "required": ["version", "target", "sha256", "reason", "by", "withdrawnAtMs"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"const": 1},
+        "target": {"type": "string", "pattern": "^[a-z0-9]+-[a-z0-9_]+$", "maxLength": 64},
+        "sha256": {"$ref": "#/definitions/Sha256"},
+        "reason": {"type": "string", "minLength": 1, "maxLength": 512},
+        "by": {"type": "string", "minLength": 1, "maxLength": 128},
+        "withdrawnAtMs": {"type": "integer", "minimum": 1}
+      },
+      "description": "EN: The marker `<record directory>/withdrawn.json` of the verb `withdraw`: a published record that is withdrawn (with its reason and who withdrew it) is never promoted, never staged by the upgrade rule, never adopted by an install and does not count as the promoted record that pruning keeps; a daemon that runs its binary goes back to the newest promoted record. A marker holds when it has this shape and names the target and sha256 of its record. Withdrawing is final for the record: a fixed binary is a new record. DE: Die Markierung `<Eintragsordner>/withdrawn.json` des Verbs `withdraw`: ein zurückgezogener veröffentlichter Eintrag (mit Grund und wer ihn zurückgezogen hat) wird nie befördert, nie von der Aktualisierungsregel bereitgestellt, nie von einer Installation übernommen und zählt nicht als der beförderte Eintrag, den die Bereinigung behält; ein Daemon, der seine Binärdatei ausführt, kehrt zum neuesten beförderten Eintrag zurück. Eine Markierung gilt, wenn sie diese Form hat und Ziel und sha256 ihres Eintrags nennt. Das Zurückziehen ist für den Eintrag endgültig: eine korrigierte Binärdatei ist ein neuer Eintrag."
+    },
+    "WithdrawalText": {
+      "const": {
+        "withdrawn": {"en": "The native binary {sha} of {target} is withdrawn: {reason}", "de": "Die native Binärdatei {sha} von {target} ist zurückgezogen: {reason}"},
+        "already": {"en": "The native binary {sha} of {target} was withdrawn already", "de": "Die native Binärdatei {sha} von {target} war schon zurückgezogen"},
+        "missing": {"en": "The store holds no published native binary {sha} of {target}", "de": "Der Store enthält keine veröffentlichte native Binärdatei {sha} von {target}"},
+        "reason": {"en": "A withdrawal names its reason (at most 512 characters) and who withdraws", "de": "Ein Zurückziehen nennt seinen Grund (höchstens 512 Zeichen) und wer zurückzieht"},
+        "refusedPromotion": {"en": "The native binary {sha} of {target} is withdrawn and is never promoted", "de": "Die native Binärdatei {sha} von {target} ist zurückgezogen und wird nie befördert"}
+      },
+      "description": "EN: The texts of the verb `withdraw` and of a promotion of a withdrawn record, in both languages; both twins render them with `{sha}` (first 12 digits), `{target}` and `{reason}`. DE: Die Texte des Verbs `withdraw` und einer Beförderung eines zurückgezogenen Eintrags in beiden Sprachen."
+    },
+    "Prune": {
+      "const": {"keep": "the newest `keep` records (publication time, then sha256 ascending) stay", "promoted": "the newest promoted record that is not withdrawn stays as well"},
+      "description": "EN: What a publication removes after it wrote a record (`PruneCase` of the fixture): every record but the newest `keep` and the newest promoted record that is not withdrawn; the promoted record is what every worker runs, so a burst of newer unpromoted publications never removes it. DE: Was eine Veröffentlichung nach dem Schreiben eines Eintrags entfernt: jeden Eintrag außer den neuesten `keep` und dem neuesten beförderten, nicht zurückgezogenen; der beförderte Eintrag ist der, den jeder Arbeiter ausführt, also entfernt ihn eine Folge neuerer, nicht beförderter Veröffentlichungen nie."
+    },
+    "PruneCase": {
+      "type": "object",
+      "required": ["name", "keep", "records", "kept"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string"},
+        "keep": {"type": "integer", "minimum": 1},
+        "records": {"type": "array", "items": {"type": "object", "required": ["sha256", "publishedAtMs", "promoted", "withdrawn"], "additionalProperties": false, "properties": {"sha256": {"$ref": "#/definitions/Sha256"}, "publishedAtMs": {"type": "integer", "minimum": 1}, "promoted": {"type": "boolean"}, "withdrawn": {"type": "boolean"}}}},
+        "kept": {"type": "array", "items": {"$ref": "#/definitions/Sha256"}, "description": "EN: The sha256 of the records that stay, newest first. DE: Die sha256 der bleibenden Einträge, neueste zuerst."}
+      }
+    },
+    "WithdrawalCase": {
+      "type": "object",
+      "required": ["name", "record", "marker", "holds"],
+      "additionalProperties": false,
+      "properties": {"name": {"type": "string"}, "record": {"type": "object", "required": ["target", "sha256"]}, "marker": {}, "holds": {"type": "boolean"}}
+    },
     "Upgrade": {
       "const": {"none": "no record of this target within the maximum age", "current": "the installed binary is the newest record, has its source digest or is newer than it", "stage": "the newest record is newer than the installed binary"},
-      "description": "EN: The verdict of the upgrade rule (`UpgradeCase` of the fixture): of the records of this target not older than the maximum age the newest wins (publishedAtMs, then sha256 ascending); the installed binary is current when it has that sha256; when it only has the source digest of that record it is staged when the record that names the installed sha256 comes from the same publisher for the same source digest and is older (a publisher that replaced its own build of unchanged sources), otherwise current (two publishers' builds of one source never swap); else the baseline is the publication time of the record that names the installed sha256 (any record of the target), else the modification time of the installed file (a binary a human copied is never replaced by an older publication); a newest record not after the baseline is current, otherwise it is staged. DE: Das Urteil der Aktualisierungsregel (`UpgradeCase` der Fixture)."
+      "description": "EN: The verdict of the upgrade rule (`UpgradeCase` of the fixture): of the promoted records of this target that are not withdrawn and not older than the maximum age the newest wins (publishedAtMs, then sha256 ascending); the installed binary is current when it has that sha256; a binary that a withdrawn record of the target names is staged over by that newest record, whatever its time or source digest; when it only has the source digest of that record it is staged when the record that names the installed sha256 comes from the same publisher for the same source digest and is older (a publisher that replaced its own build of unchanged sources), otherwise current (two publishers' builds of one source never swap); else the baseline is the publication time of the record that names the installed sha256 (any record of the target), else the modification time of the installed file (a binary a human copied is never replaced by an older publication); a newest record not after the baseline is current, otherwise it is staged. DE: Das Urteil der Aktualisierungsregel (`UpgradeCase` der Fixture): von den beförderten, nicht zurückgezogenen Einträgen gewinnt der neueste; eine Binärdatei, die ein zurückgezogener Eintrag nennt, wird von ihm ersetzt."
     },
     "Promotion": {
       "type": "object",
@@ -113,7 +182,7 @@
         "target": {"type": "string"},
         "nowMs": {"type": "integer"},
         "installed": {"type": "object", "required": ["sha256", "mtimeMs", "sourceDigest"], "properties": {"sha256": {"type": ["string", "null"]}, "mtimeMs": {"type": ["integer", "null"]}, "sourceDigest": {"type": ["string", "null"]}}},
-        "records": {"type": "array", "items": {"type": "object", "required": ["target", "sha256", "sourceDigest", "publishedAtMs", "promoted"], "properties": {"publisher": {"type": "string"}, "promoted": {"type": "boolean"}}}},
+        "records": {"type": "array", "items": {"type": "object", "required": ["target", "sha256", "sourceDigest", "publishedAtMs", "promoted", "withdrawn"], "properties": {"publisher": {"type": "string"}, "promoted": {"type": "boolean"}, "withdrawn": {"type": "boolean"}}}},
         "expect": {"type": "object", "required": ["action", "sha256"], "properties": {"action": {"enum": ["none", "current", "stage"]}, "sha256": {"type": ["string", "null"]}}}
       }
     },
@@ -131,7 +200,7 @@
     },
     "Fixture": {
       "type": "object",
-      "required": ["targets", "digests", "upgrade", "hold", "verify", "proof", "promotion", "bootstrap"],
+      "required": ["targets", "digests", "upgrade", "hold", "verify", "proof", "promotion", "bootstrap", "prune", "withdrawal"],
       "properties": {
         "targets": {"type": "array", "items": {"type": "object", "required": ["os", "arch", "name"], "properties": {"os": {"type": "string"}, "arch": {"type": "string"}, "name": {"type": "string"}}}},
         "digests": {"type": "array", "items": {"type": "object", "required": ["text", "sha256", "valid"], "properties": {"text": {"type": "string"}, "sha256": {"type": "string"}, "valid": {"type": "boolean"}}}},
@@ -140,7 +209,9 @@
         "verify": {"type": "array", "items": {"$ref": "#/definitions/VerifyCase"}},
         "proof": {"type": "array", "items": {"$ref": "#/definitions/ProofCase"}},
         "promotion": {"type": "array", "items": {"$ref": "#/definitions/PromotionCase"}},
-        "bootstrap": {"type": "array", "items": {"$ref": "#/definitions/BootstrapCase"}}
+        "bootstrap": {"type": "array", "items": {"$ref": "#/definitions/BootstrapCase"}},
+        "prune": {"type": "array", "items": {"$ref": "#/definitions/PruneCase"}},
+        "withdrawal": {"type": "array", "items": {"$ref": "#/definitions/WithdrawalCase"}}
       }
     }
   }

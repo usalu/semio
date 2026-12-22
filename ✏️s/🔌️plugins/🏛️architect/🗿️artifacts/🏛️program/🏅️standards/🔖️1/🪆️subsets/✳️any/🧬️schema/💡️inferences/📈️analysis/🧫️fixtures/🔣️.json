@@ -1,0 +1,32 @@
+{
+  "program": "empty",
+  "expected": {
+    "analysisCount": 20,
+    "kinds": [
+      "gap",
+      "conflict",
+      "dependency",
+      "capacity",
+      "demand",
+      "utilization",
+      "workflow",
+      "risk",
+      "cost",
+      "scenario",
+      "sensitivity",
+      "impact",
+      "trend",
+      "requirementComparison",
+      "requirementClustering",
+      "requirementFiltering",
+      "requirementSorting",
+      "requirementScoring",
+      "requirementWeighting",
+      "relationshipAnalysis"
+    ],
+    "gapFindings": [
+      "no requirements registered",
+      "no program elements defined"
+    ]
+  }
+}

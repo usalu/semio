@@ -28,4 +28,18 @@ type BimWorldWindowConfig {
   framed: Boolean!
   energyOverlay: Boolean!
   energyMode: String!
+  isolatedElements: [String!]!
+  hiddenElements: [String!]!
+  selectedOptions: [OptionSelection!]!
+  worksetVisibility: [WorksetVisibility!]!
+  sectionBox: [Float!]!
+  structuralOverlay: Boolean!
+}
+type OptionSelection {
+  group: String!
+  option: String!
+}
+type WorksetVisibility {
+  workset: String!
+  visible: Boolean!
 }

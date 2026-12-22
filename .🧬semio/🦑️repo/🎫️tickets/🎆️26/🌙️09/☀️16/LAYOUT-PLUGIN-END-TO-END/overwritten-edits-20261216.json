@@ -1,0 +1,2937 @@
+[
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🎨️display-list-and-hit-testing/🦀️.rs",
+  "state": "whole",
+  "sha256": "382eaf5f74a7d9d9cbde9b43bdacfadbbc8ba741cb9290ebfc3dd582313a928f"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/📇️metadata-index/🧪️tests/🦀️.rs",
+  "state": "conflict",
+  "sha256": "992e99fdd30038886de456591394f3988eea8ed076fe76809eee1c319819a6b7"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🖼️canvas-layers/🦀️.rs",
+  "state": "whole",
+  "sha256": "983f36c4bae37218f82fd379367c4d45485e110158bee056f5f71b222c4137f6"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧩️assemble-display-list/🦀️.rs",
+  "state": "whole",
+  "sha256": "df625569a1477aa53d10a62c59a0a62e48d4686bb60dcef7e63f764d6ae09ceb"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧵️drawing/📐️geometry/🦀️.rs",
+  "state": "whole",
+  "sha256": "30cb5d108a172cfd38369e3bba6d5586c4a908f43a952174af4c18d38580bbf4"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧵️drawing/📖️source/🦀️.rs",
+  "state": "whole",
+  "sha256": "40e4855e064efc4c34396d5c640b6df746b703f0c7dc0440cec9e13ad1fe277e"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧵️drawing/🧪️tests/🦀️.rs",
+  "state": "whole",
+  "sha256": "f1ebf5076a99d3fd3ee122c39659a47b6eb7556528b98f3f752cbf5b5f99f4ff"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧵️text-engine/📦️packages/🦀️rust/Cargo.toml",
+  "state": "merged",
+  "sha256": "d419fcaf396941a5397f8a66107d12d38086da4702d82733d8aa2baab018caa7"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧵️text-engine/🦀️.rs",
+  "state": "whole",
+  "sha256": "f6eb3530d062a9a9dfada87800bccb54e26e2112aca93330c7775709426b1eff"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/✅️validate-plan-and-svg/🦀️.rs",
+  "state": "conflict",
+  "sha256": "6715aafae6cc6029fc46272ca3fabb8eae897ba13e6e267998a29d10939a6652"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🎨️faithful-primitives/📐️affine/🦀️.rs",
+  "state": "whole",
+  "sha256": "9a9d6397e4650204589bf96c68ec94a12fcb7a281ca55a79719083fb1e9aad80"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🎨️faithful-primitives/📐️affine/🧪️tests/🦀️.rs",
+  "state": "conflict",
+  "sha256": "9bdf826b245663b1634175a506a9fc42ac740d7590c0685b3335a3e1e0208f8d"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🎨️faithful-primitives/🦀️.rs",
+  "state": "conflict",
+  "sha256": "8966cb8ee1af536c91e82719aa7486ea934d40714e36b4817348bbf012b45f41"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📕️pdf-png-and-package-encoding/🖼️raster/🦀️.rs",
+  "state": "conflict",
+  "sha256": "250fa37496227676c45e1667750ddacebc17a6d2077aade59efcd3802502a760"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📕️pdf-png-and-package-encoding/🖼️raster/🧪️tests/🦀️.rs",
+  "state": "conflict",
+  "sha256": "1506bce7ace644016fcc75a0392250a2e6b97e9f6ea45a3b2afec23f4f183ab8"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📕️pdf-png-and-package-encoding/🦀️.rs",
+  "state": "conflict",
+  "sha256": "6dd47dac78d0385c95c9e74e0c862f5befe0d2a1231d9836f3fe571d04db892b"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📕️pdf-png-and-package-encoding/🧪️tests.rs",
+  "state": "whole",
+  "sha256": "91cd4d19bfe9dd2623838ebf7682c2233707fefc030ba54c658c8b16a25326e5"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📖️drawing-read/owner.json",
+  "state": "whole",
+  "sha256": "570c5353f2e8ce59ef150d72b5a39c5c91ee4ba7c3e790d5d8512fd83da173e5"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📖️drawing-read/🦀️.rs",
+  "state": "conflict",
+  "sha256": "197818698c587033ac0ed3bc72a3b5a9caea242df8b14208857dbb99c745e918"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📖️drawing-read/🧪️tests.rs",
+  "state": "whole",
+  "sha256": "e9cdcb4038e388167924bc382e9a6be94fc55bfb8d8a04902644273c7a42cd46"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📜️export-contract-and-state/🦀️.rs",
+  "state": "conflict",
+  "sha256": "5cb45e94828966643bd1a5024f7507fa1bcc148ef292c9d44f7560a0b19eb6b7"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📤️output/🦀️.rs",
+  "state": "whole",
+  "sha256": "6322acebae924571c3048d158bc32c30aad8b49814a0151558253315df98e60a"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📦️packages/🦀️rust/Cargo.toml",
+  "state": "merged",
+  "sha256": "fdebb31ee8ae07f49c88da630523c77fff0d2e984ba88d9bff12ee0fe5d6c210"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🔣️json/🏗️cursor-construction-and-owner-pages/🦀️.rs",
+  "state": "whole",
+  "sha256": "259de2ae2f384ce95079f5ac7c2a941d05bfb83f856318c74c60b352161ff345"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🔣️json/📖️expand-document/📦️package-and-manifest-nodes/🦀️.rs",
+  "state": "whole",
+  "sha256": "98a491813ce0ec5cfa0743c5911576f9d99f37cfb125242fa55e8a9383dcbfb9"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🔣️json/📖️expand-document/🦀️.rs",
+  "state": "whole",
+  "sha256": "c912f8e093de2468f2146d912fd0a6337950c7d5d95bfd43dddbef5b58339d99"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🔣️json/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "50a6e2110051e04bf920a76ed1fdfb14c3ae42b2fb03395f32bc4e7e3c35a918"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🔣️json/🦀️.rs",
+  "state": "whole",
+  "sha256": "69f74cc0eeb164f6675a9152fee3b3e75346db73da137680110ee2c5a676d6d6"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🔣️json/🧪️tests/🔬️unit/🦀️.rs",
+  "state": "whole",
+  "sha256": "9dfa6d73db3bf090babc36963985d8f8cc465a148032eba3e6d618d426063f78"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🦀️.rs",
+  "state": "conflict",
+  "sha256": "c289200f1e2e2887f2e3e2f696ff0386c36bfb932e1782dfb0c5645df829ebbc"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🧪️tests/🎨️fidelity/🦀️.rs",
+  "state": "conflict",
+  "sha256": "56fade23cb7202463d05bccf08d40d57700966b5223a55e13dd7515a9ccdd2f0"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🧪️tests/🔬️unit/🎟️harness-pdf-and-dispatch-laws/🦀️.rs",
+  "state": "whole",
+  "sha256": "9e8425c29589fd51f66e3fae5c4268ad9c04ffc2219ce89dcb457c5ed0f40e3d"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml",
+  "state": "merged",
+  "sha256": "69a4354651be137ca5e21b0a7be4874f3b57811f268f4a39fdcb85981d42574a"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🧱️primitives/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "e3ecab279c1526bd50b666b89b07fc9aef451f747f5c3ee278b28c1c2997534a"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🧱️primitives/🦀️.rs",
+  "state": "whole",
+  "sha256": "ab160a495cadbba776cfdfd246792b5faa1c86f4c73ef81aa5a7c3483871165f"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🧱️primitives/🧪️testing/🦀️.rs",
+  "state": "whole",
+  "sha256": "08291680d3c02b5279bb8cb044e88595ea0f4d9a20d707868459bd8130ca7d8a"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️render-work/🦀️.rs",
+  "state": "whole",
+  "sha256": "e27f99f70098b9f9fe875f73151e505d06cfe6e27e6e932e2b7677966afe3840"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️render-work/🧪️tests/🦀️.rs",
+  "state": "whole",
+  "sha256": "d010bffa8564a79186d6c0b6451c5ea3d88e2831202fa70987125f1dd91ac7d3"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🧪️tests/🧵️flow/🦀️.rs",
+  "state": "whole",
+  "sha256": "77470fc9a260d46a2179c2dd96d1bfcee9d472b8bcc9c0eb23d1989f5f138828"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import-job/picker-signatures.json",
+  "state": "merged",
+  "sha256": "fe08204468d5e3ebfcb718e33ca1f51df5f3239a5e44471004130b9678b914f0"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import-job/picker-signatures.schema.json",
+  "state": "whole",
+  "sha256": "764b02fcea415d0d78e8676f7afd09381b4b45cc2d083f44a19742d52d53d53f"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import-job/📎️committed-image.rs",
+  "state": "conflict",
+  "sha256": "dd9297f9caaf5642cdde75cf9a8936c30d1032d68625bcc221bf7a89c0974f82"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import-job/📡️upload-round.rs",
+  "state": "merged",
+  "sha256": "957e5bdb53fcb98ec2155427172b8c92b117f0382e9296a005ac9e3c71d800ad"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import-job/🖼️jpeg-metadata.rs",
+  "state": "whole",
+  "sha256": "2a222db0c30027572f8ebe0f2d007f3691d31d2a31b59b3e4db3fb032484bf0c"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import-job/🧪️tests/jpeg-stream.json",
+  "state": "whole",
+  "sha256": "a7c31354aab59451199e1e6a87f56fb614cd4575238881a1c75a0ad1687bf615"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎥️media-export-job-and-factories/🦀️.rs",
+  "state": "whole",
+  "sha256": "57c475ca196ae68ce4c69abe85778af2f849c16669a8094cf9a1882e547d9b2b"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs",
+  "state": "whole",
+  "sha256": "8b2276a8fab5af9a7cec6ca1ec348cbce49d0bba1c890e935c37922d76085800"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️blueprint/🎚️config/🧪️tests/🔬️window/🟦️.ts",
+  "state": "whole",
+  "sha256": "1a7dddb830f5d07ff8473a577260d0d97f3f17697860d0e4880db4ac3446c8bb"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️blueprint/🟦️.ts",
+  "state": "conflict",
+  "sha256": "75a5e9f4cf5d682c516b00f0b7e44fed721833f052e72665d1be86b46e2bbedc"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/↔️canvas-pointer-move/🦀️.rs",
+  "state": "whole",
+  "sha256": "83a8fb30819bba8496d499ac6e950880e68c121c575420d964593b1c49dae743"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌱️create-page-drawing/🧵️runtime.rs",
+  "state": "whole",
+  "sha256": "10796938c902d17d70ea419e08c40ec6ff9bc3009765d96067053035eea7e04b"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌱️page-genesis/🦀️.rs",
+  "state": "whole",
+  "sha256": "7060abb613b8125dc6b17670d3ec7ad061869944d3c2bd3c2beeb023937bea9b"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/👆️canvas-pointer-up/🦀️.rs",
+  "state": "whole",
+  "sha256": "f3928ecf7d0ac65a0d7ff4a7ae6109bb28a86e378b8fb1a0e40cc5c2bc8cf2f5"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/👇️canvas-pointer-down/🦀️.rs",
+  "state": "whole",
+  "sha256": "aef898562a2bf3d67c8052dd42cadd11cad63fb94052a2bae4e9b90cdf92b304"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/👇️canvas-pointer-down/🧪️tests/🔬️unit/🦀️.rs",
+  "state": "whole",
+  "sha256": "503ebe04d21df237842573ccf7d60a268ec5047384dc655d2b09bbc9d5ee4ddd"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "c38d6b3334993e92dac315213a6c400612c82037fdbeac493a02e2382935903f"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs",
+  "state": "merged",
+  "sha256": "286a4b5eb1ed0c0dab693689ed9c0f4a4c9685e77ec2d2b586345454d3bff0dd"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧵️patch-page/🖼️drawing/📐️artboard/🧪️tests.rs",
+  "state": "whole",
+  "sha256": "58cc3942ce1e48f97f8be511803c5e094171b3b161b064e8b02f7a7adcc4ece8"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧵️patch-page/🧪️tests/🦀️.rs",
+  "state": "whole",
+  "sha256": "51b18f18105e2f9f35ea3443d0709e49880ad6466b1cc6452de9707f1233901b"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-frame/🦀️.rs",
+  "state": "whole",
+  "sha256": "4cd807f3fca16857376c2fdd3f7dc8417f0cf9f756caaab9345d5ebd443d95e1"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📂️image-picker/🔣️.json",
+  "state": "conflict",
+  "sha256": "0aaaeb194d8c639acb271f7290b46e85d6fea820500e85759fc10a9a32c19104"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📂️image-picker/🦀️.rs",
+  "state": "conflict",
+  "sha256": "8e50111baa3c0f758e9c4512ab19e30145abf7ab87420bd81a40cd6abc5ba4cd"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/⚙️job/🧪️scan.rs",
+  "state": "whole",
+  "sha256": "0b9c84836d8fd041296bf38fb172bc58636408c6e22b01043077cf330a8aea1a"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧠️core/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "d4e90bcc09a95cc4984b803fbfde45932a2d5992acea3d41acd538fc5c6262f0"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧠️core/🦀️.rs",
+  "state": "whole",
+  "sha256": "977f5a278b96b00ec1564c2f9a1dd28ca5b4f8ae50f6c18182b8dab2b21e9a6e"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/🦀️.rs",
+  "state": "conflict",
+  "sha256": "fa51da23039eb9c8b0bfa8d62d590646ff5ec5b252755de0e25ff1359e7d02fd"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️ui-values-and-context-menus/🦀️.rs",
+  "state": "conflict",
+  "sha256": "b17936cb01a775c87bde9cafba9415350c8424463cc2838015c1cbc73fad346b"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "8d3cd85463eb7411d0c54e6025bdb86dde931ac6dac9dd0d4ed121c7a01a09cc"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs",
+  "state": "whole",
+  "sha256": "1fb0e1b3286e35d05d7703486198bb84ddc2bd41b75d083a036c2a9a906d9bd3"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/📄️drawing/🦀️.rs",
+  "state": "whole",
+  "sha256": "7409cd9f4b5008d3073f745536b87e739af2a178d74483ad00dc5cef7979ae12"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🦀️.rs",
+  "state": "whole",
+  "sha256": "d4d12ca2f769b01064c43581c14e9c8c3eb6ce6fe473babb4d59db126c3382a6"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "14faadac320853d41b7132fb01deed90ceb15ce0541e0881db10bc3a460be62b"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/🔗️asset-source/🦀️.rs",
+  "state": "merged",
+  "sha256": "408f3b65d9c338f60c7bffa81e94bf8f1c4bad3d7aec5264a6bf6844a1bad498"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/🔗️asset-source/🧪️tests/🦀️.rs",
+  "state": "merged",
+  "sha256": "6a6ec3a17bfc22d6f603c356226d7d0809a7b26810965ef7ca45236576549763"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/🔗️asset-source/🧭️coordinator/🗃️tables/🦀️.rs",
+  "state": "whole",
+  "sha256": "b1812441464ae14846b8b1968e844d490b25bc00bf92807233e5f861d0a2a4e8"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/🔗️asset-source/🧭️coordinator/🗃️tables/🧪️tests/🔣️.json",
+  "state": "whole",
+  "sha256": "4f516a5d44527109b93389dbe188131f4ea2a32b40fc1d48ecade9be57435209"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/🔗️asset-source/🧭️coordinator/🗃️tables/🧪️tests/🦀️.rs",
+  "state": "whole",
+  "sha256": "865c30022ea9bf41f51a6739cca88c0f1f37da88676f84014c47f0d26c71f95a"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/🔗️asset-source/🧭️coordinator/🦀️.rs",
+  "state": "conflict",
+  "sha256": "225393b31f3f4c940821ba05d8c0feade8a4abfbf061e990a48727da4f87cfd3"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/🔗️asset-source/🧭️coordinator/🧪️tests/🔣️.json",
+  "state": "whole",
+  "sha256": "e832b3099d16caef71ce5ede546ee27a545a258de31f1d4b76f1ca327609f714"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/🔗️asset-source/🧭️coordinator/🧪️tests/🦀️.rs",
+  "state": "conflict",
+  "sha256": "977c93f144d59d3c55e36311522ff56a04a0074f3b6ef2b59eb6f051e0d2d65e"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/🦀️.rs",
+  "state": "whole",
+  "sha256": "3f0dabcdef9019a01fab8a69e6a68b4902e27893d235da313a5eb75fd9009a9d"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/🧪️tests/🔣️original-read-contract.json",
+  "state": "whole",
+  "sha256": "14fef324d503154918e486c3ce1562ef5130cad73a7f21ef092990d6b61409ba"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/🧪️tests/🦀️wire-page.rs",
+  "state": "whole",
+  "sha256": "fa3fe099643e2c8f252a3b1f4e6dc8c151f9be9e34d58a58ffce98692d18f21b"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "764d8fed43541b6dd27794a7a603044e3b1c3a3b8a7330dabe308a4140eb9363"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️args-bridge/🦀️.rs",
+  "state": "merged",
+  "sha256": "6ecf90b80a24a1618f135f28be7c16f59be55b94b1c0338b50b5a8e774cae91b"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️layout-play-app/🖍️page-drawing-preview.rs",
+  "state": "whole",
+  "sha256": "139b2605396dc1a93e080a86dd72bbc21ce13a036261a9c9ce675a755fc877da"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️layout-play-app/🦀️.rs",
+  "state": "conflict",
+  "sha256": "249364ab94df25604b3a9fe2d84814d71c5b864872a7c8a5895f4622546d2787"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️canvas/🦀️.rs",
+  "state": "whole",
+  "sha256": "847386d16a5e6bf6a2683e722c163d5b7beb94d0af533d4f436e7146f9502cd4"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+  "state": "whole",
+  "sha256": "f4accd02dcb1bd11bb8504e8566dc6870dfe0c31bbf69c95b50a21e089186397"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "state": "conflict",
+  "sha256": "ee3991aac058dc1f3c279b249a26586e936cf4e35a2b9b0d9f2f60c5e8ff07b2"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/page-drawing-parent-fence.json",
+  "state": "whole",
+  "sha256": "b945a997205dfabaa7c3fbb4f0afffaf0fcf6d45355690f2aed87ba0639106bd"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/page-drawing-publication.json",
+  "state": "whole",
+  "sha256": "035d6bf230a19f8ff04883b278e3fef2386c49fbd102eb1832ecd32d2455da65"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/page-drawing-source.rs",
+  "state": "whole",
+  "sha256": "6f9e41cff5583875ed18bce4af57adf607263d17a7c5d042c532824b9baea86e"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/page-drawing-world-wire.json",
+  "state": "whole",
+  "sha256": "55f6ae09459f750810d4135087d7313bcf0838d756be5170265002e5f059764f"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/pointer-release.json",
+  "state": "whole",
+  "sha256": "491005fd8725fd8e7bf680feda30e197c0b73006fe729308dc51807ed9799f57"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️archive.rs",
+  "state": "whole",
+  "sha256": "ddb74b6f990a276707e0daa9e3977566651016ab53aa9a37c21e9af3e1212456"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml",
+  "state": "merged",
+  "sha256": "ef6108682ee7f4839659ffb057f3a92f8fb9b4daae9bf856cca142907264a898"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧪️cases.rs",
+  "state": "conflict",
+  "sha256": "5406c99ec2397f27480ea615049579bc9350d6c3fba06c9da056f608be3ab981"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧱️create-layout-app/🦀️.rs",
+  "state": "merged",
+  "sha256": "354a592e8a525417c4ee50da4b87ca9bd0c2db76a56d66f614ca113b1e2cc005"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-factories/🖍️drawing-gesture-dispatch/🦀️.rs",
+  "state": "whole",
+  "sha256": "9d1835bb8b91318840d757f3080a2b436cda1d12817fa1084e785948e1215e29"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-factories/🖼️page-drawing/gesture-projection.json",
+  "state": "whole",
+  "sha256": "61203069d12f8943de136a8c4b1d0e4a7e28b2a103459f689f4c2ac9ce73ccf6"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-factories/🖼️page-drawing/projection-test.rs",
+  "state": "whole",
+  "sha256": "61b19a6ce2a5c032263766b7cb05d7b0bd3829295d9da9b0bcff4f25463f2789"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-factories/🖼️page-drawing/🧪️.rs",
+  "state": "whole",
+  "sha256": "e9ce10d1cd1144371e76e222abfe828771134d7d0109e8a0c8e66dfa52eedfda"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-factories/🦀️.rs",
+  "state": "whole",
+  "sha256": "75a38e8d4f7296c8c56ea08e3fd3bc9de849eba472371af88480afa5832a6d2e"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-page-drawing/🦀️.rs",
+  "state": "whole",
+  "sha256": "85c3f5410d283fe665950b4f499a735a5866bc109305ec0b820a32743ce9b9a6"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "4c83cb412574c47df3916990581658a40e1b72ff9c91d02b7b407bf071ad7bb2"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️interchange/📐️step/🖍️background/📐️geometry/🦀️.rs",
+  "state": "conflict",
+  "sha256": "a80f02a6f7a3bcae28310d857b3d43e1984d42a136af74055646cef8683f70fa"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️interchange/📐️step/🖍️background/📐️geometry/🧪️tests/🦀️.rs",
+  "state": "whole",
+  "sha256": "9751e8a31b7f8bbe4a148d09d5cad516112a19118b05cf70824a61d59f1055f5"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️interchange/📐️step/🖍️background/🦀️.rs",
+  "state": "conflict",
+  "sha256": "a4543c7dfaed4b492b738fd832cf0e39c5a331e6903fecd62d093bc828512847"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️interchange/📕️pdf/🏷️text/🦀️.rs",
+  "state": "whole",
+  "sha256": "bc174537c2246c544219a8ed78da07efaae397b680e9855a7dba9fc5d08a3cb0"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️interchange/📕️pdf/🏷️text/🧪️tests/🦀️.rs",
+  "state": "whole",
+  "sha256": "98d6ea7f150a75a091df199caadd59dc4b64e78f1b2079048f785bf4d3a980ce"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️interchange/📕️pdf/🦀️.rs",
+  "state": "whole",
+  "sha256": "a996a8b719e836ece7a65d46a02c176fffb0b9a0312768135b8724eef26a6322"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️interchange/🧪️tests/🦀️.rs",
+  "state": "whole",
+  "sha256": "787ed301e4d35cb7c728991be9ab8d3bbaf9b44eefa433d24beb096bc20ae5cc"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎨️export-fidelity/🔣️.json",
+  "state": "whole",
+  "sha256": "f7bfeb5d7049b025b3ccf3a39e6cdedbebe32494ca77770d7baa614d06e3bb40"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📨️mutations/🔣️.json",
+  "state": "whole",
+  "sha256": "3b7b73e410b4591ae997311c38ff5ae60ca84a47f07902a6a00dbaa6522b2647"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🛤️change-link-path/🔗️relinks/📸️snapshot/➡️after/🔣️.json",
+  "state": "whole",
+  "sha256": "88d2c8a064be27e7fccb47df74bbb9081cb8be5a25c36c51843c8c2f6837c81f"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🛤️change-link-path/🔗️relinks/🔺️diff/🔣️.json",
+  "state": "whole",
+  "sha256": "a9f7d46e08ff4a2fd347386b9624e1fa474f8ee887d2de1685ab78e8281e3d61"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🛤️change-link-path/🔗️relinks/🦠️mutation/🔣️.json",
+  "state": "whole",
+  "sha256": "402cd38af918028d395606cba5be0f3095355a484c32afce8dc5c7f0fefa7178"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔎️original/🦀️.rs",
+  "state": "whole",
+  "sha256": "2cb52ff52b41a5c08c21e0633069691a42748233dd962c18a537caee84a48f36"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs",
+  "state": "whole",
+  "sha256": "b085e41c2902369b83afe4ec1bb663c4791d950df2bad5991a8db9527f0c80d6"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🫴️receiving/🦀️.rs",
+  "state": "whole",
+  "sha256": "798d97ca8c467dd538b6c5ad35f0adca7c1125713d1caec0e110be2ac1288fc8"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
+  "state": "whole",
+  "sha256": "f1506e547fbc69d3523de6c50aa9a5289376422150339002d40994b6bb1d777e"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts",
+  "state": "whole",
+  "sha256": "7aba271c1f26bb448f5b6945e3f126eff3a8c633d8361cb1ebe0ca8bb5872390"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧩️patchable-frames/🦀️.rs",
+  "state": "whole",
+  "sha256": "87946983685eeefa649b52d90d6d3bfb2a5dcea327d3b50d509ff7681925c783"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧮️diff-apply-and-algebra/🟦️.ts",
+  "state": "whole",
+  "sha256": "4003cd7ec101173c907772f5fb657c3cc96a586042e61f7b17e647d8defd21cf"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧱️grid-text-and-guide-deltas/🦀️.rs",
+  "state": "whole",
+  "sha256": "a84543263eb745556601c4350aa1d877663e2efc62217279b306dd4ee57285cb"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧳️retained/🪡️setters/🦀️.rs",
+  "state": "whole",
+  "sha256": "86ce40c6bbc6a2ac87e8d267905a351713495a063a6920cb4c6dc0afd16849b7"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️row-patches/🦀️.rs",
+  "state": "whole",
+  "sha256": "1881d2961917e7f814a9c1d4134f78aab1b419946dced003540e2999e9078290"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+  "state": "whole",
+  "sha256": "de068e145c85e4a60fcf4def76eacaf90fe0fc9db86a742ccae51d9aa09affa5"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔗️original-link/🦀️.rs",
+  "state": "whole",
+  "sha256": "4c1005ce70b229a5825ce8ac2957d2e1bfe2f5719502958291f6bc1be3ee166e"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🦀️.rs",
+  "state": "whole",
+  "sha256": "55747189f90c63bbbb776ccd2f72415d521d2ed68316c91322785ba6c7e5f5d4"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚙️evaluate/🟦️.ts",
+  "state": "whole",
+  "sha256": "e1dc50e55379da9c9f2bd5343e15fb743f6c2b4da08f56b6a79c518aadc512fa"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛤️change-link-path/🦀️.rs",
+  "state": "whole",
+  "sha256": "db6a935cebd0c8cb1b84149ba1079c82d6d34bdba12e4ac957c9eef74c52e64b"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛤️change-link-path/🧪️tests/🔗️relinks/🦀️.rs",
+  "state": "whole",
+  "sha256": "1e21d62045e368f18f33b1672a7bceab5f34e165a4cf2dd5d369b152fdfad688"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛤️change-link-path/🧬️schema/🔣️.json",
+  "state": "whole",
+  "sha256": "fa903ca91c91815771bf5f798bfac8e8e51cfbb56083f52d246e2cbcf4f17466"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts",
+  "state": "whole",
+  "sha256": "2bfef981c3735d175b25d76172c6f9a56ae56e5428c0d7d610a1afc6c7f68032"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+  "state": "whole",
+  "sha256": "4a639ca356b1896df072f1378e8b36c2651cc206becece32a8736541afda2145"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🎚️simple/🟦️.ts",
+  "state": "whole",
+  "sha256": "57d90b6e4701ecdc9ce17f719d013df56ffaa8826fc8d51be4576de4119258e0"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🎚️simple/🦀️.rs",
+  "state": "whole",
+  "sha256": "f6519fae9722e3c08a5214a79cf5861a0e3fc9d010e44afcf718811696233843"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🎚️simple/🧪️tests/🔣️.json",
+  "state": "whole",
+  "sha256": "1ef1878684b98dd1f0b6ed6da6f1dec362676ab7bc5b1e85b70db74d248a4b75"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🏗️fields/🖼️frame/🔺️batch-output.rs",
+  "state": "whole",
+  "sha256": "3660da60b06fac99db3cbf74ed2b9c8dd65ab0d9a347beee23d174a44e20c3b8"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🏗️fields/🦀️.rs",
+  "state": "whole",
+  "sha256": "4ce644bc88b48b7c8a330c6d1e71f8b85ce64b41b77fb82012543df36ed540df"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️output/🦀️.rs",
+  "state": "whole",
+  "sha256": "58914c9427fc2d7f2d72939becc8e440803b5ff6167c57dcf05c5645013b5c8b"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🖼️frame/👥️batch/🏭️prepare/🦀️.rs",
+  "state": "whole",
+  "sha256": "256cd32efd8df9029447e635aa8f96f7b1e2621cfc9166787412d43a3497d937"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🖼️frame/👥️batch/🔺️output/🦀️.rs",
+  "state": "conflict",
+  "sha256": "c41a6ea92d62a154d41333ab73d06f2720afbcd56f96b9934a6d52b4d4c55d2e"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🗄️parent/🌱️creation/🦀️.rs",
+  "state": "whole",
+  "sha256": "98e5eda0b5375181367be42705507cf52b10e3682ffbf0916abe4c1fb17ceafd"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪪️native-json/🟦️.ts",
+  "state": "whole",
+  "sha256": "edb8182fb1fa83c447e9d65dbe02bdee865940fc1a2a2d6690a166f2dd451a8b"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🪆️drawing/📖️source/🦀️.rs",
+  "state": "merged",
+  "sha256": "a1c6f9f1a255d587793d70cb624e184cc907379798865a9caba7bf00d0603d50"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🪆️drawing/🦀️.rs",
+  "state": "conflict",
+  "sha256": "cd4cb4ab499ff17643cecc7b6cbdeb49bef72f57437ded3aad5848f185648c5a"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/📦️packages/🦀️rust/Cargo.toml",
+  "state": "merged",
+  "sha256": "1ba46e3a1a4eb496d7163e11c16144e8b019c9eb3b13d659938fbd8738e606e3"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🔎️original-body/pair-admission.rs",
+  "state": "conflict",
+  "sha256": "b5ca24a40ef95d97c6573a502365dccd52abfefea1e895794e3231fd6765e60c"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🔎️original-body/replay-admission.rs",
+  "state": "conflict",
+  "sha256": "173b69897154131fb7268a9bf4f1f6681e27e06143cb257fbab9fe7fb3f0d998"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🔎️original-body/🦀️.rs",
+  "state": "conflict",
+  "sha256": "edd8074f07d3566a0749cfbc6bb634b992d352ebacdf156072aa8b46f5d3a763"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🦀️.rs",
+  "state": "merged",
+  "sha256": "be8e14f01209b48aae2ea915fe1a9795fa902d5bcb59c054a6e5bfb7e5a440e3"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🧪️tests/🧫️fixtures/🛍️canvas-catalogue/transport.json",
+  "state": "whole",
+  "sha256": "353728b9c9be9c77f2fedc7aec1e095273dce21691d005f488e0d7543e5b571b"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🧪️tests/🧫️fixtures/🛍️canvas-catalogue/🔣️.json",
+  "state": "whole",
+  "sha256": "a09a434d56b2765da66cbe5255d0e4ba57f701c109f101cd955e147bccc1d038"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📏️layout/🧬️schema/🛍️canvas-catalogue/🔣️.json",
+  "state": "whole",
+  "sha256": "f8bfd1471a7a5e9c23aebf9eb1fd2a717b3af941371ad6b2f8f8a6dabb072371"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🟦️.ts",
+  "state": "conflict",
+  "sha256": "05ee616f228520b4b89451af7e0da794a818958a92ee2e06ff2a5f62a4274bd3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🦀️.rs",
+  "state": "conflict",
+  "sha256": "95631708bb8ba2b4c385ec5f319d99a644997a3ea0245de480370cf2954c6c93"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-host/🟦️.ts",
+  "state": "whole",
+  "sha256": "577ca4536a393cda00e4a35727c0b235621b8c71e078f00baf0271bcfd16bf7b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/🦀️.rs",
+  "state": "conflict",
+  "sha256": "85ef8490d894e5f00008a7b6d84289f27d44bf71b5090723189cc154b8b0d5a8"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📤️segmented-download/🟦️.ts",
+  "state": "whole",
+  "sha256": "3fa34b29d8d17912a0896abc9fca31e73be924e4094ecbe2e2a852edaa2665c7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📦️assets-and-host-io/🟦️.ts",
+  "state": "merged",
+  "sha256": "6477fe394e0bf97920487629866c4a2e75e8b8d8f9e19e8d23f5a0c65f99f719"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📨️receive/🟦️.ts",
+  "state": "whole",
+  "sha256": "85353a33c8e8baebbdb962344761134653aa9d65833c54c39e65309ef139e13b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🔌️boot-and-plugins/🟦️.ts",
+  "state": "whole",
+  "sha256": "50290251adb972e069bcedd75c23c75b13ad0652e6ee4188c46b2f4d22dc4499"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🖼️canvas-original-decode/🔣️.json",
+  "state": "whole",
+  "sha256": "a8204965412fca0cb880d6e743dde5ae3bdcd389793360f86e756e45f8ed31d3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🖼️canvas-original-decode/🟦️.ts",
+  "state": "whole",
+  "sha256": "760574b352ba1e804dc68702da2e505d1540d6b54351ecd9bd1bcfebf8b97b76"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🖼️canvas-original-decode/🧪️tests/🟦️.ts",
+  "state": "whole",
+  "sha256": "c73309cd138b651cd7e01c3e682fb1f0713879bc252b160070aa1d94463ecc7c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🖼️canvas-original-decode/🧬️.json",
+  "state": "whole",
+  "sha256": "619f3fad65e092279d9075c2b0f9ea7adf5e3cbc354030c94a2b773caf4fba2f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🖼️icon-svg-preview/🟦️.ts",
+  "state": "whole",
+  "sha256": "b365353dd1c13f510e82d66dadb020d3104e53a9aa7cbbe479432b1279a00836"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🖼️page-image-decode/🟦️.ts",
+  "state": "whole",
+  "sha256": "6a5edd2edce9f30e2f147d628b74e44f11c196725d399086a1547df5db3b3f87"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🟦️.ts",
+  "state": "whole",
+  "sha256": "63f30535dd221c2c2da1419b0541ba18173a1a3c5746347a6f2c8f93cd6648c7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🧯️close-and-fault/🟦️.ts",
+  "state": "whole",
+  "sha256": "18f4136ebc0494c09fecebfd9aeed0ebc79b8101a50f7a2572da69d8595cd4f3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎟️native-caller/🧪️tests/🦀️.rs",
+  "state": "whole",
+  "sha256": "7ce115a0524e2c9c60a197c166d07e01cd375b6054000d71139ca7a03298133b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎨️scene-canvas2d/📦️packages/🦀️rust/Cargo.toml",
+  "state": "merged",
+  "sha256": "65b360c69714912750a8dd7f2c06e1fac453340baa19cf85afd21ae7ed6708e4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎨️scene-canvas2d/🦀️.rs",
+  "state": "merged",
+  "sha256": "f067bcbc15972139e6d40cc71813046f7df39727a8ce6a714f09ef9ad7076920"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/📦️packages/🦀️rust/Cargo.toml",
+  "state": "merged",
+  "sha256": "3278603d9a89625f45fea7d1595265ad42d9054e5cff18e28066521464007538"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🦀️.rs",
+  "state": "merged",
+  "sha256": "971201861e98ea1fdcd131a50dec27fda06a7305c2f3446b4f0777f5f4d9c9fd"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎹️shell-commands/🔒️palette-presentation.rs",
+  "state": "whole",
+  "sha256": "94dadf4f3f885e2787f0f9f610286a852699d602ed60822e01e7fd32eedb3bf9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎹️shell-commands/🦀️.rs",
+  "state": "whole",
+  "sha256": "ad9ce97aa254cfe4186add0af11c6f35cf58e7c8de843e168572874b0c1454a9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏊️kernel-pool/📥️lifted/🗃️kernel-retained-state/🦀️.rs",
+  "state": "whole",
+  "sha256": "3eec95d0c58c731a5bf4ebe5ce1f0d5d08f3370a4656371ae09d6437e6907372"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏊️kernel-pool/🦀️.rs",
+  "state": "merged",
+  "sha256": "76eb341ea99aaf4058d6b46fe0e8ef7bc3ac4ac9dfb2e88841fd83798d424a21"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏗️compiler/🦀️native/📜️script.ts",
+  "state": "whole",
+  "sha256": "4173c6ba067fb5c443ae8677358a5c9b039933cdab192d74bae231d3c7ad749c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/💻️browser-svg-preview/🦀️.rs",
+  "state": "whole",
+  "sha256": "6d9278e0416872fb1234a02028293c198c3c394a392c3706141ba75b9c67d460"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/📥️lifted/🎨️presentation-raster/🦀️.rs",
+  "state": "whole",
+  "sha256": "b861656aaa735d094d3810d648934a4a4dc64283913ef01c170f717a89e2f854"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/🦀️.rs",
+  "state": "merged",
+  "sha256": "0ab7470eccbd04460a82b74bf64b1678ec8f3f425a85fa1021798af23f4c16d7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️operation-document-load/host-cancel.test.ts",
+  "state": "conflict",
+  "sha256": "bd0596796284575664c16d1aefbed7804dac7c2c540814c0aa5afa36b4ea14c0"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️operation-document-load/🟦️.ts",
+  "state": "conflict",
+  "sha256": "0b61fb06acea857b6dd6d7a22748a9459d035a6bbf10238276bf9e892bd4c66c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/📞️extension-and-request-actors/🟦️.ts",
+  "state": "whole",
+  "sha256": "9dce09dce7c81ce24a985ce5da3dd1d6eaed649c16f50618c233f412dd035c9a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🔌️plugin-handle/🟦️.ts",
+  "state": "conflict",
+  "sha256": "065b0cddf2c3d65c00616af2213731f4b777682e05eee625f2f71bc04e68d445"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/host-receipt.test.ts",
+  "state": "conflict",
+  "sha256": "77f04ca2ce1f95a1d46c229f8f18b7ffd3cf9cd24f97ff7fac5fde16a4486671"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🧪️tests/🟦️.ts",
+  "state": "conflict",
+  "sha256": "be6fea28e64c53cf2891d677ce29e0f345c45d89860c78e25c4f65d7bc71cadf"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🟦️.ts",
+  "state": "conflict",
+  "sha256": "72ad7b592cbcb1210d48811f0b98e27198b21cd82d56de415948e8458127e3ae"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🧲️contributions-and-backbone/🟦️.ts",
+  "state": "whole",
+  "sha256": "d48d02f9231d6f3132c2225fba92797b43777fad32ee6f31a9efdaa0dd240cc8"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🪪️descriptor-and-instance-state/🟦️.ts",
+  "state": "whole",
+  "sha256": "2bc0924c7ebce87a8545fc68c6c04f179db174097608f9fb2a4aa0b3b0519c34"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🪪️descriptor-and-instance-state/🧪️tests/assets.test.ts",
+  "state": "whole",
+  "sha256": "ac195c5abc349b1756e26f97db7e9aa3a4886bd673ab0e4ea7ece34f8e929aff"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/👷️frame-job/🚦️frame-demand/🦀️.rs",
+  "state": "whole",
+  "sha256": "ef731830b1f2121e503b807fdeb6253c2450954f1f14132207b52e0922b09613"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📡️kernel-protocol/📥️lifted/🏊️kernel-pool/🦀️.rs",
+  "state": "whole",
+  "sha256": "a49c904d246ef9787861401418043b9ce75a90e9a751d09424bb2790e71cf574"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📡️kernel-protocol/📥️lifted/📬️kernel-replay-client/📄️typed-result/🦀️.rs",
+  "state": "whole",
+  "sha256": "c268e937b089ffe6b35606bbfe609654534c6b9f239274392dac1ee1a3eff3bf"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📡️kernel-protocol/🧪️tests/🦀️.rs",
+  "state": "whole",
+  "sha256": "021baafe5083d1d8451fa1cdc5866ba3497d14d3442d0adc0532a4b204184155"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔃️shell-sync/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "864145873a4a808f814ca648fbd3b37c902c43d5471f6c8b2b588c94f3829aac"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔄️canvas2d-host/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "722a11653d351f7668e54d68b36d5c0eb5fc54afa4e30e10d9a8e8358c72b8be"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔤️runtime-assets/🦀️.rs",
+  "state": "whole",
+  "sha256": "44ce403d77559a9fafaecef79e7647b1a1e2eed0e86363f3153d8f833c41633d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖌️canvas2d-paint/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "6f1ecb7818e6991f01596679197481b48c3f522b3718ff5749117b1f4a8e67db"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖼️reference-image-decode/🖼️static-original.ts",
+  "state": "whole",
+  "sha256": "436555ba0d06e7077dd71316cb9d2e36d7b1ee6fc325e67a739ac1466a294748"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖼️reference-image-decode/🟦️.ts",
+  "state": "whole",
+  "sha256": "5e640034e75585f56351bce302dddd9e3a61580a0e21bfaedd049b27d2f1a8c4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🗄️wasm-module-cache/🟦️.ts",
+  "state": "whole",
+  "sha256": "98dec3b0441611f17ecd932f128df3d4719557e76d871ec0e654d750973ca766"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚚️browser-frame-transport/🟦️.ts",
+  "state": "whole",
+  "sha256": "8209d12c4dcc02f6924d0ac391271fc94ec565ffac629da2c7cef4721c621c87"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚪️host-io/📤️segmented-download/🟦️.ts",
+  "state": "whole",
+  "sha256": "3a81755339f84de977b19ca2fcdcc424bf67a3ae8b23e29d36aae0c1d609eb86"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚪️host-io/📤️segmented-download/🧪️tests/🟦️.test.ts",
+  "state": "whole",
+  "sha256": "f5dd4dbc9c7bd85abb65489d15f599f77106c6a061a644d836fd2e8ed1cada69"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚪️host-io/🟦️.ts",
+  "state": "whole",
+  "sha256": "de41ee1201194bc3adcca2217aaebeafd9466b635ea964a7864f269a277f0cae"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🛬️picked-files/🟦️.ts",
+  "state": "whole",
+  "sha256": "7eeb8a047b5aee5693467c9eae53934ee0fd3958d6ecd735214064c2c9c18008"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🎨️presentation-raster/🦀️.rs",
+  "state": "whole",
+  "sha256": "4bea669c035c511c92cc2341574b9f00e4562a4f6fcf20974fb83c392e4024a4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🏗️pool-construction-and-product-replay/🦀️.rs",
+  "state": "whole",
+  "sha256": "b5bd2407e2cbafbb323a6e936086691fb98314dd3a6501c9284fe2ac98ec7961"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🔄️exchange-and-turn-settling/🦀️.rs",
+  "state": "merged",
+  "sha256": "f4fda399def6c45160e7a9aee10535d223022a6878463cf6b1aa6e8d5bafdab1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🚀️turn-dispatch-and-pool-runner/🦀️.rs",
+  "state": "whole",
+  "sha256": "ca5b42c231953680d521498a628d280f90d10591696873d2726a877e66f1f5ac"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🧩️app-lifecycle-and-realm-close/🦀️.rs",
+  "state": "conflict",
+  "sha256": "23283ceba3b9e271d041b215b186f2d73baaa700a46b19658dd14ab5c1329980"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🦀️.rs",
+  "state": "whole",
+  "sha256": "f85ac908ff7e9b942927a4917cc61708b345e6f78f897ca06afc790c0a63d65b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🗃️kernel-retained-state/🦀️.rs",
+  "state": "whole",
+  "sha256": "068a24719c521139ce42f6d47cb08a6451bb9fb1b3dde3cf0faebfd3fd7f82e6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🧮️kernel-core/🦀️.rs",
+  "state": "merged",
+  "sha256": "9347483379d6f5e3cb9a68090517440a43ecd1e8e67f8186fc4fa3d81af80cbd"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📮️mailbox-impl/⏳️pending-work-deadlines-and-spawns/🦀️.rs",
+  "state": "merged",
+  "sha256": "d54f1950a19acb602e9299cbdfdc6c679cb6b39ec20067d8722b2098774551e6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📮️mailbox-impl/🦀️.rs",
+  "state": "whole",
+  "sha256": "db45c19c45c792ec0b9f44f0060852d19fc934c3076c040b504bc7e3537f745a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🖥️frame-presentation/🎞️present-state-and-engine-closers/🦀️.rs",
+  "state": "conflict",
+  "sha256": "7c20c5dd346f5f7ddead00bb352bb22cfcce41ab3b4ca7685f3c03fff21901a3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🖥️frame-presentation/🎬️present-step-inner/🦀️.rs",
+  "state": "whole",
+  "sha256": "a44cabed4dfb0e8fb5905be53399ec0eba3e6ba0f623e7fc67f089a8f97ae8a1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🖥️frame-presentation/🧯️retirement-and-present-steps/🦀️.rs",
+  "state": "conflict",
+  "sha256": "578a4069f7534f02d966b5c6a28cb8665f5bef6ffded6b040d73c8f9f6440bef"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🔁️runtime-apply/🦀️.rs",
+  "state": "whole",
+  "sha256": "37523ebacd4c99b69b0379c368b1a1850d989db4f2fff41e7444817083a98329"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🦀️.rs",
+  "state": "whole",
+  "sha256": "63e73abf3561bc713fd4c69d9848b45df0e3bedf050cfb3caeeb9c312a6ce1d1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🧠️app-runtime/🦀️.rs",
+  "state": "merged",
+  "sha256": "22db04513058491057cf1c9c73946b8695e1b50df81ce81d30739c62d5523a6b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🧾️frame-build/📋️frame-preparation/🦀️.rs",
+  "state": "whole",
+  "sha256": "679dc8b5a37c7630ad1a5d3ea2d56bb7f1a5a08e06b39ce82bfa3ae3fffa907b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧰️fixtures/🐚️shell/🦀️.rs",
+  "state": "whole",
+  "sha256": "bd7fc6cc535faba306051a94524bbf5209da3bf4e12e622fddcbbc3940085180"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪝️shell-window-actions/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "aaa5bcb48a349ddb1a6e0d9f87d26bc266a0e33ee74157beeda4f80572673996"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪝️shell-window-actions/🦀️.rs",
+  "state": "whole",
+  "sha256": "1d8a22ae86a1e3897d1a9d172ee2dcd6082bbe8ecf6482c81d148aab7719fb12"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪟️winit-app/🎞️frame-generation-and-os-host/🦀️.rs",
+  "state": "conflict",
+  "sha256": "03cf5f785013beb634a956158fa1afab0f7200b005c89848dbd155e3f7fb33c3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪟️winit-app/🚀️native-winit-app/🦀️.rs",
+  "state": "whole",
+  "sha256": "cbb2ed44eb5c494e502b3ee99312e7c3f348cfb5886b03681763541150ec34ac"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⌨️keybinding-route/🟦️.ts",
+  "state": "whole",
+  "sha256": "161a64cc4b29e8a0acdfdf32e33f32b78a34f5dc3a9ebbcdf0ddaa3c84247c16"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🆚️diff-view-produced-surface/🟦️.tsx",
+  "state": "whole",
+  "sha256": "8a565c03aac716d3de3f701fbf9bbb757f38accccb7fc547a67ce680cb265dab"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎮️wgpu-runtime-mailbox-admission/🦀️.rs",
+  "state": "whole",
+  "sha256": "9b66a5e9f92a1ad5f0162a759f18fd022e88207ca45e5d5bbb7b372114621c3d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🏁️operation-fault-settle/🟦️.ts",
+  "state": "conflict",
+  "sha256": "23f18b2715141e443e8b030b70539812e298c4b13d60efc9fb45a06ac276bda0"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🏭️registry-utilities/🟦️.ts",
+  "state": "whole",
+  "sha256": "8f7cde34000d20b3209c3f635f38f2448b3a02b533fc0d31c63260f5ca02f0ed"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💼️job-ledger/🟦️.ts",
+  "state": "whole",
+  "sha256": "d72d4e07652cba25810d91c4ad8ca4341b10cbf73c9b025344f877d90a73bf8f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️media-export-and-natural-files/🟦️.ts",
+  "state": "merged",
+  "sha256": "667202ed220b669bc1c888f18070c54e2ca7cde64773079ec2fb9b242f3c2717"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📡️actor-backbone/🟦️.ts",
+  "state": "whole",
+  "sha256": "31841aa6da8326887d0338bfaa07a054c68b0027b64cccf9c239108086a83d3c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📨️browser-frame-transport/🚀️boot-and-lifecycle-posts/🟦️.ts",
+  "state": "whole",
+  "sha256": "1912f4420ec397057c0f1e8b64769c18182a020c253211c1c01c0f4b24be9750"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📯️typed-operation-completion/🟦️.tsx",
+  "state": "whole",
+  "sha256": "b17da80a5287bfdd4adec35e1828e3b46b3b3d0c13c570f11412670dfd872203"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔒️shell-option-locks/📚️example-offers-and-switching/🟦️.ts",
+  "state": "merged",
+  "sha256": "9c7cc650eb127a1f8caa5d1dc7d7e4938f75527e2f0fdb6e298b99f7f8181379"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔬️wgpu-renderer-async-boundary/🚦️dispatch-cursors-frame-deferred-and-maintenance/🦀️.rs",
+  "state": "whole",
+  "sha256": "af58d68d2400d2333570713b6efaed6e6ae18816bafacbd6ca939e3f2b1e9066"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔬️wgpu-renderer-async-boundary/🧊️glb-world-mesh-swapchain-and-original-decoder-close/🦀️.rs",
+  "state": "merged",
+  "sha256": "daa88752963619c2ab1948d723706f4ac3d7eb1bab8728ae98d9dcc782db25e4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🚦️frame-demand-and-traces/🟦️.ts",
+  "state": "whole",
+  "sha256": "b7537812472b12f83e77da6637a36afc7f022076c55cb2caf4f3839b0c85a085"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🚦️frame-demand-and-traces/🦀️.rs",
+  "state": "whole",
+  "sha256": "fc5c70434868a43a40174fa48dd92054e92628d3657ca0d089b305728a2a761e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🚪️ingress-generation-gate/🟦️.ts",
+  "state": "whole",
+  "sha256": "59ddfef1ce0addec3a80594dfa1ba910436dd39c0856cdbd56021bcea249a10d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛬️picked-files/🟦️.ts",
+  "state": "whole",
+  "sha256": "cad6e1f68a1f3317c60b07e64cec846b14dc26386b6e2f8328bcb3fd39d61d23"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧫️fixtures/🚦️frame-demand-and-traces/🔣️.json",
+  "state": "whole",
+  "sha256": "b94292bfacd89cd5ef5bc0339a7ccf57f768b443a838bde0a13c070333f5321d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧫️fixtures/🧊️wgpu/🎟️native-caller/🔣️.json",
+  "state": "whole",
+  "sha256": "7b48f420725858be86d3f56d1264c4b7376581e9ef71f4cdae9dc9bbc2f4188a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪪️window-action-panel/🟦️.ts",
+  "state": "whole",
+  "sha256": "ac447122dceccc7940c8255f03e5e4ea5ed1acc3ebbb3868e57be9eb985f40b4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🧪️tests/🧩️wgpu-engine-surfaces/🗃️fixtures-and-retained-map-records/🦀️.rs",
+  "state": "whole",
+  "sha256": "1f9a971bcd1e8e33f01247d1aac262ca98c25b1d8f64daa3f6979ebe63ea779b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🧪️tests/🧩️wgpu-engine-surfaces/🚪️engine-close-and-world3d-fixtures/🦀️.rs",
+  "state": "merged",
+  "sha256": "26519ce87db382893eaf5f2df00fe4e90a7876a5a76ff48b0793f79bd93e2484"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🦀️.rs",
+  "state": "merged",
+  "sha256": "35237bac87e5c500d2fa61820e886c60ba8fe68f52c2931e0703b1aec06bdb13"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs",
+  "state": "conflict",
+  "sha256": "ba749ee30b23aec1b15b9a8fe25b76bae785a31114e529cb2d8cc39580fbb710"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🧪️tests/🕹️wgpu-reserved-verb-answer/🦀️.rs",
+  "state": "whole",
+  "sha256": "9297bad65cf9b41300d17da98e907ac7a9e63d0593d3332f899eac68385fb938"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/⌨️scene-input/🦀️.rs",
+  "state": "whole",
+  "sha256": "52e31136ee717f13834f75d120c7f7970bda23bb3ee9e086941f59da7fc9de2a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🖼️original-affine.json",
+  "state": "whole",
+  "sha256": "78dc11fc6e8769ac5db4dd8da7d8e5cfeb43517fb9bc338a646244945558f5ea"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs",
+  "state": "conflict",
+  "sha256": "17c2db87119fb9466f447fbd0dd6ce551680e68a300d39038a03a3a3ad6317f8"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs",
+  "state": "merged",
+  "sha256": "c2d9ce8f75c22197ce84673951adbda70e519baca8e9e93921fd94e7b6f32776"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs",
+  "state": "whole",
+  "sha256": "ddcbe1381d179829e19d2fb72847c3badde6ad341d150f467e5812a8118ac520"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🧱️block-list-and-diff/🦀️.rs",
+  "state": "whole",
+  "sha256": "d13f27b34c41cf9cb5cdbd74b9deb3f97f5abce4d4d121ea7150ecb5d1c18741"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🪣️pending-raster/🦀️.rs",
+  "state": "conflict",
+  "sha256": "17b223c2b3b2fc80927ba329b1dd63cb58feae25f4081b72f18c3386053e5076"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-diff-view/🦀️.rs",
+  "state": "whole",
+  "sha256": "820bbe400018e35152f98e6ef56819183bb67b2da0df839dd5addcecee531873"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-raster-frame-cost/🦀️.rs",
+  "state": "merged",
+  "sha256": "a229645c7bfbc81ff78b6cb8b73439ce9718aac58925d2d40dfa045cd393436d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⌨️window-scope/🟦️.ts",
+  "state": "whole",
+  "sha256": "d38a759f9fdccd7765b71acc7e70e95e1eec07e5df78c51cb2527c500f794d08"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎛️view-state-effects/🟦️.ts",
+  "state": "whole",
+  "sha256": "e25d761c3998edabe7882b1f22d3509f3d74a98c6478d94f94b8ac96e3d0a9b8"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+  "state": "conflict",
+  "sha256": "86cc3553c6e70da8ce0c467010858b296986375e43c34e5a59fe8937923fcfc3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⛓️key-chain/🧪️tests/🟦️.ts",
+  "state": "whole",
+  "sha256": "50dcd2cd6b3576f2be313a8cde205979bf4ef0b600aaab127450a0c3dcf5007f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎨️theme-driver-settings/🛍️settings-and-marketplace-hosts/🟦️.tsx",
+  "state": "conflict",
+  "sha256": "7ac1c10ad230efe52a4d342d7fb66101bdd5b5ef92067643cca4335fd462740f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/⌨️registers-and-context-menu/🟦️.tsx",
+  "state": "merged",
+  "sha256": "f40778a96252d88ae3843f974203ed82b6f04571b3be9ad924b68e9d03523f66"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧵️tasks/🟦️.ts",
+  "state": "conflict",
+  "sha256": "fc704ef4e5bc5e450ed964c098c511e2a613cf57b08c7d3a982d3d3b155b19ed"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟦️.tsx",
+  "state": "conflict",
+  "sha256": "e99933ea92b7b76e6c177b9f40a437f1070e0f274848bb0ed1703bff063c1a1e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+  "state": "merged",
+  "sha256": "37ac506468227b4bf1edad67f5bb3ef6ed22e78de6d96425e242921c56e75878"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🟠️workbench-left-tabs/🟦️.tsx",
+  "state": "conflict",
+  "sha256": "e873f79bf414443e1098fb172e7fab5a091a1ae066f5f972f0864f82062a41da"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🟦️.tsx",
+  "state": "conflict",
+  "sha256": "16b6afb73455ed0b0894f12df31cb49d75deb63ac2536548d5c379d8bbc5c36b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔁️contributions-refresh/🟦️.ts",
+  "state": "conflict",
+  "sha256": "ffe2f22e30266a51ec26d919370652da4c5f3e06bbfcf10ea5806552e2f60628"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx",
+  "state": "conflict",
+  "sha256": "26b37e80e2a12a397267cf93cf1a9a828ac090d23294dc805068a972541ccee4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🟦️.tsx",
+  "state": "whole",
+  "sha256": "c0d3638e1a98093528857ec2b0c065f42414cf2daae12bd956faedc50110b200"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+  "state": "conflict",
+  "sha256": "4bca26a7434a807970759c0b912799e41159cc81507d108b317664f319b0b1b3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts",
+  "state": "merged",
+  "sha256": "0fc0488e3dab7efb0570e2a9663d593ee885fed86b2b30bb5ba3cf125265d38a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧰️utility-and-tool-activation/🟦️.ts",
+  "state": "whole",
+  "sha256": "23527eab9be792c7ff461c7246b5cb40a4691465b2488f405e2c0e52f0109d84"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛫️spawned-session/🟢️request-service-operation/🟦️.ts",
+  "state": "conflict",
+  "sha256": "ac5e3207ef14b74d1033ad9d8f48b85d6f7516e527fa9004f7ed40f903f0e458"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx",
+  "state": "conflict",
+  "sha256": "c07630129d6136a05662c32d052fe9f22703696f37f7afccc8cf304a9f0f2d87"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts",
+  "state": "conflict",
+  "sha256": "3e15e9565a86b6489b72432ffc12326b272b464e6a9299455aa69a951d8c6d22"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧱️built-node-stores/window-bodies.test.tsx",
+  "state": "conflict",
+  "sha256": "a84aeaa98fb0c6b09f4f6d83dde2cc34844eb1d7093096414c5825622aff063d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧱️built-node-stores/🟦️.ts",
+  "state": "conflict",
+  "sha256": "51469bc74232f7e281dbca72397b9fc146b88677742cf0b3242ad8e196eea6bd"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📤️original-upload/🟦️.ts",
+  "state": "whole",
+  "sha256": "fc4f6dd17f8b4b5b5b721a9758f9a6abd2f159623cbda4a2f3f2368b1f0f2ce8"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📥️signed-original-media/🟦️.ts",
+  "state": "conflict",
+  "sha256": "e643053be45c3abb6e80243b873877388102532787fa491fef4ba24da62953b7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/🖼️canvas-original/🟦️.ts",
+  "state": "conflict",
+  "sha256": "7425dff0185c00a4f3780893393ccc30524d885e832ef04d3a77be6dc5bced2a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/🖼️canvas-original/🧪️tests/🔗️store.ts",
+  "state": "merged",
+  "sha256": "e06f57013896804e40a0a22f2faae1bce7a2cacbf803611ab3b3873775475c61"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/🟦️.ts",
+  "state": "conflict",
+  "sha256": "092dbfe88f59301e66bd128273395669ddcd8d1acb1f9d55c1a06cc7325b1ea3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/🪟️browser-actor-messages/🟦️.ts",
+  "state": "conflict",
+  "sha256": "00331cc0b2a968b139000a3b9a9ff9f69b0cd6c1e7aada8bd9e29c54188be815"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️panel-exclusivity/🟦️.ts",
+  "state": "whole",
+  "sha256": "73457853d3fa767851f94c3dd05f7ae331de8ae68a9a344db1415a11794368f4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️panel-exclusivity/🧪️tests/🧩️component/🟦️.tsx",
+  "state": "whole",
+  "sha256": "1b1541484ba7f283b422de2be264e3b45ca0d80008877742eac4cd8738d13060"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🍱️view-chrome/⚓️dock-model-and-measures/🦀️.rs",
+  "state": "merged",
+  "sha256": "47c1534b565c325284c882f660ca03d2cb5770674c0d5f05e431324333ca6301"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🍱️view-chrome/🖱️pointer-input/🦀️.rs",
+  "state": "whole",
+  "sha256": "458f5568833148f0481fef9bd61eb09ae4b1dd5ba55ccae330ab89e2de355c00"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🍱️view-chrome/🖼️chrome-frame-and-main-window/🦀️.rs",
+  "state": "merged",
+  "sha256": "a521b778e0a0b01092ca7282ae4543b83f245b0c69970faf92340ee0c569e7d9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🍱️view-chrome/🧱️chrome-paint-and-navbar/🦀️.rs",
+  "state": "merged",
+  "sha256": "4a5281a6fb08c66b8dfcf88f45d2ed469aac5be403e4a5fcfdf774e8ffbf9199"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎹️commands/🧬️component/🦀️.rs",
+  "state": "whole",
+  "sha256": "c47c8d2f076f9f5bb5261b640b5b2304f50d4e99e802bde5e2f53daa8964e513"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🌐️open.rs",
+  "state": "whole",
+  "sha256": "7eced127faa9e0867f598ed3a9577a7f1adf3780f8b8fd3154b681473cdaeca7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/📂️open.rs",
+  "state": "whole",
+  "sha256": "55ca61d3c501ddfb8f55f0160049cb256bc089be8b3437e4283038075e05ffee"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/📦️archive.rs",
+  "state": "whole",
+  "sha256": "3e81c6a38b1de94f96bfcb96506500a98850cba3ca2f2b83c02f574566452ebc"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs",
+  "state": "whole",
+  "sha256": "59d3c51c82ac4799275a5767b439a7e8a3685b81cd994e1efe9948ed0409e5e7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🔖️identity-and-types/🦀️.rs",
+  "state": "merged",
+  "sha256": "0ca8de7dfde455dbeff73beaa103243a1227823724d0b2d49376a22b02b5140e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🔄️backbone-and-check-in/🦀️.rs",
+  "state": "whole",
+  "sha256": "0214f1ec6c3cb93014c6db87b86d899f116f6e6fa8349be7b4bc36fdda0b1929"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/📨️command-dispatch/📨️dispatch-app-switch/🦀️.rs",
+  "state": "merged",
+  "sha256": "5b9fb1171879088d7545aaa9046d6ae3978dd44f6e4e162181593932d8157899"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/📨️command-dispatch/🦀️.rs",
+  "state": "whole",
+  "sha256": "ed2a759ba0c3539ace2266602fcb6cd672ae46ab7c82a5583acaf1287eda1df5"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🔖️identity-and-types/📦️original-flow.json",
+  "state": "whole",
+  "sha256": "0263bd658c23a65f5c113bb813019579ed7f7e1f9b4e2638b3799d5e55cb2a4b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🔖️identity-and-types/📦️original-owner.json",
+  "state": "whole",
+  "sha256": "6bd311ae78537f7df431faf9a40b2e4d51807318089b92d6d47e88b3120ef05d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🔖️identity-and-types/🦀️.rs",
+  "state": "conflict",
+  "sha256": "8ede30eed6f504deb6f333533f0f558665b6381559a3623729a25b17c954f84f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🧬️component/🦀️.rs",
+  "state": "whole",
+  "sha256": "3c1b93475af06a635025f63746a30f0237422e434d0c97c5fc1bb0612e4efbb4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs",
+  "state": "merged",
+  "sha256": "a190331102a592dc4f08026a5075ff60762bb225208c1bdd00dcc9e207e69af3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔎️pump-activation/🦀️.rs",
+  "state": "whole",
+  "sha256": "c390baaeb34d716032a489f6f0b86f1b14b8769007fbc66735ad22dafff5fc3a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🎬️shell-actions/🦀️.rs",
+  "state": "whole",
+  "sha256": "037ee66a6e249e60fdb9ab991743220d1b6b0c68dce65e8cb23f891474e19449"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🖱️pointer-input/🎯️shell-hit/🦀️.rs",
+  "state": "whole",
+  "sha256": "9b88737a6e0feeb032f2eb41ed8c93434fb32e61046bf9f45406183fa0e5ab1b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🗨️view-overlays/💬️chrome-dialog-and-tooltips/🦀️.rs",
+  "state": "merged",
+  "sha256": "4414520129c6eab8a2e2e420752b06aa96422eb7c423f97f32b967b42fe2db28"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/⌨️keyboard-and-palette/🦀️.rs",
+  "state": "merged",
+  "sha256": "9d722ee63be45bb76f69b31a00f763beecda97c905b9a002cf55fed5d9bfed7d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪀️view-panels/🖱️pointer-input/🦀️.rs",
+  "state": "whole",
+  "sha256": "8b8db47dcd75b15caedf85893afd24d6a0bb31cb47f5ce28a8211753c849a66b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪀️view-panels/🖼️chrome-frame-and-main-window/🦀️.rs",
+  "state": "merged",
+  "sha256": "cf23856ec1b854f728ff79ab4e713db5e2f3a09e9f1d526e5ab88ce1a76409d9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪀️view-panels/🧰️window-actions-and-commands/🦀️.rs",
+  "state": "merged",
+  "sha256": "0dd643b7eda8319f0f5430a46ef00e4225dddb3bae677d14a60f4c46b2ef754d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs",
+  "state": "whole",
+  "sha256": "7eca42e7afe5b9d2306c5e84a8f389312d8897d2c792f141bf97f30d70480d5f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧩️session-and-topology/🦀️.rs",
+  "state": "merged",
+  "sha256": "a9041bdad44fcd332325aa5bfdab5268c7e92995fc65949874fed6d9486eeb7f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🧵️shell-async-runners/🦀️.rs",
+  "state": "merged",
+  "sha256": "f59072aba6ef17f5beef7e2aa234e55765e9535f26ecf71b83207f0c5a88759a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/⏯️wgpu-tool-run-panel/🦀️.rs",
+  "state": "whole",
+  "sha256": "0d737c6d860419cb640d39a90caa9a38de1982ee49d1f1610ea8197dfe929677"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🎓️tour-overlay-and-chord-glyphs/🦀️.rs",
+  "state": "whole",
+  "sha256": "529e834b6c237ce5237ab265fc5d4666a1c5c21b4c069f918a491e03922aa8fa"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🎯️presented-input-authority/🦀️.rs",
+  "state": "whole",
+  "sha256": "902678f95db9f4c64623c591cf2624af168fc9b25badc5689284f14730d848b7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-command-registry/🦀️.rs",
+  "state": "whole",
+  "sha256": "0d49718ce93897b777ca38c6bfa621ef6c619402a75b34a1ef5522a990c2e637"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-context-menu-keyboard/🦀️.rs",
+  "state": "whole",
+  "sha256": "3d8a484b06b0959af55bccb564f429c765fff78d0e39ce77c5026b8316f26865"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/📷️canvas-camera-ownership/🦀️.rs",
+  "state": "whole",
+  "sha256": "32b32519585ab4fdd3a25bb52ec79e7b2bd490a2e59387095ec6d2f0a563ccff"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🚪️wgpu-host-door-remainder/🦀️.rs",
+  "state": "whole",
+  "sha256": "38b6ed2a482b44b2ca4a7d57225ca93b80470cee3917c6f7975a150968caabcb"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🛰️wgpu-dock-close-reopen-journals/🦀️.rs",
+  "state": "whole",
+  "sha256": "8ad3f9b3a499a8385051bca79d06701864674747eff1a6962116782f71dd8f74"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧪️wgpu-time-travel/📡️reprojection-blur-import-and-context-menu/🦀️.rs",
+  "state": "whole",
+  "sha256": "4d938bd4d05062119d7233e48c754f7b3fcf6d46c77823cc257331efb4540648"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧪️wgpu-time-travel/🧰️harness-and-recorders/🦀️.rs",
+  "state": "whole",
+  "sha256": "794a7651ac957e5337c3df204906e9dbd7081808194e8e102f7c39c8d9643b91"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧭️wgpu-navbar-footer-parity/🦀️.rs",
+  "state": "whole",
+  "sha256": "014bc025f745ffe9d1fda1f43d2532e62d9001d5c880c72b488bacb44cfd7fd3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🦀️.rs",
+  "state": "whole",
+  "sha256": "3eaa08235455ee32acb2fd376f1ae5ce6f5be3c7f1aaf51d7fcbe6b816d6edd2"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📦️original-port/🔣️.json",
+  "state": "whole",
+  "sha256": "7290945cec2a2af5e96814bda35be9fa2de701a191e7a10801d7b80204c21950"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📦️original-port/🟦️.ts",
+  "state": "whole",
+  "sha256": "59a3bf6ce71d9f4cb6c67423a1a76c397a68fcef3c4c584716bc47b984e2d59a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📦️original-port/🧪️tests/🟦️.ts",
+  "state": "whole",
+  "sha256": "de41eb63dfdf05886e1e244862f2f8d2d197537f31b06fe6e977a5e3f86a7ea7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔮️oracles/🖱️mounted-input/🟦️.tsx",
+  "state": "whole",
+  "sha256": "62148301eb391d9bf449c657b004b8a886fcc3a567072a6e77777ceba35a9a4f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔸️publish-catalogue-drag/🟦️.tsx",
+  "state": "whole",
+  "sha256": "2d7b65a77ca649333c5a01034201a004d35394b7c3093eaad7d6037d31bb8962"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/👆️capture-cancel/🟦️.tsx",
+  "state": "whole",
+  "sha256": "3547b9ed78df887252afc94e0241e9f742cf5f5432c612b7d7b34a4415d4ec2a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🔄️scene-cache/🟦️.ts",
+  "state": "whole",
+  "sha256": "7c1b3b3e5af97a0507385c9391afc2329c07fd894289cdee3b1ec4eb03acf003"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖱️input-contract/🟦️.tsx",
+  "state": "merged",
+  "sha256": "b906c09cbc745ffc343408184fd459858468f142218ff9df2d7e2f1b3c45dab5"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖼️original-cap/🟦️.ts",
+  "state": "whole",
+  "sha256": "cdb8d20863c2b1c19044764f25bd5ebe9c8be6f95bcc7748976e45dd4d1dd2be"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/host-cancellation.test.ts",
+  "state": "conflict",
+  "sha256": "53965f48eb1af76b43d0326f01f129dfc8ed0f9924b0f83afd58ecd5c2566d61"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/host-custody.test.ts",
+  "state": "conflict",
+  "sha256": "bd1478cb81349f3de29a926a328678b3fc4b9d2ebbc7ab0dcc9005924753e090"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/host-receipt.ts",
+  "state": "whole",
+  "sha256": "0662841071446df3708390875475a1886e70872094986c27e6b744d9fc69a888"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts",
+  "state": "conflict",
+  "sha256": "05d824116c84a151426bfa922ac5718eefc3032697eb4a97bf57310c8737d67e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+  "state": "conflict",
+  "sha256": "6d8e475056ba74dee619a57d20d37d43f38b3b1d8d56884d367a5474def16425"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts",
+  "state": "conflict",
+  "sha256": "8dffa7081a5fb5188eb870a14e9d6a34ac95864e2e9eaf7153228318653605d5"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/request-timers.test.ts",
+  "state": "conflict",
+  "sha256": "a5df35d3d2f6a4010330e0616f088ca63e851ce3d426efd45ef60d50a06ab796"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔺️DiffViewHost/🟦️.tsx",
+  "state": "conflict",
+  "sha256": "cea88d41b74ee77cf142980576662b882ffcf804e56760b326e5e778ed008676"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx",
+  "state": "conflict",
+  "sha256": "b9b320a74d976ee6b438f45bd8c5dfb93e8fef50c470f6eb452ef7d1a549734e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📄️retained-document-consumer/🦀️.rs",
+  "state": "merged",
+  "sha256": "0c5b989897291053e2e3297787dffbf368f4e6b661f1bb89fbd7a65f8571fc0b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🦀️.rs",
+  "state": "merged",
+  "sha256": "ad0930cc66a298bf1585c842e8abc5dc52a6907162719e3c91111e3d67d6a0c2"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧮️render-plan-validator/🦀️.rs",
+  "state": "whole",
+  "sha256": "f9cba7a035b942886a93f2f786344f0e4050a6636f361da06f69ea351c3956b4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/overlay.test.ts",
+  "state": "whole",
+  "sha256": "65c8af903b3ae97c9855c21e4c6c6f484bb8a209bfc6fe35b7d8cd7a4415497f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🪟️tree-windows/🖱️menu/cases.json",
+  "state": "whole",
+  "sha256": "4f4bc0688c2a2d0ebec1a04f01591ff47aa222ce3ab2b63d7b46e9fce3c26510"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🪟️tree-windows/🖱️menu/cases.schema.json",
+  "state": "whole",
+  "sha256": "96f6dce881fd2f4983d10dae158a629f5937d61c9b9c7d9b93309e967daaac78"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🪟️tree-windows/🖱️menu/🟦️.tsx",
+  "state": "whole",
+  "sha256": "f89ab273559fd14348d2a2e7e981e5160d25ee601d55d9dacbc62a968ebb9ddf"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "1631e4b122f3bd8469c7f11755504a16e04cab72b368f78055d382dbb14ec246"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🗄️store-state/🦀️.rs",
+  "state": "conflict",
+  "sha256": "2228247d36fc4eee357c87ac64ccc99f90c671ddbb817e2c4d8b146dde8c16ed"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🎞️tick/🎮️operations/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "0455efdf8563dfc5cfc2315c008bc6fd803fec3c80364aa23fa04cf885ffb461"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🎞️tick/🎮️operations/🦀️.rs",
+  "state": "conflict",
+  "sha256": "3be39e045aae3012c001b5d7b58499f3eb43ea93646a58f6883fe6b17c920d84"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️lifecycle/🦀️.rs",
+  "state": "conflict",
+  "sha256": "98bfd040c1a775b058856c039b6d08221d8e414ff22f0a68b67633d18c6ba912"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️lifecycle/🧱️owner/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "a21dd0677ae419fe58a8e75b3fba48c2b570a125e453f4b5797dfacc821c19ec"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata-tests.rs",
+  "state": "conflict",
+  "sha256": "f19e4bbd6e80cc7923f774748a28ba852fb46a85b3077b93e4d0532c74ed2edb"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata.json",
+  "state": "conflict",
+  "sha256": "766ecb0f2ae16e77851fa41a0a61a6a4016b2a0089b3e31dcb29a81c8bd4074a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata.rs",
+  "state": "whole",
+  "sha256": "aaeb6c988ea5a627669927468691e48072bfe3d011eea1b39dcc7da5c9c8e1bc"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/window-view.rs",
+  "state": "conflict",
+  "sha256": "4350825cc8f42d5b08a3b235662aad811a4ed35fadf2cec49e7a3a90a2ccdd4f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs",
+  "state": "conflict",
+  "sha256": "071bb02462eeef6a75c9f1aa7104e0d2b29d1138b0dae50f08ad584315d38f18"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📦️instances/🪪️descriptor/🦀️.rs",
+  "state": "whole",
+  "sha256": "4c030f7c411c52fd544c6c798cf4a5a29cb63b29f2ae243fff325d8906a853be"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🔐️original-query-actor.rs",
+  "state": "conflict",
+  "sha256": "b3be3c41e3ab7c0bed9a6ab4549bd1dbfafe4ffc833e87c06db6a990e0b3a475"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🔣️query-job.json",
+  "state": "whole",
+  "sha256": "7845d77c3d3e59a2e60143a89d9ae5203879f76175fbb18f90334910712d1dde"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🧬️original-query-job.rs",
+  "state": "conflict",
+  "sha256": "9654db034424af3d33dec87fca8a2750a8e524c8ae4934f4ec686590a41aa91a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🦀️.rs",
+  "state": "conflict",
+  "sha256": "599ea9822fd48f6c25991ad6eac3a91d7a7cf8c6a4f55082fbf268a6f14e103c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🛡️wire-limits/🦀️.rs",
+  "state": "merged",
+  "sha256": "96dccf493e728caf55771ada8f2af745f23b8598671462120af8e2da4ea97c5f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/⌨️command-ingress-turn/🦀️.rs",
+  "state": "conflict",
+  "sha256": "d54107aa3dce9c0a776412fb61a0eed76179f93b01da5724476b6ef14e2bc0f7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+  "state": "conflict",
+  "sha256": "436bf96d73c285ad851dca6a4518b2bc25e285fd1dd0c03064adb3bc690e2ae4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/🦀️.rs",
+  "state": "conflict",
+  "sha256": "6beed092fa953d1d4db44aac7817609695dc3e6e5a461a73bdb86aa3b00a38d1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/🧪️tests/🦀️.rs",
+  "state": "conflict",
+  "sha256": "8ac941af476b92b4cb0b2cda15ece4d3d781e6ae3daeccabf9b3cba45e10a30c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📨️event-dispatch/🦀️.rs",
+  "state": "conflict",
+  "sha256": "8199cf60363c73b2359c6af740268c8c485e73c028afd3dd191a4ab9a3f93dd2"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/📦️packages/🦀️rust/Cargo.toml",
+  "state": "merged",
+  "sha256": "7b3dca01792d33bc65213355df77b9e336ed960b73b7206f3f07d724fded6eae"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📦️original-host.rs",
+  "state": "conflict",
+  "sha256": "ab12d7e689b1ec18c5c83ca0a02f13c1509a1000e02c5e9857f057ee6760ab28"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs",
+  "state": "conflict",
+  "sha256": "73578232dd0c9843cf1815dd77c731ec1fe0d195aaae57ab0dba2c2db2f77762"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🧪️tests/🔬️unit/retained.json",
+  "state": "conflict",
+  "sha256": "526bc8ab7181b61b4a0881c8fbadf776af8d9e059b087c8e9e0a0ee24a78a58a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🧪️tests/🔬️unit/🦀️.rs",
+  "state": "conflict",
+  "sha256": "d9141c7c6501d100f3feea353c1e4cedce39a5b59801ca878e87e72aceb5be6f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🫴️retained/🦀️.rs",
+  "state": "conflict",
+  "sha256": "440788826a1c2a3f8068858635b3a960f57f62b4ff982fe22061b8dda6c634a9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs",
+  "state": "conflict",
+  "sha256": "0e1a81fd9f228c1dcb90884ca03dd25f27f597c536ee5876a975919aece751ac"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🌐️host/🟦️.ts",
+  "state": "conflict",
+  "sha256": "8694b6801167087148df6ff6e44d8fe6fccfa9631e03417bc597033e0616249b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json",
+  "state": "conflict",
+  "sha256": "9ff3733a2fe1da25d834dd21262eb3ac8d33758a935c73bc2af9344d4715658b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🦀️native-transpile/📜️script.ts",
+  "state": "merged",
+  "sha256": "8309ef05b732b0ba88b0995d73d90c733396e8e3cfb22693f307fe2c3f06c6ea"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🕰️clock-binding/🟦️.ts",
+  "state": "whole",
+  "sha256": "315857582a9e2f4caf666769685911348faae4e357754a60f447bc611184ef65"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🪢️host-shim-source/🟦️.ts",
+  "state": "conflict",
+  "sha256": "2b3f5de8d6240ea89775f896968e83931af93561d1e57fdb7c537e485cb5037f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎞️media/📤️snapshot/🦀️.rs",
+  "state": "merged",
+  "sha256": "3e63b915c2e78124117999a194f8df7fbd2e70761d668d9c378cbb3c6c419383"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/🎟️typed/📥️admission/🦀️.rs",
+  "state": "whole",
+  "sha256": "623e3fe4616f863eb2c7811153e6971375aa4669ecab9a59d43bdafe6d99d5ee"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/📥️admission/🦀️.rs",
+  "state": "merged",
+  "sha256": "53d085bcd09e698bd7783162aee97f61993bbd5fee4e4828dab9cb76fd152952"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/🧪️tests/completion-group.json",
+  "state": "conflict",
+  "sha256": "21ae3a6b45acb425becec0387bf85c18e8f1c2a3bf6836c3536c242934ecafb5"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/🧪️tests/group-routing.json",
+  "state": "conflict",
+  "sha256": "996595b3355d317ac83f42082fba13212cce42298ae243950c2664bcbbdeee91"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🧪️tests/run-source.test.ts",
+  "state": "conflict",
+  "sha256": "a48089a34a0c2de63e5c2794165816c49b25484fcc3adf1399771c394116ef1f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🔌️program/🦀️.rs",
+  "state": "whole",
+  "sha256": "65ef554559239713edf8c05b96c7f407dfdd76b845ec3506f55e600f1faab1b7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🦀️.rs",
+  "state": "merged",
+  "sha256": "b56d06951b196fe5cb8fc785d34be3d157ed5e98a3c0a1efca7f5aff5f5c0a57"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "240e3618aaac100b9e09ec5333a57e5119f47db4adf78834c3a4de515e4ed377"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🦀️.rs",
+  "state": "whole",
+  "sha256": "e51f2555dff5cda78557493093103b06dd7cc760ad76f0c854e800a3e1837506"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️registration/🦀️.rs",
+  "state": "whole",
+  "sha256": "f64559c0a2e04a03af4a1f0c26f254b62935145ffb7003066de894d592ae56a6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/natural-source-limits-tests.rs",
+  "state": "whole",
+  "sha256": "ff21345f9769a590e8a64a4fe579db8074a72546fcccaae7420b7de4e6f4a4fa"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/📤️outcomes/🦀️.rs",
+  "state": "whole",
+  "sha256": "141eadb5351701c92c171c0b6731298310bba6733f6d9b4df20527f174d972c3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "58c48340282859e75973c8ab42c97842cbd9b6893666e7f2fa9bfe29461c70a3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🛬️lifted/🔄️full-operation/🦀️.rs",
+  "state": "whole",
+  "sha256": "5fd51531cc702a4c08152e5b328fb8ac4b46c35ae368e4f6e19d7db2cb938019"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/✅️catalog-verification/🟦️.ts",
+  "state": "whole",
+  "sha256": "71b627dac5974aa5b7e00b7646493a167228451a179385ce9e1d0eb030113f78"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🌳️tree/🦀️.rs",
+  "state": "merged",
+  "sha256": "635fcf80df27681c389134a0aa5032442e3d8d99767315a379b24b010bd6dc7b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/📖️picker-read.rs",
+  "state": "whole",
+  "sha256": "d20a99444f59a43cbaffc0f02198d2ef2a1eca5a11d4fa778e7a955b2b002b23"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/📥️receiver.rs",
+  "state": "conflict",
+  "sha256": "3a0663f61797d42ce6db624598b932bd87c99b91a2d19e89ab33fecd8e9c122e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/📦️capsule.rs",
+  "state": "merged",
+  "sha256": "5feb339cdf316505a7f93e489159486ba30993abf950b2a599f80d9f2b676d86"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🦀️.rs",
+  "state": "merged",
+  "sha256": "5a76b8243f7339c80aa069742d64835436d6a5eeb212ce48d908ea95959e6013"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🛬️lifted/👷️job/🦀️.rs",
+  "state": "whole",
+  "sha256": "fff4a605edeb44d754f8646f0e35e318ad7fcf821473a5145ddec404efa7fa31"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎟️request/♻️reserved/🦀️.rs",
+  "state": "conflict",
+  "sha256": "dae4de2543019ff27b1678e7b77416fe67c0e7bb028590ef077884c4ee8390c4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎟️request/🏭️reserved/🦀️.rs",
+  "state": "whole",
+  "sha256": "bd05419a96aef30bf9f34a8a09fd59d2e7d57aab4337d0c7427bc698c5986a52"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎯️completion-and-owned-context/original-authority-test.rs",
+  "state": "conflict",
+  "sha256": "a4b79ea7c71a8fe8327acf32b9bb2593815cde7eba12405de9f88f8f2d91f13c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎯️completion-and-owned-context/📖️original-authority.rs",
+  "state": "conflict",
+  "sha256": "77848de73aed7b7d9c9e7938480e4606c0b154547729de5e8a8969d08fd10916"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🔎️reserved-outcome-witnesses/🦀️.rs",
+  "state": "conflict",
+  "sha256": "f2dcc4659b527d5c7601b850a7fb8d340ce407b166354b7e8f961b8b8f9039d8"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧵️reserved-tool-job/🦀️.rs",
+  "state": "merged",
+  "sha256": "eb62d6a876e8cf11fb8833bbc94f5988000ec30631434f8477e08e0ebc0c7683"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧾️bounded-proof-and-factory-registry/🦀️.rs",
+  "state": "conflict",
+  "sha256": "a4de2fe87cad57e9e60a365f2f8e9b27a4ca212dc1f4820b5592bfd01d7214ef"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🩺️typed-operation-faults-and-raw-input/🦀️.rs",
+  "state": "conflict",
+  "sha256": "7d9929a8b9a331f22fc220fc4ff6f783ae0fe95d3edc26f1fb0ce901ec094e14"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📋️clipboard/🦀️.rs",
+  "state": "whole",
+  "sha256": "d3821d6918962a612e4b64a02cd75ab9f7f63456b4693a51ad356d5476f91baf"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs",
+  "state": "whole",
+  "sha256": "cd29d3113d914632ed7d878ce37ae7acd61793a38d427c585db9ce38e23437a2"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "40361272fd72c2ab41e3587938d1df08c9f44d34f2ffcb13d23727e5b9334bd6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🛬️lifted/📦️preparation/🦀️.rs",
+  "state": "whole",
+  "sha256": "2389063c1e2ac50bbdf90c5487e4755d7dabccf4acdbf20d416edf11331b40b1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs",
+  "state": "merged",
+  "sha256": "d9062fd3ed7c052fc76ee5215bb81fa5bfb60416839f55dd95ab9bf6f672eb31"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛡️viewer-actions-and-transaction-outcomes/🦀️.rs",
+  "state": "conflict",
+  "sha256": "d0be8b36bed035f70fc2b40e11413b2945c918147d881b0658fdb4054360b048"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛬️lifted/♻️retirement/🦀️.rs",
+  "state": "conflict",
+  "sha256": "d9a14eed7978c49650e8fa62751339a50612171c1ff918a87a8568f84715edec"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛬️lifted/🎬️media-export/🦀️.rs",
+  "state": "conflict",
+  "sha256": "7939fe4368762bf78717b8aa24782b1971e015b5ed623f8916bbd623e63b091d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛬️lifted/📸️fields/🦀️.rs",
+  "state": "merged",
+  "sha256": "82017258b8aab401406a6f41950e9a3a91f1be85437ed943a935918dcec6e954"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛬️lifted/🧬️context/🦀️.rs",
+  "state": "merged",
+  "sha256": "89702976c2969b6001770a123471c6248ea8df28a1c182f0c3c1d8d5d9b76ab1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🦀️.rs",
+  "state": "conflict",
+  "sha256": "90ec5aad533bc7e98b255b6b1ed56dd04f470ef717f721fcef3ac1c27122b0c9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "dbdf578c36f6ede804ad64f9093077ad2aaa7408a8a75c25a95e0c80788f241c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🧪️tests/🥣️companion/🦀️.rs",
+  "state": "whole",
+  "sha256": "4cfd60ce88a6094a1278182b99ff91ca94df68083b24fd8b176e62588d085fb2"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪆️child/🎯️editor/📖️read/🧭️lookup/🦀️.rs",
+  "state": "whole",
+  "sha256": "393177b73460a4c202d9cd18a9583c05cb41a409786ffa614e9877b66bad6b46"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪆️child/🎯️editor/📨️command/🔣️.json",
+  "state": "whole",
+  "sha256": "3f83a2f469fdef05c6c3c5b182da686d242cc89159ca9945a2fdb5420182e2d0"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs",
+  "state": "merged",
+  "sha256": "601a76077f9b88d2853f280cce124070af8a23f13e3d86023552a3fd5d180940"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/👁️artifact-viewer-trait/🦀️.rs",
+  "state": "whole",
+  "sha256": "002fc03b395e8b75eeb73c0c657a8ea1fdcd33f5bdee36c30beb0aa260db9de0"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📖️viewer-app/🦀️.rs",
+  "state": "whole",
+  "sha256": "05f909fe59fc4fb2113256214bb2b011bf870a09aae2b54dd13643c8e8037b09"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "25866dc48ca7b0447e9ec72054451da065e5e9b1b1658af595b0403fe113045d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs",
+  "state": "merged",
+  "sha256": "8f744976856e636ac50fdf049e152ba0d436c2f89ad346ab7630e1fabebaadbb"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🦀️.rs",
+  "state": "whole",
+  "sha256": "64830d848def424cb4071fd58396db0f25250db9debfc0d1289eb7f06e6bd512"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📣️macros/⚛️wp4-reactor/🦀️.rs",
+  "state": "merged",
+  "sha256": "528da4b406053313d18f37b7d4c645c6338654afb718c138c44b873a8a7c57a1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/Cargo.toml",
+  "state": "merged",
+  "sha256": "8318d0d421edf6a9c5c900d2ceedbb32de5ead1cb21e4ffa64776c119107ad54"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🎭️guest-runtime/🎛️guest-runtimes-and-test-doubles/🦀️.rs",
+  "state": "conflict",
+  "sha256": "a400dca4e688bffe5a503d7e8727fc3d83a89169b49e80887eabac33ef06b3bd"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🎭️guest-runtime/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "97b1cff9f2b4b8cc8006971f25944fe579a3af3f90a42213e1e82360e051930c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🎭️guest-runtime/🗂️wasmtime-guest-runtime-and-codec-dispatch/🦀️.rs",
+  "state": "whole",
+  "sha256": "19d66302e0d2bb0b8f0d73a4c9232b216633b155579a894f256f1266f6ad2ede"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🎭️guest-runtime/🦀️.rs",
+  "state": "merged",
+  "sha256": "5eea6a1393f7cec6927f62ac9662f4e66b39a80228733f48c27c192d5d13eacc"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🏗️instance/🦀️.rs",
+  "state": "whole",
+  "sha256": "c3d6011dd6fd98789c6639d0608af98b0652ed625a98a71c20e8e017e96a242c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/📥️imports/🦀️.rs",
+  "state": "whole",
+  "sha256": "4ff7aea9a4c07f4304861420b9d987c935dbabef3a84f65626c86ec733762a85"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "ea254294131d1b001875fcae6c19cff9446b5b1ec6a9adb4e45e8c8ca6c4dfb1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/📦️packages/🦀️rust/🦀️.rs",
+  "state": "conflict",
+  "sha256": "61a29305f5bb55eab09781241da814fe35c9e526d5b97934c48805b177d838a1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🌱️native-admission/🏠️generic.rs",
+  "state": "whole",
+  "sha256": "adea9e59570708ba37d18492bb857199f4cb37a45d220a08b4e9f021c483c16c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🌱️native-admission/🦀️.rs",
+  "state": "conflict",
+  "sha256": "efe994c3ecb6452021c58b53cf9cd308d86083408ba790aee254fe3f53d6024f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🎟️unit/📚️provider.rs",
+  "state": "conflict",
+  "sha256": "ab46af3cbb317557ff30bb9f34d7c49267a62bd8802b6b89933674c74f9eac7a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🎟️unit/📥️input.rs",
+  "state": "conflict",
+  "sha256": "a10d854523a671b8497e76150b4c867d33f92653825d6e6389f202c09a8afdc0"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🏠️native/🦀️.rs",
+  "state": "whole",
+  "sha256": "fbd9f85ccba783116bc867f2ed696391a496dae70460c577ba90d0c91044e0b3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🏠️native/🧪️tests/🦀️.rs",
+  "state": "whole",
+  "sha256": "bedc894c21c689d4945ac5e63c22ef331d2db763a975b7bd9de97666b0138326"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "c86a47c86cb76fe25dff3f9b751d03a3b2a44dada4eb6a5c1eb7149c8db86d4a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🔌️plugin-instance-handle/🎫️operation-admission.rs",
+  "state": "conflict",
+  "sha256": "944920c637b611bf9981a5730d7bcedfeab11b84cc345777c25c825407128742"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🔌️plugin-instance-handle/📦️operation.rs",
+  "state": "conflict",
+  "sha256": "cdd49fd69a246ddbb9ee8716fbb463defc0a714680465f2fd98a59315deaa64b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🔌️plugin-instance-handle/🔐️query-lease.rs",
+  "state": "conflict",
+  "sha256": "26aed68ce68ba86a2eb559588025676bd7b682c4b274896de2a863d0d285ba27"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🦀️.rs",
+  "state": "conflict",
+  "sha256": "8cda89a6ee438497e3aa7427f30f2f9ca092598a53b66bf16b7f6ccec2a64172"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/🦀️.rs",
+  "state": "conflict",
+  "sha256": "383ab72c63eb9089266d3e06458d8ad8b91c28a1453ec47cdf0641488bd3df8b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/📃️policy/🦀️.rs",
+  "state": "conflict",
+  "sha256": "f69f35bb729a7db890e09633173cea224c8b78d106e9a00ca22ae08b9f2dc4ff"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/🦀️.rs",
+  "state": "whole",
+  "sha256": "8db88bf799724d24892b4b91054e8a3d7adfe3e6d6623f0e707f3bfc7825015a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/🧪️tests/🌱️turns.rs",
+  "state": "whole",
+  "sha256": "e808a2708a8fc5926559a8e1f175058f779a674731c282a1491e6f2ba53abf02"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🚪️io/🎛️operation/🐎️wasmtime/🦀️.rs",
+  "state": "whole",
+  "sha256": "6d60a476aaf30f0a8b52018abee9b868fca29ba8743c1c6931480813e1a849e7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🚪️io/🎛️operation/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "a2bad88ddb796c873689348af77f4219bdaf757f31e074eb29a10314aeb3464a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧪️tests/🔬️app-router/🦀️.rs",
+  "state": "whole",
+  "sha256": "4890f5fba7418dc2cb2f02dafeccfc3e582260db04594fd527dee950c222f5bf"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧪️tests/🔬️opening-resolver/🦀️.rs",
+  "state": "whole",
+  "sha256": "2b3edead5466da25e5878283c6f17ba599c68721e4c6d05c960e7b2ae1f75b03"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧪️tests/🔬️plugin-graph/🦀️.rs",
+  "state": "whole",
+  "sha256": "218876af679ab112f7bda02fa6004e60e672ecba1eb820880f604a19fd5da885"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧪️tests/🛂️receiving/🦀️.rs",
+  "state": "conflict",
+  "sha256": "80ae2c2d33b7ad3f766717799ae753eaa340e920a8407b47305941daa87da2ba"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧬️component-codec/🎟️retained-turn/🦀️.rs",
+  "state": "conflict",
+  "sha256": "cb08e6b2889df45d81823b9dc7337864953b0c365fbc1fd52a71a5b675da815e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧭️routers/📦️packages/🦀️rust/Cargo.toml",
+  "state": "merged",
+  "sha256": "cb93c5b8368d3db25a1dc19086f00bb7c415fdf51808c95a919d6b3651cb707a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛂️descriptor-emission/🦀️.rs",
+  "state": "whole",
+  "sha256": "f58b0202f85c6204f2c6b2d1c70fd289eca43f821962e8e7ff4d6383b3b5edad"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🚪️io/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "e570a81548771269ba6deafd3e225ec76f7fc43d3cdbff99440989a08e76a71d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🚪️io/🛂️authority/📤️return/🦀️.rs",
+  "state": "conflict",
+  "sha256": "ffc8eae16acddd94a10efbbb4ed4b0980f827e67f7b001bcb768c04b410e9964"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🚪️io/🛂️authority/🪶️snapshot/🦀️.rs",
+  "state": "conflict",
+  "sha256": "9ace1c8273874d87a3cca3d5dce38da38e75b10d63b72567aefefd12cde97e7d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛂️describe/🦀️.rs",
+  "state": "merged",
+  "sha256": "65711d3bc0937efaa620b84a5cfaf008d6330cbb4597545dbce8d13db5ae5d97"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛂️describe/🧪️tests/🔬️example-assets/🦀️.rs",
+  "state": "whole",
+  "sha256": "db1b355918792e1cca5441c5c6976c4e5df4c9ccbdf055188a11759827717eff"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs",
+  "state": "merged",
+  "sha256": "365c8c980e09b1d89fb4070d4c9362026076cdb63c189f02238ed4e518137528"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/🎛️operation/📤️checkpoint/🧪️tests/🦀️.rs",
+  "state": "conflict",
+  "sha256": "2aebcb5f317463182d66d13682fa875b7688aa46201118203d2866be653e1371"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/🎟️call/🧬️codec/🔎️query-source.rs",
+  "state": "whole",
+  "sha256": "0191e8d1ef25133c9f2105675e61125ef4821119d3be3ebdcd58c6a85025619d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/🎟️call/🧬️codec/🦀️.rs",
+  "state": "whole",
+  "sha256": "f3f7b2910cd6c0380c62cde45a92a669af1463b3a407d90fe8039eb071b47d92"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/🏗️startup/🦀️.rs",
+  "state": "whole",
+  "sha256": "099f102a4ff7a08d1166592c4afd4b5b10239dd98da357fc124d07d95a321265"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/🏗️startup/🧪️tests/actor-clock-host.rs",
+  "state": "whole",
+  "sha256": "13b4fe8ba1f21a89e3c6ec7c96bdec5d9e1c11f474e412c2a60a7e0439c2eb0b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/📣️host-replies-wasi-and-channel-faults/🦀️.rs",
+  "state": "whole",
+  "sha256": "1a72fe512c4bcdd66e5799575b967c33f216e5fdfb59f5d30dd6bcd7295fdbd1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/📥️snapshot-operation-and-input-records/🦀️.rs",
+  "state": "whole",
+  "sha256": "97009ff81403125333cbc322682a7f9915803bdb598d10dda042b5dd542587f0"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "bed65c5ea56363c3678e94401d5129dbf4322fb434cadfaee928a1f826cee4d0"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/🔄️owned-runtime/query-output.json",
+  "state": "whole",
+  "sha256": "244625ad5dabca626cd067bc153335368a1dd4a55fe3038cd906c45f3cd55cdd"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/🔄️owned-runtime/query-output.rs",
+  "state": "whole",
+  "sha256": "dea4fecc8312a39b8cb8964f0dfc3958fd2e3df895050e81dbdf19336ad53cd9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/🔄️owned-runtime/🦀️.rs",
+  "state": "whole",
+  "sha256": "10b95f63674457a804b12299e1749358ee594d58934468740de84a433b6416d0"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/🛰️owned-operation-and-guest-instance/🦀️.rs",
+  "state": "merged",
+  "sha256": "7a38d38fbc3cb6ae2ea7ca93de208991242f8709e5118c5f86a4ee3773e139ec"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/🦀️.rs",
+  "state": "merged",
+  "sha256": "38b8865f1655acfd97db2a216fc1b416b057f0a9e2fe8257c8bc602cdc31b373"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🔌️owned-semio-boundary/🦀️.rs",
+  "state": "whole",
+  "sha256": "ef92922814bdab03bf258c16db058d3f5e7f6afc4d3eb8313f8230407ee4fee6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🔌️owned-semio-boundary/🧪️tests/📡️failure-arity/call-kinds.json",
+  "state": "whole",
+  "sha256": "d33c7dcb57e6ab845de69c94462bdc120105cbb7720e06973499be9959dce88e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🚪️io/📞️imports/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "ee286b269f9b84fa853290907f470297e2e4d7c68c9f8a898f6a625d89760dd1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🚪️io/📞️imports/🦀️.rs",
+  "state": "conflict",
+  "sha256": "c705ae02000176ce4a492a20779988828bb9c6d234a6948f41b18b9a2caad3a2"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🚪️io/📞️imports/🪪️query-lease/🦀️.rs",
+  "state": "conflict",
+  "sha256": "d302a20d87c6536c187b4be89ba9d2f59aa9479587b5039c7565be971d695f98"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🧪️components/🦀️.rs",
+  "state": "whole",
+  "sha256": "21a26a0301589cbda8ace6f0c1c1ef5b6b0f4588053112490ff11d4200ca01f3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🧪️tests/🔌️exports/🟦️.ts",
+  "state": "whole",
+  "sha256": "987d5787f7cd77fc2e7311fb4af809f6b7f14cf24886284dbdbbf416c9b03bed"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🧪️tests/🔌️exports/🧬️channel/🔣️.json",
+  "state": "whole",
+  "sha256": "bbb6de96e6f3613ce0556acfe71b61d22945484244e55e0c4a9032ebbc1f4463"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "ef53e2beadf10e6c1e851eeb8eda6515c8bd1a43e5b04db32ec903e22b532362"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/🧪️tests/🦀️.rs",
+  "state": "conflict",
+  "sha256": "7f9328328aae0e2f1ad350bac6517a72001dae16d385dca4142d8c677f6db85a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/🪟️mounted/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "6c698b8bf1031975d6975980208e24c3411ae4cd5e2fc6a8b4a1be5f659e936c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/🪟️mounted/🧾️receipt/📦️group/👤️member/🧪️tests/🦀️.rs",
+  "state": "conflict",
+  "sha256": "9b6e2f63f50edf74787775396e39910e50aafbeebda81fd40a01fad06902b4d4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/🪟️mounted/🪪️identity/🦀️.rs",
+  "state": "whole",
+  "sha256": "021449b96b1c9563b85bea8e265a5f7830961ff5689a682d4b39fb3e82b0c525"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/🪟️mounted/🪪️identity/🧪️tests/🦀️.rs",
+  "state": "whole",
+  "sha256": "899a53d126bd205fe699299175f7410a6d9ca856d3c482984c1db26bb91c0682"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🦀️.rs",
+  "state": "merged",
+  "sha256": "6baea54d29847b8593bdc390917b7b4939fdc653b403a5552ea1dccb421d2e85"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "711a38d7124aa564831c22bd7caecca7e5891d0c18ce782b4f6b6e49cbc9b6ad"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-instance-laws/🔎️declared-verb-probing/🦀️.rs",
+  "state": "conflict",
+  "sha256": "f6d082ac5b9a75d3ae1a0474cc74dcc9ecaa8fb3c586472727dddfbae16f1906"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🏗️registered-app-construction-and-typed-operation-settlement/🦀️.rs",
+  "state": "conflict",
+  "sha256": "9e50475ac2f9d9e4a84b14678200ad3f9b763fe7ef229e5baab8de7ec5bdf435"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🦀️.rs",
+  "state": "merged",
+  "sha256": "2f862a495c1f3b62c093b443aebe2a6e29492a9fd4d6918ab9488d610112b054"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/♻️publication-retirement-authority/🦀️.rs",
+  "state": "conflict",
+  "sha256": "89a431da306c28126e7423d55dc66f355a65e883a9347fffb49e0a7d04fa3e70"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-declarations-fixture/🦀️.rs",
+  "state": "whole",
+  "sha256": "f4ae79b5526b8ef383401eb992b5fb65e1ffe3c40e4c98e4c74ef2853ca0905f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/⚖️slot-and-publication-fairness/🦀️.rs",
+  "state": "conflict",
+  "sha256": "198659f1b4c9a67b1c405ca5f48933da318022767a5a513860c471bc3469aec4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/📌️document-cancellation-and-latest-wins-keys/🦀️.rs",
+  "state": "merged",
+  "sha256": "10188cb4671fdb5dcffe1d3669cae3fd92813958bd264d009eecbe7fede8d76f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🚫️cancellation-publication-boundaries/🦀️.rs",
+  "state": "merged",
+  "sha256": "a2443e640326e88d8bf412802ccd0e5b37d2b823775e86c589a51f6967d59197"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-dff-public-action-admission/🦀️.rs",
+  "state": "conflict",
+  "sha256": "c56aed81b740331b3224d48e5af9c09b7db14cdb95df5747a8ae6c8c82c7bf0a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-foundation/🎛️test-app-artifact-app/🦀️.rs",
+  "state": "whole",
+  "sha256": "c0d894ca908f4d560a18d9ba9cedc447ff29f84845720a72d43770f26421e080"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-foundation/📋️clipboard-and-retained-command-fixtures/🦀️.rs",
+  "state": "merged",
+  "sha256": "fd646f774fb02926aee4b3088c75d69366c27ddb45ac61a918db3b693af97fbb"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🦀️.rs",
+  "state": "whole",
+  "sha256": "3ae6fcacd7877ae5c3a7d4f3298fcd58b51f6c3ebd2a9d0c5976af008ac9cd06"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-5/📎️member-owners-media-edge-and-clipboard/🦀️.rs",
+  "state": "conflict",
+  "sha256": "ed13fd6be23b36912be8ba526ce64401684a1d412631e19f4d88f2ad57b5b9ae"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/🔀️merge-heads-and-media-import/🦀️.rs",
+  "state": "conflict",
+  "sha256": "7297ed1d3b22067e2a7d73176183c79e46a60cb576355e96cc4ab893f635a566"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract/🧩️mounted-fixture/🦀️.rs",
+  "state": "whole",
+  "sha256": "ff1943b250dadd0ec701e3169f759e11c4c0371aa334e2e2e1f4802e1e9f250b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract/🪟️mounted-owned-child/📦️driver/🦀️.rs",
+  "state": "conflict",
+  "sha256": "0c6b8173ec75f23f1e4a78971e38704a107536e386c4ee0e80f72ad69c196966"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🤖️agent-lane-preview/🦀️.rs",
+  "state": "merged",
+  "sha256": "002fb8627504d44adb389f9c4e21f804e6d8d7ff07bff05392a1647907b2941a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-dummy/🦀️.rs",
+  "state": "whole",
+  "sha256": "f7660f52b704eeb0caa7b8a0c3f545d4c6782d5fb8888f63fd0550387b1dab9b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/📄️natural-file-reserved-job-laws/🦀️.rs",
+  "state": "merged",
+  "sha256": "6576ef63dfeb1efa2619db83ba9195503151cb5c26cd379143f8bba39f025761"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-transaction/🦀️.rs",
+  "state": "whole",
+  "sha256": "185bb47a432c7e4c65fdeb9526ebe54ee017a252324e4e26096e12cbe5b452ef"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🪟️surface-fixture/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "fb8409629f3f3c64e1c6ce52952f922158f4e498a8be1669c727c9baaaa0608f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🪟️surface-fixture/🦀️.rs",
+  "state": "conflict",
+  "sha256": "430870c823e306f6d8327e23e9992041a4de61e674349dbd62a75d2b2b07a5a8"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/original-query-wire.rs",
+  "state": "whole",
+  "sha256": "14053e262c59b0ee9298912effd8314914443c63a5c390e1a7096945c7907f48"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/🦀️.rs",
+  "state": "conflict",
+  "sha256": "71f4a1e251406f5743ccf4f47fe613bf468c528e75b2918bf1477f702f415bd7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🎟️actor-input/🧫️fixtures/🔗️original.json",
+  "state": "whole",
+  "sha256": "ddc752d494824cfc5701a6c5c9b68b116db8c9d074a06d49aba27b6be662bc86"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️codec.wit",
+  "state": "whole",
+  "sha256": "8abce8fe85981cb5881e42f5bfc921716832b4f7aecdcce5e21c89eca0497911"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️effects.wit",
+  "state": "conflict",
+  "sha256": "7baec18220728da8df0fc03190d5adba91286219a721b619767e778cbb19cade"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️events.wit",
+  "state": "conflict",
+  "sha256": "9c69940aa4900d7341fa5140af8f37a198294882ee7ae6ea00626a8ddddce776"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🔁️persistent-local/🦀️.rs",
+  "state": "whole",
+  "sha256": "fec992707f608603a6d7c99d09ea365829f16027f5e50e49a765d45bed7df248"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs",
+  "state": "conflict",
+  "sha256": "967242fe47a3ddde0c97972f89af5f305a574f50f92c454e5c4485bde76a7276"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧷️command-routes/🦀️.rs",
+  "state": "merged",
+  "sha256": "e3ed729198bf49a0e8dcccc4bf4867d8bcdfcbef52b5a89505af782639016d72"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs",
+  "state": "conflict",
+  "sha256": "4e5dea3fe0c9393a6f7631e3a00004ef79594fb1d1b7dbf45fe1bdf65106dd54"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🖼️render/🦀️.rs",
+  "state": "merged",
+  "sha256": "41b7798caa8c94ed462a516bb213879247d3630060c83ba2c3a0fc58c69a3b8c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧵️instance-root/🦀️.rs",
+  "state": "merged",
+  "sha256": "1e1a7582b48c2d72711d2a16cc0990d916ef62d13d5aabc0f7b10dac42b76e5e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "78f84752adb7fcab44cf0b720f842bab6000b78b0f1f4772eedc70fc8f9f9ab2"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦀️.rs",
+  "state": "conflict",
+  "sha256": "c6aaf1db8e34053ad63c9b242899844525c7d9b54589af5bd6f2853e5fe35eb1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📥️staging/🚪️ingress/🦀️.rs",
+  "state": "whole",
+  "sha256": "09ada142c8a5e0e8208cffcae2bf0ef4e9c2ae87f6da478066a2d75f0b20e10a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/⌨️typed-command/🦀️.rs",
+  "state": "conflict",
+  "sha256": "15cc6f85bbc6523833db54d07a7e3732a820aef51e340f7570a49617bd37df13"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/🎟️producers/🦀️.rs",
+  "state": "merged",
+  "sha256": "72dcf7d6a962ae1f6225841a6410a8d1e4a8abe5a2edbe8d0da22b2398bbf0e1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🏷️reserved-jobs/🦀️.rs",
+  "state": "conflict",
+  "sha256": "3826a26073e7ff94c162b7a143bab44cd23bca67dfa9df2161d53539d80b3679"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📦️packages/🦀️rust/Cargo.toml",
+  "state": "merged",
+  "sha256": "21fd43fa3530549ef43f8a1270daf1367a25d3de99c06d78b12c6794ef7d02ec"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🦀️.rs",
+  "state": "merged",
+  "sha256": "c892ed84528fe4a69bae286563d1f4cb5731924f594bd331b660ba1c81394726"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs",
+  "state": "merged",
+  "sha256": "dfe1072dab303b7fd6a25d45d7e2041e321e814bf16935c56d573317da5dd779"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🏃️mounted-run-and-pump/🦀️.rs",
+  "state": "whole",
+  "sha256": "2a4bbe1cb8b78faa12760717914fb3773fcb2a28b940a71c1675039c74e75614"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🖱️inline-interaction-and-latest-wins/🦀️.rs",
+  "state": "merged",
+  "sha256": "c7987fbc96938e8daec12e2d24caa4c36e462a0b6ef0504786f1b279556c7f88"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🦀️.rs",
+  "state": "whole",
+  "sha256": "017eea7e434577b39ae50d927437e5b770bae9e5aee740e907b5335a6a71a95a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🪆️child-group/🦀️.rs",
+  "state": "merged",
+  "sha256": "1a97c1d108fd46cee99a6a68e20e089d335201513f69e65bb596d208940fd380"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/📨️action-dispatch/🦀️.rs",
+  "state": "conflict",
+  "sha256": "d535c2cb2c34699c137eac7a4c3883e851e59d598c5d78f5fa778dc371ccf44f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🧾️typed-operation-results/🦀️.rs",
+  "state": "conflict",
+  "sha256": "7855f353443953ad4dba870e1208a06f133c951a8cfdc5bb880889402e2698f5"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "21e6955803533699a5458910e3821d0d9645e022deb7bc921a3dd529a31909bd"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "3b37ed3780a028f8b5640cb99f5ec8150c520ca84c0181d58656cfeca437a7f9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️pending/🦀️.rs",
+  "state": "conflict",
+  "sha256": "3b7006ca6fa6b9ae998db75ea9a7208960dbfc7e4113a500e97fb01e808be256"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📥️emission/🦀️.rs",
+  "state": "conflict",
+  "sha256": "1f5d273d60c8eebebefd9d518d763ffa9a12b1478a834c5e4e08fe513bb8fb5c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🧱️owner/📦️packages/🦀️rust/Cargo.toml",
+  "state": "merged",
+  "sha256": "6cb9c7bcb5115d45001f212972987571c604d578ec5999ffc21f2a9bc93deb5f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔖️checkpoint-and-work-contract/📦️packages/🦀️rust/Cargo.toml",
+  "state": "merged",
+  "sha256": "24821ce50ecfe232dc17419347f85cbdb323ac265462dd6706dc7a227664aac4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🪟️mounted/♻️frontier/🦀️.rs",
+  "state": "conflict",
+  "sha256": "4996c59747a9836139ffe9070e7acd157a63c9f93aaa1f2ecf30af6d0da7572b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🔧️tests-11-2/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "e484c76a9d4195c709132b7ac7d94a958469efb6a733ff00365eb35d8a5cc384"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥦️tests-05-5/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "4b5f1e7e21502d4828b1478047d94668bc6a2ff3e6f58a255f282d44e89564ac"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🧩️tests-mounted-fixtures/📦️packages/🦀️rust/Cargo.toml",
+  "state": "whole",
+  "sha256": "9f27f2dd980d5567931b5a2318460c3bb056967d90148275a022762b6803e143"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🪛️tests-09-2/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "2323ee55fba135c50898034f1f5c8b582e99c1a85dafe2be1a8ab1f02e15240e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪝️mounts/📜️wp2-declaration/🦀️.rs",
+  "state": "conflict",
+  "sha256": "3841c8cef2667ad60e756a6a483e23681e87e532d9a77a3650ebb2a674d333ff"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📜️contract/📐️owner-contract-and-mutation/🛬️receiving/🌱️staged/🦀️.rs",
+  "state": "conflict",
+  "sha256": "9d1d9669f00cfad3cac790a2892b575032ff0aa15cb281287846955e6a1d7b84"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📜️contract/📐️owner-contract-and-mutation/🛬️receiving/🦀️.rs",
+  "state": "conflict",
+  "sha256": "7e3ce2403abc1f7345d0aca4943cf51338a9667804e89a8f9a9c517b6d916d6b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📜️contract/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "9bf49a5575461fd3f90b381251fd4c5009107ec1b88f691f042f3340a463b8c2"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📥️retained/📦️typed-pack-load/🛬️native/🦀️.rs",
+  "state": "conflict",
+  "sha256": "7f39d094893eb5d653d6bb0104eff5e6d068e69f1a6a49a2be19cf10a17c8054"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "01d488d7ffca300daf35785a08e638ac689ecdfb0c74addfa34ba5f15a3cbb68"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🧬️preview/🦀️.rs",
+  "state": "conflict",
+  "sha256": "86c654c3fd379a39dda26312d3c46caec9bb3a921426b5c0e4e7cc623e8ba297"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🧿️original/📥️retained/📦️typed-pack-load/🛬️native/🦀️.rs",
+  "state": "conflict",
+  "sha256": "2033ea69eeb131c885cd8b03b99f8d2feaea1a60a91fe5d3def371a0999d6b74"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🧿️original/📦️packages/🦀️rust/Cargo.toml",
+  "state": "conflict",
+  "sha256": "01e03e6b1f55df9e0dc2f8454e84bc1744f14318877d5d05a2491d08d7542d3e"
+ }
+]

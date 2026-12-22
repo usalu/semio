@@ -4,6 +4,13 @@ import Ajv from "ajv";
 import schema from "../🧬️schema/🔣️.json";
 import cases from "./armed.json";
 import {awaitWardenSuccessorV1,createWardenOfferV1} from "../🟦️.ts";
+import linuxBirthCases from "./linux-birth.json" with {type:"json"};
+import {linuxBirthHandoverResult} from "./linux-birth.ts";
+
+for(const row of linuxBirthCases)test(row.name,async()=>{
+ expect(await linuxBirthHandoverResult(row)).toBe(row.claim);
+});
+
 
 const code="0123456789abcdef",owner={pid:10,start:"birth"},claim={parent:owner.pid,start:owner.start,code,deadline:500},child=20;
 const ajv=new Ajv(),validClaim=ajv.compile(schema.$defs.OwnerClaim),validReady=ajv.compile(schema.$defs.Ready),validArm=ajv.compile(schema.$defs.Arm),validArmed=ajv.compile(schema.$defs.Armed);

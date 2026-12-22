@@ -1,0 +1,12 @@
+[
+  {"name": "inspection", "managed": false, "held": null, "booking": "grant-one:19", "wrapper": "fail", "start": "fail", "result": "unmanaged", "wrapperCalls": 0, "startCalls": 0, "serves": null},
+  {"name": "wrapper-unavailable", "managed": true, "held": null, "booking": "grant-one:19", "wrapper": "fail", "start": "ok", "result": "wrapper", "wrapperCalls": 1, "startCalls": 0, "serves": null},
+  {"name": "broker-refused", "managed": true, "held": null, "booking": "grant-one:19", "wrapper": "ok", "start": "fail", "result": "broker", "wrapperCalls": 1, "startCalls": 1, "serves": null},
+  {"name": "broker-admitted", "managed": true, "held": null, "booking": "grant-one:19", "wrapper": "ok", "start": "ok", "result": "managed", "wrapperCalls": 1, "startCalls": 1, "serves": "grant-one:19"},
+  {"name": "broker-retained-under-the-same-grant", "managed": true, "held": "grant-one:19", "booking": "grant-one:19", "wrapper": "ok", "start": "fail", "result": "managed", "wrapperCalls": 1, "startCalls": 0, "serves": "grant-one:19"},
+  {"name": "retained-wrapper-unavailable", "managed": true, "held": "grant-one:19", "booking": "grant-two:3825", "wrapper": "fail", "start": "ok", "result": "wrapper", "wrapperCalls": 1, "startCalls": 0, "serves": "grant-one:19"},
+  {"name": "retained-with-carried-grant", "managed": false, "held": "grant-one:19", "booking": "grant-two:3825", "wrapper": "ok", "start": "fail", "result": "managed", "wrapperCalls": 1, "startCalls": 0, "serves": "grant-one:19"},
+  {"name": "rerun-under-a-new-grant", "managed": true, "held": "grant-one:19", "booking": "grant-two:3825", "wrapper": "ok", "start": "ok", "result": "managed", "wrapperCalls": 1, "startCalls": 1, "serves": "grant-two:3825"},
+  {"name": "rerun-under-a-regranted-allowance", "managed": true, "held": "grant-one:19", "booking": "grant-one:3825", "wrapper": "ok", "start": "ok", "result": "managed", "wrapperCalls": 1, "startCalls": 1, "serves": "grant-one:3825"},
+  {"name": "rerun-broker-refused-leaves-no-stale-broker", "managed": true, "held": "grant-one:19", "booking": "grant-two:3825", "wrapper": "ok", "start": "fail", "result": "broker", "wrapperCalls": 1, "startCalls": 1, "serves": null}
+]

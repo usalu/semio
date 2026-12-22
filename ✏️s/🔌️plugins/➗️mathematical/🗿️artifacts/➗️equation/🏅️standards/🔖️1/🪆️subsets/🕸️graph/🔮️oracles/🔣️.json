@@ -751,14 +751,14 @@
       "files": [
         {
           "role": "before-csv",
-          "path": "../🧫️fixtures/➕️create-node-adds-a-row/⬅️before.csv",
+          "path": "../🧪️tests/🧫️fixtures/➕️create-node-adds-a-row/⬅️before.csv",
           "mediaType": "text/csv",
           "sha256": "sha256:2dc491642a0b6caf767d5b7a0c3ac6ff537a19099db64c536758c2f270f3b6f4",
           "bytes": 26
         },
         {
           "role": "after-csv",
-          "path": "../🧫️fixtures/➕️create-node-adds-a-row/➡️after.csv",
+          "path": "../🧪️tests/🧫️fixtures/➕️create-node-adds-a-row/➡️after.csv",
           "mediaType": "text/csv",
           "sha256": "sha256:2667502c5635c23092f45069b679f38a024a8c3968b6519009bbe6fce03d9a5b",
           "bytes": 41
@@ -803,14 +803,14 @@
       "files": [
         {
           "role": "before-csv",
-          "path": "../🧫️fixtures/❌️delete-node-removes-a-row/⬅️before.csv",
+          "path": "../🧪️tests/🧫️fixtures/❌️delete-node-removes-a-row/⬅️before.csv",
           "mediaType": "text/csv",
           "sha256": "sha256:2667502c5635c23092f45069b679f38a024a8c3968b6519009bbe6fce03d9a5b",
           "bytes": 41
         },
         {
           "role": "after-csv",
-          "path": "../🧫️fixtures/❌️delete-node-removes-a-row/➡️after.csv",
+          "path": "../🧪️tests/🧫️fixtures/❌️delete-node-removes-a-row/➡️after.csv",
           "mediaType": "text/csv",
           "sha256": "sha256:c6920ade3a9d556eb2278b4e3338435f4e8d08790034ceb12cfcf9f1ee863110",
           "bytes": 28
@@ -855,14 +855,14 @@
       "files": [
         {
           "role": "before-csv",
-          "path": "../🧫️fixtures/🗑️delete-nodes-removes-two-rows/⬅️before.csv",
+          "path": "../🧪️tests/🧫️fixtures/🗑️delete-nodes-removes-two-rows/⬅️before.csv",
           "mediaType": "text/csv",
           "sha256": "sha256:c4a4aa21ed711b89bd6b0dd43d04116fae32365da46c0957d90a381cdab388e9",
           "bytes": 56
         },
         {
           "role": "after-csv",
-          "path": "../🧫️fixtures/🗑️delete-nodes-removes-two-rows/➡️after.csv",
+          "path": "../🧪️tests/🧫️fixtures/🗑️delete-nodes-removes-two-rows/➡️after.csv",
           "mediaType": "text/csv",
           "sha256": "sha256:a50488ba3b82e5ae50629f749af48259dac984c865703516f453c7278f7e8f4f",
           "bytes": 28
@@ -907,14 +907,14 @@
       "files": [
         {
           "role": "before-csv",
-          "path": "../🧫️fixtures/🏷️change-node-label-rewrites-the-quoted-cell/⬅️before.csv",
+          "path": "../🧪️tests/🧫️fixtures/🏷️change-node-label-rewrites-the-quoted-cell/⬅️before.csv",
           "mediaType": "text/csv",
           "sha256": "sha256:2dc491642a0b6caf767d5b7a0c3ac6ff537a19099db64c536758c2f270f3b6f4",
           "bytes": 26
         },
         {
           "role": "after-csv",
-          "path": "../🧫️fixtures/🏷️change-node-label-rewrites-the-quoted-cell/➡️after.csv",
+          "path": "../🧪️tests/🧫️fixtures/🏷️change-node-label-rewrites-the-quoted-cell/➡️after.csv",
           "mediaType": "text/csv",
           "sha256": "sha256:df9988790a0a96b46c5cbf32f22a9567630dc7842023e943ab9a304f04ef5fad",
           "bytes": 42
@@ -959,14 +959,14 @@
       "files": [
         {
           "role": "before-csv",
-          "path": "../🧫️fixtures/🕹️move-node-rewrites-the-coordinate-cells/⬅️before.csv",
+          "path": "../🧪️tests/🧫️fixtures/🕹️move-node-rewrites-the-coordinate-cells/⬅️before.csv",
           "mediaType": "text/csv",
           "sha256": "sha256:2dc491642a0b6caf767d5b7a0c3ac6ff537a19099db64c536758c2f270f3b6f4",
           "bytes": 26
         },
         {
           "role": "after-csv",
-          "path": "../🧫️fixtures/🕹️move-node-rewrites-the-coordinate-cells/➡️after.csv",
+          "path": "../🧪️tests/🧫️fixtures/🕹️move-node-rewrites-the-coordinate-cells/➡️after.csv",
           "mediaType": "text/csv",
           "sha256": "sha256:dc714b7df5dcd18e87591d7b2ce4c406e1dd8ba0900baf4ed824c5fd82a7564d",
           "bytes": 31

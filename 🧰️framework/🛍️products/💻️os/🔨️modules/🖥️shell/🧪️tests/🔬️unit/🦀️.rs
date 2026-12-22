@@ -7,6 +7,12 @@ use serde::{Deserialize, Serialize};
 
 use super::*;
 
+fn skeleton() -> DockSkeleton {
+    let mut anchors = ByAnchor::<Vec<DockTab>>::default();
+    anchors.top_left.push(DockTab { id: "explorer".to_string(), children: Vec::new(), trees: vec!["documents".to_string()] });
+    DockSkeleton { anchors }
+}
+
 fn window(id: &str) -> ExtraWindowInstance {
     ExtraWindowInstance { window_id: id.to_string(), kind: "app".to_string(), params: None }
 }
@@ -23,7 +29,7 @@ fn value_round_trip_matches_serde_shape() {
         assert_eq!(round_tripped, value);
     }
 
-    check(Anchor::Left);
+    check(Anchor::TopLeft);
     check(LayoutNode::Split { orientation: SplitOrientation::Horizontal, children: vec![LayoutNode::Leaf { window_id: "w1".to_string() }], sizes: vec![1.0, 2.0] });
     check(IconName("plugin.icon".to_string()));
     check(AppRole("designer".to_string()));
@@ -32,7 +38,7 @@ fn value_round_trip_matches_serde_shape() {
     check(window("w2"));
     check(DialogState { dialog_id: "d1".to_string(), seed_args: None });
     check(UiDriver { driver_id: "custom".to_string(), label: "Custom".to_string(), config: dsl_core::DslValue::object([("a".into(),dsl_core::DslValue::Array(vec![dsl_core::DslValue::uint(1),dsl_core::DslValue::uint(2),dsl_core::DslValue::String("x".into())]))]) });
-    check(ShellCapability { id: "ui.window.focus".to_string(), title: "Focus window".to_string(), description: "Focuses a window".to_string(), schema: serde_json::json!({"type": "object"}), observable_only: false });
+    check(ShellCapability { id: "ui.window.focus".to_string(), title: CapabilityText { en: "Focus window".to_string(), de: "Fenster fokussieren".to_string() }, description: CapabilityText { en: "Focuses a window".to_string(), de: "Fokussiert ein Fenster".to_string() }, schema: serde_json::json!({"type": "object"}), observable_only: false, destructive: false });
 
     let mut state = ShellState::default();
     state.staged_action_args.insert("w1".to_string(), HashMap::from([("a1".to_string(), HashMap::from([("arg1".to_string(), serde_json::json!(42))]))]));
@@ -46,7 +52,7 @@ fn value_round_trip_matches_serde_shape() {
     check(ShellCommand::OpenDialog { dialog_id: "d1".to_string(), seed_args: Some(serde_json::json!({"y": 2})) });
     check(ShellCommand::OpenDialog { dialog_id: "d1".to_string(), seed_args: None });
     check(ShellCommand::ResetDock);
-    check(ShellCommand::SetPanelSize { anchor: Anchor::Top, size: 12.5 });
+    check(ShellCommand::SetPanelSize { anchor: Anchor::TopMiddle, size: 12.5 });
 
     let encoded = dsl_core::ToValue::to_value(&ShellCommand::StageActionArg { window_id: "w1".to_string(), action_id: "a1".to_string(), arg_id: "arg1".to_string(), value: serde_json::json!(true) });
     let via_serde: serde_json::Value = serde_json::to_value(ShellCommand::StageActionArg { window_id: "w1".to_string(), action_id: "a1".to_string(), arg_id: "arg1".to_string(), value: serde_json::json!(true) }).expect("serde encode");
@@ -101,7 +107,7 @@ fn dialog_stacking_open_and_close_top() {
 
 #[test]
 fn dock_reset_clears_override_and_emits_event() {
-    let state = ShellState { dock_override: Some(LayoutNode::Leaf { window_id: "w1".to_string() }), ..ShellState::default() };
+    let state = ShellState { dock_override: Some(skeleton()), ..ShellState::default() };
     let (next, events) = reduce(&state, &ShellCommand::ResetDock, 1000).expect("accepted");
     assert_eq!(next.dock_override, None);
     assert!(events.iter().any(|e| matches!(e, ShellEvent::DockReset)));
@@ -119,7 +125,7 @@ fn panel_path_memory_keys_do_not_clobber_each_other() {
 #[test]
 fn shell_capabilities_declaration_order_matches_enum() {
     let caps = shell_capabilities();
-    assert_eq!(caps.len(), 65);
+    assert_eq!(caps.len(), 60);
     let mut ids: Vec<&str> = caps.iter().map(|c| c.id.as_str()).collect();
     let unique_before = ids.len();
     ids.sort();
@@ -133,9 +139,9 @@ fn shell_capabilities_declaration_order_matches_enum() {
 #[test]
 fn set_panel_size_rejects_invalid_values() {
     let state = ShellState::default();
-    let err = reduce(&state, &ShellCommand::SetPanelSize { anchor: Anchor::Left, size: -1.0 }, 1000).unwrap_err();
+    let err = reduce(&state, &ShellCommand::SetPanelSize { anchor: Anchor::TopLeft, size: -1.0 }, 1000).unwrap_err();
     assert!(matches!(err, ShellError::InvalidPanelSize { .. }));
-    let err = reduce(&state, &ShellCommand::SetPanelSize { anchor: Anchor::Left, size: f32::NAN }, 1000).unwrap_err();
+    let err = reduce(&state, &ShellCommand::SetPanelSize { anchor: Anchor::TopLeft, size: f32::NAN }, 1000).unwrap_err();
     assert!(matches!(err, ShellError::InvalidPanelSize { .. }));
 }
 
@@ -180,7 +186,7 @@ fn constructed_cases_match_committed_fixtures() {
             assert!(fixtures.insert(name, fixture).is_none(), "duplicate fixture identity");
         }
     }
-    assert_eq!(fixtures.len(), 77);
+    assert_eq!(fixtures.len(), 75);
     let compared = std::cell::RefCell::new(std::collections::HashSet::new());
 
     let assert_ok = |name: &str, state: ShellState, command: ShellCommand| {
@@ -226,10 +232,10 @@ fn constructed_cases_match_committed_fixtures() {
         s.staged_command_args.entry("ui.driver.setDraft".to_string()).or_default().insert("value".to_string(), serde_json::json!("dark"));
         assert_ok("reset-command-args", s, ShellCommand::ResetCommandArgs { command_id: "ui.driver.setDraft".to_string() });
     }
-    assert_ok("set-panel-visible", base.clone(), ShellCommand::SetPanelVisible { anchor: Anchor::Left, visible: true });
-    assert_ok("set-panel-size", base.clone(), ShellCommand::SetPanelSize { anchor: Anchor::Left, size: 320.0 });
-    assert_ok("set-panel-path", base.clone(), ShellCommand::SetPanelPath { anchor: Anchor::Left, path: vec!["explorer".to_string(), "documents".to_string()] });
-    assert_ok("set-dock-override", base.clone(), ShellCommand::SetDockOverride { dock: Some(LayoutNode::Leaf { window_id: "w1".to_string() }) });
+    assert_ok("set-panel-visible", base.clone(), ShellCommand::SetPanelVisible { anchor: Anchor::TopLeft, visible: true });
+    assert_ok("set-panel-size", base.clone(), ShellCommand::SetPanelSize { anchor: Anchor::TopLeft, size: 320.0 });
+    assert_ok("set-panel-path", base.clone(), ShellCommand::SetPanelPath { anchor: Anchor::TopLeft, path: vec!["explorer".to_string(), "documents".to_string()] });
+    assert_ok("set-dock-override", base.clone(), ShellCommand::SetDockOverride { dock: Some(skeleton()) });
     assert_ok("set-panel-path-memory", base.clone(), ShellCommand::SetPanelPathMemory { panel_key: "left".to_string(), path: Some("tab-a".to_string()) });
     {
         let mut s = base.clone();
@@ -238,10 +244,10 @@ fn constructed_cases_match_committed_fixtures() {
         assert_ok("panel-path-memory-keys-independent", s, ShellCommand::SetPanelPathMemory { panel_key: "right".to_string(), path: Some("tab-c".to_string()) });
     }
     assert_ok("set-tree-open-state", base.clone(), ShellCommand::SetTreeOpenState { tree_id: "layers".to_string(), open: true });
-    assert_ok("hydrate-dock-ui", base.clone(), ShellCommand::HydrateDockUi { dock: Some(DockUiState { layout: Some(LayoutNode::Leaf { window_id: "w1".to_string() }), panels_visible: ByAnchor::uniform(true) }) });
+    assert_ok("hydrate-dock-ui", base.clone(), ShellCommand::HydrateDockUi { dock: Some(DockUiState { dock: Some(skeleton()), panels_visible: ByAnchor::uniform(true) }) });
     {
         let mut s = base.clone();
-        s.dock_override = Some(LayoutNode::Leaf { window_id: "w1".to_string() });
+        s.dock_override = Some(skeleton());
         assert_ok("reset-dock", s, ShellCommand::ResetDock);
     }
     assert_ok("focus-window", base.clone(), ShellCommand::FocusWindow { window_id: Some("w1".to_string()) });
@@ -294,6 +300,14 @@ fn constructed_cases_match_committed_fixtures() {
     }
     assert_ok("set-open-with-focus-role", base.clone(), ShellCommand::SetOpenWithFocusRole { role: Some(AppRole("editor".to_string())) });
     assert_ok("set-active-tutorial", base.clone(), ShellCommand::SetActiveTutorial { tutorial_id: Some("getting-started".to_string()) });
+    assert_ok("set-ui-locale", base.clone(), ShellCommand::SetUiLocale { locale: UiLocale::De });
+    assert_ok("set-ui-theme-id", base.clone(), ShellCommand::SetUiThemeId { theme_id: "semio".to_string() });
+    assert_ok("set-ui-appearance", base.clone(), ShellCommand::SetUiAppearance { appearance: UiAppearance::Dark });
+    assert_ok(
+        "set-shell-layout-stack",
+        base.clone(),
+        ShellCommand::SetShellLayout { layout: Some(LayoutNode::Stack { active_window_id: Some("w2".to_string()), children: vec![LayoutNode::Leaf { window_id: "w1".to_string() }, LayoutNode::Leaf { window_id: "w2".to_string() }] }) },
+    );
     assert_ok("set-ui-driver-draft", base.clone(), ShellCommand::SetUiDriverDraft { draft: Some(UiDriver { driver_id: "draft".to_string(), label: "Draft".to_string(), config: dsl_core::DslValue::Object(Vec::new()) }) });
     assert_ok("set-ui-theme-draft", base.clone(), ShellCommand::SetUiThemeDraft { draft: Some(UiTheme { theme_id: "draft".to_string(), label: "Draft".to_string(), config: dsl_core::DslValue::Object(Vec::new()) }) });
     assert_ok("set-sync-backbone-uri", base.clone(), ShellCommand::SetSyncBackboneUri { uri: Some("hub://space/doc".to_string()) });
@@ -316,12 +330,18 @@ fn constructed_cases_match_committed_fixtures() {
         );
         assert_ok("clear-document-inference-port", s, ShellCommand::ClearDocumentInferencePort { document_id: "doc-1".to_string() });
     }
-    assert_ok("set-merge-policy", base.clone(), ShellCommand::SetMergePolicy { policy: MergePolicy::PreferLocal });
+    assert_ok("set-merge-policy", base.clone(), ShellCommand::SetMergePolicy { policy: MergePolicy::Vigilant });
     assert_ok("set-conflicts", base.clone(), ShellCommand::SetConflicts { conflicts: vec![Conflict { conflict_id: "c1".to_string(), document_id: "doc-1".to_string(), description: "concurrent edit".to_string() }] });
     {
         let mut s = base.clone();
         s.conflicts = vec![Conflict { conflict_id: "c1".to_string(), document_id: "doc-1".to_string(), description: "concurrent edit".to_string() }];
         assert_ok("select-conflict", s, ShellCommand::SelectConflict { conflict_id: Some("c1".to_string()) });
+    }
+    {
+        let mut s = base.clone();
+        s.conflicts = vec![Conflict { conflict_id: "c1".to_string(), document_id: "doc-1".to_string(), description: "concurrent edit".to_string() }];
+        s.selected_conflict_id = Some("c1".to_string());
+        assert_ok("resolve-conflict", s, ShellCommand::ResolveConflict { conflict_id: "c1".to_string(), accept: true });
     }
     assert_ok("set-storage-scope", base.clone(), ShellCommand::SetStorageScope { scope: ShellScope::LocalStorage });
     assert_ok("set-opening-preference", base.clone(), ShellCommand::SetOpeningPreference { role: "editor".to_string(), dialect_id: Some("cad.modeler".to_string()) });
@@ -343,7 +363,9 @@ fn constructed_cases_match_committed_fixtures() {
     assert_err("error-close-dialog-empty-stack", base.clone(), ShellCommand::CloseDialog { dialog_id: None });
     assert_err("error-close-dialog-unknown-id", base.clone(), ShellCommand::CloseDialog { dialog_id: Some("missing".to_string()) });
     assert_err("error-select-unknown-conflict", base.clone(), ShellCommand::SelectConflict { conflict_id: Some("missing".to_string()) });
-    assert_err("error-set-panel-size-negative", base.clone(), ShellCommand::SetPanelSize { anchor: Anchor::Left, size: -5.0 });
+    assert_err("error-resolve-unknown-conflict", base.clone(), ShellCommand::ResolveConflict { conflict_id: "missing".to_string(), accept: false });
+    assert_err("error-set-panel-size-negative", base.clone(), ShellCommand::SetPanelSize { anchor: Anchor::TopLeft, size: -5.0 });
+    assert_err("error-set-ui-theme-id-empty", base.clone(), ShellCommand::SetUiThemeId { theme_id: String::new() });
     assert_err("error-set-window-title-empty-id", base, ShellCommand::SetWindowTitle { window_id: String::new(), title: "x".to_string() });
 
     assert_eq!(compared.into_inner().len(), fixtures.len());
@@ -392,5 +414,11 @@ fn fixtures_produce_expected_output() {
         }
         checked += 1;
     }
-    assert!(checked >= 65, "expected at least one fixture per ShellCommand variant (65), found {checked}");
+    assert!(checked >= 60, "expected at least one fixture per ShellCommand variant (60), found {checked}");
+}
+
+#[test]
+fn exactly_the_commands_without_a_way_back_are_destructive() {
+    let destructive: Vec<String> = shell_capabilities().into_iter().filter(|capability| capability.destructive).map(|capability| capability.id).collect();
+    assert_eq!(destructive, ["plugin.unregister", "plugin.setSupervisorState", "ui.example.setActive", "inference.clearDocumentPort", "merge.resolveConflict"]);
 }

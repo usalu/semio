@@ -9,6 +9,10 @@ pub mod inference;
 #[path = "../💡️inference/🧪️tests/🔬️quick/🦀️.rs"]
 pub mod inference_quick;
 
+#[cfg(test)]
+#[path = "../💡️inference/🧪️tests/🔬️on-demand/🦀️.rs"]
+pub mod inference_on_demand;
+
 #[path = "../💡️inference/💼️jobs/🦀️.rs"]
 pub mod jobs;
 

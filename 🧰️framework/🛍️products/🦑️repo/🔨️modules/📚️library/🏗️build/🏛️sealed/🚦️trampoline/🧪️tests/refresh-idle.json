@@ -176,10 +176,62 @@
     }
   ],
   "diagnostics": [
-    {"mode": "sealed", "verb": "fleet", "operation": "status", "light": false, "argv": ["repo", "--language=en", "fleet", "status", "--section=hosts", "--state=free"], "stored": true},
-    {"mode": "sealed", "verb": "fleet", "operation": "why-not-ready", "light": false, "argv": ["repo", "--language=en", "fleet", "why-not-ready", "g1-m21"], "stored": true},
-    {"mode": "sealed", "verb": "fleet", "operation": "run", "light": false, "argv": ["repo", "--language=en", "fleet", "run", "--on=g1-m21", "doctor"], "stored": false},
-    {"mode": "promote", "verb": "fleet", "operation": "status", "light": false, "argv": ["repo", "fleet", "status"], "stored": false},
+    {
+      "mode": "sealed",
+      "verb": "fleet",
+      "operation": "status",
+      "light": false,
+      "argv": [
+        "repo",
+        "--language=en",
+        "fleet",
+        "status",
+        "--section=hosts",
+        "--state=free"
+      ],
+      "stored": true
+    },
+    {
+      "mode": "sealed",
+      "verb": "fleet",
+      "operation": "why-not-ready",
+      "light": false,
+      "argv": [
+        "repo",
+        "--language=en",
+        "fleet",
+        "why-not-ready",
+        "g1-m21"
+      ],
+      "stored": true
+    },
+    {
+      "mode": "sealed",
+      "verb": "fleet",
+      "operation": "run",
+      "light": false,
+      "argv": [
+        "repo",
+        "--language=en",
+        "fleet",
+        "run",
+        "--on=g1-m21",
+        "doctor"
+      ],
+      "stored": false
+    },
+    {
+      "mode": "promote",
+      "verb": "fleet",
+      "operation": "status",
+      "light": false,
+      "argv": [
+        "repo",
+        "fleet",
+        "status"
+      ],
+      "stored": false
+    },
     {
       "argv": [
         "repo",
@@ -223,7 +275,7 @@
       "verb": "tools",
       "operation": "verify",
       "light": true,
-      "stored": false
+      "stored": true
     },
     {
       "argv": [
@@ -250,6 +302,40 @@
       "verb": "tools",
       "operation": "exec",
       "light": true,
+      "stored": false
+    },
+    {
+      "argv": [
+        "repo",
+        "tools",
+        "setup"
+      ],
+      "mode": "sealed",
+      "verb": "tools",
+      "operation": "setup",
+      "light": false,
+      "stored": true
+    },
+    {
+      "argv": [
+        "repo",
+        "doctor"
+      ],
+      "mode": "sealed",
+      "verb": "doctor",
+      "operation": "",
+      "light": false,
+      "stored": true
+    },
+    {
+      "argv": [
+        "repo",
+        "doctor"
+      ],
+      "mode": "promote",
+      "verb": "doctor",
+      "operation": "",
+      "light": false,
       "stored": false
     }
   ],

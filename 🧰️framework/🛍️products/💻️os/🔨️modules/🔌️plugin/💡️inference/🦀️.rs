@@ -28,19 +28,7 @@ use semio_plugin_decl_surface::artifact_pair_snapshot;
 #[cfg(test)]
 use semio_plugin_decl_views::NoConfig;
 
-/// 🪆️ The `dependencies` key under which a composed document's owned child at `slot`/`child_id` travels with an inference
-/// request (design §20.15): its head snapshot pack.
-pub fn inference_child_dependency(slot: &str, child_id: &str) -> String {
-    format!("child:{slot}/{child_id}")
-}
-
-/// 🧵️ The owned child at `slot`/`child_id` of the requesting composed document, decoded from the request's dependencies (design
-/// §20.15: readers compose on read; the requester injects every owned child under [`inference_child_dependency`]).
-pub fn inference_child<S: ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + store::StoreState>(request: &ArtifactInferenceExecutionRequest<'_>, slot: &str, child_id: &str) -> Result<S, ArtifactInferenceExecutionError> {
-    let key = inference_child_dependency(slot, child_id);
-    let (_, pack) = request.dependencies.iter().find(|(name, _)| *name == key).ok_or_else(|| ArtifactInferenceExecutionError::new("artifact-inference.child-missing", format!("the request carries no owned child {slot}/{child_id}")))?;
-    S::decode_pack(pack).map_err(|error| ArtifactInferenceExecutionError::new("artifact-inference.child-decode", format!("owned child {slot}/{child_id}: {error:?}")))
-}
+pub use protocol::{inference_child, InferenceChildren};
 
 pub fn register_artifact_inference_service(service: ArtifactInferenceService) -> Result<(), ArtifactInferenceRegistrationError> {
     artifact_inference_service_registry().write().map_err(|_| ArtifactInferenceRegistrationError::Unavailable)?.register(service)

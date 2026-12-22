@@ -1,0 +1,407 @@
+{
+ "description": "✋️ Decision rows of the declared holds (`../🧬️schema/🔣️.json`): the hold file and machine.json as texts (null: no such file, else a key of `files`/`machines`), whether the call is a person's explicit command, and the verdict; then the self-reinstall brake on a child environment and the variables it owns there (left out of launch digests). Consumed by `./🟦️.ts`, the Rust reinstall tests and the independent oracle `./🐍️.py`.",
+ "files": {
+  "held": "{\"version\":1,\"holds\":{\"self-reinstall\":{\"reason\":\"daemon-freeze\",\"released\":[]}}}",
+  "released": "{\"$schema\":\"./🧬️schema/🔣️.json\",\"version\":1,\"holds\":{\"self-reinstall\":{\"reason\":\"daemon-freeze\",\"released\":[\"g1-m05\",\"g2-server\"]},\"native\":{\"reason\":\"grant\",\"released\":[]}}}",
+  "empty": "{\"version\":1,\"holds\":{}}",
+  "broken": "{\"version\":1,\"holds\":",
+  "version": "{\"version\":2,\"holds\":{}}",
+  "unknownHold": "{\"version\":1,\"holds\":{\"reboot\":{\"reason\":\"grant\",\"released\":[]}}}",
+  "badOrigin": "{\"version\":1,\"holds\":{\"self-reinstall\":{\"reason\":\"daemon-freeze\",\"released\":[\"g1 m05\"]}}}",
+  "duplicate": "{\"version\":1,\"holds\":{\"self-reinstall\":{\"reason\":\"daemon-freeze\",\"released\":[\"g1-m05\",\"g1-m05\"]}}}",
+  "extraKey": "{\"version\":1,\"holds\":{\"self-reinstall\":{\"reason\":\"daemon-freeze\",\"released\":[],\"until\":\"never\"}}}",
+  "badReason": "{\"version\":1,\"holds\":{\"self-reinstall\":{\"reason\":\"mood\",\"released\":[]}}}",
+  "array": "[]"
+ },
+ "machines": {
+  "m05": "{\"version\":1,\"originId\":\"g1-m05\",\"groupId\":\"g1\",\"storeRoot\":\"/s\"}",
+  "m07": "{\"version\":1,\"originId\":\"g1-m07\",\"groupId\":\"g1\",\"storeRoot\":\"/s\"}",
+  "noOrigin": "{\"version\":1,\"groupId\":\"g1\"}",
+  "badOrigin": "{\"originId\":\"g1/m07\",\"groupId\":\"g1\"}",
+  "emptyOrigin": "{\"originId\":\"\",\"groupId\":\"g1\"}",
+  "broken": "{\"originId\":"
+ },
+ "verdicts": [
+  {
+   "name": "a person's explicit install is never held",
+   "hold": "self-reinstall",
+   "explicit": true,
+   "machine": "m07",
+   "file": "held",
+   "expected": {
+    "held": false,
+    "code": "explicit"
+   }
+  },
+  {
+   "name": "an explicit command is free even with a broken hold file",
+   "hold": "self-reinstall",
+   "explicit": true,
+   "machine": "m07",
+   "file": "broken",
+   "expected": {
+    "held": false,
+    "code": "explicit"
+   }
+  },
+  {
+   "name": "a plain dev checkout without machine.json is not held",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": null,
+   "file": "held",
+   "expected": {
+    "held": false,
+    "code": "not-fleet"
+   }
+  },
+  {
+   "name": "a dev checkout is free even without a hold file",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": null,
+   "file": null,
+   "expected": {
+    "held": false,
+    "code": "not-fleet"
+   }
+  },
+  {
+   "name": "a dev checkout is free even with a broken hold file",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": null,
+   "file": "broken",
+   "expected": {
+    "held": false,
+    "code": "not-fleet"
+   }
+  },
+  {
+   "name": "a fleet machine not on the release list is held",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "m07",
+   "file": "held",
+   "expected": {
+    "held": true,
+    "code": "held"
+   }
+  },
+  {
+   "name": "a fleet machine not on a non-empty release list is held",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "m07",
+   "file": "released",
+   "expected": {
+    "held": true,
+    "code": "held"
+   }
+  },
+  {
+   "name": "a released fleet machine is free",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "m05",
+   "file": "released",
+   "expected": {
+    "held": false,
+    "code": "released"
+   }
+  },
+  {
+   "name": "a missing hold file holds a fleet machine",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "m05",
+   "file": null,
+   "expected": {
+    "held": true,
+    "code": "file-missing"
+   }
+  },
+  {
+   "name": "an unparsable hold file holds",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "m05",
+   "file": "broken",
+   "expected": {
+    "held": true,
+    "code": "file-invalid"
+   }
+  },
+  {
+   "name": "another version holds",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "m05",
+   "file": "version",
+   "expected": {
+    "held": true,
+    "code": "file-invalid"
+   }
+  },
+  {
+   "name": "an undeclared hold name makes the file invalid",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "m05",
+   "file": "unknownHold",
+   "expected": {
+    "held": true,
+    "code": "file-invalid"
+   }
+  },
+  {
+   "name": "a malformed released origin makes the file invalid",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "m05",
+   "file": "badOrigin",
+   "expected": {
+    "held": true,
+    "code": "file-invalid"
+   }
+  },
+  {
+   "name": "a duplicate released origin makes the file invalid",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "m05",
+   "file": "duplicate",
+   "expected": {
+    "held": true,
+    "code": "file-invalid"
+   }
+  },
+  {
+   "name": "an unknown key of a hold makes the file invalid",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "m05",
+   "file": "extraKey",
+   "expected": {
+    "held": true,
+    "code": "file-invalid"
+   }
+  },
+  {
+   "name": "an undeclared reason makes the file invalid",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "m05",
+   "file": "badReason",
+   "expected": {
+    "held": true,
+    "code": "file-invalid"
+   }
+  },
+  {
+   "name": "a file that is no object is invalid",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "m05",
+   "file": "array",
+   "expected": {
+    "held": true,
+    "code": "file-invalid"
+   }
+  },
+  {
+   "name": "a lifted hold (no entry) is free",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "m07",
+   "file": "empty",
+   "expected": {
+    "held": false,
+    "code": "not-declared"
+   }
+  },
+  {
+   "name": "a lifted hold is free even when the origin is unreadable",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "noOrigin",
+   "file": "empty",
+   "expected": {
+    "held": false,
+    "code": "not-declared"
+   }
+  },
+  {
+   "name": "a fleet machine without originId is held",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "noOrigin",
+   "file": "released",
+   "expected": {
+    "held": true,
+    "code": "origin-unknown"
+   }
+  },
+  {
+   "name": "a malformed originId is held",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "badOrigin",
+   "file": "released",
+   "expected": {
+    "held": true,
+    "code": "origin-unknown"
+   }
+  },
+  {
+   "name": "an empty originId is held",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "emptyOrigin",
+   "file": "held",
+   "expected": {
+    "held": true,
+    "code": "origin-unknown"
+   }
+  },
+  {
+   "name": "an unparsable machine.json is held",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "broken",
+   "file": "held",
+   "expected": {
+    "held": true,
+    "code": "origin-unknown"
+   }
+  },
+  {
+   "name": "an unreadable machine.json with a missing hold file names the file first",
+   "hold": "self-reinstall",
+   "explicit": false,
+   "machine": "broken",
+   "file": null,
+   "expected": {
+    "held": true,
+    "code": "file-missing"
+   }
+  },
+  {
+   "name": "a readiness stage hold reads the same file",
+   "hold": "native",
+   "explicit": false,
+   "machine": "m05",
+   "file": "released",
+   "expected": {
+    "held": true,
+    "code": "held"
+   }
+  },
+  {
+   "name": "a readiness stage without an entry is free",
+   "hold": "fleet-host",
+   "explicit": false,
+   "machine": "m05",
+   "file": "released",
+   "expected": {
+    "held": false,
+    "code": "not-declared"
+   }
+  }
+ ],
+ "brakes": [
+  {
+   "name": "a held machine sets the opt-out with the marker",
+   "held": true,
+   "environment": {
+    "PATH": "/bin"
+   },
+   "expected": {
+    "PATH": "/bin",
+    "SEMIO_REPO_SELF_REINSTALL": "off",
+    "SEMIO_REPO_SELF_REINSTALL_HELD": "self-reinstall"
+   },
+   "owned": [
+    "SEMIO_REPO_SELF_REINSTALL",
+    "SEMIO_REPO_SELF_REINSTALL_HELD"
+   ]
+  },
+  {
+   "name": "a held machine keeps the operator's own opt-out unmarked",
+   "held": true,
+   "environment": {
+    "SEMIO_REPO_SELF_REINSTALL": "off"
+   },
+   "expected": {
+    "SEMIO_REPO_SELF_REINSTALL": "off"
+   },
+   "owned": []
+  },
+  {
+   "name": "a held machine overrides another value and marks it",
+   "held": true,
+   "environment": {
+    "SEMIO_REPO_SELF_REINSTALL": "on"
+   },
+   "expected": {
+    "SEMIO_REPO_SELF_REINSTALL": "off",
+    "SEMIO_REPO_SELF_REINSTALL_HELD": "self-reinstall"
+   },
+   "owned": [
+    "SEMIO_REPO_SELF_REINSTALL",
+    "SEMIO_REPO_SELF_REINSTALL_HELD"
+   ]
+  },
+  {
+   "name": "a held machine keeps an inherited brake",
+   "held": true,
+   "environment": {
+    "SEMIO_REPO_SELF_REINSTALL": "off",
+    "SEMIO_REPO_SELF_REINSTALL_HELD": "self-reinstall"
+   },
+   "expected": {
+    "SEMIO_REPO_SELF_REINSTALL": "off",
+    "SEMIO_REPO_SELF_REINSTALL_HELD": "self-reinstall"
+   },
+   "owned": [
+    "SEMIO_REPO_SELF_REINSTALL",
+    "SEMIO_REPO_SELF_REINSTALL_HELD"
+   ]
+  },
+  {
+   "name": "a free machine leaves an untouched environment untouched",
+   "held": false,
+   "environment": {
+    "PATH": "/bin"
+   },
+   "expected": {
+    "PATH": "/bin"
+   },
+   "owned": []
+  },
+  {
+   "name": "a free machine keeps the operator's opt-out",
+   "held": false,
+   "environment": {
+    "SEMIO_REPO_SELF_REINSTALL": "off"
+   },
+   "expected": {
+    "SEMIO_REPO_SELF_REINSTALL": "off"
+   },
+   "owned": []
+  },
+  {
+   "name": "a released machine lifts an inherited brake",
+   "held": false,
+   "environment": {
+    "PATH": "/bin",
+    "SEMIO_REPO_SELF_REINSTALL": "off",
+    "SEMIO_REPO_SELF_REINSTALL_HELD": "self-reinstall"
+   },
+   "expected": {
+    "PATH": "/bin"
+   },
+   "owned": []
+  }
+ ]
+}

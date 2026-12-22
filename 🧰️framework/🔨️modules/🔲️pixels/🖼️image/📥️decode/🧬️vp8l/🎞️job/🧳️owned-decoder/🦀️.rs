@@ -72,8 +72,8 @@ impl OwnedWebpJob{
     pub fn retired(&self)->bool{matches!(&self.phase,Phase::Retired)&&self.rosters.iter().all(Option::is_none)&&self.pixels.is_none()&&self.cache.is_none()&&self.output.is_none()}
     fn retirement_phase_empty(&self)->bool{match &self.phase{Phase::Prelude(slot)=>slot.is_none(),Phase::WorkspaceInput(slot)=>slot.is_none(),Phase::Workspace(slot)=>slot.is_none(),Phase::TablesInput{source,rosters}=>source.is_none()&&rosters.is_none(),Phase::Tables(slot)=>slot.is_none(),Phase::OutputInput{source,tables,..}=>source.is_none()&&tables.is_none(),Phase::Output{owner,..}=>owner.is_none(),Phase::Cleanup{source,cache,tables,..}=>source.is_none()&&cache.is_none()&&tables.iter().all(Option::is_none),Phase::TransferInput=>true,Phase::Transfer(slot)=>slot.is_none(),Phase::Ready(slot)=>slot.is_none(),Phase::Transferred|Phase::Retired=>true}}
     /// 📏️ Quotes one in-place cleanup action compatible with a one-item retirement grant.
-    pub(crate) fn retire_one_demand(&self)->crate::job::retire_one::Quote{
-        use crate::job::retire_one::{Quote,vector,option_vector,inline};
+    pub(crate) fn retire_one_demand(&self)->crate::retire_one::Quote{
+        use crate::retire_one::{Quote,vector,option_vector,inline};
         if !matches!(&self.phase,Phase::Retired){if self.retirement_phase_empty(){let copy=2*size_of::<Phase>();return Quote{copy,release:0,work:copy as u64};}
             return match &self.phase{
                 Phase::Prelude(slot)=>{let c=slot.as_ref().unwrap();if !c.retirement_empty(){c.retirement_demand()}else{inline(slot)}},
@@ -90,7 +90,7 @@ impl OwnedWebpJob{
     }
     /// 🧹️ Retires exactly one nested buffer or cold owner without widening the caller's grant.
     pub(crate) fn retire_one(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,ValueError>{
-        use crate::job::retire_one::{admits,release_vec,release_option_vec,release_inline};if !self.retiring||self.retired(){return Ok(None);}
+        use crate::retire_one::{admits,release_vec,release_option_vec,release_inline};if !self.retiring||self.retired(){return Ok(None);}
         if !matches!(&self.phase,Phase::Retired){if self.retirement_phase_empty(){let q=self.retire_one_demand();if !admits(q,effect)?||!effect.performed(q.work)?{return Ok(None);}self.phase=Phase::Retired;return Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:q.copy,..Default::default()}));}
             return match &mut self.phase{
                 Phase::Prelude(slot)=>{let c=slot.as_mut().unwrap();if !c.retirement_empty(){c.retire_one(effect)}else{release_inline(slot,effect)}},Phase::WorkspaceInput(slot)=>release_option_vec(slot,effect),
@@ -149,10 +149,10 @@ impl semio_framework_value::retirement::RetireOwned for OwnedWebpJob{
     fn controlled_retirement_supported()->bool{true}
 }
 impl OwnedWebpRetirement{
-    fn quote(&self)->crate::job::retire_one::Quote{match self.owner.as_ref(){None=>crate::job::retire_one::Quote{copy:0,release:0,work:0},Some(owner) if owner.retired()=>crate::job::retire_one::inline(&self.owner),Some(owner)=>owner.retire_one_demand()}}
+    fn quote(&self)->crate::retire_one::Quote{match self.owner.as_ref(){None=>crate::retire_one::Quote{copy:0,release:0,work:0},Some(owner) if owner.retired()=>crate::retire_one::inline(&self.owner),Some(owner)=>owner.retire_one_demand()}}
     pub fn close_step(&mut self,_body:usize,effect:&mut RetainedAllocationEffect<'_>)->semio_framework_value::retirement::RetirementStep{
         use semio_framework_value::retirement::RetirementStep;
-        let before=effect.performed_work();let result=match self.owner.as_mut(){None=>return RetirementStep::Complete(0),Some(owner) if owner.retired()=>crate::job::retire_one::release_inline(&mut self.owner,effect),Some(owner)=>owner.retire_one(effect)};
+        let before=effect.performed_work();let result=match self.owner.as_mut(){None=>return RetirementStep::Complete(0),Some(owner) if owner.retired()=>crate::retire_one::release_inline(&mut self.owner,effect),Some(owner)=>owner.retire_one(effect)};
         match result{Ok(Some(progress))=>RetirementStep::Progress(progress,effect.performed_work()-before),Ok(None)=>RetirementStep::BudgetExhausted,Err(error)=>RetirementStep::Failure(error.into(),effect.performed_work()-before)}
     }
 }

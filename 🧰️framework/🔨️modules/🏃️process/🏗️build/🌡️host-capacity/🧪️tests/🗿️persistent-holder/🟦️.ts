@@ -1,4 +1,4 @@
-/** 🗿️ Contract: a grant of a persistent operation (`wait.persistentOperations`, a resident service) never releases, so the memory it holds is not reachable for a head of the line: a head that fits only once it ended is unreachable and holds no line, and the stream behind it runs instead of freezing.
+/** 🗿️ Contract: a grant of a persistent operation (`wait.persistentOperations`, a resident service) never releases, so the memory it holds is not reachable for a head of the line: a head that fits only once it ended is unreachable and holds no line, and the stream behind it runs instead of freezing. Counted as reachable, such a head is a far head that only `wait.maximumBypasses` requests may pass once it waited its batch deadline.
  * @see ./🐍️.py
  * @see ./🧫️fixtures/🔣️.json
  * @see ../../📏️decision/🟦️.ts (`decideHostCapacityV1`) */
@@ -19,10 +19,11 @@ const ledger=fixture.grants.map((grant,at)=>({id:`grant${at}xxxxxxxx`,operation:
 const held=fixture.grants.reduce((sum,grant)=>sum+grant.megabytes,0);
 const host=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-fixture.unmanagedMegabytes-held,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null},ledger);
 const request=(id:string,megabytes:number)=>({operation:"command",minimumJobs:1,cpuPerJob:1,id,priority:"batch" as const,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0});
+const streamOf=(row:object):number[]=>(row as {stream?:number[]}).stream??fixture.stream;
 const play=(row:(typeof fixture.cases)[number],used:typeof classic):Answer=>{
- const waited=row.headWaitedSeconds*1000,queue:HostWaiterV1[]=[{request:request("head",(row as {headMegabytes?:number}).headMegabytes??fixture.headMegabytes),arrivedAtMs:now-waited,pid:1,startMs:1},...fixture.stream.map((megabytes,at)=>({request:request(`later${at}xxxxxx`,megabytes),arrivedAtMs:now-waited+(1+at)*1000,pid:1,startMs:1}))];
+ const stream=streamOf(row),waited=row.headWaitedSeconds*1000,queue:HostWaiterV1[]=[{request:request("head",(row as {headMegabytes?:number}).headMegabytes??fixture.headMegabytes),arrivedAtMs:now-waited,pid:1,startMs:1},...stream.map((megabytes,at)=>({request:request(`later${at}xxxxxx`,megabytes),arrivedAtMs:now-waited+(1+at)*1000,pid:1,startMs:1}))];
  const admitted=evaluateHostCapacityV1(used,host,ledger,queue,now).decisions.filter(decision=>decision.verdict==="admit");
- return {ahead:fixture.stream.flatMap((_,at)=>admitted.some(decision=>decision.id===`later${at}xxxxxx`)?[at]:[]),head:admitted.some(decision=>decision.id==="head")};
+ return {ahead:stream.flatMap((_,at)=>admitted.some(decision=>decision.id===`later${at}xxxxxx`)?[at]:[]),head:admitted.some(decision=>decision.id==="head")};
 };
 
 test("the shipped policy declares the resident service as persistent",()=>{
@@ -35,16 +36,18 @@ test("every scene equals the independent Python oracle with and without the pers
   expect(play(row,classic),`${row.name} (classic)`).toEqual(expected[at]!.classic);
  });
  expect(expected.some(row=>row.persistent.ahead.length>row.classic.ahead.length),"the vectors reach the difference").toBe(true);
+ const long=fixture.cases.findIndex(row=>streamOf(row).length>pinned.hostCapacity.wait.maximumBypasses);
+ expect(play(fixture.cases[long]!,classic).ahead.length,"at most maximumBypasses run ahead of a far head").toBe(pinned.hostCapacity.wait.maximumBypasses-fixture.grants.length);
 });
 
 const native=process.env.SEMIO_NATIVE_CAPACITY_EVALUATOR;
 test.skipIf(!native)("the native evaluator decides every vector like the TypeScript one",()=>{
- const rows=fixture.cases.map(row=>{const waited=row.headWaitedSeconds*1000;return {name:row.name,policy:withPersistent,host,ledger,waiters:[{request:request("head",(row as {headMegabytes?:number}).headMegabytes??fixture.headMegabytes),arrivedAtMs:now-waited,pid:1,startMs:1},...fixture.stream.map((megabytes,at)=>({request:request(`later${at}xxxxxx`,megabytes),arrivedAtMs:now-waited+(1+at)*1000,pid:1,startMs:1}))],now};});
+ const rows=fixture.cases.map(row=>{const waited=row.headWaitedSeconds*1000;return {name:row.name,policy:withPersistent,host,ledger,waiters:[{request:request("head",(row as {headMegabytes?:number}).headMegabytes??fixture.headMegabytes),arrivedAtMs:now-waited,pid:1,startMs:1},...streamOf(row).map((megabytes,at)=>({request:request(`later${at}xxxxxx`,megabytes),arrivedAtMs:now-waited+(1+at)*1000,pid:1,startMs:1}))],now};});
  const done=Bun.spawnSync([native!],{stdin:Buffer.from(JSON.stringify(rows)),stdout:"pipe",stderr:"pipe"});
  expect(done.exitCode,done.stderr.toString()).toBe(0);
  const answers=JSON.parse(done.stdout.toString()) as {decisions:{id:string;verdict:string}[]}[];
  fixture.cases.forEach((row,at)=>{
   const admitted=answers[at]!.decisions.filter(decision=>decision.verdict==="admit");
-  expect(fixture.stream.flatMap((_,index)=>admitted.some(decision=>decision.id===`later${index}xxxxxx`)?[index]:[]),row.name).toEqual(expected[at]!.persistent.ahead);
+  expect(streamOf(row).flatMap((_,index)=>admitted.some(decision=>decision.id===`later${index}xxxxxx`)?[index]:[]),row.name).toEqual(expected[at]!.persistent.ahead);
  });
 });

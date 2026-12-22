@@ -1,18 +1,20 @@
 /** 📜️ Contract: every `repo` run keeps its output and log centrally on the machine under its run id, outside the replicated worktree; a ticket holds only a reference; old finished runs are removed by the bound, never a run whose process lives.
  * @see ../🧬️schema/🔣️.json */
-import{afterEach,expect,test}from"bun:test";
+import{afterEach,expect,spyOn,test}from"bun:test";
 import{spawn,spawnSync}from"node:child_process";
 import{once}from"node:events";
-import{existsSync,mkdtempSync,mkdirSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync}from"node:fs";
+import{existsSync,mkdtempSync,mkdirSync,readFileSync,readdirSync,realpathSync,rmSync,truncateSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
-import{RUN_RECORD_POLICY_V1,finishRunFromEnvironmentV1,finishRunV1,abandonRunDirectoryV1,firstFailureV1,firstFailureTextV1,listRunsV1,projectRunOutcomeV1,readRunRecordV1,reapAbandonedRunsV1,runAbandonReasonV1,runDirectoryV1,runIdV1,runsDirectoryV1,selectRunRecordsV1,startRunV1,type RunEntryV1}from"../🟦️.ts";
+import activeClaims from"./active-claims.json"with{type:"json"};
+import failureStream from"./🧫️fixtures/failure-stream.json"with{type:"json"};
+import{RUN_RECORD_POLICY_V1,finishRunFromEnvironmentV1,finishRunV1,abandonRunDirectoryV1,firstFailureV1,firstFailureTextV1,listRunsV1,projectRunOutcomeV1,readRunRecordV1,reapAbandonedRunsV1,runAbandonReasonV1,runDirectoryV1,runFirstFailureV1,runIdV1,runsDirectoryV1,selectRunRecordsV1,startRunV1,type RunEntryV1}from"../🟦️.ts";
 import{MACHINE_STATE_PROTOCOL_V1}from"../../🏠️machine-state/🟦️.ts";
 
 const variable=MACHINE_STATE_PROTOCOL_V1.environment,saved=process.env[variable],roots:string[]=[];
 afterEach(()=>{if(saved===undefined)delete process.env[variable];else process.env[variable]=saved;for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true});});
-const temporary=(prefix:string)=>{const root=mkdtempSync(join(tmpdir(),prefix));roots.push(root);return root;};
+const temporary=(prefix:string)=>{const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),prefix));roots.push(root);return root;};
 
 test("every id vector holds",()=>{
  for(const row of fixture.ids)expect(runIdV1(row.atMs,row.pid,row.random)).toBe(row.id);
@@ -27,7 +29,9 @@ test("checkout runs route to the machine without changing sealed source",()=>{
   if(row.state===null)delete process.env[variable];
   else process.env[variable]=row.state==="relative"?row.state:join(area,row.state);
   const before=readdirSync(root);
-  expect(runsDirectoryV1(root),JSON.stringify(row)).toBe(join(area,row.expected));
+  const exceeds=(process.env[variable]?.length??0)>MACHINE_STATE_PROTOCOL_V1.maximumDirectoryCharacters;
+  const expected=exceeds&&"expectedWhenDeclarationExceedsBudget" in row?row.expectedWhenDeclarationExceedsBudget:row.expected;
+  expect(runsDirectoryV1(root),JSON.stringify(row)).toBe(join(area,expected));
   const run=startRunV1(root,{command:"repo tools verify rust"});
   expect(readRunRecordV1(run.directory)?.state).toBe("running");
   if(row.markers)expect(readdirSync(root)).toEqual(before);
@@ -35,7 +39,7 @@ test("checkout runs route to the machine without changing sealed source",()=>{
 });
 
 test("every selection vector holds",()=>{
- for(const row of fixture.selections)expect(selectRunRecordsV1(row.entries as readonly RunEntryV1[],row.nowMs,row.bound,pid=>(row.alive as readonly number[]).includes(pid)?"unknown":"gone"),row.name).toEqual([...row.removed].sort());
+ for(const row of fixture.selections)expect(selectRunRecordsV1(row.entries as readonly RunEntryV1[],row.nowMs,row.bound,pid=>(row.alive as readonly number[]).includes(pid)?"unknown":"gone",0,new Set(row.referenced??[])),row.name).toEqual([...row.removed].sort());
 });
 
 test("run observation preserves unknown exit and distinguishes lost ownership",()=>{
@@ -117,9 +121,47 @@ test("a run that ends with exit 137 or 143 names the warden and its reason in bo
  const early=startRunV1(root,{command:"repo cargo",pid:4242,now:()=>1796000009000,random:()=>"jjjjjj"});expect(finishRunV1(root,early.id,{exitCode:137,now:()=>1796000010000,wardenDirectory:state})).not.toContain("host warden");
 });
 
+test("streamed failures preserve the shared file log vectors across read boundaries",()=>{
+ const file=join(temporary("failure-"),"output");
+ for(const row of failureStream){
+  if(row.mode!=="file")continue;
+  const text=typeof row.text==="string"?Buffer.from(row.text,"utf8"):Buffer.from(row.text);
+  const bytes=Buffer.concat([Buffer.alloc(row.repeatLeadingBytes??0,120),text]);
+  const window=bytes.subarray(0,row.maximumBytes??bytes.length);
+  for(const padding of [0,RUN_RECORD_POLICY_V1.failureReadChunkBytes-3]){
+   writeFileSync(file,Buffer.concat([padding===0?Buffer.alloc(0):Buffer.from("x".repeat(padding-1)+"\n"),window]));
+   expect(runFirstFailureV1(file)??null,row.name).toEqual(row.expected);
+  }
+ }
+ const prefix="error: ";
+ const filler="a".repeat(RUN_RECORD_POLICY_V1.failureReadChunkBytes-prefix.length-1);
+ writeFileSync(file,prefix+filler+"🧬\n(fail) Unicode case [1ms]\n");
+ expect(runFirstFailureV1(file)).toEqual({kind:"bun-test",task:"Unicode case",line:prefix+"a".repeat(293)});
+ const lead="error: failed\n";
+ const task="(fail) ";
+ const gap=" ".repeat(RUN_RECORD_POLICY_V1.failureReadChunkBytes-lead.length-task.length-1);
+ writeFileSync(file,lead+task+gap+"🧬 [1ms]\n");
+ expect(runFirstFailureV1(file)).toEqual({kind:"bun-test",task:"🧬",line:"error: failed"});
+ expect(runFirstFailureV1(file+".missing")).toBeUndefined();
+});
+
+test("resolved failure does not allocate the rest of the output prefix",()=>{
+ const file=join(temporary("failure-bound-"),"output");
+ const chunk=RUN_RECORD_POLICY_V1.failureReadChunkBytes;
+ writeFileSync(file,"thread 'worker' panicked at x:\nfixture\n");
+ truncateSync(file,chunk*2);
+ const alloc=spyOn(Buffer,"alloc"),unsafe=spyOn(Buffer,"allocUnsafe");
+ try{
+  expect(runFirstFailureV1(file)).toEqual({kind:"panic",task:"worker",line:"thread 'worker' panicked at x: fixture"});
+  const requests=[...alloc.mock.calls,...unsafe.mock.calls].map(([size])=>size);
+  expect(Math.max(0,...requests)).toBeLessThanOrEqual(chunk);
+ }finally{unsafe.mockRestore();alloc.mockRestore();}
+});
+
 test("every first-failure vector holds for cargo, tsc, bun test and panic output",()=>{
  for(const row of fixture.failures)expect(firstFailureV1(row.lines)??null,row.name).toEqual(row.expected);
  expect(firstFailureTextV1({kind:"cargo",task:"semio-a",line:"x"})).toBe("First failure (rustc) in semio-a: x / Erster Fehler (rustc) in semio-a: x");
+ expect(firstFailureTextV1({kind:"compiler-admission",task:"semio-a",line:"fixture"})).toBe("First failure (compiler admission) in semio-a: fixture / Erster Fehler (Compiler-Zulassung) in semio-a: fixture");
  expect(firstFailureTextV1({kind:"bun-test",line:"error: boom"},"de")).toBe("Erster Fehler (bun test): error: boom");expect(firstFailureTextV1(undefined)).toBeUndefined();
 });
 
@@ -145,6 +187,37 @@ test("a stale running record becomes abandoned with its duration, output tail an
  const later=open(4004,"dddddd","");expect(reapAbandonedRunsV1(root,{now:()=>started+96000,birth:()=>"gone",bootAtMs:0}).map(row=>row.pid)).toEqual([]);
  expect(reapAbandonedRunsV1(root,{now:()=>started+96000+RUN_RECORD_POLICY_V1.reapIntervalMilliseconds,birth:()=>"gone",bootAtMs:0}).map(row=>row.pid)).toEqual([4004,4002]);
  expect(readRunRecordV1(later.directory)?.state).toBe("abandoned");
+});
+
+test("automatic run recovery visits active claims while a forced audit finds untracked runs",()=>{
+ delete process.env[variable];
+ const root=temporary("run-claims-"),started=1796000000000;
+ const policy=RUN_RECORD_POLICY_V1,folder=join(runsDirectoryV1(root),policy.activeDirectory);
+ const runs=new Map(activeClaims.records.map(row=>{
+  const run=startRunV1(root,{command:"repo fixture",pid:row.pid,now:()=>started,random:()=>"abcdef"});
+  const record=join(run.directory,policy.recordFile);
+  if(row.state===null)rmSync(record);
+  else if(row.state!=="running"||"recordMatches" in row&&row.recordMatches===false)
+   writeFileSync(record,JSON.stringify({...readRunRecordV1(run.directory),state:row.state,...("recordMatches" in row&&row.recordMatches===false?{id:"foreign-record"}:{})}));
+  if(!row.claim)rmSync(join(folder,run.id));
+  return [row.id,run] as const;
+ }));
+ const birth=(pid:number)=>{
+  const owner=activeClaims.records.find(row=>row.pid===pid)?.owner;
+  return owner==="gone"?"gone":owner==="live"?started:"unknown";
+ };
+ for(const [force,column,expected] of [
+  [false,"automatic",activeClaims.automaticAbandoned],
+  [true,"forced",activeClaims.forcedAbandoned],
+ ] as const){
+  const recovery=reapAbandonedRunsV1(root,{now:()=>started+5000,birth,bootAtMs:0,force});
+  expect(recovery.map(row=>[...runs].find(([,run])=>run.id===row.id)?.[0])).toEqual(expected);
+  for(const row of activeClaims.records){
+   const run=runs.get(row.id)!;
+   expect(readRunRecordV1(run.directory)?.state??null,row.id).toBe(row[column]);
+   expect(existsSync(join(folder,run.id)),row.id).toBe(row.claimAfter);
+  }
+ }
 });
 
 test("the real stale gc records of a run folder are abandoned by a real process table",async()=>{

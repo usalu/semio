@@ -46,7 +46,7 @@ fn io_declaration() -> IoDeclaration {
 pub fn subset<PA: crate::ArtifactApps>() -> SubsetDeclaration<PA> {
     SubsetDeclaration {
         dialect: PUZZLE5D_DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::puzzle5d_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::Puzzle5dInference, _>(PUZZLE5D_DIALECT.artifact_kind, schema::puzzle5d_artifact_schema_descriptor(), inference_descriptors()),
         io: io_declaration(),
         viewer: viewer_surface::<viewer::Puzzle5dViewer, PA>(viewer::create_puzzle5d_viewer()),
         editor: editor_surface::<editor::Puzzle5dPlayApp, PA>(editor::create_puzzle5d_app()),

@@ -7,7 +7,7 @@ pub(super) fn plan(tag:u8,index:usize)->Result<Atom,OriginalTurnFailure>{use Ato
  1=>match index{0=>Number(0),1..=7=>Bytes(index-1),_=>Finish},
  2|5=>match index{0=>List(0),1=>Text(0),_=>Finish},
  3|4|11=>match index{0=>Number(0),1|2=>Bytes(index-1),3=>Text(0),_=>Finish},
- 6|14=>match index{0=>Number(0),1=>Bytes(0),_=>Finish},
+ 6|14|35=>match index{0=>Number(0),1=>Bytes(0),_=>Finish},
  7=>match index{0=>Number(0),1=>Text(0),2|3=>Bytes(index-2),_=>Finish},
  8=>match index{0=>Number(0),1=>Text(0),2=>Bytes(0),_=>Finish},
  9=>match index{0=>Optional(0,0),1|2=>Bytes(index-1),_=>Finish},

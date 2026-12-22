@@ -152,8 +152,8 @@ fn read_selection_merge<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Op
 impl SceneDoc for Paint2dScene {
     const SCHEMA: &'static str = "paint-2d@1";
 
-    fn split_lanes(&self) -> (Self, Vec<SceneLanePayload>) {
-        let mut spine = self.clone();
+    fn into_lanes(self) -> (Self, Vec<SceneLanePayload>) {
+        let mut spine = self;
         let mut lanes = Vec::new();
         let mut refs = Vec::new();
         for lane in Paint2dSceneLane::ALL {

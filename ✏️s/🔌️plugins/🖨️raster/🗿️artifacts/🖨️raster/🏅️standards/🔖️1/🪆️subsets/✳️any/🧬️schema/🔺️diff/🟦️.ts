@@ -8,6 +8,8 @@ import {
   parseRasterLayerMask,
   parseRasterTransform,
   rasterTransformNumbers,
+  RASTER_BLEND_MODES,
+  type RasterBlendMode,
   type RasterTransform,
   type RasterLayerMask,
   type RasterArtifact,
@@ -96,7 +98,7 @@ export interface RasterLayerPatch {
   visible?: boolean;
   locked?: boolean;
   opacity?: number;
-  blendMode?: string;
+  blendMode?: RasterBlendMode;
   transformX?: number;
   transformY?: number;
   width?: number;
@@ -300,7 +302,7 @@ export function parseRasterLayerPatch(value: unknown, at = "$"): RasterLayerPatc
     visible: row["visible"] == null ? undefined : rasterRasterDiffGuardBoolean(row["visible"], `${at}.visible`),
     locked: row["locked"] == null ? undefined : rasterRasterDiffGuardBoolean(row["locked"], `${at}.locked`),
     opacity: row["opacity"] == null ? undefined : rasterRasterDiffGuardNumber(row["opacity"], `${at}.opacity`),
-    blendMode: row["blendMode"] == null ? undefined : rasterRasterDiffGuardString(row["blendMode"], `${at}.blendMode`),
+    blendMode: row["blendMode"] == null ? undefined : rasterRasterDiffGuardMember(row["blendMode"], `${at}.blendMode`, RASTER_BLEND_MODES),
     transformX: row["transformX"] == null ? undefined : rasterRasterDiffGuardNumber(row["transformX"], `${at}.transformX`),
     transformY: row["transformY"] == null ? undefined : rasterRasterDiffGuardNumber(row["transformY"], `${at}.transformY`),
     width: row["width"] == null ? undefined : rasterRasterDiffGuardInteger(row["width"], `${at}.width`, { minimum: 0 }),

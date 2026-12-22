@@ -1,6 +1,7 @@
 /** 📡️ The operation completion, diagnostic and progress subscriptions of the host effects hook.
  *
  * 🧱️ Child hook module of {@link ../🟦️.ts | useApplyHostEffects}: runs the original `useEffect` statements in order. */
+import { shellOperationCauseV1 } from "../../🚧️agent-replacement-guard/🟦️";
 import { subscribeContributorOperationLeasesV1 } from "./🎟️contributors/🟦️.ts";
 import { useEffect } from "../../../⚛️react-port/🟦️.ts";
 import { type Effect, type UiDirtyScope } from "@semio-tech/framework";
@@ -11,6 +12,12 @@ import { typedOperationCompletionRefreshV1 } from "../../../🛠️ShellHelpers/
 import { operationProgressPartsV1, type OperationProgressV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { logUnlessRetiredV1 } from "../../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
+
+/** 🧬️ Gives a completion's effects the input that started its operation, so what that input caused stays attributed. */
+function attributedEffectOwnerV1<Owner extends { inputSeq: number | null }>(owner: Owner, target: Readonly<{ pluginId: string; instanceId: number }>, operation: bigint): Owner {
+  owner.inputSeq = shellOperationCauseV1(target.pluginId, target.instanceId, operation) ?? owner.inputSeq;
+  return owner;
+}
 
 /**
  * 🛰️ Applies terminal operation publications and shows the operation diagnostics for the active and spawned receivers.
@@ -55,7 +62,7 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
         const refresh = typedOperationCompletionRefreshV1(completion);
         const owner = captureProgramEffectOwner(target);
         if (refresh === null) return;
-        void applyHostEffects(completion.requestedEffects, target, refresh, owner).catch(logUnlessRetiredV1("typed-operation completion effects failed"));
+        void applyHostEffects(completion.requestedEffects, target, refresh, attributedEffectOwnerV1(owner, target, completion.operation)).catch(logUnlessRetiredV1("typed-operation completion effects failed"));
       });
     } catch (error) {
       return;
@@ -80,7 +87,7 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
           const refresh = typedOperationCompletionRefreshV1(completion);
           const target = liveTarget();
           if (refresh === null || !target) return;
-          void applyHostEffects(completion.requestedEffects, target, refresh, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("spawned typed-operation completion effects failed"));
+          void applyHostEffects(completion.requestedEffects, target, refresh, attributedEffectOwnerV1(captureProgramEffectOwner(target), target, completion.operation)).catch(logUnlessRetiredV1("spawned typed-operation completion effects failed"));
         });
         if (typeof dispose === "function") disposers.push(dispose);
       } catch (error) {
@@ -108,7 +115,7 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
         settleOperation(entry.handle, completion);
         applyHistoryPatch(completion.historyPatch, false, { pluginId: lease.pluginId, instanceId });
         const refresh = typedOperationCompletionRefreshV1(completion);
-        if (refresh !== null) void applyHostEffects(completion.requestedEffects, receiver, refresh, owner).catch(logUnlessRetiredV1("contributor typed-operation completion effects failed"));
+        if (refresh !== null) void applyHostEffects(completion.requestedEffects, receiver, refresh, attributedEffectOwnerV1(owner, receiver, completion.operation)).catch(logUnlessRetiredV1("contributor typed-operation completion effects failed"));
       });
       let diagnostics: (() => void) | undefined;
       try {

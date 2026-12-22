@@ -1,4 +1,5 @@
 import type{SealedStagedV1}from"../📤️promotion/🟦️.ts";
+import recoveryV1 from"./🧬️recovery.json"with{type:"json"};
 import{stageParallelOnHostV1}from"../🔁️promoter/🎟️capacity/⚡️parallel/🟦️.ts";
 import{createNxAuthorizerReadSessionV1,type NxAuthorizerReadSessionV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
 import {capturedCommandLineFitsV1,capturedLoaderArgumentsV1} from "../../📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
@@ -59,12 +60,13 @@ const doorRoleV1="--semio-role=door";
 /** ⏭️ A capacity wrapper first runs an authenticated sealed snapshot, then admits its command before optional refresh. */
 export function deferCapacityRunDriftV1(argv:readonly string[],mode:ImplementationModeV1,current:boolean,restarted:boolean,hasPointer:boolean):boolean{const words=argv.filter(word=>!word.startsWith("--")),args=words[0]==="repo"?words.slice(1):words;return mode==="sealed"&&!current&&!restarted&&hasPointer&&args[0]==="capacity"&&args[1]==="run";}
 
-/** 📖️ Keeps lightweight tools, fleet observations and scheduler controls on the stored implementation. Arguments beyond the tool boundary belong to the invoked tool. */
-export function diagnosticStoredOnlyV1(argv:readonly string[],mode:ImplementationModeV1):boolean{
+/** 📖️ Keeps lightweight tools, fleet observations, scheduler controls and the recovery commands of a worker (`🧬️recovery.json`: `tools setup`, `tools verify`, `doctor`) on the stored implementation, so a machine whose live tree cannot be promoted can still repair itself; a readiness stage (`SEMIO_READY_STAGE`) of the same words is the worker's own flow and still promotes the newest settled tree, falling back to the previous snapshot with a notice. Arguments beyond the tool boundary belong to the invoked tool. */
+export function diagnosticStoredOnlyV1(argv:readonly string[],mode:ImplementationModeV1,environment:Readonly<Record<string,string|undefined>>={}):boolean{
  if(mode!=="sealed")return false;
  const separator=argv.indexOf("--"),repo=separator<0?argv:argv.slice(0,separator),words=repo.filter(word=>!word.startsWith("--")),args=words[0]==="repo"?words.slice(1):words;
  return args[0]==="tools"&&args[1]==="exec"&&repo.slice(repo.indexOf("exec")+1).includes("--light")||args[0]==="scheduler"&&(args[1]==="status"||args[1]==="prioritize"||args[1]==="cancel")
-  ||args[0]==="fleet"&&(args[1]==="status"||args[1]==="why-not-ready");
+  ||args[0]==="fleet"&&(args[1]==="status"||args[1]==="why-not-ready")
+  ||!sealedStageCommandV1(environment)&&recoveryV1.commands.some(row=>row.every((word,index)=>args[index]===word));
 }
 
 /** 🧹️ An idle collector must use a stored implementation without promoting source. */
@@ -146,7 +148,7 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
  const collectorOnly=collectorStoredOnlyV1(argv,environment);let mode:ImplementationModeV1;
  try{mode=implementationModeV1(environment,policy);}catch(error){process.stderr.write((error as Error).message+"\n");process.exitCode=2;return;}
  if(collectorOnly)mode="sealed";
- const storedOnly=collectorOnly||diagnosticStoredOnlyV1(argv,mode);
+ const storedOnly=collectorOnly||diagnosticStoredOnlyV1(argv,mode,environment);
  const entry=options.entry??repositoryCommandKernelKeyV1(fileURLToPath(new URL("../🚪️entry/🟦️.ts",import.meta.url))),pinRoot=environment.SEMIO_SEALED_PARTITION_PIN?environment.SEMIO_SEALED_PARTITION_ROOT??root:root,store=sealedEntryOfV1(pinRoot,entry,policy),languages=sealedLanguagesV1(environment),promote=options.promote??promoteLiveV1,say=(text:string)=>{try{process.stderr.write(text);}catch{}};
  const kernelArgs=argv[0]==="repo"?argv.slice(1):argv,everyKernel=everyKernelEntryV1(),plan=options.entry||mode==="promote"?undefined:repositoryCommandPartitionPlanV1(kernelArgs,environment),allKernels=options.entry?[]:mode==="promote"?everyKernel:partitionKernelEntriesV1(plan,everyKernel,Boolean(environment.SEMIO_SEALED_PARTITION_PIN));
  if(mode==="promote"){

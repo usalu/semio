@@ -34,11 +34,11 @@ pub fn snapshot() -> Wfc3dSnapshot {
         seed: SEED,
         solver: Default::default(),
         slots: vec![
-            Slot3d { id: "cantilever".into(), x: 1.5, y: 3.0, z: 0.0, width: 2.0, height: 1.0, depth: 1.0, pinned_tile_id: None },
-            Slot3d { id: "storey-0".into(), x: 0.0, y: 0.0, z: 0.0, width: 2.0, height: 3.0, depth: 2.0, pinned_tile_id: Some("pier".into()) },
-            Slot3d { id: "storey-1".into(), x: 0.0, y: 3.0, z: 0.0, width: 2.0, height: 3.0, depth: 2.0, pinned_tile_id: None },
-            Slot3d { id: "storey-2".into(), x: 0.0, y: 6.0, z: 0.0, width: 2.0, height: 3.0, depth: 2.0, pinned_tile_id: None },
-            Slot3d { id: "storey-3".into(), x: 0.0, y: 9.0, z: 0.0, width: 2.0, height: 1.0, depth: 2.0, pinned_tile_id: None },
+            Slot3d { id: "cantilever".into(), x: 1.5, y: 3.0, z: 0.0, width: 2.0, height: 1.0, depth: 1.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
+            Slot3d { id: "storey-0".into(), x: 0.0, y: 0.0, z: 0.0, width: 2.0, height: 3.0, depth: 2.0, pinned_tile_id: Some("pier".into()), restricted_tile_ids: Vec::new() },
+            Slot3d { id: "storey-1".into(), x: 0.0, y: 3.0, z: 0.0, width: 2.0, height: 3.0, depth: 2.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
+            Slot3d { id: "storey-2".into(), x: 0.0, y: 6.0, z: 0.0, width: 2.0, height: 3.0, depth: 2.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
+            Slot3d { id: "storey-3".into(), x: 0.0, y: 9.0, z: 0.0, width: 2.0, height: 1.0, depth: 2.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() },
         ],
         edges: vec![
             SlotEdge { id: "edge-0-1".into(), from_slot_id: "storey-0".into(), to_slot_id: "storey-1".into(), relation: "above".into() },

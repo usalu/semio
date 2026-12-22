@@ -521,9 +521,10 @@ export function worldInstancePickBlocked(activeUtility: string | undefined): boo
   return activeUtility === "brush" || activeUtility === "volumeBrush" || activeUtility === "surfaceBrush";
 }
 
-/** 🖱️ Whether a plain left press on empty space orbits the camera; `activeUtility` is the window's EXPLICITLY armed utility (`undefined` when none is armed, which is not the `select` fallback other consumers read). A held Shift/Ctrl/Meta merge modifier, an armed utility that owns the left button (`select` marquee, brushes, fill, relocate), paint mode or a live engagement session claim it for a marquee or tool gesture instead; `transform` leaves it to orbit because its gumball handles take their own presses first. */
-export function world3dLeftPressOrbits(press: { readonly shiftKey: boolean; readonly ctrlKey: boolean; readonly metaKey: boolean }, state: { readonly activeUtility?: string | null; readonly paintMode?: boolean; readonly engagementSessionActive?: boolean }): boolean {
-  if (press.shiftKey || press.ctrlKey || press.metaKey || state.paintMode || state.engagementSessionActive) return false;
+/** 🖱️ Whether a plain left press on empty space orbits the camera; `activeUtility` is the window's EXPLICITLY armed utility (`undefined` when none is armed, which is not the `select` fallback other consumers read). A held Shift/Ctrl/Meta merge modifier, an armed utility that owns the left button (`select` marquee, brushes, fill, relocate), paint mode or a live engagement session claim it for a marquee or tool gesture instead (Alt hands an engaged press back to orbit); `transform` leaves it to orbit because its gumball handles take their own presses first. */
+export function world3dLeftPressOrbits(press: { readonly shiftKey: boolean; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly altKey?: boolean }, state: { readonly activeUtility?: string | null; readonly paintMode?: boolean; readonly engagementSessionActive?: boolean }): boolean {
+  if (press.shiftKey || press.ctrlKey || press.metaKey || state.paintMode) return false;
+  if (state.engagementSessionActive) return press.altKey === true;
   return !(world3dSelectionUtility(state.activeUtility) || state.activeUtility === "fill" || state.activeUtility === "worldRelocate" || worldInstancePickBlocked(state.activeUtility ?? undefined));
 }
 

@@ -81,7 +81,7 @@ pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::
     use semio_plugin::EditorApp;
     semio_plugin::ArtifactDeclaration::builder(definition()?)
         .schema(schema::flow_artifact_schema_descriptor())
-        .inferences([standards::v1::subsets::any::schema::inferences::flow_artifact_inference_descriptor()])
+        .snapshot_inference::<standards::v1::subsets::any::schema::inferences::FlowInference, _>(standards::v1::subsets::any::schema::inferences::flow_artifact_inference_descriptor())
         .composers(standards::v1::subsets::any::io::io_registry::entries())
         .document_codec::<EditorApp<editor::flow::FlowPlayApp>>()
         .try_build()

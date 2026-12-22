@@ -56,7 +56,7 @@ pub(crate) fn slot_entropy(snapshot: &Wfc2dSnapshot, slot: &crate::schema::snaps
     if slot.pinned_tile_id.is_some() {
         return 0.0;
     }
-    let weights: Vec<f64> = snapshot.tiles.iter().map(|tile| if tile.weight.is_finite() && tile.weight > 0.0 { tile.weight } else { 1.0 }).collect();
+    let weights: Vec<f64> = snapshot.tiles.iter().filter(|tile| slot.allowed_tile_ids.is_empty() || slot.allowed_tile_ids.contains(&tile.id)).map(|tile| if tile.weight.is_finite() && tile.weight > 0.0 { tile.weight } else { 1.0 }).collect();
     let total: f64 = weights.iter().sum();
     if weights.is_empty() || total <= 0.0 {
         return 0.0;

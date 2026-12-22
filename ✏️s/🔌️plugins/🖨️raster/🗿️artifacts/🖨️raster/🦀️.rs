@@ -92,7 +92,7 @@ pub use semio_s_artifact_raster_raster_io::artifact_kind;
 pub fn declaration(composers: &'static [semio_plugin::io::ComposerEntry]) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     semio_plugin::ArtifactDeclaration::builder(definition()?)
         .schema(semio_s_artifact_raster_raster_descriptor::raster_artifact_schema_descriptor())
-        .inferences([semio_s_artifact_raster_raster_model::inferences::raster_artifact_inference_descriptor()])
+        .snapshot_inference::<semio_s_artifact_raster_raster_model::inferences::RasterInference, _>(semio_s_artifact_raster_raster_model::inferences::raster_artifact_inference_descriptor())
         .composers(composers)
         .languages(pilot_languages())
         .document_codec::<semio_plugin::app::EditorApp<semio_s_artifact_raster_raster_editor::RasterPlayApp>>()

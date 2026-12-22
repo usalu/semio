@@ -11,6 +11,11 @@ message Wfc2dSlotPatch {
   optional double width = 3;
   optional double height = 4;
   optional string pinned_tile_id = 5; // set or clear
+  Wfc2dTileIds allowed_tile_ids = 6; // replaces the whole restriction
+}
+
+message Wfc2dTileIds {
+  repeated string values = 1;
 }
 
 message Wfc2dSlotsRemoval {

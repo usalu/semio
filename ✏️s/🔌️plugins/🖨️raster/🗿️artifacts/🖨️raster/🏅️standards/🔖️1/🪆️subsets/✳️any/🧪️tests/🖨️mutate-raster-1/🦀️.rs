@@ -347,7 +347,7 @@ mod subject {
             use semio_s_artifact_raster_raster_model::{flatten_raster_layers, raster_image, RasterLayerNode};
             use semio_s_artifact_raster_raster_mutations::{inverse_raster_mutation, text::{bridge_decode_pair, bridge_step, bridge_render, retire_bridge_snapshot}};
             let blank = fixture_text(ctx, "⬅️before")?;
-            let seed = r#"{"mutation":"writePixelRegion","layerId":"paint","target":"pixels","x":0,"y":0,"width":1,"height":1,"samples":"/wAA/w=="}"#;
+            let seed = r#"{"mutation":"writePixelRegion","layerId":"paint","target":"pixels","x":0,"y":0,"width":1,"height":1,"samples":"/wAA/w==","runs":""}"#;
             let (empty, seed) = bridge_decode_pair(&blank, seed)?;
             let seeded = bridge_step(&empty, &seed);
             Mutation::retire_cold(seed);

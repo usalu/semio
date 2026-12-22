@@ -126,6 +126,27 @@ pub mod standards {
                             pub mod inverse;
                         }
                         #[path = "."]
+                        pub mod restrict_cell {
+                            #[path = "../../../🎚️restrict-cell/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../🎚️restrict-cell/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../🎚️restrict-cell/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+
+                        #[path = "."]
+                        pub mod unrestrict_cell {
+                            #[path = "../../../🕊️unrestrict-cell/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../🕊️unrestrict-cell/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../🕊️unrestrict-cell/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
                         pub mod change_rule {
                             #[path = "../../../🔀️change-rule/🦀️.rs"]
                             mod component;

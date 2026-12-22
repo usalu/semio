@@ -274,15 +274,15 @@ export type ArtifactInferenceRequestV1 = {
   readonly "artifactSchemaVersion": number;
   readonly "budgets": ArtifactInferenceBudgetV1;
   readonly "cancellationId": string;
-  readonly "canonicalPayload": readonly number[];
+  readonly "canonicalPayload": number;
   readonly "dependencies": readonly (readonly JsonValue[])[];
   readonly "generation": number;
   readonly "inferenceSchema": string;
   readonly "inferenceSchemaVersion": number;
   readonly "owner": string;
-  readonly "policy": readonly number[];
+  readonly "policy": number;
   readonly "policyVersion": number;
-  readonly "previousState"?: readonly number[] | null;
+  readonly "previousState"?: number | null;
   readonly "requestedCacheMode": ArtifactInferenceCacheModeV1;
   readonly "retained": {
     readonly "maximumCapacityBytes": number;
@@ -299,7 +299,7 @@ export type ArtifactInferenceRequestV1 = {
 export type ArtifactInferenceResultV1 = {
   readonly "actualCacheMode": ArtifactInferenceCacheModeV1;
   readonly "artifactKind": string;
-  readonly "canonicalPayload"?: readonly number[] | null;
+  readonly "canonicalPayload"?: number | null;
   readonly "complete": boolean;
   readonly "generation": number;
   readonly "inferenceSchema": string;
@@ -578,21 +578,26 @@ export type InferenceRetainedPolicy = {
 
 export type InferenceRunInput = {
   readonly "artifactId": string;
-  readonly "cancellationId": string;
-  readonly "documentGeneration": number;
+  readonly "cancellationId"?: string;
+  readonly "documentGeneration"?: number;
   readonly "inferenceSchema": string;
-  readonly "maximumElapsedMilliseconds": number;
+  readonly "maximumElapsedMilliseconds"?: number;
   readonly "payload"?: JsonValue;
   readonly "pluginId"?: string;
-  readonly "retainedPolicy": InferenceRetainedPolicy;
-  readonly "revision": number;
-  readonly "workUnits": number;
+  readonly "retainedPolicy"?: InferenceRetainedPolicy;
+  readonly "revision"?: number;
+  readonly "workUnits"?: number;
 };
 
 export type InferenceRunOutput = {
   readonly "artifactKind": string;
   readonly "cancellationId"?: string;
   readonly "complete"?: boolean;
+  readonly "contentStamp"?: {
+    readonly "artifactId": string;
+    readonly "contentSha256": string;
+    readonly "kind": "snapshot-content/v1";
+  };
   readonly "inferenceSchema": string;
   readonly "jobId": string;
   readonly "payload"?: JsonValue;
@@ -602,18 +607,18 @@ export type InferenceRunOutput = {
 };
 
 export type InferenceSubmitInput = {
-  readonly "cancellationId": string;
-  readonly "documentGeneration": number;
+  readonly "cancellationId"?: string;
+  readonly "documentGeneration"?: number;
   readonly "documentId": string;
   readonly "inferenceSchema"?: string;
   readonly "lifetimeMs"?: number;
-  readonly "maximumElapsedMilliseconds": number;
+  readonly "maximumElapsedMilliseconds"?: number;
   readonly "payload"?: JsonValue;
   readonly "pluginId"?: string;
   readonly "requestId"?: string;
-  readonly "retainedPolicy": InferenceRetainedPolicy;
-  readonly "revision": number;
-  readonly "workUnits": number;
+  readonly "retainedPolicy"?: InferenceRetainedPolicy;
+  readonly "revision"?: number;
+  readonly "workUnits"?: number;
 };
 
 export type InvocationReport = {
@@ -665,6 +670,7 @@ export type JobSnapshotOutput = {
   readonly "jobId"?: string;
   readonly "kind"?: string;
   readonly "message"?: JsonValue;
+  readonly "partial"?: { readonly [key: string]: JsonValue };
   readonly "progress"?: JsonValue;
   readonly "result"?: JsonValue;
   readonly "status"?: string;

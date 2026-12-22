@@ -1,4 +1,4 @@
-/** 🩺️ Contract: the first blocker of a worker is read from its records in a fixed order and said in English and German; the TypeScript reading equals an independent Python model on the shared cases, and the reader of a real store directory finds the same blocker.
+/** 🩺️ Contract: the first blocker of a worker is read from its records in a fixed order and said in English and German, a failed or stalled stage with the cause of its newest timed run; the TypeScript reading equals an independent Python model on the shared cases, and the reader of a real store directory finds the same blocker.
  * @see ../🔣️.json @see ../🧪️cases.json */
 import {afterAll,expect,test} from "bun:test";
 import Ajv from "ajv";
@@ -10,9 +10,11 @@ import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import cases from "../🧪️cases.json" with {type:"json"};
-import {createFleetSchedulerFallbackV1,fleetBlockerExitV1,fleetBlockerV1,fleetSchedulerDeadlineV1,fleetSchedulerKeptV1,fleetWhyNotReadyV1,observeFleetSchedulerV1,readFleetBlockersV1,type FleetBlockerEvidenceV1} from "../🟦️.ts";
+import {createFleetSchedulerFallbackV1,fleetBlockerExitV1,fleetBlockerV1,fleetLastCausesV1,fleetReadyRoleV1,fleetSchedulerDeadlineV1,fleetSchedulerKeptV1,fleetWhyNotReadyV1,observeFleetSchedulerV1,readFleetBlockersV1,type FleetBlockerEvidenceV1} from "../🟦️.ts";
 import {Database} from "bun:sqlite";
 import readySchema from "../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json" with {type:"json"};
+import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import {readyStageCauseOfRunV1} from "../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🔬️stage-cause/🟦️.ts";
 
 const roots:string[]=[];
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
@@ -55,10 +57,11 @@ test("a draining older process of a restarted worker is not a live registration:
  expect(await state([row(true)])).toBe("missing");
 });
 
-test("the blocker equals an independent Python model on every shared case, in both languages",()=>{
+test("the blocker equals an independent Python model on every shared case, in both languages, and so do the last causes read from timed runs",()=>{
  const run=spawnSync(testPythonV1()??"python3",["-I",here("../🐍️.py"),here("../🔣️.json"),here("../🧪️cases.json")],{encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
- const expected=JSON.parse(run.stdout) as {kind:string;en:string;de:string;binary:unknown}[];
+ const model=JSON.parse(run.stdout) as {cases:{kind:string;en:string;de:string;binary:unknown}[];lastCauses:unknown[]},expected=model.cases;
+ cases.lastCauses.forEach((row,index)=>{expect<unknown>(fleetLastCausesV1(row.timings),row.name).toEqual(row.expected);expect(model.lastCauses[index],row.name).toEqual(row.expected);});
  cases.cases.forEach((row,index)=>{
   const evidence=row.evidence as FleetBlockerEvidenceV1,want=expected[index]!;
   const {kind,en,de,binary}=fleetBlockerV1(evidence);
@@ -67,7 +70,7 @@ test("the blocker equals an independent Python model on every shared case, in bo
   expect({kind:want.kind,en:want.en,de:want.de},row.name).toEqual(row.expected);
   if("binary" in row)expect<unknown>(binary,row.name).toEqual(row.binary);
  });
- expect(new Set(cases.cases.map(row=>row.kind)).size).toBe(13);
+ expect(new Set(cases.cases.map(row=>row.kind)).size).toBe(15);
 });
 
 test("the setup result uses the record timestamp independently of the heartbeat",()=>{
@@ -118,6 +121,24 @@ test("a store directory is read into the same verdict, one worker or all, and a 
  const refused=readFleetBlockersV1({storeRoot:store,nowMs:1000000,worker:"g1-m21"})[0]!;
  expect(refused.kind).toBe("refusal");
  expect(refused.en).toContain("bootstrap-refused");
+});
+
+test("a store directory names the switch that keeps the readiness role of a worker off, from the role-state record its build agent published, ahead of the stale record, until a readiness record is written after that decision",()=>{
+ const store=mkdtempSync(join(tmpdir(),"why-not-ready-roles-"));roots.push(store);
+ const origin=(name:string,updatedMs:number,ready:object)=>{const folder=join(store,"v1","origins",name);mkdirSync(folder,{recursive:true});writeFileSync(join(folder,"fleet-auth.json"),"{}");writeFileSync(join(folder,"ready.json"),JSON.stringify({version:1,origin:name,state:"ready",platform:"linux",ready:true,stage:null,stageIndex:5,stageCount:5,refusal:null,reason:null,consentBlocked:null,lastFailure:null,updatedMs}));writeFileSync(join(folder,"roles.json"),JSON.stringify({version:1,pid:4242,agentVersion:"0123456789abcdef",wallMs:2_000_000,roles:{ready}}));};
+ origin("g1-m01",1_000_000,{state:"off",switch:"SEMIO_READY",atMs:2_000_000});
+ origin("g1-m02",9_990_000,{state:"off",switch:"SEMIO_READY",atMs:2_000_000});
+ origin("g1-m03",1_000_000,{state:"started",atMs:2_000_000});
+ origin("g1-m04",1_000_000,{state:"off",switch:"SEMIO_ELSEWHERE",atMs:2_000_000});
+ const rows=readFleetBlockersV1({storeRoot:store,nowMs:10_000_000});
+ expect(rows.map(row=>[row.origin,row.kind])).toEqual([["g1-m01","roles-off"],["g1-m02","ready"],["g1-m03","unverified-record"],["g1-m04","unverified-record"]]);
+ expect(rows[0]!.en).toBe("g1-m01: roles switched off by SEMIO_READY=off in the service environment (operator); its build agent starts no readiness role until the switch is removed and the agent is restarted.");
+ expect(rows[0]!.de).toBe("g1-m01: Rollen durch SEMIO_READY=off in der Dienstumgebung abgeschaltet (Betreiber); sein Build-Agent startet keine Bereitschaftsrolle, bis der Schalter entfernt und der Agent neu gestartet ist.");
+ expect(fleetReadyRoleV1({version:1,roles:{ready:{state:"off",switch:"SEMIO_READY",atMs:5}}})).toEqual({state:"off",switch:"SEMIO_READY",atMs:5});
+ expect(fleetReadyRoleV1({version:2,roles:{ready:{state:"off",switch:"SEMIO_READY",atMs:5}}})).toBeNull();
+ expect(fleetReadyRoleV1({version:1,roles:{graph:{state:"off",switch:"SEMIO_GRAPH_SERVER",atMs:5}}})).toBeNull();
+ const validate=new Ajv({strict:true}).compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/Worker"});
+ for(const row of rows)expect(validate(JSON.parse(JSON.stringify(row))),JSON.stringify(validate.errors)).toBe(true);
 });
 
 test("a store directory reports the sealed fallback of a worker and compares its repo generation with the one the group server reports",()=>{
@@ -256,4 +277,62 @@ test("a roster read lost to the load keeps a registration its own agent vouches 
   expect(missing[0]!.kind,"an answered roster always wins over the kept one").toBe("scheduler-missing");
   expect(fallback.read()!.registered).toEqual([]);
  }finally{rmSync(root,{recursive:true,force:true});rmSync(store,{recursive:true,force:true});}
+});
+
+test("a store directory names the fresh serve verdict a worker publishes: not serving until promoted, or ready on its previous implementation also once registered with the scheduler; a stale verdict says nothing",async()=>{
+ const store=mkdtempSync(join(tmpdir(),"why-not-ready-serving-"));roots.push(store);
+ const previous={serves:true,reason:"previous" as const,detail:"a".repeat(64),en:"ready, serving the previous implementation (state aaaaaaaaaaaa) while the new one is promoted: the own sources of its commands are unchanged",de:"bereit, bedient mit der vorigen Implementierung (Zustand aaaaaaaaaaaa), während die neue befördert wird: die eigenen Quellen seiner Befehle sind unverändert"};
+ const promoting={serves:false,reason:"promoting" as const,detail:"42",en:"not serving until promoted: the new implementation has been promoting for 42 s",de:"bedient nicht bis zur Beförderung: die neue Implementierung wird seit 42 s befördert"};
+ const origin=(name:string,verdict:object,updatedMs:number)=>{const folder=join(store,"v1","origins",name);mkdirSync(folder,{recursive:true});writeFileSync(join(folder,"fleet-auth.json"),"{}");writeFileSync(join(folder,"ready.json"),JSON.stringify({version:1,origin:name,state:"ready",platform:"linux",ready:true,stage:null,stageIndex:0,stageCount:5,refusal:null,reason:null,consentBlocked:null,lastFailure:null,updatedMs:999999}));writeFileSync(join(folder,readySchema.definitions.ServingPolicy.const.name),JSON.stringify({version:1,origin:name,updatedMs,verdict}));};
+ origin("g1-m11",promoting,999000);origin("g1-m12",previous,999000);origin("g1-m13",promoting,1000000-readySchema.definitions.ServingPolicy.const.freshMilliseconds);
+ const rows=readFleetBlockersV1({storeRoot:store,nowMs:1000000});
+ expect(rows.map(row=>[row.origin,row.kind])).toEqual([["g1-m11","not-serving"],["g1-m12","ready"],["g1-m13","ready"]]);
+ expect(rows[0]!.en).toBe("g1-m11: ready, but not serving until promoted: the new implementation has been promoting for 42 s.");
+ expect(rows[0]!.serving).toEqual(promoting);expect(rows[2]!.serving).toBeUndefined();
+ expect(rows[1]!.de).toBe(`g1-m12: ${previous.de}.`);
+ expect(fleetBlockerExitV1(rows.slice(1))).toBe(0);expect(fleetBlockerExitV1(rows)).toBe(1);
+ const registered=await observeFleetSchedulerV1(rows,async()=>({state:"observed",body:{workers:["g1-m12","g1-m13"].map(origin=>({origin,concurrency:1,running:0,properties:[{name:"OSFamily",value:"linux"},{name:"Arch",value:"amd64"}]}))}}),()=>1000001);
+ expect(registered.map(row=>row.en)).toEqual([rows[0]!.en,`g1-m12: ${previous.en}; registered with the scheduler.`,"g1-m13: reports setup ready and is registered with the scheduler."]);
+ expect(registered[1]!.de).toBe(`g1-m12: ${previous.de}; beim Scheduler registriert.`);
+ const validate=new Ajv({strict:true}).compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/Worker"});
+ for(const row of registered)expect(validate(JSON.parse(JSON.stringify(row))),JSON.stringify(validate.errors)).toBe(true);
+});
+
+const resolved=(node:unknown,definitions:Readonly<Record<string,unknown>>):unknown=>{
+ if(Array.isArray(node))return node.map(item=>resolved(item,definitions));
+ if(typeof node!=="object"||node===null)return node;
+ const {description:_description,...rest}=node as Record<string,unknown>;
+ return typeof rest.$ref==="string"?resolved(definitions[rest.$ref.replace("#/definitions/","")],definitions):Object.fromEntries(Object.entries(rest).map(([key,value])=>[key,resolved(value,definitions)]));
+};
+
+test("a stage the supervisor stopped and a run that ended without output name their cause from ready-timings.json, in English and German, in the text and the JSON row; the row's cause is the readiness StageCause",()=>{
+ expect(resolved(schema.definitions.StageCause,schema.definitions)).toEqual(resolved(readySchema.definitions.StageCause,readySchema.definitions));
+ const store=mkdtempSync(join(tmpdir(),"why-not-ready-cause-"));roots.push(store);
+ const base={tail:[] as string[],exit:1 as number|null,timedOut:false,cancelled:false,stalled:false,startedMs:900000};
+ const stalled=readyStageCauseOfRunV1({...base,exit:130,stalled:true,sender:"supervisor",stopBy:{reason:"stall"},failure:["Waiting for the repo install, 600 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 600 s vergangen (Strg-C bricht ab)."]},"stalled",960000);
+ const silent=readyStageCauseOfRunV1(base,"stage-failed",905000);
+ const run=(stage:string,endedMs:number,outcome:string,cause?:object)=>({stage,startedMs:900000,endedMs,seconds:Math.round((endedMs-900000)/1000),exit:1,outcome,peakMegabytes:null,attempts:1,digest:null,...cause===undefined?{}:{cause}});
+ const origin=(name:string,ready:object,runs:object[])=>{
+  const folder=join(store,"v1","origins",name),timings={version:1,origin:name,updatedMs:999000,runs};
+  expect(validateJsonSchemaSubset(readySchema.definitions.Timings,timings,readySchema),name).toEqual([]);
+  mkdirSync(folder,{recursive:true});writeFileSync(join(folder,"fleet-auth.json"),"{}");
+  writeFileSync(join(folder,"ready.json"),JSON.stringify({version:1,origin:name,state:"ready",platform:"linux",ready:false,stage:"native",stageIndex:1,stageCount:5,refusal:null,reason:{code:"previous-failed"},consentBlocked:null,updatedMs:999999,...ready}));
+  writeFileSync(join(folder,readySchema.definitions.Policy.const.timingsName),JSON.stringify(timings));
+ };
+ origin("g1-m16",{fault:null,lastFailure:{stage:"native",code:"stage-stall-exhausted",fault:"Waiting for the repo install"}},[run("native",960000,"stalled",stalled)]);
+ origin("g1-m17",{stage:"repo-mcp",stageIndex:4,fault:null,lastFailure:{stage:"repo-mcp",code:"stage-failed",fault:"exit 1"}},[run("native",901000,"ok"),run("repo-mcp",905000,"stage-failed",silent)]);
+ origin("g1-m18",{stage:"repo-mcp",stageIndex:4,fault:null,lastFailure:{stage:"repo-mcp",code:"stage-failed",fault:"exit 1"}},[run("repo-mcp",905000,"stage-failed",silent),run("repo-mcp",990000,"ok")]);
+ const rows=readFleetBlockersV1({storeRoot:store,nowMs:1000000});
+ expect(rows.map(row=>[row.origin,row.kind])).toEqual([["g1-m16","stage"],["g1-m17","stage"],["g1-m18","stage"]]);
+ expect(rows[0]!.en).toBe(`g1-m16: working in stage native 1/5; the previous attempt failed: Waiting for the repo install; last cause in stage native: ${stalled.en}`);
+ expect(rows[0]!.de).toBe(`g1-m16: arbeitet in Stufe native 1/5; der vorige Versuch scheiterte: Waiting for the repo install; letzte Ursache in Stufe native: ${stalled.de}`);
+ expect(stalled.en).toBe("stopped by supervisor after 60 s while waiting: Waiting for the repo install, 600 s elapsed (Ctrl-C cancels).");
+ expect(rows[0]!.lastCause).toEqual({stage:"native",endedMs:960000,cause:stalled});
+ expect(rows[1]!.en).toBe("g1-m17: working in stage repo-mcp 4/5; the previous attempt failed: exit 1; last cause in stage repo-mcp: no output; exit 1");
+ expect(rows[1]!.de).toBe("g1-m17: arbeitet in Stufe repo-mcp 4/5; der vorige Versuch scheiterte: exit 1; letzte Ursache in Stufe repo-mcp: keine Ausgabe; Exit 1");
+ expect(rows[1]!.lastCause).toEqual({stage:"repo-mcp",endedMs:905000,cause:silent});
+ expect(rows[2]!.lastCause,"a newer passing run clears the cause").toBeUndefined();expect(rows[2]!.en).not.toContain("last cause");
+ const validate=new Ajv({strict:true}).compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/Worker"});
+ for(const row of rows)expect(validate(JSON.parse(JSON.stringify(row))),JSON.stringify(validate.errors)).toBe(true);
+ expect(validate({...JSON.parse(JSON.stringify(rows[0])),lastCause:{stage:"native",endedMs:1,cause:{...stalled,kind:"crash"}}})).toBe(false);
 });

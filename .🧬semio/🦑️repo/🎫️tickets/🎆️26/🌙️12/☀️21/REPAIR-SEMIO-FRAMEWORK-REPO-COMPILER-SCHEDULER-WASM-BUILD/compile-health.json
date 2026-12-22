@@ -4,15 +4,15 @@
  "family": "wasm",
  "workspace": "Cargo.toml",
  "status": "broken",
- "revision": "tree-20261220T1200",
+ "revision": "tree-20261222T0000",
  "origin": "g1-m02",
- "atMs": 1797813136040,
- "digest": "3b6b0ef5963833c5",
+ "atMs": 1797919789765,
+ "digest": "fb4b028cb688fbd5",
  "firstError": {
   "code": "E0433",
   "target": "lib:semio_framework_repo_compiler_scheduler",
   "message": "cannot find module or crate `terminal` in this scope",
-  "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs",
-  "line": 1007
+  "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️embedded/../../🦀️.rs",
+  "line": 1157
  }
 }

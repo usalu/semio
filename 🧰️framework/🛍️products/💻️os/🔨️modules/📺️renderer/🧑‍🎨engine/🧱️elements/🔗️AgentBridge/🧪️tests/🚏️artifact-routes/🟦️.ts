@@ -57,6 +57,8 @@ describe("shell channel payload codec", () => {
     expect(decodeShellAppCommand(appPayloadBytes("frameworkCheckpoint"))).toEqual({ kind: "frameworkHistory", action: { kind: "commitCheckpoint", message: "Review α" } });
     expect(() => decodeShellAppCommand(new TextEncoder().encode(JSON.stringify({version: 1, kind: "frameworkHistory", action: {kind: "unknown"}})))).toThrow();
     expect(decodeShellAppCommand(appPayloadBytes("readArtifact"))).toEqual({ kind: "readArtifact" });
+    for (const kind of ["readViewState", "readConfigState", "readDraftState", "readWindowConfigState"] as const) expect(decodeShellAppCommand(appPayloadBytes(kind))).toEqual({ kind });
+    expect(decodeShellAppCommand(appPayloadBytes("viewRun"))).toEqual({ kind: "viewRun", capabilityId: "framework.setCamera", input: { zoom: 2 } });
     expect(decodeShellAppCommand(appPayloadBytes("pureCommand"))).toEqual({ kind: "pureCommand", capabilityId: "note.note.appendParagraph", input: { text: "hello" } });
     const prepare = decodeShellAppCommand(appPayloadBytes("transactionPrepare"));
     expect(prepare.kind).toBe("transactionPrepare");
@@ -89,6 +91,7 @@ describe("shell channel payload codec", () => {
       { kind: "artifact", pack: Uint8Array.from([1, 2, 3, 4]), spr: Uint8Array.from([5, 6]) },
       { kind: "exported", port: "pdf", descriptor: Uint8Array.from([1]), data: Uint8Array.from([2, 3]) },
       { kind: "error", code: "app.command.rejected", message: "the document is read-only for this actor" },
+      { kind: "state", state: { activeModeId: "edit" } },
     ];
     for (const frame of frames) expect(shellAppFrameToJson(frame)).toEqual(appPayload(frame.kind));
     expect(frames.length).toBe(appPayloadFixtures.filter((row) => row.direction === "shell_to_gateway").length);

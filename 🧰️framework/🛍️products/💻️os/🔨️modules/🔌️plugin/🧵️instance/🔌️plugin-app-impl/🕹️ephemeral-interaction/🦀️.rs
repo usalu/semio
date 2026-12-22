@@ -63,8 +63,8 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
     /// is required rather than trusting the codec's own "nothing to say" shape.
     ///
     /// 👤️ Generation 0 ⇒ empty bytes, the presence twin of the interaction short-circuit above: a
-    /// local presence root that was never published has nothing to say, and `encode_pack` always
-    /// writes a record header, so an untouched lane would otherwise ship a pack on every frame.
+    /// local presence root that was never published has nothing to say, so an untouched lane
+    /// must not ship a JSON value on every frame.
     pub(super) async fn ephemeral_snapshot(&self) -> EphemeralSnapshot {
         let hover_specs: BTreeMap<String, protocol::HoverSpec> = self.tools.registry.interactions().await.map(|def| (def.id.clone(), def.hover.clone())).collect();
         let selection_specs: BTreeMap<String, protocol::SelectionSpec> = self.tools.registry.interactions().await.map(|def| (def.id.clone(), def.selection.clone())).collect();
@@ -79,7 +79,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
         };
         let presence_generation = self.stores.presence_store.generation().await;
         EphemeralSnapshot {
-            presence: if presence_generation == 0 { Vec::new() } else { self.stores.presence_store.local().encode_pack() },
+            presence: if presence_generation == 0 { Vec::new() } else { semio_framework_pack_json::to_json_string(self.stores.presence_store.local()).into_bytes() },
             presence_generation,
             transient_generation: self.stores.transient_store.generation().await,
             interaction: interaction_bytes,

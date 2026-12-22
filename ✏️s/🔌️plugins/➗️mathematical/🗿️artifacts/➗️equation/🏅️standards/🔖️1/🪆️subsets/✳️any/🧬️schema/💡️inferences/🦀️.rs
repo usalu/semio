@@ -40,6 +40,13 @@ impl protocol::Inference<EquationSnapshot> for EquationInference {
     
         })
     }
+
+    fn infer_checkpointed(snapshot: &EquationSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        checkpoint()?;
+        let topology = compute_equation_topology(&snapshot.graph);
+        checkpoint()?;
+        Ok(Self { topology, roots: compute_equation_roots(snapshot) })
+    }
 }
 
 impl protocol::InferenceSpec<EquationSnapshot> for EquationInference {

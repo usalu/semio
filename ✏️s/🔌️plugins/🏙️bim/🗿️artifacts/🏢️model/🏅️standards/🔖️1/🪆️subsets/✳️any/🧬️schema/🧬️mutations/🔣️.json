@@ -202,6 +202,9 @@
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/set-roof-shape/schema.json"
     },
     {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/set-roof-type-of/schema.json"
+    },
+    {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/create-opening/schema.json"
     },
     {

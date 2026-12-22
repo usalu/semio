@@ -143,7 +143,10 @@ pub(super) fn plan_world3d_non_primary_press_pick(session_state: &WorldSessionSt
 
 /// 🖱️ Whether a plain left press on empty space orbits: no merge modifier and no utility, paint gesture or engagement session that owns the left button (`select` keeps its marquee and gumball).
 pub fn world3d_left_press_orbits(session_state: &WorldSessionState, selection_state: &WorldSelectionState, modifiers: &PointerModifiers) -> bool {
-    !(modifiers.shift || modifiers.ctrl || modifiers.meta || selection_state.engagement_session_active || selection_state.interaction_mode == "paint")
+    if selection_state.engaged_everywhere() {
+        return modifiers.alt && !(modifiers.shift || modifiers.ctrl || modifiers.meta);
+    }
+    !(modifiers.shift || modifiers.ctrl || modifiers.meta || selection_state.interaction_mode == "paint")
         && !matches!(session_state.active_utility.as_str(), "select" | "fill" | "worldRelocate" | "brush" | "volumeBrush" | "surfaceBrush")
 }
 
@@ -439,7 +442,7 @@ pub fn publish_world3d_plan_step(
             builder.end_container()?;
             reservation.publish()?;
         }
-        WorldFlatActionKind::EngagementPointerDown | WorldFlatActionKind::EngagementPointerMove => {
+        WorldFlatActionKind::EngagementPointerDown | WorldFlatActionKind::EngagementPointerMove | WorldFlatActionKind::EngagementPointerUp => {
             if !publish_world3d_engagement_pointer(session_state, selection_state, plan, action, input)? {
                 return Ok(WorldInteractionStep::Stale);
             }

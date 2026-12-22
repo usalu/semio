@@ -452,5 +452,12 @@
       "expected": "fault.brand-new {origin=m1}",
       "finding": true
     }
+  ],
+  "bounded": [
+    {"name": "a short text is unchanged", "template": "Examples: {paths}.", "values": {"paths": "a/b"}, "maximum": 40, "expected": "Examples: a/b."},
+    {"name": "a long value gives way in its middle and the sentence stays whole", "template": "{count} deletes: {paths}. Run confirm.", "values": {"count": "7", "paths": "alpha/beta/gamma/delta/epsilon"}, "maximum": 36, "expected": "7 deletes: alpha…silon. Run confirm."},
+    {"name": "only the long values share the cut", "template": "{a}|{b}|{c}", "values": {"a": "x", "b": "0123456789", "c": "abcdefghij"}, "maximum": 13, "expected": "x|01…89|ab…ij"},
+    {"name": "a cut never splits a character", "template": "<{path}>", "values": {"path": "🧰️🛍️🦑️🔨️🤝️🔁️"}, "maximum": 7, "expected": "<🧰️…🔁️>"},
+    {"name": "a template that is too long on its own is cut itself", "template": "0123456789{a}", "values": {"a": "bcd"}, "maximum": 5, "expected": "01…89"}
   ]
 }

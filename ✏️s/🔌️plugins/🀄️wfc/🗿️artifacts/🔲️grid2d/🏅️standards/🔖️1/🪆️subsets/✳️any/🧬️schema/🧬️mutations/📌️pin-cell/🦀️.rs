@@ -26,7 +26,7 @@ where
 
 impl<Op> MutationKind<Grid2dSnapshot, Op> for PinCell
 where
-    Op: protocol::Mutation<Grid2dSnapshot, Diff = Grid2dDiff> + From<PinCell> + From<crate::standards::v1::subsets::any::schema::mutations::unpin_cell::UnpinCell>,
+    Op: protocol::Mutation<Grid2dSnapshot, Diff = Grid2dDiff> + From<PinCell> + From<crate::standards::v1::subsets::any::schema::mutations::unpin_cell::UnpinCell> + From<crate::standards::v1::subsets::any::schema::mutations::assign_cells::AssignCells>,
 {
     const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "fix", entity: "cell", kind: "pin-cell", record: "FixedCell" };
 
@@ -40,7 +40,7 @@ where
 
 impl<Op> protocol::ColdMutationKind<Grid2dSnapshot, Op> for PinCell
 where
-    Op: protocol::ColdMutation<Grid2dSnapshot, ReferenceDiff = Grid2dDiff> + From<PinCell> + From<crate::standards::v1::subsets::any::schema::mutations::unpin_cell::UnpinCell>,
+    Op: protocol::ColdMutation<Grid2dSnapshot, ReferenceDiff = Grid2dDiff> + From<PinCell> + From<crate::standards::v1::subsets::any::schema::mutations::unpin_cell::UnpinCell> + From<crate::standards::v1::subsets::any::schema::mutations::assign_cells::AssignCells>,
 {
     fn diff(&self, base: &Grid2dSnapshot) -> protocol::MutationOutcome<Grid2dDiff> {
         super::diff::diff(self, base)

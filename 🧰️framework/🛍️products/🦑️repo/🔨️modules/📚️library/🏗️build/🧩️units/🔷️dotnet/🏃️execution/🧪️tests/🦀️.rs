@@ -20,6 +20,17 @@ fn dotnet_plan_retains_explicit_generated_source_without_guessing_inventory(){
 }
 
 #[test]
+fn dotnet_configurations_that_widen_the_graph_are_refused(){
+    let fixture:Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    for row in fixture["configurations"].as_array().unwrap(){
+        let (name,text)=(row["name"].as_str().unwrap(),row["text"].as_str().unwrap().as_bytes());
+        let expected=if row["refused"].as_bool().unwrap(){Err(super::ACTION_UNSUPPORTED)}else{Ok(())};
+        assert_eq!(super::validate_configuration(name,text,&||false),expected,"{row}");
+        assert_eq!(super::validate_configuration(name,text,&||true),Err(CANCELLED));
+    }
+}
+
+#[test]
 fn dotnet_action_stages_explicit_inputs_and_hashes_both_assemblies(){
     let fixture:Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();
     let mut unit=json!({"id":fixture["unit"],"language":"dotnet","kind":"library","sources":["lib/Greeter.cs"],"inputs":["global.json","lib/Greeter.csproj"],

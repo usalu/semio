@@ -1,5 +1,5 @@
 /** 🎭️ Canonical document types shared by mutation payloads. */
-import type {RasterLayerNode, RasterLayerMask, RasterTransform, SemioImageSnapshot} from "../🟦️.ts";
+import type {RasterBlendMode, RasterLayerNode, RasterLayerMask, RasterTransform, SemioImageSnapshot} from "../🟦️.ts";
 export type {RasterLayerNode, RasterLayerMask, RasterTransform, SemioImageSnapshot} from "../🟦️.ts";
 export interface RasterPixelContent { imageKey: string | null; width: number | null; height: number | null }
 
@@ -13,7 +13,7 @@ export type RasterMutation =
   | { mutation: 'renameLayer'; layerId: string; newName: string }
   | { mutation: 'changeLayerVisible'; layerId: string; newVisible: boolean }
   | { mutation: 'changeLayerOpacity'; layerId: string; newOpacity: number }
-  | { mutation: 'changeLayerBlendMode'; layerId: string; newBlendMode: string }
+  | { mutation: 'changeLayerBlendMode'; layerId: string; newBlendMode: RasterBlendMode }
   | { mutation: 'moveLayer'; layerId: string; newX: number; newY: number }
   | { mutation: 'resizeLayer'; layerId: string; newWidth: number; newHeight: number }
   | { mutation: 'changeLayerAdjustmentKind'; layerId: string; newAdjustmentKind: string }
@@ -57,11 +57,13 @@ export interface TransformImage { layerId: string; operation: "rotateClockwise" 
  * straight-alpha sRGB colour (four channels 0..1). */
 export interface FillSelection { layerId: string; target: "pixels" | "mask"; color: [number, number, number, number]; selection: RasterSelectionSpan[] | null }
 /** 🔲 One rectangle of RGBA8 samples (`width × height × 4` bytes, row-major) written at `(x, y)` of a layer's pixels or mask image. */
-export interface WritePixelRegion { layerId: string; target: "pixels" | "mask"; x: number; y: number; width: number; height: number; samples: Uint8Array }
+export interface WritePixelRegion { layerId: string; target: "pixels" | "mask"; x: number; y: number; width: number; height: number; samples: Uint8Array; runs: Uint8Array }
 /** 🧮️ The longest side a transformed image may have, as the Rust leaf and the payload schema bound it. */
 export const RASTER_IMAGE_MAXIMUM_SIDE = 16384;
-/** 🧮️ The most points one stroke carries, as the Rust leaf and the payload schema bound it. */
+/** 🧮️ The most points one dispatch carries and one rasterization walks at once, as the Rust leaf bounds it. */
 export const RASTER_STROKE_MAXIMUM_POINTS = 2048;
+/** 📚️ The most points one stroke leaf holds, as the Rust leaf and the payload schema bound it. */
+export const RASTER_STROKE_MAXIMUM_LEAF_POINTS = 131072;
 
 /** 🖌️ Decodes one `paint-stroke` payload (with or without its `mutation` tag), refusing what its schema refuses: an unknown
  * target or tool, a brush outside its bounds, a colour that is not four unit channels, no or too many points, a non-finite
@@ -85,7 +87,7 @@ export function parsePaintStroke(value: unknown): PaintStroke {
   const brush = record(row.brush, ["size", "hardness", "opacity", "color"], "brush");
   if (!Array.isArray(brush.color) || brush.color.length !== 4) throw new TypeError("Invalid brush colour");
   const color = brush.color.map((channel) => number(channel, "brush colour", 0, 1)) as [number, number, number, number];
-  if (!Array.isArray(row.points) || row.points.length < 1 || row.points.length > RASTER_STROKE_MAXIMUM_POINTS) throw new TypeError("A stroke carries 1 to 2048 points");
+  if (!Array.isArray(row.points) || row.points.length < 1 || row.points.length > RASTER_STROKE_MAXIMUM_LEAF_POINTS) throw new TypeError("A stroke carries 1 to 131072 points");
   const points = row.points.map((point): RasterStrokePoint => {
     const entry = record(point, ["x", "y"], "stroke point");
     return { x: number(entry.x, "stroke point"), y: number(entry.y, "stroke point") };

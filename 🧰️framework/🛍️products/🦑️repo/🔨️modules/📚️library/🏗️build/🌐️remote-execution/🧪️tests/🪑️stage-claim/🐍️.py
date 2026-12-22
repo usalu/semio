@@ -1,5 +1,11 @@
 """🐍️ Independent Python oracle of the readiness stage claim: the entitlement of a stage on hosts of 8, 16, 32 and 64 GB (learned from completed runs only, a share of the machine otherwise, bounded), the hold (what the stage may still grow into), the memory the host view leaves the others, and how many children the owner pool then runs on a 16 GB machine. Reads the policy and the pool policy from their schemas. `python3 🐍️.py` rewrites the vectors, `--check` fails when they are stale."""
 import json,math,os,sys
+import importlib.util,pathlib
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixtures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixtures)
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 LOAD=os.path.join(HERE,"..","..","🌡️load","🪑️stage-claim","🧬️schema","🔣️.json")
@@ -61,6 +67,7 @@ def build():
 
 if __name__=="__main__":
     text=json.dumps(build(),ensure_ascii=False,indent=1)+"\n"
-    if "--check" in sys.argv:
-        if open(TARGET).read()!=text:sys.exit("stale vectors")
-    else:open(TARGET,"w").write(text)
+    try:
+        fixtures.expect_fixture(TARGET, text)
+    except fixtures.FixtureMismatch as mismatch:
+        sys.exit(str(mismatch))

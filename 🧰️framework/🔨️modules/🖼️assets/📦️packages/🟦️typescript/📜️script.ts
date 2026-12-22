@@ -91,8 +91,17 @@ class CheckGeneratedScript extends BundleScript {
   }
 }
 
+/** 🪛️ Runs the law that every utility of every plugin has a catalog icon. */
+class UtilityIconScript extends BundleScript {
+  async run(segments: string[]): Promise<void> {
+    if (segments.length) throw new Error("test accepts no arguments");
+    await runBudgetedTestCommand(process.execPath, ["test", resolve(this.root, "../../🔣️icons/🧪️tests/🪛️utility-icons/🟦️.ts")], { cwd: this.repoRoot, budgetMs: testLevelBudgetMs() });
+  }
+}
+
 const router = new ScriptRouter(import.meta.dirname)
   .register("generate", GenerateCatalogScript)
+  .register("test", UtilityIconScript)
   .register("test-mesh-contract", MeshContractScript)
   .register("test-tile-proxy-contract", TileProxyContractScript)
   .register("test-dispatch-contract", AssetDispatchContractScript)

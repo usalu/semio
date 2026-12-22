@@ -33,12 +33,12 @@
     "stateFile": ".cache/f/disk-sweep.json"
    }
   },
-  "Verdict": {"enum": ["republish", "equal", "excluded", "ignored", "no-coordinator", "absent", "unregistered", "recent", "exhausted", "cooling"]},
+  "Verdict": {"enum": ["republish", "equal", "excluded", "ignored", "no-coordinator", "absent", "unregistered", "unproven", "recent", "exhausted", "cooling"]},
   "Case": {
-   "description": "EN: One input of the verdict on one file of one worker: the `path`, the coordinator's file now (`coordinator`: sha256, null for none or `other` for no regular file or one over the size bound), the content of the newest journal event of the path when it is a put (`head`, null otherwise), the worker's file (`worker`: sha256, null for none), how long ago the worker last wrote it (`ageMilliseconds`, null when unknown), how often the path was answered inside the window (`attempts`) and how long ago the last answer was (`sinceMilliseconds`, null for never), and whether git ignores the path. The verdict is `republish` when the worker holds other bytes than the coordinator's file, which is the content of the newest journal event, the worker's file is older than `quietMilliseconds` and the answer budget of the path allows one; else the first reason that forbids it (`equal` is the healthy case). DE: Eine Eingabe des Urteils über eine Datei eines Arbeiters.",
+   "description": "EN: One input of the verdict on one file of one worker: the `path`, the coordinator's file now (`coordinator`: sha256, null for none or `other` for no regular file or one over the size bound), the content of the newest journal event of the path when it is a put (`head`, null otherwise), the worker's file (`worker`: sha256, null for none), how long ago the worker last wrote it (`ageMilliseconds`, null when unknown), how often the path was answered inside the window (`attempts`) and how long ago the last answer was (`sinceMilliseconds`, null for never), whether git ignores the path and whether the worker's bytes are the content of an earlier put of the path in the journal (`older`: bytes the fleet once held and replaced; bytes it never held are an edit that is not published yet and are never overwritten). The verdict is `republish` when the worker holds other bytes than the coordinator's file, which is the content of the newest journal event, those bytes are an older content of the path (else `unproven`), the worker's file is older than `quietMilliseconds` and the answer budget of the path allows one; else the first reason that forbids it (`equal` is the healthy case). DE: Eine Eingabe des Urteils über eine Datei eines Arbeiters.",
    "type": "object",
    "additionalProperties": false,
-   "required": ["path", "coordinator", "head", "worker", "ageMilliseconds", "attempts", "sinceMilliseconds", "ignored", "expected"],
+   "required": ["path", "coordinator", "head", "worker", "ageMilliseconds", "attempts", "sinceMilliseconds", "ignored", "older", "expected"],
    "properties": {
     "path": {"type": "string"},
     "coordinator": {"anyOf": [{"$ref": "#/definitions/Sha256"}, {"const": "other"}, {"type": "null"}]},
@@ -48,6 +48,7 @@
     "attempts": {"type": "integer", "minimum": 0},
     "sinceMilliseconds": {"anyOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]},
     "ignored": {"type": "boolean"},
+    "older": {"type": "boolean"},
     "expected": {"$ref": "#/definitions/Verdict"}
    }
   },

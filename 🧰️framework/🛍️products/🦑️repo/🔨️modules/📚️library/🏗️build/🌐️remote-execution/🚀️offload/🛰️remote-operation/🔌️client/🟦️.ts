@@ -69,10 +69,10 @@ export async function rankRemoteWorkersByLoadV1(ready:readonly RemoteCandidateV1
 }
 
 const RETRY_V1=new Set(["no-capability","no-headroom","not-ready","behind","base"]);
-const SCHEDULER_REFUSAL_V1=new RegExp(remoteSchema.definitions.SafeSchedulerRefusal.pattern,"u"),SCHEDULER_CLAUSE_V1=/; (\S+) (excluded|refused) by ([a-z-]+)(?:: (\d+) of (\d+) MB)?\)$/u;
+const SCHEDULER_REFUSAL_V1=new RegExp(remoteSchema.definitions.SafeSchedulerRefusal.pattern,"u"),SCHEDULER_CLAUSE_V1=/; (\S+) (excluded|refused) by ([a-z-]+)(?:: (\d+) of (\d+) MB)?(?: saying "([^"]+)")?\)$/u;
 
-/** 🧭️ How one worker turned the operation away: the predicate that excluded the pinned worker before it was asked (`excluded`) or that it named when it refused after accepting (`refused`), with the measured and needed megabytes when memory decided, and whether the reason passes by itself (`momentary`: memory, headroom, slots, cool-down, load) or not (`permanent`). */
-export type RemoteDeclineV1=Readonly<{worker:string;text:string;stage:"excluded"|"refused"|"open";predicate:string;kind:"momentary"|"permanent";measured?:number;needed?:number}>;
+/** 🧭️ How one worker turned the operation away: the predicate that excluded the pinned worker before it was asked (`excluded`) or that it named when it refused after accepting (`refused`, with the worker's own message when the scheduler carried it), with the measured and needed megabytes when memory decided, and whether the reason passes by itself (`momentary`: memory, headroom, slots, cool-down, load) or not (`permanent`). */
+export type RemoteDeclineV1=Readonly<{worker:string;text:string;stage:"excluded"|"refused"|"open";predicate:string;kind:"momentary"|"permanent";measured?:number;needed?:number;message?:string}>;
 
 /** 🔬️ Reads the closed refusal text of the scheduler (the schema's `SafeSchedulerRefusal`) into its worker, predicate and amounts, `undefined` for any other text (which names no reason and is never waited for). A scheduler refusal without a predicate (the pinned worker stood open, its seats were taken) is momentary. Pure.
  * @see ../🧬️schema/🔣️.json */
@@ -82,7 +82,7 @@ export function remoteDeclineOfV1(text:string|undefined):RemoteDeclineV1|undefin
  const clause=SCHEDULER_CLAUSE_V1.exec(whole[0]);
  if(clause===null)return {worker:whole[1]!,text:whole[0],stage:"open",predicate:"busy",kind:"momentary"};
  const stage=clause[2] as "excluded"|"refused",predicate=clause[3]!,list=stage==="excluded"?policy.waiting.excluded:policy.waiting.refused;
- return {worker:clause[1]!,text:whole[0],stage,predicate,kind:(list as readonly string[]).includes(predicate)?"momentary":"permanent",...clause[4]===undefined?{}:{measured:Number(clause[4]),needed:Number(clause[5])}};
+ return {worker:clause[1]!,text:whole[0],stage,predicate,kind:(list as readonly string[]).includes(predicate)?"momentary":"permanent",...clause[4]===undefined?{}:{measured:Number(clause[4]),needed:Number(clause[5])},...clause[6]===undefined?{}:{message:clause[6]}};
 }
 
 /** 🏁️ How a remote operation ended: done on a worker (with the structured result, bounded output tails and, for a sealed generation, the adopted digest), or a typed bilingual fault. */

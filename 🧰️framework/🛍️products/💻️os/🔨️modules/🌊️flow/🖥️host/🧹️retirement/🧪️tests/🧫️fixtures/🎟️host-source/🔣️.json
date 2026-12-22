@@ -13,6 +13,7 @@
   "sourceFields": [
     "geometry_port",
     "operator_registry",
+    "injected_registry_generation",
     "host_snapshot",
     "dag",
     "current_channels",
@@ -38,6 +39,8 @@
     "pan_anchor",
     "ghost_node",
     "history_store",
+    "history_store_factory",
+    "history_work",
     "pending_history_baseline",
     "pending_change",
     "pending_leaves",

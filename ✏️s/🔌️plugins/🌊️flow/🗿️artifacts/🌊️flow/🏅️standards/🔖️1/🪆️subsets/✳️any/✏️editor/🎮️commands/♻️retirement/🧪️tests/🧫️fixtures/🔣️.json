@@ -203,6 +203,7 @@
       "fields": [
         "generation_id",
         "question_id",
+        "field_index",
         "value"
       ]
     },
@@ -218,7 +219,7 @@
       "fields": [
         "window_id",
         "node_hash",
-        "output_json"
+        "output"
       ]
     },
     {

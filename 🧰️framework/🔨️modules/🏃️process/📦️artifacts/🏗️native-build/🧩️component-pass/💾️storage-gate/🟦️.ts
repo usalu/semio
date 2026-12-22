@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { quantileR7V1 } from "../../🎟️admission/📐️quantile/🟦️.ts";
+import { unitOutputNamesV1 } from "../../🎟️admission/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { runContainedComponentPassV1 } from "../../🧯️warden-retry/🟦️.ts";
 import { retryArtifactCompilerTempfailV1 } from "../../🎟️admission/🔁️tempfail/🟦️.ts";
@@ -309,6 +310,14 @@ export function retainedBatchBytesV1(batch: Readonly<{ bytes: number; charges: r
   return Object.freeze({ bytes: batch.bytes - credit, credit });
 }
 
+/** 🧭️ How far the units an earlier attempt finished match a batch: which part of the context differs, how many units were recorded and planned, how many keys agree and how many of those still have every recorded file unchanged. It names the reason of a credit of zero. Pure and language-agnostic.
+ * @see ./🧪️tests/🧫️fixtures/retained-match.json */
+export function retainedMatchV1(current: RetainedContextV1, attempt: RetainedAttemptV1, charges: readonly RetainedChargeV1[], observe: (path: string) => RetainedObservationV1): Readonly<{ differs: readonly (keyof RetainedContextV1)[]; recorded: number; planned: number; matched: number; present: number }> {
+  const planned = new Set(charges.map((row) => row.key)), matched = attempt.units.filter((unit) => planned.has(unit.key));
+  const present = matched.filter((unit) => unit.files.every((file) => { const seen = observe(file.path); return seen !== undefined && seen.size === file.size && seen.modifiedNs === file.modifiedNs; }));
+  return Object.freeze({ differs: Object.freeze((["lane", "source", "toolchain"] as const).filter((name) => current[name] !== attempt[name])), recorded: attempt.units.length, planned: charges.length, matched: matched.length, present: present.length });
+}
+
 /** 🧮️ Adds the units one more attempt finished to the invocation's witness: under the same context the units of the earlier attempts stay (a unit finished again replaces its record), under any other context only this attempt's units remain. Pure and language-agnostic.
  * @see ./🧪️tests/🐍️oracle/🐍️.py */
 export function mergeRetainedAttemptV1(prior: RetainedAttemptV1 | undefined, next: RetainedAttemptV1): RetainedAttemptV1 {
@@ -326,6 +335,24 @@ export function observeRetainedFileV1(path: string): RetainedObservationV1 {
 export function retainedUnitOfV1(key: string, directory: string, names: readonly string[], observe: (path: string) => RetainedObservationV1 = observeRetainedFileV1): RetainedUnitV1 | undefined {
   const files = names.map((name) => { const path = join(directory, name), seen = observe(path); return seen === undefined ? undefined : Object.freeze({ path, size: seen.size, modifiedNs: seen.modifiedNs }); });
   return names.length === 0 || files.some((row) => row === undefined) ? undefined : Object.freeze({ key, files: Object.freeze(files as RetainedFileV1[]) });
+}
+
+/** 🧾️ Brings the witness up to what this driver run has finished or restored so far, before the next admission reads it: the newest record of each output decides, a successful one counts with the files present now, a superseded one (the next compile must rebuild it) also ends the earlier witness of its key, and repeating it changes nothing.
+ * @see ./🧪️tests/ledger-before-admission.test.ts */
+export function retainRunUnitsV1(ledger: RetainedLedgerV1, context: RetainedContextV1, records: readonly Readonly<{ key: string; artifact: string; exit: number }>[], superseded: ReadonlySet<object>, list: (directory: string) => readonly string[] = (directory) => { try { return readdirSync(directory); } catch { return []; } }, observe: (path: string) => RetainedObservationV1 = observeRetainedFileV1): void {
+  if (records.length === 0) return;
+  const listed = new Map<string, readonly string[]>(), rebuilt = new Set<string>(), finished: RetainedUnitV1[] = [];
+  for (const record of new Map(records.map((row) => [row.artifact, row])).values()) {
+    if (superseded.has(record)) rebuilt.add(record.key);
+    else if (record.exit === 0) {
+      const directory = dirname(record.artifact);
+      if (!listed.has(directory)) listed.set(directory, list(directory));
+      const unit = retainedUnitOfV1(record.key, directory, unitOutputNamesV1(record.artifact, listed.get(directory)!), observe);
+      if (unit !== undefined) finished.push(unit);
+    }
+  }
+  const prior = ledger.attempt && { ...ledger.attempt, units: ledger.attempt.units.filter((unit) => !rebuilt.has(unit.key)) };
+  ledger.attempt = mergeRetainedAttemptV1(prior, Object.freeze({ ...context, units: Object.freeze(finished) }));
 }
 
 /** 💳️ Credits present bytes once per lane in the order batches consume them.

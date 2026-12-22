@@ -3,8 +3,10 @@
   "producer": "wasm-component",
   "operation": "build",
   "owner": "🌎️hub/Cargo.toml",
-  "wfcPrototypeComponent": "semio-hub-wfc-component",
-  "shootingPrototypeComponent": "semio-hub-shooting-component",
+  "prototypeLeanStripped": [
+    "semio-hub-layout-component",
+    "semio-hub-wfc-component"
+  ],
   "prototypeLeanCad": [
     "semio-s-plugin-cad-aec-building-component",
     "semio-s-plugin-cad-aec-energy-component",
@@ -110,12 +112,12 @@
     "semio-hub-dag-component",
     "semio-hub-forms-component",
     "semio-hub-imperative-component",
-    "semio-hub-layout-component",
     "semio-hub-lowpoly-component",
     "semio-hub-mathematical-component",
     "semio-hub-note-component",
     "semio-hub-reasoning-component",
     "semio-hub-sequence-component",
+    "semio-hub-shooting-component",
     "semio-hub-stdio-binary-component",
     "semio-hub-stdio-cad-component",
     "semio-hub-stdio-image-component",

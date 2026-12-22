@@ -110,6 +110,26 @@ impl GpuContext {
         Ok(readback)
     }
 
+    /// 📏️ Physical target extent in pixels.
+    pub fn extent(&self) -> (u32, u32) {
+        (self.width, self.height)
+    }
+
+    /// 🎲️ Offsets every following world pass by a fraction of a pixel, one sample of an accumulated frame.
+    pub fn set_sample_offset(&mut self, [x, y]: [f32; 2]) {
+        self.pipelines.set_sample_offset([2.0 * x / self.width.max(1) as f32, -2.0 * y / self.height.max(1) as f32]);
+    }
+
+    /// 🔁️ Re-encodes an already presented offscreen packet, whose raster admission stays armed from its first presentation.
+    pub fn begin_prepared_resample(&mut self, packet: &PreparedRenderPacket) -> Result<PreparedGpuPresentCursor, String> {
+        if self.surface.is_some() {
+            return Err("prepared resampling requires an offscreen target".into());
+        }
+        let cursor = PreparedGpuPresentCursor::begin(packet.scene_revision(), packet.preview_generation()).ok_or_else(|| "prepared GPU cursor generation or abandonment admission was exhausted".to_string())?;
+        self.accepted_offscreen = None;
+        Ok(cursor)
+    }
+
     pub fn prepared_readback_step(&self, readback: &mut PreparedGpuReadback) -> Result<bool, String> {
         readback.advance(&self.roots.device)
     }

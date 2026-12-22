@@ -29,7 +29,7 @@ message RasterLayerPatch {
   optional bool visible = 2;
   optional bool locked = 14;
   optional double opacity = 3;
-  optional string blend_mode = 4;
+  optional semio.s.raster.raster.artifact.RasterBlendMode blend_mode = 4;
   optional double transform_x = 5;
   optional double transform_y = 6;
   optional uint32 width = 7;

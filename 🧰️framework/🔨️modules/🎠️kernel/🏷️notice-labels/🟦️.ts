@@ -4,7 +4,7 @@
  */
 
 import type { ShellLocale, ShellTerminology } from "@semio-tech/framework-manifest/generated/ui-axes";
-import { faultNoticeText, fillFaultNotice, type FaultNoticeDefinition } from "../../🛂️manifest/🟦️.ts";
+import { CARRIER_FAULT_CODES, carriedRefusalIdentifier, faultNoticeText, fillFaultNotice, INTERNAL_FAULT_NOTICE_SUFFIX, refusalNoticeCode, type FaultNoticeDefinition } from "../../🛂️manifest/🟦️.ts";
 
 // #region 🎠️Kernel
 //#region InvocationResponse
@@ -52,6 +52,11 @@ export const FRAMEWORK_FAULT_NOTICE_LABELS = [
   { code: "mutation.target-referenced", en: "The item is still used by other items — change or remove those first.", de: "Das Element wird noch von anderen Elementen verwendet — diese zuerst ändern oder entfernen." },
   { code: "mutation.invariant", en: "Nothing was changed: this edit would make the document invalid.", de: "Nichts wurde geändert: Diese Bearbeitung würde das Dokument ungültig machen." },
   { code: "mutation.too-large", en: "This change is too large to record at once — split it into smaller steps.", de: "Diese Änderung ist zu groß, um sie auf einmal aufzuzeichnen — in kleinere Schritte aufteilen." },
+  { code: "mutation.no-op", en: "Nothing changed: the document already looks like this.", de: "Nichts geändert: Das Dokument sieht bereits so aus." },
+  { code: "mutation.partial", en: "Some of the named items are not in this document and were skipped.", de: "Einige der genannten Elemente fehlen in diesem Dokument und wurden übersprungen." },
+  { code: "mutation.duplicate-id", en: "This id is already in use.", de: "Diese Kennung ist bereits vergeben." },
+  { code: "mutation.cascade", en: "Related items were removed along with it.", de: "Zugehörige Elemente wurden mit entfernt." },
+  { code: "mutation.limit", en: "Nothing was changed: this would exceed a size limit of the document.", de: "Nichts wurde geändert: Das würde eine Größenbegrenzung des Dokuments überschreiten." },
   { code: "plugin.media.schema-mismatch", en: "This input is a {found} document, but only {expected} documents can be loaded here.", de: "Diese Eingabe ist ein {found}-Dokument, hier lassen sich aber nur {expected}-Dokumente laden." },
   { code: "plugin.channel-mismatch", en: "This plugin was built for app channel {guest}, but this app speaks app channel {host} — rebuild the plugin.", de: "Dieses Plugin wurde für App-Kanal {guest} gebaut, diese App spricht aber App-Kanal {host} — Plugin neu bauen." },
   { code: "plugin.original-stock-exhausted", en: "This app has used up its work budget and could not renew it — cancel its running tasks and try again, or reopen the app.", de: "Diese App hat ihr Arbeitsbudget aufgebraucht und konnte es nicht erneuern — laufende Aufgaben abbrechen und erneut versuchen oder die App neu öffnen." },
@@ -157,19 +162,23 @@ export function frameworkFaultNotice(code: string): Readonly<{ en: string; de: s
   return row === undefined ? undefined : { en: row.en, de: row.de };
 }
 
-/** 📣️ The notice a refused dispatch earns (design §20.12) — TS twin of Rust `kernel::fault_notice`: the fault's own code, then each
- * cause's, looked up in the framework's tables ({@link HISTORY_NOTICE_LABELS}, {@link FRAMEWORK_FAULT_NOTICE_LABELS}) first and the
- * refusing app's published `faultNotices` second; the first declared code decides, its `{name}` placeholders filled from
- * `fault.params` only. `null` when no code is declared or a placeholder has no value — the shell then shows its generic refusal,
- * never a raw code. */
+/** 📣️ The notice a refused dispatch earns (design §20.12) — TS twin of Rust `kernel::fault_notice`: the fault's own code, each
+ * cause's, then the identifier a carrier fault's message holds — each also under its {@link refusalNoticeCode} — looked up in the
+ * framework's tables ({@link HISTORY_NOTICE_LABELS}, {@link FRAMEWORK_FAULT_NOTICE_LABELS}) first and the refusing app's published
+ * `faultNotices` second; a carrier fault none of them names takes the app's `.internal.invariant` notice. `{name}` placeholders are
+ * filled from `fault.params` only. `null` otherwise or when a placeholder has no value — the shell then shows its generic refusal. */
 export function faultNotice(
-  fault: Readonly<{ code: string; causes?: readonly { readonly code?: string }[]; params?: Readonly<Record<string, string>> }>,
+  fault: Readonly<{ code: string; message?: string; causes?: readonly { readonly code?: string }[]; params?: Readonly<Record<string, string>> }>,
   notices: readonly FaultNoticeDefinition[],
   terminology: ShellTerminology,
   locale: ShellLocale,
 ): Readonly<{ code: string; text: string }> | null {
   const frameworkNotice = (candidate: string): Readonly<{ en: string; de: string }> | undefined => historyNotice(candidate) ?? frameworkFaultNotice(candidate);
-  const code = [fault.code, ...(fault.causes ?? []).map((cause) => cause.code)].find((candidate): candidate is string => candidate !== undefined && (frameworkNotice(candidate) !== undefined || notices.some((notice) => notice.code === candidate)));
+  const declared = (candidate: string): boolean => frameworkNotice(candidate) !== undefined || notices.some((notice) => notice.code === candidate);
+  const carrier = CARRIER_FAULT_CODES.includes(fault.code);
+  const candidates = [fault.code, ...(fault.causes ?? []).map((cause) => cause.code), ...(carrier && fault.message !== undefined ? [carriedRefusalIdentifier(fault.message)] : [])];
+  const named = candidates.filter((candidate): candidate is string => candidate !== undefined).map((candidate) => (declared(candidate) ? candidate : refusalNoticeCode(candidate))).find((candidate) => candidate !== null && declared(candidate));
+  const code = named ?? (carrier ? notices.find((notice) => notice.code.endsWith(INTERNAL_FAULT_NOTICE_SUFFIX))?.code : undefined);
   if (code === undefined) return null;
   const framework = frameworkNotice(code);
   const text = framework === undefined ? faultNoticeText(notices, code, fault.params, terminology, locale) : fillFaultNotice(framework[locale], fault.params);

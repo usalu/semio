@@ -66,6 +66,9 @@ const CAPABILITY_ID_BY_COMMAND_TYPE: Record<ShellCommand["type"], string> = {
   dismissTransientNotice: "ui.notice.dismiss",
   setOpenWithFocusRole: "ui.open.setFocusRole",
   setActiveTutorial: "ui.tutorial.setActive",
+  setUiLocale: "ui.locale.set",
+  setUiThemeId: "ui.theme.set",
+  setUiAppearance: "ui.appearance.set",
   setUiDriverDraft: "ui.driver.setDraft",
   setUiThemeDraft: "ui.theme.setDraft",
   setSyncBackboneUri: "sync.setBackboneUri",
@@ -77,6 +80,7 @@ const CAPABILITY_ID_BY_COMMAND_TYPE: Record<ShellCommand["type"], string> = {
   setMergePolicy: "merge.setPolicy",
   setConflicts: "merge.setConflicts",
   selectConflict: "merge.selectConflict",
+  resolveConflict: "merge.resolveConflict",
   setStorageScope: "host.setStorageScope",
   setOpeningPreference: "host.setOpeningPreference",
 };
@@ -123,9 +127,9 @@ export function defaultShellState(): ShellState {
     activeToolId: null,
     commandPanelExpanded: null,
     stagedCommandArgs: {},
-    panelsVisible: { left: false, right: false, top: false, bottom: false },
-    panelsSize: { left: 280, right: 280, top: 280, bottom: 280 },
-    panelsPath: { left: [], right: [], top: [], bottom: [] },
+    panelsVisible: { "top-left": false, "top-middle": false, "top-right": false, "right-middle": false, "bottom-right": false, "bottom-middle": false, "bottom-left": false, "left-middle": false },
+    panelsSize: { "top-left": 280, "top-middle": 280, "top-right": 280, "right-middle": 280, "bottom-right": 280, "bottom-middle": 280, "bottom-left": 280, "left-middle": 280 },
+    panelsPath: { "top-left": [], "top-middle": [], "top-right": [], "right-middle": [], "bottom-right": [], "bottom-middle": [], "bottom-left": [], "left-middle": [] },
     dockOverride: null,
     panelPathMemory: {},
     treeOpenStates: {},
@@ -146,6 +150,9 @@ export function defaultShellState(): ShellState {
     transientNotice: null,
     openWithFocusRole: null,
     activeTutorialId: null,
+    uiLocale: null,
+    uiThemeId: null,
+    uiAppearance: null,
     uiDriverDraft: null,
     uiThemeDraft: null,
     syncBackboneUri: null,
@@ -153,7 +160,7 @@ export function defaultShellState(): ShellState {
     syncDraftPath: "",
     syncStatusByDocument: {},
     inferencePortByDocument: {},
-    mergePolicy: "manual",
+    mergePolicy: "Normal",
     conflicts: [],
     selectedConflictId: null,
     storageScope: "memory",
@@ -351,7 +358,7 @@ function applyCommand(next: ShellState, original: ShellState, command: ShellComm
       break;
     }
     case "hydrateDockUi": {
-      next.dockOverride = command.dock ? command.dock.layout : null;
+      next.dockOverride = command.dock ? command.dock.dock : null;
       if (command.dock) next.panelsVisible = command.dock.panelsVisible;
       break;
     }
@@ -419,7 +426,11 @@ function applyCommand(next: ShellState, original: ShellState, command: ShellComm
     }
     case "autoStartIntroduction": {
       requireNonEmpty(command.key, "key");
-      if (!next.introductionAutoStartedKeys.includes(command.key)) next.introductionAutoStartedKeys.push(command.key);
+      if (!next.introductionAutoStartedKeys.includes(command.key)) {
+        next.introductionAutoStartedKeys.push(command.key);
+        next.introductionStepIndex = 0;
+        next.introductionCompletedInteractions = [];
+      }
       break;
     }
     case "setIntroductionStep": {
@@ -473,6 +484,19 @@ function applyCommand(next: ShellState, original: ShellState, command: ShellComm
     //#endregion 🎓️Tutorial
 
     //#region 🎨️UiPreferenceDrafts
+    case "setUiLocale": {
+      next.uiLocale = command.locale;
+      break;
+    }
+    case "setUiThemeId": {
+      requireNonEmpty(command.themeId, "theme_id");
+      next.uiThemeId = command.themeId;
+      break;
+    }
+    case "setUiAppearance": {
+      next.uiAppearance = command.appearance;
+      break;
+    }
     case "setUiDriverDraft": {
       next.uiDriverDraft = command.draft;
       break;
@@ -534,6 +558,13 @@ function applyCommand(next: ShellState, original: ShellState, command: ShellComm
         if (!next.conflicts.some((c: Conflict) => c.conflictId === command.conflictId)) throw new Rejected({ kind: "unknownConflict", conflictId: command.conflictId });
       }
       next.selectedConflictId = command.conflictId;
+      break;
+    }
+    case "resolveConflict": {
+      requireNonEmpty(command.conflictId, "conflict_id");
+      if (!next.conflicts.some((c: Conflict) => c.conflictId === command.conflictId)) throw new Rejected({ kind: "unknownConflict", conflictId: command.conflictId });
+      next.conflicts = next.conflicts.filter((c: Conflict) => c.conflictId !== command.conflictId);
+      if (next.selectedConflictId === command.conflictId) next.selectedConflictId = null;
       break;
     }
     //#endregion 🤝️Merge

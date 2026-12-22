@@ -101,9 +101,10 @@
         "measured": {
           "type": "object",
           "additionalProperties": false,
-          "description": "The need a gate asks a worker for once runs of its class were measured: the learned peak (the larger measurement at once, a smaller one only halfway) times `marginBasisPoints`, between `minimumMegabytes` and `maximumMegabytes`; the peaks live in `directory` below the fleet folder of the checkout.",
-          "required": ["marginBasisPoints", "minimumMegabytes", "maximumMegabytes", "directory"],
+          "description": "The need a gate asks a worker for once runs of its class were measured: the learned peak (the larger measurement at once, a smaller one only halfway) times `marginBasisPoints`, between `minimumMegabytes` and `maximumMegabytes`; the peaks live in `directory` below the fleet folder of the checkout. The directory names the meter that measured them: the values of `gate-peaks` were taken from the process group of the task only, which a launcher that starts the test in a group of its own reduces to the launcher (14 MB for a test that holds 800 MB), so that directory is retired and never read; a change of the meter takes a new directory name and lists the old one in `retiredDirectories`.",
+          "required": ["marginBasisPoints", "minimumMegabytes", "maximumMegabytes", "directory", "retiredDirectories"],
           "properties": {
+            "retiredDirectories": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
             "marginBasisPoints": {"type": "integer", "minimum": 10000},
             "minimumMegabytes": {"type": "integer", "minimum": 1},
             "maximumMegabytes": {"type": "integer", "minimum": 1},
@@ -275,7 +276,7 @@
     "timeouts": {"marginSeconds": 120, "uploadMilliseconds": 60000, "downloadMilliseconds": 60000, "idleMilliseconds": 20000, "storeFullRetryMilliseconds": 5000},
     "limits": {"maximumRequestBytes": 524288, "maximumResultBytes": 8388608, "maximumTailCharacters": 6000, "maximumDetailCharacters": 2400, "maximumCandidates": 4, "maximumParallel": 4},
     "load": {"perCoreMeasured": 0.5, "remoteWorthRatio": 0.8, "maximumAgeSeconds": 3600, "maximumFiles": 256, "file": "offload-test-measure.json"},
-    "measured": {"marginBasisPoints": 11500, "minimumMegabytes": 512, "maximumMegabytes": 8192, "directory": "gate-peaks"},
+    "measured": {"marginBasisPoints": 11500, "minimumMegabytes": 512, "maximumMegabytes": 8192, "directory": "gate-peaks-tree", "retiredDirectories": ["gate-peaks"]},
     "stream": {"key": "checkout-test-chunk", "flushMilliseconds": 400, "pollMilliseconds": 600, "maximumChunkBytes": 16384, "maximumChunks": 4096, "drainMilliseconds": 3000}
   },
   "messages": {
@@ -289,7 +290,6 @@
       "refusal.behind": "the replica of this machine does not hold the revision of the requester; per origin: cut of the requester > cut held by this replica now, as segment:bytes, - for none, ? when this replica publishes no live cut at all (its daemon runs an older generation or is not up): {detail}",
       "refusal.base": "the replica of this machine differs from the base of the changeset at: {detail}",
       "refusal.overlay": "this machine cannot build the overlay of the changeset: {detail}",
-      "refusal.implementation": "the sealed implementation of this machine is not the one of its replica and could not be promoted ({detail})",
       "refusal.file": "the test file of this machine differs from the one of the requester or is missing: {file}",
       "detail.no-fleet": "this machine is no member of a fleet",
       "detail.no-ready": "no other machine of this platform is Ready",
@@ -323,7 +323,6 @@
       "refusal.behind": "das Replikat dieses Rechners enthält die Revision des Anfragenden nicht; je Herkunft: Schnitt des Anfragenden > Schnitt, den dieses Replikat jetzt hält, als Segment:Byte, - für keinen, ? wenn dieses Replikat gar keinen lebenden Schnitt veröffentlicht (sein Daemon läuft in einer älteren Generation oder nicht): {detail}",
       "refusal.base": "das Replikat dieses Rechners weicht von der Basis des Änderungssatzes ab bei: {detail}",
       "refusal.overlay": "dieser Rechner kann das Overlay des Änderungssatzes nicht bauen: {detail}",
-      "refusal.implementation": "die versiegelte Implementierung dieses Rechners entspricht nicht der seines Replikats und konnte nicht befördert werden ({detail})",
       "refusal.file": "die Testdatei dieses Rechners weicht von der des Anfragenden ab oder fehlt: {file}",
       "detail.no-fleet": "dieser Rechner ist kein Mitglied einer Flotte",
       "detail.no-ready": "kein anderer Rechner dieser Plattform ist Ready",

@@ -24,6 +24,7 @@ doctest = false
 
 [dependencies]
 semio-framework-async = { workspace = true }
+semio-framework = { workspace = true }
 semio-framework-value = { path = "../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
 semio-os-mcp-foundation = { path = "../../../🧱️foundation/📦️packages/🦀️rust" }
@@ -40,9 +41,11 @@ semio-os-mcp-dispatch = { path = "../../../🪝️action-dispatch/📦️package
 semio-os-mcp-workspace = { path = "../../../🪟️workspace-host/📦️packages/🦀️rust" }
 semio-os-mcp-tools-inference = { path = "../../../🔭️inference-tools/📦️packages/🦀️rust" }
 semio-os-kernel = { workspace = true }
+semio-os-shell = { workspace = true }
 framework_hash = { path = "../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust", package = "semio-framework-hash" }
 
 [dev-dependencies]
+semio-os-mcp-routing = { path = "../../../🧲️channel-routing/📦️packages/🦀️rust" }
 semio-os-store-test-support = { path = "../../../../🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-os-mcp-bridge = { path = "../../../🪢️bridge-session/📦️packages/🦀️rust", features = ["testkit"] }
 semio-os-kernel = { path = "../../../../../📦️packages/🦀️rust", features = ["sync", "ureq"] }

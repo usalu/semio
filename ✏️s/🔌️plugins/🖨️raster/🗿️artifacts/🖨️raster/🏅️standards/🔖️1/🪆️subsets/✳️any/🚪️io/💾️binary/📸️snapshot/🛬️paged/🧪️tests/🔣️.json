@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "scope": "structural projection of RasterNativeDocument, not complete wire",
+  "imageFixture": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔑️content-hash/🧪️tests/🔣️.json",
+  "imageDigest": "6a5b078c041617b1",
+  "base": {
+    "layers": [
+      {
+        "parent": null,
+        "ordinal": 0,
+        "kind": "group",
+        "parameters": []
+      },
+      {
+        "parent": 1,
+        "ordinal": 0,
+        "kind": "pixel",
+        "image": "a",
+        "parameters": []
+      },
+      {
+        "parent": null,
+        "ordinal": 1,
+        "kind": "adjustment",
+        "parameters": [
+          {
+            "key": "curve",
+            "root": 1
+          },
+          {
+            "key": "zeta",
+            "root": 4
+          }
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "key": "a"
+      },
+      {
+        "key": "b"
+      }
+    ],
+    "values": [
+      {
+        "kind": "object"
+      },
+      {
+        "kind": "array"
+      },
+      {
+        "kind": "text"
+      },
+      {
+        "kind": "null"
+      }
+    ],
+    "items": [
+      {
+        "array": 2,
+        "ordinal": 0,
+        "value": 3
+      }
+    ],
+    "members": [
+      {
+        "object": 1,
+        "ordinal": 0,
+        "key": "points",
+        "value": 2
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "valid-forest-and-intrinsic",
+      "valid": true,
+      "changes": []
+    },
+    {
+      "id": "layer-cycle",
+      "valid": false,
+      "changes": [
+        [
+          "layers",
+          0,
+          "parent",
+          1
+        ]
+      ]
+    },
+    {
+      "id": "layer-order",
+      "valid": false,
+      "changes": [
+        [
+          "layers",
+          1,
+          "ordinal",
+          1
+        ]
+      ]
+    },
+    {
+      "id": "asset-duplicate",
+      "valid": false,
+      "changes": [
+        [
+          "assets",
+          1,
+          "key",
+          "a"
+        ]
+      ]
+    },
+    {
+      "id": "asset-order",
+      "valid": false,
+      "changes": [
+        [
+          "assets",
+          0,
+          "key",
+          "z"
+        ]
+      ]
+    },
+    {
+      "id": "intrinsic-cycle",
+      "valid": false,
+      "changes": [
+        [
+          "members",
+          0,
+          "value",
+          1
+        ]
+      ]
+    },
+    {
+      "id": "intrinsic-duplicate-owner",
+      "valid": false,
+      "changes": [
+        [
+          "layers",
+          2,
+          "parameters",
+          [
+            {
+              "key": "curve",
+              "root": 1
+            },
+            {
+              "key": "zeta",
+              "root": 3
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "intrinsic-order",
+      "valid": false,
+      "changes": [
+        [
+          "items",
+          0,
+          "ordinal",
+          1
+        ]
+      ]
+    },
+    {
+      "id": "parameter-order",
+      "valid": false,
+      "changes": [
+        [
+          "layers",
+          2,
+          "parameters",
+          [
+            {
+              "key": "zeta",
+              "root": 1
+            },
+            {
+              "key": "curve",
+              "root": 4
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "parameter-duplicate",
+      "valid": false,
+      "changes": [
+        [
+          "layers",
+          2,
+          "parameters",
+          [
+            {
+              "key": "curve",
+              "root": 1
+            },
+            {
+              "key": "curve",
+              "root": 4
+            }
+          ]
+        ]
+      ]
+    }
+  ]
+}

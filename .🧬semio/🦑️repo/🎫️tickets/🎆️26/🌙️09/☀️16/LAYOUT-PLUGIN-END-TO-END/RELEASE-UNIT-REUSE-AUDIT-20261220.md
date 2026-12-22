@@ -1,0 +1,7 @@
+# Release unit reuse audit
+
+The signed route accepts the same retained source digest if its snapshot and preparation overlay pass custody checks. It builds and activates the release profile separately. The prototype activation cannot satisfy the signed release listener. The release activation receipt is `.cache/b/p/m/c/<digest>/browser/release/runtime/react/layout/activation/🔣️receipt.json`.
+
+The shared unit cache keys canonical compiler arguments and dependency content. Units with identical output-affecting inputs across profiles may reuse entries automatically; differing optimized release flags or dependency hashes require separate compilation. A cache hit for any particular unit remains unverified. `--fresh-lane` starts an empty target while allowing matching local and fleet unit cache hits, and provides no demonstrated storage advantage. Preserve the active prototype lane and its unit cache until its consumer settles. The normal signed command is `repo dev playground layout react release --signed-layout-fixture --source-cut=<digest>`. No extra build or cache warming was run.
+
+The running prototype uses an explicit one-job pool. The component driver reads the limit before creating its jobserver and then selects the serial final growth path from that limit, pass shape, and verified parent reservation. No supported way to increase this exact running pool was found. Preserving it also keeps the serial final admission that handled earlier peak crates. The signed release is a separate admission once the prototype evidence is collected.

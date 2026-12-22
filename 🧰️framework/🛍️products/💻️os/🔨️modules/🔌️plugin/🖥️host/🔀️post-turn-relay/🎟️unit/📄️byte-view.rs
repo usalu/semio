@@ -34,6 +34,10 @@ impl<'a> GuestRelayBytes<'a> {
         Some(Self { backing: ByteBacking::Slices(slices), length })
     }
 
+    pub(super) fn segments<R>(self, receive: impl FnOnce(&[&[u8]]) -> R) -> R {
+        match self.backing { ByteBacking::Slice(bytes) => receive(&[bytes]), ByteBacking::Slices(slices) => receive(slices) }
+    }
+
     pub(super) fn len(self) -> usize { self.length }
 
     pub(super) fn identity(self) -> GuestRelayByteIdentity {

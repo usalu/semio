@@ -1,5 +1,11 @@
 """🐍️ Independent Python oracle of the admission of one offloaded unit by its own size: the pressure gate (critical refuses all, warn alone refuses only a large unit or while swap grows), the memory a unit may take above the floor (the spare a machine reports) with the units it already runs, the peak a unit is placed with (learned plus margin, else the unknown default), what a crate is known by after a measurement and after a worker killed it. Reads the numbers from the policies. `python3 🐍️.py` rewrites the vectors, `--check` fails when they are stale."""
 import json,math,os,statistics,sys
+import importlib.util,pathlib
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixtures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixtures)
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 BUILD=os.path.join(HERE,"..","..","..")
@@ -113,6 +119,7 @@ def build():
 
 if __name__=="__main__":
     text=json.dumps(build(),ensure_ascii=False,indent=1)+"\n"
-    if "--check" in sys.argv:
-        if open(TARGET).read()!=text:sys.exit("stale vectors")
-    else:open(TARGET,"w").write(text)
+    try:
+        fixtures.expect_fixture(TARGET, text)
+    except fixtures.FixtureMismatch as mismatch:
+        sys.exit(str(mismatch))

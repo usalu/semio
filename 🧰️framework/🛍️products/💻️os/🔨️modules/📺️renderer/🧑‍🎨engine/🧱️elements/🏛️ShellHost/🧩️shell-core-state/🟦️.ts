@@ -65,6 +65,7 @@ import { type TreeWindowContextValue } from "../../🗣️Interpreter/🪟️tre
 import { LocalDocumentOwnerRegistryV1, type LocalDocumentOwnerV1 } from "../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { StagedActionHost } from "../📝️staging/session.ts";
 import { OpenSecretPromptHostV1 } from "../🔑️secret-prompt/🟦️.tsx";
+import { OpenWithPromptHostV1 } from "../🧭️open-with/🟦️.tsx";
 import { LocalSourceRevisionRegistryV1 } from "../../🛠️ShellHelpers/📝️source-revision/registry.ts";
 import { UiDocumentStore } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { parsePanelState, type SpawnedAppEntry } from "../../🛠️ShellHelpers/📌️panel/🟦️.ts";
@@ -218,15 +219,17 @@ export function useShellCoreState({
   const defaults = defaultsProp ?? EMPTY_SHELL_DEFAULTS;
   const ephemeral = isEphemeralShellBrand(brand);
   const [shellState, rawDispatch] = useReducer(shellReducer, undefined, () => initialShellState({ pluginFilter, plugins, locks, defaults, storage: scope.storage, locale: scope.i18n.language as UiLocale }));
-  const dispatch = useExclusivePanelDispatchV1(rawDispatch, shellState.layout.panels, () => scope.rootRef.current);
   /** 🕹️ This shell's local interaction ({@link createLocalInteractionStoreV1}) — outside `shellState`, so a hover never
    * re-renders the shell. */
   const [localInteraction] = useState(createLocalInteractionStoreV1);
+  const dispatch = useExclusivePanelDispatchV1(rawDispatch, shellState.layout.panels, () => scope.rootRef.current, () => Object.values(localInteraction.get().selection).some((entry) => entry.ids.length > 0));
   const [localSourceRevisions] = useState(() => new LocalSourceRevisionRegistryV1());
   const [stagedActions] = useState(() => new StagedActionHost());
   useEffect(() => () => { void stagedActions.close(); }, [stagedActions]);
   const [openSecretPrompts] = useState(() => new OpenSecretPromptHostV1());
   useEffect(() => () => openSecretPrompts.dispose(), [openSecretPrompts]);
+  const [openWithPrompts] = useState(() => new OpenWithPromptHostV1());
+  useEffect(() => () => openWithPrompts.dispose(), [openWithPrompts]);
   const localSourceOwnerRef = useRef<LocalDocumentOwnerV1 | null>(null);
   const localSourceRefreshRef = useRef<(plugin: PluginWasmHandle, instanceId: number) => void>(() => {});
   useEffect(() => () => {
@@ -663,7 +666,7 @@ export function useShellCoreState({
   return {
     catalog, pluginFilter, plugins, surfaceSessionFactories, backboneWorkerFactory, documentServices, hostPorts, appId, appRole,
     brand, suppressAutoIntroduction, navbarTrailingItems, scope, localDocumentOwnerRegistry, shellContextMenuTitleLabel, hostConfig, hostMode,
-    measuredDevice, mobile, locks, defaults, ephemeral, shellState, dispatch, localInteraction, localSourceRevisions, stagedActions, openSecretPrompts, localSourceOwnerRef, localSourceRefreshRef, historyStore,
+    measuredDevice, mobile, locks, defaults, ephemeral, shellState, dispatch, localInteraction, localSourceRevisions, stagedActions, openSecretPrompts, openWithPrompts, localSourceOwnerRef, localSourceRefreshRef, historyStore,
     historyOrderRef, historyOrderByProgramRef, exampleOptionsRef, committedExamplesByProgramRef, exampleBeforePickByProgramRef, focusedExampleProgramRef, localHistoryOrderRef,
     loadedPlugins, pluginStatusById, pluginSupervisorById, session, error, sessionFault, instanceFault, localPrograms,
     uiAppearance, uiLayout, uiDriverId, uiCustomDrivers, uiDriverDraft, uiLocale, uiTerminology, uiThemeId, operationRevealDelay, operationRevealDelayBounds,

@@ -16,7 +16,8 @@
     "y",
     "width",
     "height",
-    "samples"
+    "samples",
+    "runs"
   ],
   "properties": {
     "mutation": {
@@ -85,7 +86,7 @@
     },
     "samples": {
       "type": "string",
-      "description": "width x height RGBA8 samples, row-major.",
+      "description": "The RGBA8 samples of the written pixels, row-major: width x height of them when runs is empty.",
       "x-semio-ui": {
         "role": "value",
         "label": {
@@ -95,6 +96,22 @@
         "description": {
           "en": "The red, green, blue and alpha values for each pixel, in row order.",
           "de": "Die Rot-, Grün-, Blau- und Alphawerte jedes Pixels in Zeilenreihenfolge."
+        }
+      },
+      "format": "base64"
+    },
+    "runs": {
+      "type": "string",
+      "description": "The written pixels as little-endian u32 (start, length) pairs over the rectangle's row-major pixels, ascending and disjoint; empty for every pixel.",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Pixel runs",
+          "de": "Pixelläufe"
+        },
+        "description": {
+          "en": "Which pixels of the rectangle are written; empty writes all of them.",
+          "de": "Welche Pixel des Rechtecks geschrieben werden; leer schreibt alle."
         }
       },
       "format": "base64"

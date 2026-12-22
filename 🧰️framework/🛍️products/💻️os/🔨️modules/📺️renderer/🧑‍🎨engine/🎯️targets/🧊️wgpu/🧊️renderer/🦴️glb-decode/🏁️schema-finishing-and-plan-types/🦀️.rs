@@ -16,7 +16,16 @@ impl GlbSchemaCursor {
 
     pub(super) fn apply_string(&mut self, value: GlbJsonAtom) -> Result<(), &'static str> {
         let Some(key) = self.pending_key.as_ref() else { return Ok(()) };
-        if self.section == GlbSchemaSection::Accessors && self.depth == 3 && key.equals("type") {
+        let named = match self.section {
+            GlbSchemaSection::Nodes if self.extras_depth == Some(self.depth) && key.equals("layer") => Some((GlbNameKind::NodeLayer, self.output.node_len)),
+            GlbSchemaSection::Nodes if self.depth == 3 && key.equals("name") => Some((GlbNameKind::Node, self.output.node_len)),
+            GlbSchemaSection::Meshes if self.depth == 3 && key.equals("name") => Some((GlbNameKind::Mesh, self.output.mesh_len)),
+            GlbSchemaSection::Materials if self.depth == 3 && key.equals("name") => Some((GlbNameKind::Material, self.output.material_len)),
+            _ => None,
+        };
+        if let Some((kind, index)) = named {
+            self.output.set_name(kind, index, self.lexer.text.value());
+        } else if self.section == GlbSchemaSection::Accessors && self.depth == 3 && key.equals("type") {
             self.current_accessor.as_mut().ok_or("GLB accessor type arrived without an owner")?.kind = if value.equals("SCALAR") {
                 1
             } else if value.equals("VEC2") {
@@ -252,6 +261,7 @@ pub(super) struct GlbInstanceOutput {
     pub(super) index_count: u32,
     pub(super) explicit_normals: bool,
     pub(super) reflected: bool,
+    pub(super) layer: u16,
 }
 
 #[derive(Clone, Copy)]
@@ -260,6 +270,7 @@ pub(super) struct GlbLineInstance {
     pub(super) matrix: GlbMatrix,
     pub(super) source_count: u32,
     pub(super) segment_count: u32,
+    pub(super) layer: u16,
 }
 
 #[derive(Clone, Copy)]
@@ -294,5 +305,6 @@ pub(super) struct GlbInstancePlanCursor {
     pub(super) face_id_instances: u16,
     pub(super) vertex_id_instances: u16,
     pub(super) output_bytes: usize,
+    pub(super) layers: Vec<String>,
 }
 //#endregion 📡️RendererAssetAuthority

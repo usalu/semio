@@ -68,6 +68,10 @@ pub fn fit(axis: &Axis, thickness: f64, at: P) -> (P, f64) {
 /// 🧱️ [`mount`] for the context's storey: through the [`HostIndex`] of the model once the context knows its identity, else by scanning.
 pub fn mount_of(ctx: &ToolContext<'_>, at: P, reach: f64) -> Option<Mount> {
     let storey = ctx.storey()?;
+    if !ctx.hidden.is_empty() || !ctx.isolated.is_empty() {
+        let shown = ctx.shown();
+        return mount_where(ctx.snapshot, storey, at, reach, &|id| shown.element(id));
+    }
     if ctx.identity.is_none() {
         return mount(ctx.snapshot, storey, at, reach);
     }
@@ -78,10 +82,15 @@ pub fn mount_of(ctx: &ToolContext<'_>, at: P, reach: f64) -> Option<Mount> {
 
 /// 🧱️ The wall of `storey` that carries a component put at `at`: the closest wall within half its thickness plus `reach` metres (the earlier of equals); scans every wall, the oracle of [`mount_of`].
 pub fn mount(snapshot: &ModelSnapshot, storey: &str, at: P, reach: f64) -> Option<Mount> {
+    mount_where(snapshot, storey, at, reach, &|_| true)
+}
+
+/// 👁️ [`mount`] among the walls `keep` admits.
+fn mount_where(snapshot: &ModelSnapshot, storey: &str, at: P, reach: f64, keep: &dyn Fn(&str) -> bool) -> Option<Mount> {
     snapshot
         .walls
         .iter()
-        .filter(|(_, wall)| wall.storey == storey)
+        .filter(|(id, wall)| wall.storey == storey && keep(id))
         .filter_map(|(id, wall)| {
             let thickness = thickness_of(snapshot, wall);
             let distance = project(&wall.axis, at).distance;
@@ -173,6 +182,7 @@ impl Place {
     }
 
     fn cycle(&mut self, ctx: &ToolContext<'_>, step: isize) {
+        self.current_family(ctx);
         let list = placeable(ctx.snapshot);
         let Some(count) = isize::try_from(list.len()).ok().filter(|count| *count > 0) else { return };
         let at = self.family.as_ref().and_then(|family| list.iter().position(|(known, _)| known == family)).map_or(0, |at| at as isize);

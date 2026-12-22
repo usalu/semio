@@ -14,7 +14,7 @@ test("a listed file that is gone is a deletion of the tree, never an empty file 
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 test("an empty JSON file is a tree in flux with a bilingual message and is found by the capture check",()=>{
- const files=[{path:"a.json",base64:""},{path:"b.json",base64:Buffer.from("  \n").toString("base64")},{path:"c.json",base64:Buffer.from("{}").toString("base64")}];
+ const files=[{path:"a.json",bytes:()=>Buffer.alloc(0)},{path:"b.json",bytes:()=>Buffer.from("  \n")},{path:"c.json",bytes:()=>Buffer.from("{}")}];
  expect(emptyJsonPathsV1(files)).toEqual(["a.json","b.json"]);
  const rows=syntaxRowsOfSnapshotV1(files);
  expect(rows.map(row=>row.path)).toEqual(["a.json","b.json"]);

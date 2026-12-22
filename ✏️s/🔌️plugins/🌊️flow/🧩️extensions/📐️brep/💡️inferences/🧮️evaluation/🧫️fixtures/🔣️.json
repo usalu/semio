@@ -1,0 +1,35 @@
+{
+  "name": "box-volume-with-one-failing-branch",
+  "sliders": [
+    { "id": "width", "value": 2.0 },
+    { "id": "depth", "value": 3.0 },
+    { "id": "height", "value": 4.0 }
+  ],
+  "notes": [{ "id": "label", "text": "not a number" }],
+  "neurons": [
+    { "id": "box", "kind": "brep.prim3d.box" },
+    { "id": "volume", "kind": "brep.measure.volume" },
+    { "id": "sum", "kind": "math.add" },
+    { "id": "broken", "kind": "brep.prim3d.box" },
+    { "id": "after-broken", "kind": "brep.measure.volume" }
+  ],
+  "synapses": [
+    { "from": "width", "fromPort": "number", "to": "box", "toPort": "width" },
+    { "from": "depth", "fromPort": "number", "to": "box", "toPort": "depth" },
+    { "from": "height", "fromPort": "number", "to": "box", "toPort": "height" },
+    { "from": "box", "fromPort": "solid", "to": "volume", "toPort": "geometry" },
+    { "from": "width", "fromPort": "number", "to": "sum", "toPort": "a" },
+    { "from": "depth", "fromPort": "number", "to": "sum", "toPort": "b" },
+    { "from": "label", "fromPort": "text", "to": "broken", "toPort": "width" },
+    { "from": "depth", "fromPort": "number", "to": "broken", "toPort": "depth" },
+    { "from": "height", "fromPort": "number", "to": "broken", "toPort": "height" },
+    { "from": "broken", "fromPort": "solid", "to": "after-broken", "toPort": "geometry" }
+  ],
+  "expected": {
+    "status": { "box": "ok", "volume": "ok", "sum": "ok", "broken": "failed", "after-broken": "blocked" },
+    "volume": 24.0,
+    "sum": 5.0,
+    "halfExtents": [1.0, 1.5, 2.0],
+    "limitedTo": { "neuronId": "volume", "neurons": ["box", "depth", "height", "volume", "width"] }
+  }
+}

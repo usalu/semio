@@ -180,6 +180,13 @@
           },
           "pinnedTileId": {
             "type": "string"
+          },
+          "restrictedTileIds": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
           }
         }
       }

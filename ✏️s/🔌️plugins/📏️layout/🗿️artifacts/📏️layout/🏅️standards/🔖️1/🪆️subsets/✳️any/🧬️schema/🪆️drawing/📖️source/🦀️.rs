@@ -15,5 +15,18 @@ pub fn drawing_read_at<'a>(snapshot:&LayoutSnapshot,source:DrawingSourceAddress,
 
 
 
+/// 🪆️ One borrowed candidate edge; the caller retains and authenticates its source.
+pub struct PageDrawingEdgeAdvance<'a>{pub progress:RetainedCloneProgress,pub done:bool,pub edge:Option<semio_framework_schema_composition::PostApplyEdgeRef<'a>>}
+/// 📏️ Quotes the fixed-size borrowed result without allocating or scanning pages.
+pub fn page_drawing_edge_demand()->RetirementDemand{RetirementDemand{copy_bytes:2*std::mem::size_of::<PageDrawingEdgeAdvance<'static>>(),depth:1,..Default::default()}}
+/// 🔎️ Borrows only the exact indexed page and its original Drawing member.
+pub fn page_drawing_edge_at<'a>(snapshot:&'a LayoutSnapshot,entry_index:u32,expected_entry_id:&str,g:RetainedCloneGrant,maximum_work:u64)->semio_framework_value::RetainedWorkOutcome<PageDrawingEdgeAdvance<'a>>{
+ let d=page_drawing_edge_demand();let required=1u64.saturating_add(expected_entry_id.len().min(256) as u64);
+ if g.maximum_items==0||!retained_clone_grant_admits(g,d)||maximum_work<required{return semio_framework_value::RetainedWorkOutcome{result:Ok(PageDrawingEdgeAdvance{progress:Default::default(),done:false,edge:None}),work:0}}
+ let progress=RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()};
+ let edge=(||{if expected_entry_id.is_empty()||expected_entry_id.len()>256{return None}let index=usize::try_from(entry_index).ok()?;let page=snapshot.pages.get(index)?;if page.id != expected_entry_id{return None}let member=drawing_member_at(snapshot, DrawingSourceAddress::Page(index)).ok()??;let handle=&member.handle;Some(semio_framework_schema_composition::PostApplyEdgeRef{owner:"",slot:"pages",entry_id:&page.id,entry_index,child:semio_framework_schema_composition::ChildRefFields{child_id:&handle.child_id,artifact_id:&handle.target.artifact_id,artifact_kind:&handle.target.dialect.artifact_kind,standard:&handle.target.dialect.standard,subset:&handle.target.dialect.subset}})})();
+ semio_framework_value::RetainedWorkOutcome{result:Ok(PageDrawingEdgeAdvance{progress,done:true,edge}),work:u128::from(required)}
+}
+
 #[path="🧷️reference/🦀️.rs"]pub mod reference;
 pub use reference::LAYOUT_DRAWING_REFERENCE_LENDER;

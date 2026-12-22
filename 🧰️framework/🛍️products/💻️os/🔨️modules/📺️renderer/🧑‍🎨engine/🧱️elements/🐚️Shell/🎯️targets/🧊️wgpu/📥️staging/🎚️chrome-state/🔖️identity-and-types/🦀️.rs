@@ -43,6 +43,8 @@ pub struct ShellChromeBuildState {
     pub element_rects: HashMap<String, ChromeElementRectEntry>,
     pub introduction_seen: HashMap<String, bool>,
     pub introduction_seen_writes: Vec<String>,
+    /// 🎓️ Introduction keys auto-started in this shell session.
+    pub introduction_auto_started_keys: Vec<String>,
     pub tutorial_dispatch_internal: bool,
     pub preferences: ChromePrefsState,
     /// 🧯️ The one live non-fatal notice — see `🧯️TransientNoticeAndAgentOverlays`.

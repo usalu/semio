@@ -7,10 +7,10 @@ import fixture from "../🧫️fixtures/🖼️icon-render-camera/🔣️.json";
 /** 📐️ three.js itself, the oracle the icon camera is measured against (a test of the ui module, the library's interface owner). */
 import * as THREE from "three";
 
-/** 🖼️ The icon renderer's camera and SVG finishing: an orthographic shot keeps its zoom, a fitted shot recomputes it from the
- * model bounds, and a transparent shot drops the three.js SVGRenderer clear colour. */
-export async function registerIconRenderCameraTests(vitest: NonNullable<ImportMeta["vitest"]>, dependencies: Pick<typeof import("@semio-tech/ui-react/source"), "buildIconCamera" | "finalizeIconSvgMarkup" | "iconRenderCameraPose">): Promise<void> {
-  const { buildIconCamera, finalizeIconSvgMarkup, iconRenderCameraPose } = dependencies;
+/** 🖼️ The icon renderer's camera: an orthographic shot keeps its zoom, a fitted shot recomputes it from the
+ * model bounds. */
+export async function registerIconRenderCameraTests(vitest: NonNullable<ImportMeta["vitest"]>, dependencies: Pick<typeof import("@semio-tech/ui-react/source"), "buildIconCamera" | "iconRenderCameraPose">): Promise<void> {
+  const { buildIconCamera, iconRenderCameraPose } = dependencies;
   const { describe, expect, it } = vitest;
   describe("icon camera projection contract", () => {
     it("validates the shared language-neutral camera cases", () => {
@@ -48,13 +48,6 @@ export async function registerIconRenderCameraTests(vitest: NonNullable<ImportMe
         geometry.dispose();
       });
     }
-  });
-  describe("finalizeIconSvgMarkup", () => {
-    it("removes three.js SVGRenderer white clear color when the shot background is transparent", () => {
-      const input = '<svg xmlns="http://www.w3.org/2000/svg" style="background-color: rgb(255, 255, 255);"><path d="M0 0"/></svg>';
-      expect(finalizeIconSvgMarkup(input, { background: undefined })).not.toMatch(/background-color/i);
-      expect(finalizeIconSvgMarkup(input, { background: "#101014" })).toMatch(/background-color/i);
-    });
   });
   describe("iconRenderCameraPose", () => {
     it("builds an orthographic camera for orthographic shots", () => {

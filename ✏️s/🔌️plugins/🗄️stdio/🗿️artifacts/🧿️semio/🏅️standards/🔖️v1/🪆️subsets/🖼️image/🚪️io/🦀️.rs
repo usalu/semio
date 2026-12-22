@@ -91,7 +91,7 @@ pub mod derived_composition {
             .schemas([crate::schema::semio_image_artifact_schema_descriptor()])
             .document_codec_bare::<SemioImageSnapshot, crate::schema::mutations::SemioImageMutation>(crate::schema::snapshot::STDIO_SEMIOIMAGE_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.semio", standard: StandardId("v1"), subset: SubsetId("image") })
             .subset_validators(std::slice::from_ref(validator_entry()))
-            .inferences([crate::schema::inferences::semio_image_artifact_inference_descriptor()]);
+            .snapshot_inference::<crate::schema::inferences::SemioImageInference, _>(crate::schema::inferences::semio_image_artifact_inference_descriptor());
         builder
     }
 

@@ -6852,223 +6852,1677 @@
   {
    "name": "d1: an older local edit on other lines than the head merges",
    "merge": "clean",
+   "applied": "none",
+   "known": "unknown",
    "older": true,
    "olderPolicy": "on-top",
-   "verdict": "merge"
+   "verdict": "merge",
+   "burst": false
   },
   {
    "name": "d3: a newer local edit on other lines than the head merges",
    "merge": "clean",
+   "applied": "none",
+   "known": "unknown",
    "older": false,
    "olderPolicy": "on-top",
-   "verdict": "merge"
-  },
-  {
-   "name": "d2: an older local edit on the same lines is a clash, the head stays (variant A, last writer wins per path)",
-   "merge": "conflict",
-   "older": true,
-   "olderPolicy": "head-stays",
-   "verdict": "head-stays"
-  },
-  {
-   "name": "d2 with the policy on top: the local edit goes on top",
-   "merge": "conflict",
-   "older": true,
-   "olderPolicy": "on-top",
-   "verdict": "on-top"
-  },
-  {
-   "name": "d4: a newer local edit on the same lines goes on top whatever the policy",
-   "merge": "conflict",
-   "older": false,
-   "olderPolicy": "head-stays",
-   "verdict": "on-top"
-  },
-  {
-   "name": "d4 with the policy on top",
-   "merge": "conflict",
-   "older": false,
-   "olderPolicy": "on-top",
-   "verdict": "on-top"
-  },
-  {
-   "name": "an applied base whose bytes are gone is a clash: older, the head stays",
-   "merge": "unavailable",
-   "older": true,
-   "olderPolicy": "head-stays",
-   "verdict": "head-stays"
-  },
-  {
-   "name": "an applied base whose bytes are gone is a clash: older, on top by the other policy",
-   "merge": "unavailable",
-   "older": true,
-   "olderPolicy": "on-top",
-   "verdict": "on-top"
-  },
-  {
-   "name": "an applied base whose bytes are gone is a clash: newer goes on top",
-   "merge": "unavailable",
-   "older": false,
-   "olderPolicy": "head-stays",
-   "verdict": "on-top"
-  },
-  {
-   "name": "a clean merge wins over the policy",
-   "merge": "clean",
-   "older": true,
-   "olderPolicy": "head-stays",
-   "verdict": "merge"
-  }
- ],
- "replays": [
-  {
-   "name": "m13 replay 2026-12-14: no base, a different foreign head, the bytes are in committed history",
-   "base": null,
-   "head": "foreign",
-   "git": "known",
-   "verdict": "replay"
-  },
-  {
-   "name": "the newest committed version over uncommitted fleet work is a replay too",
-   "base": null,
-   "head": "foreign",
-   "git": "known",
-   "verdict": "replay"
-  },
-  {
-   "name": "bytes that committed history does not hold are new work and publish as today",
-   "base": null,
-   "head": "foreign",
-   "git": "unknown",
-   "verdict": "publish"
-  },
-  {
-   "name": "staged or uncommitted work is unknown to committed history and publishes",
-   "base": null,
-   "head": "foreign",
-   "git": "unknown",
-   "verdict": "publish"
-  },
-  {
-   "name": "a git error or timeout holds and retries, never publishes",
-   "base": null,
-   "head": "foreign",
-   "git": "error",
-   "verdict": "retry"
-  },
-  {
-   "name": "without a .git folder the check cannot decide and publishes as today",
-   "base": null,
-   "head": "foreign",
-   "git": "no-git",
-   "verdict": "publish"
-  },
-  {
-   "name": "a put on a base is a deliberate restore on the applied head and publishes whatever git says",
-   "base": "aaaaaaaa",
-   "head": "foreign",
-   "git": "known",
-   "verdict": "publish"
-  },
-  {
-   "name": "no head, an own head or the same content leave nothing to overwrite",
-   "base": null,
-   "head": "other",
-   "git": "known",
-   "verdict": "publish"
-  },
-  {
-   "name": "an unreadable journal holds and retries even when git knows the bytes",
-   "base": null,
-   "head": "unreadable",
-   "git": "known",
-   "verdict": "retry"
-  },
-  {
-   "name": "a put beyond the checked paths of a round is held for a later round, never published unchecked",
-   "base": null,
-   "head": "other",
-   "git": "unchecked",
-   "verdict": "retry"
-  },
-  {
-   "name": "a put on a base is never held by the check limit",
-   "base": "aaaaaaaa",
-   "head": "foreign",
-   "git": "unchecked",
-   "verdict": "publish"
-  }
- ],
- "keptClashes": [
-  {
-   "name": "d1: an older local edit on other lines than the head merges",
-   "merge": "clean",
-   "older": true,
-   "olderPolicy": "on-top",
-   "verdict": "merge"
-  },
-  {
-   "name": "d3: a newer local edit on other lines than the head merges",
-   "merge": "clean",
-   "older": false,
-   "olderPolicy": "on-top",
-   "verdict": "merge"
+   "verdict": "merge",
+   "burst": false
   },
   {
    "name": "d2: an older local edit on the same lines is a clash, today it goes on top",
    "merge": "conflict",
+   "applied": "none",
+   "known": "unknown",
    "older": true,
    "olderPolicy": "on-top",
-   "verdict": "on-top"
+   "verdict": "on-top",
+   "burst": false
   },
   {
    "name": "d2 with the other policy: the head stays",
    "merge": "conflict",
+   "applied": "none",
+   "known": "unknown",
    "older": true,
    "olderPolicy": "head-stays",
-   "verdict": "head-stays"
+   "verdict": "head-stays",
+   "burst": false
   },
   {
    "name": "d4: a newer local edit on the same lines goes on top whatever the policy",
    "merge": "conflict",
+   "applied": "none",
+   "known": "unknown",
    "older": false,
    "olderPolicy": "head-stays",
-   "verdict": "on-top"
+   "verdict": "on-top",
+   "burst": false
   },
   {
    "name": "d4 with the policy on top",
    "merge": "conflict",
+   "applied": "none",
+   "known": "unknown",
    "older": false,
    "olderPolicy": "on-top",
-   "verdict": "on-top"
+   "verdict": "on-top",
+   "burst": false
   },
   {
    "name": "an applied base whose bytes are gone is a clash: older, today on top",
    "merge": "unavailable",
+   "applied": "none",
+   "known": "unknown",
    "older": true,
    "olderPolicy": "on-top",
-   "verdict": "on-top"
+   "verdict": "on-top",
+   "burst": false
   },
   {
    "name": "an applied base whose bytes are gone is a clash: older, head stays by policy",
    "merge": "unavailable",
+   "applied": "none",
+   "known": "unknown",
    "older": true,
    "olderPolicy": "head-stays",
-   "verdict": "head-stays"
+   "verdict": "head-stays",
+   "burst": false
   },
   {
    "name": "an applied base whose bytes are gone is a clash: newer goes on top",
    "merge": "unavailable",
+   "applied": "none",
+   "known": "unknown",
    "older": false,
    "olderPolicy": "head-stays",
-   "verdict": "on-top"
+   "verdict": "on-top",
+   "burst": false
   },
   {
    "name": "a clean merge wins over the policy",
    "merge": "clean",
+   "applied": "none",
+   "known": "unknown",
    "older": true,
    "olderPolicy": "head-stays",
-   "verdict": "merge"
+   "verdict": "merge",
+   "burst": false
+  },
+  {
+   "name": "t1: an old stamp (cp -p, a restored backup) written after the apply with new content goes on top of the head",
+   "merge": "conflict",
+   "applied": "differs",
+   "known": "unknown",
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "on-top",
+   "burst": false
+  },
+  {
+   "name": "t1: the same with an unavailable base is a clash and goes on top",
+   "merge": "unavailable",
+   "applied": "differs",
+   "known": "unknown",
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "on-top",
+   "burst": false
+  },
+  {
+   "name": "t2: revert to fleet-known older content after the apply wins, whatever its stamp",
+   "merge": "conflict",
+   "applied": "differs",
+   "known": "behind",
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "on-top",
+   "burst": false
+  },
+  {
+   "name": "t2: revert to older known content wins even when its line merge would be clean",
+   "merge": "clean",
+   "applied": "differs",
+   "known": "behind",
+   "older": false,
+   "olderPolicy": "head-stays",
+   "verdict": "on-top",
+   "burst": false
+  },
+  {
+   "name": "t2: revert to content known only by committed git history after the apply wins",
+   "merge": "conflict",
+   "applied": "differs",
+   "known": "behind",
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "on-top",
+   "burst": false
+  },
+  {
+   "name": "t2: known content newer than the applied one, never applied here, is a replay and loses whatever its stamp",
+   "merge": "conflict",
+   "applied": "differs",
+   "known": "ahead",
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "replay",
+   "burst": false
+  },
+  {
+   "name": "t2: the same with a young stamp is a replay too",
+   "merge": "conflict",
+   "applied": "differs",
+   "known": "ahead",
+   "older": false,
+   "olderPolicy": "head-stays",
+   "verdict": "replay",
+   "burst": false
+  },
+  {
+   "name": "t2: a replay loses even when its line merge is clean",
+   "merge": "clean",
+   "applied": "differs",
+   "known": "ahead",
+   "older": false,
+   "olderPolicy": "head-stays",
+   "verdict": "replay",
+   "burst": false
+  },
+  {
+   "name": "t3: a file never applied and older than the head by its stamp loses, the head stays",
+   "merge": "conflict",
+   "applied": "none",
+   "known": "unknown",
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "head-stays",
+   "burst": false
+  },
+  {
+   "name": "t3: a file never applied and not older than the head goes on top",
+   "merge": "conflict",
+   "applied": "none",
+   "known": "unknown",
+   "older": false,
+   "olderPolicy": "head-stays",
+   "verdict": "on-top",
+   "burst": false
+  },
+  {
+   "name": "t4: a lost register is a file never applied, the stamp decides",
+   "merge": "unavailable",
+   "applied": "none",
+   "known": "unknown",
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "head-stays",
+   "burst": false
+  },
+  {
+   "name": "t6: a file equal to the applied digest is no edit",
+   "merge": "conflict",
+   "applied": "same",
+   "known": "unknown",
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "unchanged",
+   "burst": false
+  },
+  {
+   "name": "t7: new content after the apply that merges cleanly merges first",
+   "merge": "clean",
+   "applied": "differs",
+   "known": "unknown",
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "merge",
+   "burst": false
+  },
+  {
+   "name": "b1: a file put back to known older content as a member of a burst is held with the burst, the head stays",
+   "merge": "conflict",
+   "applied": "differs",
+   "known": "behind",
+   "burst": true,
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "burst"
+  },
+  {
+   "name": "b1: a burst member is held even when its line merge would be clean",
+   "merge": "clean",
+   "applied": "differs",
+   "known": "behind",
+   "burst": true,
+   "older": false,
+   "olderPolicy": "head-stays",
+   "verdict": "burst"
+  },
+  {
+   "name": "b2: known older content that is not part of a burst still wins as an undo",
+   "merge": "conflict",
+   "applied": "differs",
+   "known": "behind",
+   "burst": false,
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "on-top"
+  },
+  {
+   "name": "b3: new content in a burst is not a restore and goes on top",
+   "merge": "conflict",
+   "applied": "differs",
+   "known": "unknown",
+   "burst": true,
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "on-top"
+  },
+  {
+   "name": "b3: a replay in a burst is a replay",
+   "merge": "conflict",
+   "applied": "differs",
+   "known": "ahead",
+   "burst": true,
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "replay"
+  }
+ ],
+ "keptBursts": [
+  {
+   "name": "real m20 12-20 03:19:46, kept edit over a newer head: three plugin sources put back 12, 18 and 32 versions within 1.4 s are no re-apply of m20's own last published content and are held",
+   "writer": "g1-m20",
+   "paths": [
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️command-and-action-bridge/🦀️.rs",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🦀️.rs",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs"
+   ],
+   "stampsMs": [
+    1797733186198,
+    1797733186978,
+    1797733187561
+   ],
+   "reapplied": [
+    false,
+    false,
+    false
+   ],
+   "members": [
+    true,
+    true,
+    true
+   ],
+   "edit": "clash"
+  },
+  {
+   "name": "real m20 12-20 03:19:46, plain edit over an applied head: the same three files are held the same way",
+   "writer": "g1-m20",
+   "paths": [
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️command-and-action-bridge/🦀️.rs",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🦀️.rs",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs"
+   ],
+   "stampsMs": [
+    1797733186198,
+    1797733186978,
+    1797733187561
+   ],
+   "reapplied": [
+    false,
+    false,
+    false
+   ],
+   "members": [
+    true,
+    true,
+    true
+   ],
+   "edit": "plain"
+  },
+  {
+   "name": "real m02 12-19 20:35:49 to :51 six schema snapshot files restored to the version the head had replaced: under the policy (own-only) the repair is held as a visible conflict for its author",
+   "writer": "g1-m02",
+   "paths": [
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto"
+   ],
+   "stampsMs": [
+    1797708949860,
+    1797708949974,
+    1797708950150,
+    1797708950585,
+    1797708950860,
+    1797708951855
+   ],
+   "reapplied": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "members": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "edit": "plain"
+  },
+  {
+   "name": "real m02 12-19 22:19:00 to :02 three files, the earlier file no member restored to the version the head had replaced: under the policy (own-only) the repair is held as a visible conflict for its author",
+   "writer": "g1-m02",
+   "paths": [
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌍️site-and-structures/🐍️.py",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🏭️silos-tanks/🦀️.rs",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🛂️admission/🦀️.rs"
+   ],
+   "stampsMs": [
+    1797715139460,
+    1797715140995,
+    1797715141894,
+    1797715142391
+   ],
+   "reapplied": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "members": [
+    false,
+    true,
+    true,
+    true
+   ],
+   "edit": "plain"
+  },
+  {
+   "name": "real m02 12-20 00:29:42 to :45 check-outcome fixtures and sources restored to the version the head had replaced: under the policy (own-only) the repair is held as a visible conflict for its author",
+   "writer": "g1-m02",
+   "paths": [
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/families-en-fail/🔣️.json",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/families-fail/🔣️.json",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/families-zone0/🔣️.json",
+    "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧪️tests/🦀️.rs",
+    "🌎️hub/🧪️tests/🤝️two-client-document/🖼️layout-signed-original/🌐️browser/🖍️pointer/journey.d.mts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.d.mts"
+   ],
+   "stampsMs": [
+    1797722982396,
+    1797722982893,
+    1797722983117,
+    1797722983342,
+    1797722983453,
+    1797722984965
+   ],
+   "reapplied": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "members": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "edit": "plain"
+  },
+  {
+   "name": "documentation of the WIDE reading (own-or-previous), not the policy: the real m02 12-19 20:35:49 to :51 repair would go out",
+   "writer": "g1-m02",
+   "paths": [
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto"
+   ],
+   "stampsMs": [
+    1797708949860,
+    1797708949974,
+    1797708950150,
+    1797708950585,
+    1797708950860,
+    1797708951855
+   ],
+   "reapplied": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "members": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "edit": "plain"
+  },
+  {
+   "name": "documentation of the WIDE reading (own-or-previous), not the policy: the real m02 12-19 22:19:00 to :02 repair would go out",
+   "writer": "g1-m02",
+   "paths": [
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌍️site-and-structures/🐍️.py",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🏭️silos-tanks/🦀️.rs",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🛂️admission/🦀️.rs"
+   ],
+   "stampsMs": [
+    1797715139460,
+    1797715140995,
+    1797715141894,
+    1797715142391
+   ],
+   "reapplied": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "members": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "edit": "plain"
+  },
+  {
+   "name": "documentation of the WIDE reading (own-or-previous), not the policy: the real m02 12-20 00:29:42 to :45 repair would go out",
+   "writer": "g1-m02",
+   "paths": [
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/families-en-fail/🔣️.json",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/families-fail/🔣️.json",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/families-zone0/🔣️.json",
+    "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧪️tests/🦀️.rs",
+    "🌎️hub/🧪️tests/🤝️two-client-document/🖼️layout-signed-original/🌐️browser/🖍️pointer/journey.d.mts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.d.mts"
+   ],
+   "stampsMs": [
+    1797722982396,
+    1797722982893,
+    1797722983117,
+    1797722983342,
+    1797722983453,
+    1797722984965
+   ],
+   "reapplied": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "members": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "edit": "plain"
+  },
+  {
+   "name": "real m20 12-20 03:14 to 03:33: the WFC mutation fixtures m20 re-applied after others had reverted them (its own last published versions) are not a burst in time and go out",
+   "writer": "g1-m20",
+   "paths": [
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️history-target/🦀️.rs",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚙️change-solver/🦀️.rs",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/⚖️change-tile-weight/⚖️biases/🔺️diff/🔣️.json",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🎨️change-tile-media/🎨️redraws/🔺️diff/🔣️.json",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📛️change-tile-label/📛️relabels/🔺️diff/🔣️.json"
+   ],
+   "stampsMs": [
+    1797732856298,
+    1797732856988,
+    1797732858302,
+    1797732860161,
+    1797732868708,
+    1797732870676,
+    1797732872891,
+    1797732952817,
+    1797733187561,
+    1797733257879,
+    1797733259682,
+    1797733260785,
+    1797733426758,
+    1797733513324,
+    1797733514182,
+    1797733514689,
+    1797734011309,
+    1797734012929,
+    1797734014597
+   ],
+   "reapplied": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "members": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "edit": "plain"
+  },
+  {
+   "name": "six files within two seconds that are all re-applies of the writer's own last content go out; one file that is not turns the whole burst into a held one",
+   "stampsMs": [
+    1797708949860,
+    1797708949974,
+    1797708950150,
+    1797708950585,
+    1797708950860,
+    1797708951855
+   ],
+   "reapplied": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "members": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "the same six files where one file is someone else's version: the whole burst is held",
+   "stampsMs": [
+    1797708949860,
+    1797708949974,
+    1797708950150,
+    1797708950585,
+    1797708950860,
+    1797708951855
+   ],
+   "reapplied": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ],
+   "members": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "name": "m20 03:19:46: three files within two seconds are a burst",
+   "stampsMs": [
+    1797822586000,
+    1797822586400,
+    1797822587300
+   ],
+   "members": [
+    true,
+    true,
+    true
+   ],
+   "reapplied": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "m20: the fourth file 71 seconds later is not part of it",
+   "stampsMs": [
+    1797822586000,
+    1797822586400,
+    1797822587300,
+    1797822657000
+   ],
+   "members": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "reapplied": [
+    false,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "two files within a second are no burst",
+   "stampsMs": [
+    1000,
+    1800
+   ],
+   "members": [
+    false,
+    false
+   ],
+   "reapplied": [
+    false,
+    false
+   ]
+  },
+  {
+   "name": "a single file is no burst",
+   "stampsMs": [
+    5000
+   ],
+   "members": [
+    false
+   ],
+   "reapplied": [
+    false
+   ]
+  },
+  {
+   "name": "three files spread over six seconds are no burst",
+   "stampsMs": [
+    0,
+    3000,
+    6000
+   ],
+   "members": [
+    false,
+    false,
+    false
+   ],
+   "reapplied": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "a window of exactly two seconds holds three files",
+   "stampsMs": [
+    0,
+    1000,
+    2000
+   ],
+   "members": [
+    true,
+    true,
+    true
+   ],
+   "reapplied": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "just over two seconds does not",
+   "stampsMs": [
+    0,
+    1000,
+    2001
+   ],
+   "members": [
+    false,
+    false,
+    false
+   ],
+   "reapplied": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "the unsorted stamps of one pass are judged by their values",
+   "stampsMs": [
+    2000,
+    0,
+    1000,
+    90000
+   ],
+   "members": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "reapplied": [
+    false,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "two bursts in one pass",
+   "stampsMs": [
+    0,
+    500,
+    900,
+    50000,
+    50400,
+    50900
+   ],
+   "members": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "reapplied": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "no stamps",
+   "stampsMs": [],
+   "members": [],
+   "reapplied": []
+  },
+  {
+   "name": "real single undo m12 02:43:35 acceptance-host.d.mts: one file back to the previous content still wins",
+   "writer": "g1-m12",
+   "paths": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/acceptance-host.d.mts"
+   ],
+   "stampsMs": [
+    1797731015496
+   ],
+   "members": [
+    false
+   ],
+   "reapplied": [
+    false
+   ]
+  },
+  {
+   "name": "real single undo m03 02:44:28 bootstrap cli ports: one file back to the previous content still wins",
+   "writer": "g1-m03",
+   "paths": [
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🔌️ports/🟦️.ts"
+   ],
+   "stampsMs": [
+    1797731068203
+   ],
+   "members": [
+    false
+   ],
+   "reapplied": [
+    false
+   ]
+  },
+  {
+   "name": "real single undo m17 03:09:07 layout editor source: one file back to the previous content still wins",
+   "writer": "g1-m17",
+   "paths": [
+    "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs"
+   ],
+   "stampsMs": [
+    1797732547118
+   ],
+   "members": [
+    false
+   ],
+   "reapplied": [
+    false
+   ]
+  },
+  {
+   "name": "real single undo m22 04:09:58 baseline-tick-sync source: one file back to the previous content still wins",
+   "writer": "g1-m22",
+   "paths": [
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🌡️baseline-tick-sync-and-eval-json/🦀️.rs"
+   ],
+   "stampsMs": [
+    1797736198091
+   ],
+   "members": [
+    false
+   ],
+   "reapplied": [
+    false
+   ]
+  },
+  {
+   "name": "real single undo m04 06:52:11 plugin-bridge source: one file back to the previous content still wins",
+   "writer": "g1-m04",
+   "paths": [
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts"
+   ],
+   "stampsMs": [
+    1797745931909
+   ],
+   "members": [
+    false
+   ],
+   "reapplied": [
+    false
+   ]
+  },
+  {
+   "name": "real m20 12-20 03:10:32 to 03:15:51: four single undos minutes apart still win",
+   "writer": "g1-m20",
+   "paths": [
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/📦️packages/🦀️rust/🪞️mirror/🦀️.rs",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧩️mount-contract/🔣️.json",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️command-enum-and-retained-routes/🦀️.rs"
+   ],
+   "stampsMs": [
+    1797732632181,
+    1797732801742,
+    1797732865729,
+    1797732951790
+   ],
+   "members": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "reapplied": [
+    false,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "g1-server-1224 plus one foreign edit: nine files of an own set and one that another origin edited on top are put back within 2 s, the nine own files go out, the foreign-edited one is held as a burst member",
+   "writer": "g1-server",
+   "edit": "plain",
+   "paths": [
+    "own/f0.ts",
+    "own/f1.ts",
+    "own/f2.ts",
+    "own/f3.ts",
+    "own/f4.ts",
+    "own/f5.ts",
+    "own/f6.ts",
+    "own/f7.ts",
+    "own/f8.ts",
+    "foreign/f.ts"
+   ],
+   "stampsMs": [
+    1797900000000,
+    1797900000150,
+    1797900000300,
+    1797900000450,
+    1797900000600,
+    1797900000750,
+    1797900000900,
+    1797900001050,
+    1797900001200,
+    1797900001350
+   ],
+   "reapplied": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "own": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ],
+   "members": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true
+   ]
+  },
+  {
+   "name": "an own set of three put back within 2 s is never held, no foreign edit is among them",
+   "writer": "g1-server",
+   "edit": "plain",
+   "paths": [
+    "own/a.ts",
+    "own/b.ts",
+    "own/c.ts"
+   ],
+   "stampsMs": [
+    1797900000000,
+    1797900000300,
+    1797900000600
+   ],
+   "reapplied": [
+    false,
+    false,
+    false
+   ],
+   "own": [
+    true,
+    true,
+    true
+   ],
+   "members": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "two own files and one foreign-edited one within 2 s still form a burst: only the foreign-edited one is held",
+   "writer": "g1-server",
+   "edit": "plain",
+   "paths": [
+    "own/a.ts",
+    "own/b.ts",
+    "foreign/c.ts"
+   ],
+   "stampsMs": [
+    1797900000000,
+    1797900000300,
+    1797900000600
+   ],
+   "reapplied": [
+    false,
+    false,
+    false
+   ],
+   "own": [
+    true,
+    true,
+    false
+   ],
+   "members": [
+    false,
+    false,
+    true
+   ]
+  }
+ ],
+ "keptReapplies": [
+  {
+   "name": "real m02 20:35:49: the version the head replaced (published by others) is no re-apply under the policy own-only",
+   "mode": "own-only",
+   "journal": [
+    {
+     "hlc": "1797506330552-000000-g1-m08",
+     "sha256": "4d85513bcbc07233245c7a1bedb4cd9a63145043ac794c25128eaa853de1ea94"
+    },
+    {
+     "hlc": "1797506633758-000000-g1-server",
+     "sha256": "de18cc58314c5ec95141cb34a57dfc236f3a06d4e9e142d326415d5993a24d0a"
+    },
+    {
+     "hlc": "1797507096788-000000-g1-m07",
+     "sha256": "de18cc58314c5ec95141cb34a57dfc236f3a06d4e9e142d326415d5993a24d0a"
+    },
+    {
+     "hlc": "1797529310181-000000-g1-m16",
+     "sha256": "4d85513bcbc07233245c7a1bedb4cd9a63145043ac794c25128eaa853de1ea94"
+    }
+   ],
+   "origin": "g1-m02",
+   "sha256": "de18cc58314c5ec95141cb34a57dfc236f3a06d4e9e142d326415d5993a24d0a",
+   "reapplied": false
+  },
+  {
+   "name": "documentation of the wide reading: the same file is a re-apply under own-or-previous",
+   "mode": "own-or-previous",
+   "journal": [
+    {
+     "hlc": "1797506330552-000000-g1-m08",
+     "sha256": "4d85513bcbc07233245c7a1bedb4cd9a63145043ac794c25128eaa853de1ea94"
+    },
+    {
+     "hlc": "1797506633758-000000-g1-server",
+     "sha256": "de18cc58314c5ec95141cb34a57dfc236f3a06d4e9e142d326415d5993a24d0a"
+    },
+    {
+     "hlc": "1797507096788-000000-g1-m07",
+     "sha256": "de18cc58314c5ec95141cb34a57dfc236f3a06d4e9e142d326415d5993a24d0a"
+    },
+    {
+     "hlc": "1797529310181-000000-g1-m16",
+     "sha256": "4d85513bcbc07233245c7a1bedb4cd9a63145043ac794c25128eaa853de1ea94"
+    }
+   ],
+   "origin": "g1-m02",
+   "sha256": "de18cc58314c5ec95141cb34a57dfc236f3a06d4e9e142d326415d5993a24d0a",
+   "reapplied": true
+  },
+  {
+   "name": "real m20 03:19:46: twelve versions back is no re-apply under own-only",
+   "mode": "own-only",
+   "journal": [
+    {
+     "hlc": "1797273509563-000000-g1-m20",
+     "sha256": "96ac16fd7b22a41f20bf3225616a1016a412d388530847e94ede9ac934c8330b"
+    },
+    {
+     "hlc": "1797276812214-000000-g1-m20",
+     "sha256": "008dab7150d638e0d4178bdb02cf5987ffa4c9e4ffdc8917b2e7c58245d15ac7"
+    },
+    {
+     "hlc": "1797381212603-000000-g1-m14",
+     "sha256": "f3e379da42a6c8d9e0cc93bf8ae9dea2286e92509539c2956db3a8aa04db5242"
+    },
+    {
+     "hlc": "1797381215738-000000-g1-m12",
+     "sha256": "008dab7150d638e0d4178bdb02cf5987ffa4c9e4ffdc8917b2e7c58245d15ac7"
+    },
+    {
+     "hlc": "1797381216007-000000-g1-m03",
+     "sha256": "008dab7150d638e0d4178bdb02cf5987ffa4c9e4ffdc8917b2e7c58245d15ac7"
+    },
+    {
+     "hlc": "1797381217332-000000-g1-m14",
+     "sha256": "f3e379da42a6c8d9e0cc93bf8ae9dea2286e92509539c2956db3a8aa04db5242"
+    },
+    {
+     "hlc": "1797381231797-000000-g1-server",
+     "sha256": "008dab7150d638e0d4178bdb02cf5987ffa4c9e4ffdc8917b2e7c58245d15ac7"
+    },
+    {
+     "hlc": "1797381236308-000000-g1-m14",
+     "sha256": "f3e379da42a6c8d9e0cc93bf8ae9dea2286e92509539c2956db3a8aa04db5242"
+    },
+    {
+     "hlc": "1797389958140-000000-g1-m20",
+     "sha256": "57524191e552a6ae29f73aee69c118ae0802c1179e7cba40b4dff74ad837b77a"
+    },
+    {
+     "hlc": "1797389962603-000000-g1-m15",
+     "sha256": "f3e379da42a6c8d9e0cc93bf8ae9dea2286e92509539c2956db3a8aa04db5242"
+    },
+    {
+     "hlc": "1797389962619-000000-g1-m12",
+     "sha256": "f3e379da42a6c8d9e0cc93bf8ae9dea2286e92509539c2956db3a8aa04db5242"
+    },
+    {
+     "hlc": "1797389964166-000000-g1-m03",
+     "sha256": "f3e379da42a6c8d9e0cc93bf8ae9dea2286e92509539c2956db3a8aa04db5242"
+    },
+    {
+     "hlc": "1797389964913-000000-g1-m14",
+     "sha256": "f3e379da42a6c8d9e0cc93bf8ae9dea2286e92509539c2956db3a8aa04db5242"
+    },
+    {
+     "hlc": "1797389969753-000000-g1-m20",
+     "sha256": "57524191e552a6ae29f73aee69c118ae0802c1179e7cba40b4dff74ad837b77a"
+    },
+    {
+     "hlc": "1797389986736-000000-g1-server",
+     "sha256": "f3e379da42a6c8d9e0cc93bf8ae9dea2286e92509539c2956db3a8aa04db5242"
+    },
+    {
+     "hlc": "1797389993352-000000-g1-m20",
+     "sha256": "57524191e552a6ae29f73aee69c118ae0802c1179e7cba40b4dff74ad837b77a"
+    },
+    {
+     "hlc": "1797391228054-000000-g1-m20",
+     "sha256": "1fa962fe37ad22c06ff9a1eb67dd84455a57b297c5a9ed69ec239ca7b8235324"
+    },
+    {
+     "hlc": "1797727191791-000000-g1-server",
+     "sha256": "1fa962fe37ad22c06ff9a1eb67dd84455a57b297c5a9ed69ec239ca7b8235324"
+    }
+   ],
+   "origin": "g1-m20",
+   "sha256": "008dab7150d638e0d4178bdb02cf5987ffa4c9e4ffdc8917b2e7c58245d15ac7",
+   "reapplied": false
+  },
+  {
+   "name": "real m20 03:19:46: and none under own-or-previous either",
+   "mode": "own-or-previous",
+   "journal": [
+    {
+     "hlc": "1797273509563-000000-g1-m20",
+     "sha256": "96ac16fd7b22a41f20bf3225616a1016a412d388530847e94ede9ac934c8330b"
+    },
+    {
+     "hlc": "1797276812214-000000-g1-m20",
+     "sha256": "008dab7150d638e0d4178bdb02cf5987ffa4c9e4ffdc8917b2e7c58245d15ac7"
+    },
+    {
+     "hlc": "1797381212603-000000-g1-m14",
+     "sha256": "f3e379da42a6c8d9e0cc93bf8ae9dea2286e92509539c2956db3a8aa04db5242"
+    },
+    {
+     "hlc": "1797381215738-000000-g1-m12",
+     "sha256": "008dab7150d638e0d4178bdb02cf5987ffa4c9e4ffdc8917b2e7c58245d15ac7"
+    },
+    {
+     "hlc": "1797381216007-000000-g1-m03",
+     "sha256": "008dab7150d638e0d4178bdb02cf5987ffa4c9e4ffdc8917b2e7c58245d15ac7"
+    },
+    {
+     "hlc": "1797381217332-000000-g1-m14",
+     "sha256": "f3e379da42a6c8d9e0cc93bf8ae9dea2286e92509539c2956db3a8aa04db5242"
+    },
+    {
+     "hlc": "1797381231797-000000-g1-server",
+     "sha256": "008dab7150d638e0d4178bdb02cf5987ffa4c9e4ffdc8917b2e7c58245d15ac7"
+    },
+    {
+     "hlc": "1797381236308-000000-g1-m14",
+     "sha256": "f3e379da42a6c8d9e0cc93bf8ae9dea2286e92509539c2956db3a8aa04db5242"
+    },
+    {
+     "hlc": "1797389958140-000000-g1-m20",
+     "sha256": "57524191e552a6ae29f73aee69c118ae0802c1179e7cba40b4dff74ad837b77a"
+    },
+    {
+     "hlc": "1797389962603-000000-g1-m15",
+     "sha256": "f3e379da42a6c8d9e0cc93bf8ae9dea2286e92509539c2956db3a8aa04db5242"
+    },
+    {
+     "hlc": "1797389962619-000000-g1-m12",
+     "sha256": "f3e379da42a6c8d9e0cc93bf8ae9dea2286e92509539c2956db3a8aa04db5242"
+    },
+    {
+     "hlc": "1797389964166-000000-g1-m03",
+     "sha256": "f3e379da42a6c8d9e0cc93bf8ae9dea2286e92509539c2956db3a8aa04db5242"
+    },
+    {
+     "hlc": "1797389964913-000000-g1-m14",
+     "sha256": "f3e379da42a6c8d9e0cc93bf8ae9dea2286e92509539c2956db3a8aa04db5242"
+    },
+    {
+     "hlc": "1797389969753-000000-g1-m20",
+     "sha256": "57524191e552a6ae29f73aee69c118ae0802c1179e7cba40b4dff74ad837b77a"
+    },
+    {
+     "hlc": "1797389986736-000000-g1-server",
+     "sha256": "f3e379da42a6c8d9e0cc93bf8ae9dea2286e92509539c2956db3a8aa04db5242"
+    },
+    {
+     "hlc": "1797389993352-000000-g1-m20",
+     "sha256": "57524191e552a6ae29f73aee69c118ae0802c1179e7cba40b4dff74ad837b77a"
+    },
+    {
+     "hlc": "1797391228054-000000-g1-m20",
+     "sha256": "1fa962fe37ad22c06ff9a1eb67dd84455a57b297c5a9ed69ec239ca7b8235324"
+    },
+    {
+     "hlc": "1797727191791-000000-g1-server",
+     "sha256": "1fa962fe37ad22c06ff9a1eb67dd84455a57b297c5a9ed69ec239ca7b8235324"
+    }
+   ],
+   "origin": "g1-m20",
+   "sha256": "008dab7150d638e0d4178bdb02cf5987ffa4c9e4ffdc8917b2e7c58245d15ac7",
+   "reapplied": false
+  },
+  {
+   "name": "real m20 WFC fixture: its own last published version put back after others reverted it is a re-apply under both readings",
+   "mode": "own-only",
+   "journal": [
+    {
+     "hlc": "1797273505655-000000-g1-m20",
+     "sha256": "2bea5bda03cd2361d0dfe7e9109dcc5324f5cb0747ed3f5bba97842f0dcac67b"
+    },
+    {
+     "hlc": "1797276061531-000000-g1-m20",
+     "sha256": "30c43113f40203fb7de57d6bd14dbdef4bf99b33dfc6631a93848a90e3aa9ac1"
+    },
+    {
+     "hlc": "1797403587971-000000-g1-m07",
+     "sha256": "2bea5bda03cd2361d0dfe7e9109dcc5324f5cb0747ed3f5bba97842f0dcac67b"
+    }
+   ],
+   "origin": "g1-m20",
+   "sha256": "30c43113f40203fb7de57d6bd14dbdef4bf99b33dfc6631a93848a90e3aa9ac1",
+   "reapplied": true
+  },
+  {
+   "name": "real m20 WFC fixture: the same under own-or-previous",
+   "mode": "own-or-previous",
+   "journal": [
+    {
+     "hlc": "1797273505655-000000-g1-m20",
+     "sha256": "2bea5bda03cd2361d0dfe7e9109dcc5324f5cb0747ed3f5bba97842f0dcac67b"
+    },
+    {
+     "hlc": "1797276061531-000000-g1-m20",
+     "sha256": "30c43113f40203fb7de57d6bd14dbdef4bf99b33dfc6631a93848a90e3aa9ac1"
+    },
+    {
+     "hlc": "1797403587971-000000-g1-m07",
+     "sha256": "2bea5bda03cd2361d0dfe7e9109dcc5324f5cb0747ed3f5bba97842f0dcac67b"
+    }
+   ],
+   "origin": "g1-m20",
+   "sha256": "30c43113f40203fb7de57d6bd14dbdef4bf99b33dfc6631a93848a90e3aa9ac1",
+   "reapplied": true
+  },
+  {
+   "name": "real m20 WFC fixture that is neither its own last version nor the previous one is no re-apply under both readings",
+   "mode": "own-only",
+   "journal": [
+    {
+     "hlc": "1797275925106-000000-g1-m20",
+     "sha256": "5c7aa80f5f0f53bade4ce49490527288d21a79924c4cc3d802c7b6ee8c7b727d"
+    },
+    {
+     "hlc": "1797381159846-000000-g1-m14",
+     "sha256": "1cbe30e0f64b5c5fd79c134f3bf009f41da8a0ed83f26eaa3c070dcf82d77e40"
+    },
+    {
+     "hlc": "1797381164835-000000-g1-m12",
+     "sha256": "5c7aa80f5f0f53bade4ce49490527288d21a79924c4cc3d802c7b6ee8c7b727d"
+    },
+    {
+     "hlc": "1797381165212-000000-g1-m03",
+     "sha256": "5c7aa80f5f0f53bade4ce49490527288d21a79924c4cc3d802c7b6ee8c7b727d"
+    },
+    {
+     "hlc": "1797381165780-000000-g1-m14",
+     "sha256": "1cbe30e0f64b5c5fd79c134f3bf009f41da8a0ed83f26eaa3c070dcf82d77e40"
+    },
+    {
+     "hlc": "1797381178407-000000-g1-server",
+     "sha256": "5c7aa80f5f0f53bade4ce49490527288d21a79924c4cc3d802c7b6ee8c7b727d"
+    },
+    {
+     "hlc": "1797381179660-000000-g1-m14",
+     "sha256": "1cbe30e0f64b5c5fd79c134f3bf009f41da8a0ed83f26eaa3c070dcf82d77e40"
+    },
+    {
+     "hlc": "1797381196337-000000-g1-m14",
+     "sha256": "505251ec98b745ba064f88096908cc8e89a5fa406051b88a0369dbad7bf7f692"
+    },
+    {
+     "hlc": "1797389958529-000000-g1-m20",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    },
+    {
+     "hlc": "1797389963092-000000-g1-m15",
+     "sha256": "1cbe30e0f64b5c5fd79c134f3bf009f41da8a0ed83f26eaa3c070dcf82d77e40"
+    },
+    {
+     "hlc": "1797389965267-000000-g1-m14",
+     "sha256": "505251ec98b745ba064f88096908cc8e89a5fa406051b88a0369dbad7bf7f692"
+    },
+    {
+     "hlc": "1797389969161-000000-g1-m12",
+     "sha256": "505251ec98b745ba064f88096908cc8e89a5fa406051b88a0369dbad7bf7f692"
+    },
+    {
+     "hlc": "1797389970092-000000-g1-m03",
+     "sha256": "505251ec98b745ba064f88096908cc8e89a5fa406051b88a0369dbad7bf7f692"
+    },
+    {
+     "hlc": "1797389970113-000000-g1-m20",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    },
+    {
+     "hlc": "1797389986752-000000-g1-server",
+     "sha256": "505251ec98b745ba064f88096908cc8e89a5fa406051b88a0369dbad7bf7f692"
+    },
+    {
+     "hlc": "1797389993551-000000-g1-m20",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    },
+    {
+     "hlc": "1797390005818-000000-g1-m15",
+     "sha256": "505251ec98b745ba064f88096908cc8e89a5fa406051b88a0369dbad7bf7f692"
+    },
+    {
+     "hlc": "1797390011233-000000-g1-m12",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    },
+    {
+     "hlc": "1797390011291-000000-g1-m03",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    },
+    {
+     "hlc": "1797390014011-000000-g1-m14",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    },
+    {
+     "hlc": "1797390016717-000000-g1-m15",
+     "sha256": "505251ec98b745ba064f88096908cc8e89a5fa406051b88a0369dbad7bf7f692"
+    },
+    {
+     "hlc": "1797390021654-000000-g1-m12",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    },
+    {
+     "hlc": "1797390022101-000000-g1-m03",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    },
+    {
+     "hlc": "1797390029730-000000-g1-m20",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    },
+    {
+     "hlc": "1797390030298-000000-g1-m15",
+     "sha256": "505251ec98b745ba064f88096908cc8e89a5fa406051b88a0369dbad7bf7f692"
+    },
+    {
+     "hlc": "1797390034871-000000-g1-m14",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    },
+    {
+     "hlc": "1797390037346-000000-g1-server",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    },
+    {
+     "hlc": "1797390041613-000000-g1-m15",
+     "sha256": "505251ec98b745ba064f88096908cc8e89a5fa406051b88a0369dbad7bf7f692"
+    },
+    {
+     "hlc": "1797390045871-000000-g1-m12",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    },
+    {
+     "hlc": "1797390048205-000000-g1-m15",
+     "sha256": "505251ec98b745ba064f88096908cc8e89a5fa406051b88a0369dbad7bf7f692"
+    },
+    {
+     "hlc": "1797390054442-000000-g1-m03",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    },
+    {
+     "hlc": "1797390055785-000000-g1-m14",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    },
+    {
+     "hlc": "1797390058293-000000-g1-m15",
+     "sha256": "505251ec98b745ba064f88096908cc8e89a5fa406051b88a0369dbad7bf7f692"
+    },
+    {
+     "hlc": "1797390059478-000000-g1-m12",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    },
+    {
+     "hlc": "1797390060549-000000-g1-m20",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    },
+    {
+     "hlc": "1797390063188-000000-g1-m03",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    },
+    {
+     "hlc": "1797390067365-000000-g1-server",
+     "sha256": "5a7ff82e7e136f83b7a0a31708e4258ee69126bd17b8b9ca0043322de009ec68"
+    }
+   ],
+   "origin": "g1-m20",
+   "sha256": "5c7aa80f5f0f53bade4ce49490527288d21a79924c4cc3d802c7b6ee8c7b727d",
+   "reapplied": false
+  },
+  {
+   "name": "a journal without puts has nothing to re-apply",
+   "mode": "own-only",
+   "journal": [],
+   "origin": "g1-a",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "reapplied": false
+  }
+ ],
+ "runContinuities": [
+  {
+   "name": "the row was seen during this run and no jump happened: continuous",
+   "seenMs": 5000,
+   "watchingSinceMs": 1000,
+   "jumpMs": null,
+   "continuous": true
+  },
+  {
+   "name": "the row was last seen before this run started (the replica resumed since the apply): not continuous",
+   "seenMs": 500,
+   "watchingSinceMs": 1000,
+   "jumpMs": null,
+   "continuous": false
+  },
+  {
+   "name": "the row was seen exactly when the run started: continuous",
+   "seenMs": 1000,
+   "watchingSinceMs": 1000,
+   "jumpMs": null,
+   "continuous": true
+  },
+  {
+   "name": "a snapshot jump happened after the row was last seen: not continuous",
+   "seenMs": 5000,
+   "watchingSinceMs": 1000,
+   "jumpMs": 6000,
+   "continuous": false
+  },
+  {
+   "name": "a snapshot jump before the row was seen is no break",
+   "seenMs": 5000,
+   "watchingSinceMs": 1000,
+   "jumpMs": 3000,
+   "continuous": true
+  },
+  {
+   "name": "a row that was never seen is not continuous",
+   "seenMs": null,
+   "watchingSinceMs": 1000,
+   "jumpMs": null,
+   "continuous": false
+  }
+ ],
+ "putBases": [
+  {
+   "name": "a path without a head takes a put as it is",
+   "head": "none",
+   "baseGiven": false,
+   "sameContent": false,
+   "headOwn": false,
+   "keptRow": false,
+   "sawDelete": false,
+   "verdict": "keep"
+  },
+  {
+   "name": "a put that names a base keeps it",
+   "head": "put",
+   "baseGiven": true,
+   "sameContent": false,
+   "headOwn": false,
+   "keptRow": false,
+   "sawDelete": false,
+   "verdict": "keep"
+  },
+  {
+   "name": "a put that repeats the content of the head adds nothing",
+   "head": "put",
+   "baseGiven": false,
+   "sameContent": true,
+   "headOwn": false,
+   "keptRow": false,
+   "sawDelete": false,
+   "verdict": "keep"
+  },
+  {
+   "name": "a kept edit over the head of another origin carries that head as its base",
+   "head": "put",
+   "baseGiven": false,
+   "sameContent": false,
+   "headOwn": false,
+   "keptRow": true,
+   "sawDelete": false,
+   "verdict": "head"
+  },
+  {
+   "name": "a rewrite over the own head without a register row carries the own head as its base",
+   "head": "put",
+   "baseGiven": false,
+   "sameContent": false,
+   "headOwn": true,
+   "keptRow": false,
+   "sawDelete": false,
+   "verdict": "head"
+  },
+  {
+   "name": "a put over the head of another origin that this replica never applied or kept is held and recorded",
+   "head": "put",
+   "baseGiven": false,
+   "sameContent": false,
+   "headOwn": false,
+   "keptRow": false,
+   "sawDelete": false,
+   "verdict": "hold"
+  },
+  {
+   "name": "a put over a delete that this replica applied carries the deleted content as its base",
+   "head": "delete",
+   "baseGiven": false,
+   "sameContent": false,
+   "headOwn": false,
+   "keptRow": false,
+   "sawDelete": true,
+   "verdict": "deleted"
+  },
+  {
+   "name": "a put over a delete that this replica never saw is held and recorded, it never resurrects the file",
+   "head": "delete",
+   "baseGiven": false,
+   "sameContent": false,
+   "headOwn": false,
+   "keptRow": false,
+   "sawDelete": false,
+   "verdict": "hold"
+  },
+  {
+   "name": "a put over a delete of another origin without any register row is held and recorded",
+   "head": "delete",
+   "baseGiven": false,
+   "sameContent": false,
+   "headOwn": false,
+   "keptRow": true,
+   "sawDelete": false,
+   "verdict": "hold"
+  },
+  {
+   "name": "a put over a delete that names its base keeps it",
+   "head": "delete",
+   "baseGiven": true,
+   "sameContent": false,
+   "headOwn": false,
+   "keptRow": false,
+   "sawDelete": false,
+   "verdict": "keep"
+  },
+  {
+   "name": "real g1-server 12-14 19:13:17: prev-green.ts put with reassert and no base 26 s after the delete of g1-m20 with a base, the server never applied the delete",
+   "head": "delete",
+   "baseGiven": false,
+   "sameContent": false,
+   "headOwn": false,
+   "keptRow": false,
+   "sawDelete": false,
+   "verdict": "hold"
+  },
+  {
+   "name": "a file of any stamp over a foreign head this replica never applied is held: the m10 lockfile regenerated while sync was off",
+   "head": "put",
+   "baseGiven": false,
+   "sameContent": false,
+   "headOwn": false,
+   "keptRow": false,
+   "sawDelete": false,
+   "verdict": "hold"
   }
  ],
  "blindPuts": [
@@ -7533,104 +8987,104 @@
   }
  ],
  "unpublishedEdits": [
-   {
-     "name": "the file holds the winner",
-     "local": "w1",
-     "winner": "w1",
-     "winnerMs": 1000,
-     "localMtimeMs": 5000,
-     "firstSeenMs": 100,
-     "nowMs": 900000,
-     "boundMs": 300000,
-     "verdict": "none"
-   },
-   {
-     "name": "a file older than the winner is no local edit",
-     "local": "w0",
-     "winner": "w1",
-     "winnerMs": 9000,
-     "localMtimeMs": 5000,
-     "firstSeenMs": 100,
-     "nowMs": 900000,
-     "boundMs": 300000,
-     "verdict": "none"
-   },
-   {
-     "name": "a file as old as the winner is no local edit",
-     "local": "w0",
-     "winner": "w1",
-     "winnerMs": 5000,
-     "localMtimeMs": 5000,
-     "firstSeenMs": 100,
-     "nowMs": 900000,
-     "boundMs": 300000,
-     "verdict": "none"
-   },
-   {
-     "name": "a newer edit that was never seen waiting is watched",
-     "local": "e1",
-     "winner": "w1",
-     "winnerMs": 1000,
-     "localMtimeMs": 5000,
-     "firstSeenMs": null,
-     "nowMs": 6000,
-     "boundMs": 300000,
-     "verdict": "watch"
-   },
-   {
-     "name": "a newer edit that waited less than the bound is watched",
-     "local": "e1",
-     "winner": "w1",
-     "winnerMs": 1000,
-     "localMtimeMs": 5000,
-     "firstSeenMs": 6000,
-     "nowMs": 305999,
-     "boundMs": 300000,
-     "verdict": "watch"
-   },
-   {
-     "name": "a newer edit that waited exactly the bound is reported",
-     "local": "e1",
-     "winner": "w1",
-     "winnerMs": 1000,
-     "localMtimeMs": 5000,
-     "firstSeenMs": 6000,
-     "nowMs": 306000,
-     "boundMs": 300000,
-     "verdict": "report"
-   },
-   {
-     "name": "a newer edit that waited longer than the bound is reported",
-     "local": "e1",
-     "winner": "w1",
-     "winnerMs": 1000,
-     "localMtimeMs": 5000,
-     "firstSeenMs": 6000,
-     "nowMs": 129600000,
-     "boundMs": 300000,
-     "verdict": "report"
-   },
-   {
-     "name": "a new file without a winner that waited the bound is reported",
-     "local": "e1",
-     "winner": null,
-     "winnerMs": null,
-     "localMtimeMs": 5000,
-     "firstSeenMs": 6000,
-     "nowMs": 400000,
-     "boundMs": 300000,
-     "verdict": "report"
-   },
-   {
-     "name": "a new file without a winner that just appeared is watched",
-     "local": "e1",
-     "winner": null,
-     "winnerMs": null,
-     "localMtimeMs": 5000,
-     "firstSeenMs": 6000,
-     "nowMs": 7000,
-     "boundMs": 300000,
-     "verdict": "watch"
-   }
+  {
+   "name": "the file holds the winner",
+   "local": "w1",
+   "winner": "w1",
+   "winnerMs": 1000,
+   "localMtimeMs": 5000,
+   "firstSeenMs": 100,
+   "nowMs": 900000,
+   "boundMs": 300000,
+   "verdict": "none"
+  },
+  {
+   "name": "a file older than the winner is no local edit",
+   "local": "w0",
+   "winner": "w1",
+   "winnerMs": 9000,
+   "localMtimeMs": 5000,
+   "firstSeenMs": 100,
+   "nowMs": 900000,
+   "boundMs": 300000,
+   "verdict": "none"
+  },
+  {
+   "name": "a file as old as the winner is no local edit",
+   "local": "w0",
+   "winner": "w1",
+   "winnerMs": 5000,
+   "localMtimeMs": 5000,
+   "firstSeenMs": 100,
+   "nowMs": 900000,
+   "boundMs": 300000,
+   "verdict": "none"
+  },
+  {
+   "name": "a newer edit that was never seen waiting is watched",
+   "local": "e1",
+   "winner": "w1",
+   "winnerMs": 1000,
+   "localMtimeMs": 5000,
+   "firstSeenMs": null,
+   "nowMs": 6000,
+   "boundMs": 300000,
+   "verdict": "watch"
+  },
+  {
+   "name": "a newer edit that waited less than the bound is watched",
+   "local": "e1",
+   "winner": "w1",
+   "winnerMs": 1000,
+   "localMtimeMs": 5000,
+   "firstSeenMs": 6000,
+   "nowMs": 305999,
+   "boundMs": 300000,
+   "verdict": "watch"
+  },
+  {
+   "name": "a newer edit that waited exactly the bound is reported",
+   "local": "e1",
+   "winner": "w1",
+   "winnerMs": 1000,
+   "localMtimeMs": 5000,
+   "firstSeenMs": 6000,
+   "nowMs": 306000,
+   "boundMs": 300000,
+   "verdict": "report"
+  },
+  {
+   "name": "a newer edit that waited longer than the bound is reported",
+   "local": "e1",
+   "winner": "w1",
+   "winnerMs": 1000,
+   "localMtimeMs": 5000,
+   "firstSeenMs": 6000,
+   "nowMs": 129600000,
+   "boundMs": 300000,
+   "verdict": "report"
+  },
+  {
+   "name": "a new file without a winner that waited the bound is reported",
+   "local": "e1",
+   "winner": null,
+   "winnerMs": null,
+   "localMtimeMs": 5000,
+   "firstSeenMs": 6000,
+   "nowMs": 400000,
+   "boundMs": 300000,
+   "verdict": "report"
+  },
+  {
+   "name": "a new file without a winner that just appeared is watched",
+   "local": "e1",
+   "winner": null,
+   "winnerMs": null,
+   "localMtimeMs": 5000,
+   "firstSeenMs": 6000,
+   "nowMs": 7000,
+   "boundMs": 300000,
+   "verdict": "watch"
+  }
  ]
 }

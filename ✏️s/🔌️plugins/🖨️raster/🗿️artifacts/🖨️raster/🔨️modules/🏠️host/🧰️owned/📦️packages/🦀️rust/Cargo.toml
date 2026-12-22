@@ -19,6 +19,10 @@ path = "../../🦀️.rs"
 name = "stroke_performance"
 path = "../../🧪️tests/stroke-performance.rs"
 
+[[test]]
+name = "undo_regions"
+path = "../../🧪️tests/undo-regions.rs"
+
 [dependencies]
 pack = { workspace = true }
 semio-s-artifact-raster-raster-host-retirement-bounds = { workspace = true }

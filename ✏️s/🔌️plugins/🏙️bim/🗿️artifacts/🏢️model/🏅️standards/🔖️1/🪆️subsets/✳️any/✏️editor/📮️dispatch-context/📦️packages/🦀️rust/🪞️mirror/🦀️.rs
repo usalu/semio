@@ -28,6 +28,12 @@ pub mod editor {
             pub use component::*;
         }
         #[path = "."]
+        pub mod tool_options {
+            #[path = "../../../../🎛️chrome/🧰️tool-options/🦀️.rs"]
+            mod component;
+            pub use component::*;
+        }
+        #[path = "."]
         pub mod transient {
             #[path = "../../../../🫧️transient/🦀️.rs"]
             mod component;

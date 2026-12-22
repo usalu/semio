@@ -14,6 +14,14 @@ pub use semio_ui_raster_owner::RASTER_CONTENT_PAGE_BYTES as PREPARED_RASTER_PAGE
 
 pub use semio_ui_raster_owner::RasterContentIdentity;
 
+#[path = "🎞️raster-tiles/🦀️.rs"]
+mod raster_tiles;
+pub use raster_tiles::{RasterTile, RasterTileBatch, RasterTileLayout, RasterTileUploadError};
+
+#[cfg(test)]
+#[path = "🧪️tests/🎞️raster-tiles.rs"]
+mod raster_tile_tests;
+
 #[path = "🧾️raster-upload-receipt.rs"]
 mod raster_upload_receipt;
 pub use raster_upload_receipt::{RasterUploadAttempt, RasterUploadDisposition, RasterUploadReceipt};

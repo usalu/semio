@@ -48,6 +48,8 @@ export interface Slot3d {
   height: Binary64;
   depth: Binary64;
   pinnedTileId?: string;
+  /** 🚧️ Tile ids the solve may place here, sorted and unique; absent admits every tile. */
+  restrictedTileIds?: string[];
 }
 
 export interface SlotEdge {

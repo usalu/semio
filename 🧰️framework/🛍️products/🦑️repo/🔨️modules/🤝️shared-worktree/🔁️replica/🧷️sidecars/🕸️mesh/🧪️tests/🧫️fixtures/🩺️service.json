@@ -1,0 +1,264 @@
+{
+ "version": 1,
+ "launchd": [
+  {
+   "name": "a running job under the host: only the fields of the job block, not the state of its coalitions",
+   "text": "gui/501/tech.semio.fleet.replica = {\n\tactive count = 1\n\tpath = /Users/worker/Library/LaunchAgents/tech.semio.fleet.replica.plist\n\ttype = LaunchAgent\n\tstate = running\n\n\tprogram = /Users/worker/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost\n\targuments = {\n\t\t/Users/worker/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost\n\t\t/bin/sh\n\t\t/Users/worker/Library/Application Support/semio/fleet/entry/entry.sh\n\t}\n\n\tstdout path = /Users/worker/Library/Logs/semio-fleet-replica.log\n\tstderr path = /Users/worker/Library/Logs/semio-fleet-replica.log\n\tinherited environment = {\n\t\tSSH_AUTH_SOCK => /var/run/com.apple.launchd.Qw3rTy9Zx1/Listeners\n\t}\n\n\tdefault environment = {\n\t\tPATH => /usr/bin:/bin:/usr/sbin:/sbin\n\t}\n\n\tdomain = gui/501 [100044]\n\tasid = 100044\n\tminimum runtime = 10\n\texit timeout = 5\n\truns = 3\n\tpid = 48211\n\timmediate reason = non-ipc demand\n\tforks = 12\n\texecs = 1\n\tinitialized = 1\n\ttrampolined = 1\n\tstarted suspended = 0\n\tproxy started suspended = 0\n\tlast exit code = 1\n\n\tresource coalition = {\n\t\tID = 141353\n\t\ttype = resource\n\t\tstate = active\n\t\tactive count = 1\n\t\tname = tech.semio.fleet.replica\n\t}\n\n\tjetsam coalition = {\n\t\tID = 141354\n\t\ttype = jetsam\n\t\tstate = active\n\t}\n\n\tspawn type = daemon (3)\n\tjetsam priority = 40\n\tproperties = keepalive | runatload | inferred program\n}\n",
+   "expected": {
+    "loaded": true,
+    "state": "running",
+    "pid": 48211,
+    "lastExitCode": 1,
+    "runs": 3,
+    "program": "/Users/worker/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost"
+   }
+  },
+  {
+   "name": "a job that is not running keeps the code of its last exit without the name",
+   "text": "gui/501/tech.semio.fleet.compact = {\n\tactive count = 0\n\tpath = /Users/worker/Library/LaunchAgents/tech.semio.fleet.compact.plist\n\ttype = LaunchAgent\n\tstate = not running\n\n\tprogram = /Users/worker/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost\n\targuments = {\n\t\t/Users/worker/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost\n\t\t/bin/sh\n\t}\n\n\tdomain = gui/501 [100044]\n\truns = 14\n\timmediate reason = interval\n\tlast exit code = 78: EX_CONFIG\n\n\tevent triggers = {\n\t\ttech.semio.fleet.compact.268435474 => {\n\t\t\tkeepalive = 0\n\t\t\tservice = tech.semio.fleet.compact\n\t\t\tstream = com.apple.launchd.calendarinterval.system\n\t\t\tmonitor = 0\n\t\t\tdescriptor = {\n\t\t\t\t\"Minute\" => 17\n\t\t\t}\n\t\t}\n\t}\n\n\tproperties = runatload | inferred program\n}\n",
+   "expected": {
+    "loaded": true,
+    "state": "not running",
+    "pid": null,
+    "lastExitCode": 78,
+    "runs": 14,
+    "program": "/Users/worker/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost"
+   }
+  },
+  {
+   "name": "a job that never exited has no exit code",
+   "text": "gui/501/tech.semio.fleet.worker-status = {\n\tactive count = 0\n\tpath = /Users/worker/Library/LaunchAgents/tech.semio.fleet.worker-status.plist\n\ttype = LaunchAgent\n\tstate = spawn scheduled\n\n\tprogram = /Users/worker/Library/Application Support/semio/fleet/worker-status/SemioWorkerStatus.app/Contents/MacOS/SemioWorkerStatus\n\truns = 0\n\tlast exit code = (never exited)\n}\n",
+   "expected": {
+    "loaded": true,
+    "state": "spawn scheduled",
+    "pid": null,
+    "lastExitCode": null,
+    "runs": 0,
+    "program": "/Users/worker/Library/Application Support/semio/fleet/worker-status/SemioWorkerStatus.app/Contents/MacOS/SemioWorkerStatus"
+   }
+  },
+  {
+   "name": "the refusal of launchd for an unknown job holds no field",
+   "text": "Bad request.\nCould not find service \"tech.semio.fleet.relay\" in domain for user gui: 501\n",
+   "expected": {
+    "loaded": false,
+    "state": null,
+    "pid": null,
+    "lastExitCode": null,
+    "runs": null,
+    "program": null
+   }
+  },
+  {
+   "name": "an empty answer holds no field",
+   "text": "",
+   "expected": {
+    "loaded": false,
+    "state": null,
+    "pid": null,
+    "lastExitCode": null,
+    "runs": null,
+    "program": null
+   }
+  }
+ ],
+ "systemd": [
+  {
+   "name": "a running user unit",
+   "text": "MainPID=2291\nLoadState=loaded\nActiveState=active\nSubState=running\nExecMainStatus=0\nExecStart={ path=/bin/sh ; argv[]=/bin/sh /home/worker/.local/share/semio/fleet/mesh/mesh.sh serve ; ignore_errors=no ; start_time=[Mon 2026-12-21 08:01:12 CET] ; stop_time=[n/a] ; pid=2291 ; code=(null) ; status=0/0 }\n",
+   "expected": {
+    "loaded": true,
+    "state": "active (running)",
+    "pid": 2291,
+    "lastExitCode": 0,
+    "runs": null,
+    "program": "/bin/sh"
+   }
+  },
+  {
+   "name": "a failed user unit keeps its exit status",
+   "text": "MainPID=0\nLoadState=loaded\nActiveState=failed\nSubState=failed\nExecMainStatus=127\nExecStart={ path=/home/worker/.local/share/semio/fleet/worker-status/status ; argv[]=/home/worker/.local/share/semio/fleet/worker-status/status listen ; ignore_errors=no ; start_time=[Mon 2026-12-21 08:01:12 CET] ; stop_time=[Mon 2026-12-21 08:01:12 CET] ; pid=2304 ; code=exited ; status=127 }\n",
+   "expected": {
+    "loaded": true,
+    "state": "failed (failed)",
+    "pid": null,
+    "lastExitCode": 127,
+    "runs": null,
+    "program": "/home/worker/.local/share/semio/fleet/worker-status/status"
+   }
+  },
+  {
+   "name": "a unit the user manager does not know",
+   "text": "MainPID=0\nLoadState=not-found\nActiveState=inactive\nSubState=dead\nExecMainStatus=0\nExecStart=\n",
+   "expected": {
+    "loaded": false,
+    "state": "inactive (dead)",
+    "pid": null,
+    "lastExitCode": 0,
+    "runs": null,
+    "program": null
+   }
+  },
+  {
+   "name": "an empty answer holds no field",
+   "text": "",
+   "expected": {
+    "loaded": null,
+    "state": null,
+    "pid": null,
+    "lastExitCode": null,
+    "runs": null,
+    "program": null
+   }
+  }
+ ],
+ "codesign": [
+  {
+   "name": "the host signed with the stable identity of the machine",
+   "text": "designated => identifier \"tech.semio.fleet.host\" and certificate leaf = H\"e38e2bd3951addd850c22c37692c7d6635893a08\"\n\nExecutable=/Users/worker/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost\nIdentifier=tech.semio.fleet.host\nFormat=app bundle with Mach-O thin (arm64)\nCodeDirectory v=20400 size=302 flags=0x0(none) hashes=3+3 location=embedded\nHash type=sha256 size=32\nCandidateCDHash sha256=4c2e9b0a7d13f58e6a29c0b47d1e83f5a6b9c2d0\nCandidateCDHashFull sha256=4c2e9b0a7d13f58e6a29c0b47d1e83f5a6b9c2d0e1f2a3b4c5d6e7f8091a2b3c\nHash choices=sha256\nCMSDigest=4c2e9b0a7d13f58e6a29c0b47d1e83f5a6b9c2d0e1f2a3b4c5d6e7f8091a2b3c\nCMSDigestType=2\nCDHash=4c2e9b0a7d13f58e6a29c0b47d1e83f5a6b9c2d0\nSignature size=1720\nAuthority=semio code signing worker-m08\nSigned Time=17. Dec 2026 at 15:23:05\nInfo.plist entries=7\nTeamIdentifier=not set\nSealed Resources version=2 rules=13 files=1\nInternal requirements count=1 size=112\n",
+   "expected": {
+    "identifier": "tech.semio.fleet.host",
+    "team": null,
+    "adhoc": false,
+    "cdhash": "4c2e9b0a7d13f58e6a29c0b47d1e83f5a6b9c2d0",
+    "class": "stable"
+   }
+  },
+  {
+   "name": "a linker-signed ad-hoc build is bound to its bytes",
+   "text": "# designated => cdhash H\"91d0e2c3b4a5968778695a4b3c2d1e0f9a8b7c6d\"\n\nExecutable=/Users/worker/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost\nIdentifier=SemioFleetHost\nFormat=Mach-O thin (arm64)\nCodeDirectory v=20400 size=530 flags=0x20002(adhoc,linker-signed) hashes=13+0 location=embedded\nHash type=sha256 size=32\nCandidateCDHash sha256=91d0e2c3b4a5968778695a4b3c2d1e0f9a8b7c6d\nCDHash=91d0e2c3b4a5968778695a4b3c2d1e0f9a8b7c6d\nSignature=adhoc\nInfo.plist=not bound\nTeamIdentifier=not set\nSealed Resources=none\nInternal requirements=none\n",
+   "expected": {
+    "identifier": "SemioFleetHost",
+    "team": null,
+    "adhoc": true,
+    "cdhash": "91d0e2c3b4a5968778695a4b3c2d1e0f9a8b7c6d",
+    "class": "cdhash"
+   }
+  },
+  {
+   "name": "a certificate of a team is no stable identity of the machine",
+   "text": "designated => anchor apple generic and identifier \"tech.semio.fleet.host\" and (certificate leaf[field.1.2.840.113635.100.6.1.9] /* exists */ or certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = AB12CD34EF)\n\nExecutable=/Users/worker/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost\nIdentifier=tech.semio.fleet.host\nFormat=app bundle with Mach-O thin (arm64)\nCDHash=0a1b2c3d4e5f60718293a4b5c6d7e8f901234567\nAuthority=Developer ID Application: Example Vendor (AB12CD34EF)\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\nTeamIdentifier=AB12CD34EF\n",
+   "expected": {
+    "identifier": "tech.semio.fleet.host",
+    "team": "AB12CD34EF",
+    "adhoc": false,
+    "cdhash": "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567",
+    "class": "certificate"
+   }
+  },
+  {
+   "name": "a foreign identifier with a certificate leaf is no stable identity",
+   "text": "designated => identifier \"com.example.tool\" and certificate leaf = H\"e38e2bd3951addd850c22c37692c7d6635893a08\"\n\nIdentifier=com.example.tool\nTeamIdentifier=not set\nCDHash=ffeeddccbbaa99887766554433221100ffeeddcc\n",
+   "expected": {
+    "identifier": "com.example.tool",
+    "team": null,
+    "adhoc": false,
+    "cdhash": "ffeeddccbbaa99887766554433221100ffeeddcc",
+    "class": "certificate"
+   }
+  },
+  {
+   "name": "an unsigned binary",
+   "text": "\n/Users/worker/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost: code object is not signed at all\n",
+   "expected": {
+    "identifier": null,
+    "team": null,
+    "adhoc": false,
+    "cdhash": null,
+    "class": "unsigned"
+   }
+  },
+  {
+   "name": "an answer without a requirement line",
+   "text": "\nIdentifier=tech.semio.repo\nCDHash=XYZ\n",
+   "expected": {
+    "identifier": "tech.semio.repo",
+    "team": null,
+    "adhoc": false,
+    "cdhash": null,
+    "class": "unknown"
+   }
+  }
+ ],
+ "tcc": [
+  {
+   "name": "the header and the continuation lines are dropped, every entry is kept",
+   "text": "Timestamp               Ty Process[PID:TID]\n2026-12-21 09:14:03.512 Df tccd[412:2c8f1] [com.apple.TCC:access] AUTHREQ_ATTRIBUTION: msgID=412.1187, attribution={responsible={TCCDProcess: identifier=tech.semio.fleet.host, pid=48211, auid=501, euid=501, responsible_path=/Users/worker/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost, binary_path=/Users/worker/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost}, requesting={TCCDProcess: identifier=tech.semio.repo, pid=48230, auid=501, euid=501, binary_path=/Users/worker/.local/bin/repo},},\n2026-12-21 09:14:03.514 Df tccd[412:2c8f1] [com.apple.TCC:access] AUTHREQ_SUBJECT: msgID=412.1187, subject=tech.semio.fleet.host,\n\tcontinued message line\n2026-12-21 09:14:03.520 I  tccd[412:2c8f1] [com.apple.TCC:access] AUTHREQ_RESULT: msgID=412.1187, authValue=2, authReason=4, authVersion=1, desired_auth=0, error=(null),\n2026-12-21 09:15:41.007 E  tccd[412:2c901] [com.apple.TCC:access] Failed to match existing code requirement for subject tech.semio.repo and service kTCCServiceSystemPolicyAllFiles\n",
+   "expected": {
+    "lines": [
+     {
+      "at": "2026-12-21 09:14:03.512",
+      "type": "Df",
+      "process": "tccd",
+      "pid": 412,
+      "text": "[com.apple.TCC:access] AUTHREQ_ATTRIBUTION: msgID=412.1187, attribution={responsible={TCCDProcess: identifier=tech.semio.fleet.host, pid=48211, auid=501, euid=501, responsible_path=/Users/worker/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost, binary_path=/Users/worker/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/Semio"
+     },
+     {
+      "at": "2026-12-21 09:14:03.514",
+      "type": "Df",
+      "process": "tccd",
+      "pid": 412,
+      "text": "[com.apple.TCC:access] AUTHREQ_SUBJECT: msgID=412.1187, subject=tech.semio.fleet.host,"
+     },
+     {
+      "at": "2026-12-21 09:14:03.520",
+      "type": "I",
+      "process": "tccd",
+      "pid": 412,
+      "text": "[com.apple.TCC:access] AUTHREQ_RESULT: msgID=412.1187, authValue=2, authReason=4, authVersion=1, desired_auth=0, error=(null),"
+     },
+     {
+      "at": "2026-12-21 09:15:41.007",
+      "type": "E",
+      "process": "tccd",
+      "pid": 412,
+      "text": "[com.apple.TCC:access] Failed to match existing code requirement for subject tech.semio.repo and service kTCCServiceSystemPolicyAllFiles"
+     }
+    ],
+    "truncated": false
+   }
+  },
+  {
+   "name": "only the last entries are kept and their messages are cut",
+   "text": "Timestamp               Ty Process[PID:TID]\n2026-12-21 09:14:03.512 Df tccd[412:2c8f1] [com.apple.TCC:access] AUTHREQ_ATTRIBUTION: msgID=412.1187, attribution={responsible={TCCDProcess: identifier=tech.semio.fleet.host, pid=48211, auid=501, euid=501, responsible_path=/Users/worker/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost, binary_path=/Users/worker/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost}, requesting={TCCDProcess: identifier=tech.semio.repo, pid=48230, auid=501, euid=501, binary_path=/Users/worker/.local/bin/repo},},\n2026-12-21 09:14:03.514 Df tccd[412:2c8f1] [com.apple.TCC:access] AUTHREQ_SUBJECT: msgID=412.1187, subject=tech.semio.fleet.host,\n2026-12-21 09:14:03.520 I  tccd[412:2c8f1] [com.apple.TCC:access] AUTHREQ_RESULT: msgID=412.1187, authValue=2, authReason=4, authVersion=1, desired_auth=0, error=(null),\n2026-12-21 09:15:41.007 E  tccd[412:2c901] [com.apple.TCC:access] Failed to match existing code requirement for subject tech.semio.repo and service kTCCServiceSystemPolicyAllFiles\n",
+   "maximumLines": 2,
+   "textCharacters": 40,
+   "expected": {
+    "lines": [
+     {
+      "at": "2026-12-21 09:14:03.520",
+      "type": "I",
+      "process": "tccd",
+      "pid": 412,
+      "text": "[com.apple.TCC:access] AUTHREQ_RESULT: m"
+     },
+     {
+      "at": "2026-12-21 09:15:41.007",
+      "type": "E",
+      "process": "tccd",
+      "pid": 412,
+      "text": "[com.apple.TCC:access] Failed to match e"
+     }
+    ],
+    "truncated": true
+   }
+  },
+  {
+   "name": "a window without an entry",
+   "text": "Timestamp               Ty Process[PID:TID]\n",
+   "expected": {
+    "lines": [],
+    "truncated": false
+   }
+  },
+  {
+   "name": "a line without a pid is no entry",
+   "text": "2026-12-21 09:14:03.512 Df tccd [com.apple.TCC:access] REQUEST\n",
+   "expected": {
+    "lines": [],
+    "truncated": false
+   }
+  }
+ ],
+ "predicate": "subsystem == \"com.apple.TCC\" AND (eventMessage CONTAINS \"tech.semio.repo\" OR eventMessage CONTAINS \"tech.semio.fleet.host\" OR eventMessage CONTAINS \"tech.semio.fleet.worker-status.client\")"
+}

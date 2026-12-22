@@ -78,6 +78,9 @@ use semio_framework_2d_compute::Engine as _;
 #[path = "🧪️tests/🔬️drawing-kernel/🦀️.rs"]
 mod drawing_kernel_tests;
 #[cfg(test)]
+#[path = "🧪️tests/🔬️scene-style/🦀️.rs"]
+mod scene_style_tests;
+#[cfg(test)]
 #[path = "🧪️tests/🔬️path-segment-json/🦀️.rs"]
 mod path_segment_json_tests;
 // #endregion 🔖️Tests

@@ -129,7 +129,7 @@ pub mod derived_composition {
             .schemas([crate::schema::semio_drawing_artifact_schema_descriptor()])
             .document_codec_bare::<SemioDrawingSnapshot, crate::schema::mutations::SemioDrawingMutation>(crate::schema::snapshot::STDIO_SEMIODRAWING_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.semio", standard: StandardId("v1"), subset: SubsetId("drawing") })
             .subset_validators(std::slice::from_ref(validator_entry()))
-            .inferences([crate::schema::inferences::semio_drawing_artifact_inference_descriptor()]);
+            .snapshot_inference::<crate::schema::inferences::SemioDrawingInference, _>(crate::schema::inferences::semio_drawing_artifact_inference_descriptor());
         builder
     }
 

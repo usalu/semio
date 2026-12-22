@@ -1,0 +1,3 @@
+"👁️ The evaluated program of a generation2d document."
+type Generation2dEvaluationInference { evaluation: JSON layers: [JSON!]! }
+scalar JSON

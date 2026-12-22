@@ -1,0 +1,199 @@
+[
+  {
+    "name": "later exact test wins over nearer preceding header",
+    "mode": "file",
+    "text": "> nx run first:build\n> nx run second:build\nerror: expected fixture\nwarning: gap\n(fail) exact fixture case [1ms]\n(fail) later case [1ms]\n",
+    "expected": {
+      "kind": "bun-test",
+      "task": "exact fixture case",
+      "line": "error: expected fixture"
+    }
+  },
+  {
+    "name": "nearest header wins when exact test never arrives",
+    "mode": "file",
+    "text": "> nx run first:build\n> nx run second:build\nerror: expected fixture\nwarning: gap\n> nx run third:build\n",
+    "expected": {
+      "kind": "bun-test",
+      "task": "second:build",
+      "line": "error: expected fixture"
+    }
+  },
+  {
+    "name": "a terminal newline remains a blank panic continuation in a file log",
+    "mode": "file",
+    "text": "thread 'worker' panicked at x:\n",
+    "expected": {
+      "kind": "panic",
+      "task": "worker",
+      "line": "thread 'worker' panicked at x: "
+    }
+  },
+  {
+    "name": "a forwarded terminal newline is not a panic continuation",
+    "mode": "forwarded",
+    "text": "thread 'worker' panicked at x:\r\n",
+    "expected": {
+      "kind": "panic",
+      "task": "worker",
+      "line": "thread 'worker' panicked at x:"
+    }
+  },
+  {
+    "name": "short lines across buffer boundaries retain order",
+    "mode": "file",
+    "text": "n\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nerror[E001]: failure\nerror: could not compile `crate-a`\n",
+    "expected": {
+      "kind": "cargo",
+      "task": "crate-a",
+      "line": "error[E001]: failure"
+    }
+  },
+  {
+    "name": "invalid UTF-8 bytes stay lossy",
+    "mode": "forwarded",
+    "text": [
+      101,
+      114,
+      114,
+      111,
+      114,
+      58,
+      32,
+      105,
+      110,
+      118,
+      97,
+      108,
+      105,
+      100,
+      32,
+      255,
+      32,
+      98,
+      121,
+      116,
+      101,
+      115,
+      10,
+      40,
+      102,
+      97,
+      105,
+      108,
+      41,
+      32,
+      102,
+      105,
+      120,
+      116,
+      117,
+      114,
+      101,
+      32,
+      91,
+      49,
+      109,
+      115,
+      93,
+      10
+    ],
+    "expected": {
+      "kind": "bun-test",
+      "task": "fixture",
+      "line": "error: invalid � bytes"
+    }
+  },
+  {
+    "name": "failure search allows an absent continuation at EOF",
+    "mode": "file",
+    "text": "thread 'worker' panicked at x:",
+    "expected": {
+      "kind": "panic",
+      "task": "worker",
+      "line": "thread 'worker' panicked at x:"
+    }
+  },
+  {
+    "name": "the scan budget excludes a later crate summary",
+    "mode": "file",
+    "text": "> nx run first:build\nerror[E0111]: short window\nerror: could not compile `later-crate`\n",
+    "maximumBytes": 47,
+    "expected": {
+      "kind": "cargo",
+      "task": "first:build",
+      "line": "error[E0111]: short window"
+    }
+  },
+  {
+    "name": "a file byte cap can interrupt a UTF-8 sequence",
+    "mode": "file",
+    "text": "error: 🧬\n(fail) outside the window [1ms]\n",
+    "maximumBytes": 9,
+    "expected": {
+      "kind": "bun-test",
+      "line": "error: �"
+    }
+  },
+  {
+    "name": "terminal Cargo admission refusal identifies the blocked unit",
+    "mode": "file",
+    "text": "semio-build-scheduler: [admission-tempfail] waited 120 s in the compiler queue\n[unit-cache] [admission-tempfail] NOT RUN (capacity, retry later): parent memory wait limit reached for semio_framework_value_native_clone_engine, not a compile error, after 212 s; retry with more capacity or an eligible worker\nerror: could not compile `failed-crate`\n",
+    "expected": {
+      "kind": "compiler-admission",
+      "task": "semio_framework_value_native_clone_engine",
+      "line": "[unit-cache] [admission-tempfail] NOT RUN (capacity, retry later): parent memory wait limit reached for semio_framework_value_native_clone_engine, not a compile error, after 212 s; retry with more capacity or an eligible worker"
+    }
+  },
+  {
+    "name": "forwarded final refusal stays a compiler admission failure",
+    "mode": "forwarded",
+    "text": "[admission-tempfail] NOT RUN (capacity, retry later): parent memory wait limit reached for tool_unit, not a compile error, after 120 s\r\nerror: could not compile `failed-crate`\r\n",
+    "expected": {
+      "kind": "compiler-admission",
+      "task": "tool_unit",
+      "line": "[admission-tempfail] NOT RUN (capacity, retry later): parent memory wait limit reached for tool_unit, not a compile error, after 120 s"
+    }
+  },
+  {
+    "name": "interim broker wait alone is not a terminal admission failure",
+    "mode": "file",
+    "text": "semio-build-scheduler: [admission-tempfail] waited 120 s in the compiler queue\nerror: could not compile `failed-crate`\n",
+    "expected": {
+      "kind": "cargo",
+      "task": "failed-crate",
+      "line": "error: could not compile `failed-crate`"
+    }
+  },
+  {
+    "name": "an earlier real rustc error remains the first diagnostic",
+    "mode": "file",
+    "text": "error[E0425]: cannot find value\n[unit-cache] [admission-tempfail] NOT RUN (capacity, retry later): parent memory wait limit reached for semio_framework_value_native_clone_engine, not a compile error, after 212 s; retry with more capacity or an eligible worker\nerror: could not compile `failed-crate`\n",
+    "expected": {
+      "kind": "cargo",
+      "task": "failed-crate",
+      "line": "error[E0425]: cannot find value"
+    }
+  },
+  {
+    "name": "quoted capacity text is not a wrapper refusal",
+    "mode": "file",
+    "text": "fixture quoted [admission-tempfail] NOT RUN (capacity, retry later): parent memory wait limit reached for tool_unit, not a compile error, after 120 s\nerror: could not compile `failed-crate`\n",
+    "expected": {
+      "kind": "cargo",
+      "task": "failed-crate",
+      "line": "error: could not compile `failed-crate`"
+    }
+  },
+  {
+    "name": "oversized noise is drained before the terminal capacity refusal",
+    "mode": "file",
+    "repeatLeadingBytes": 262144,
+    "text": "(31,2): error TS1234: outside the retained line prefix\n[unit-cache] [admission-tempfail] NOT RUN (capacity, retry later): parent memory wait limit reached for semio_framework_value_snapshot_projection, not a compile error, after 142 s\nerror: could not compile `semio-framework-value-snapshot-projection` (lib)\n",
+    "expected": {
+      "kind": "compiler-admission",
+      "task": "semio_framework_value_snapshot_projection",
+      "line": "[unit-cache] [admission-tempfail] NOT RUN (capacity, retry later): parent memory wait limit reached for semio_framework_value_snapshot_projection, not a compile error, after 142 s"
+    }
+  }
+]

@@ -69,14 +69,14 @@ impl PluginInstanceHandle{
     let header=state.wire_header.ok_or_else(||refused("fixed crossing has no wire header"))?;
     self.begin_loan(driver,purpose,header,false)?;
    }else if state.encoding{
-    driver.dispatch_operation_step(false,false,|cx|{let home=self.home.as_mut().ok_or_else(||refused("encoding lost its native lease"))?;match &mut input{JobInput::Json(source)=>{source.with_home_json(home,cx,&mut |source,home,cx|{home.with_native(cx,|_,_,_,state,cx|{state.controller.as_mut().ok_or_else(||refused("encoding lost its native controller"))?.encode_step(source,cx)?;Ok(())})?;Ok(())})?;},JobInput::Bytes(source)=>{source.with_home_bytes(home,cx,&mut |source,home,cx|{home.with_native(cx,|_,_,_,state,cx|{state.controller.as_mut().ok_or_else(||refused("encoding lost its native controller"))?.encode_bytes_step(source,cx)?;Ok(())})?;Ok(())})?;}}Ok(())})?;
+    driver.dispatch_operation_step(false,false,|cx|{let home=self.home.as_mut().ok_or_else(||refused("encoding lost its native lease"))?;match &mut input{JobInput::Json(source)=>{source.with_home_json(home,cx,&mut |source,home,cx|{home.with_native(cx,|_,_,_,state,cx|{state.controller.as_mut().ok_or_else(||refused("encoding lost its native controller"))?.encode_step(source,cx)?;Ok(())})?;Ok(())})?;},JobInput::Bytes(source)=>{source.with_home_bytes(home,cx,&mut |source,home,cx|{home.with_native(cx,|_,_,_,state,cx|{state.controller.as_mut().ok_or_else(||refused("encoding lost its native controller"))?.encode_byte_view_step(source,cx)?;Ok(())})?;Ok(())})?;}}Ok(())})?;
    }else if state.page{
     driver.dispatch_operation_step(false,false,|cx|{with_controller(&mut self.home,cx,|_,_,state,cx|{state.controller.as_mut().ok_or_else(||refused("page lost its native controller"))?.begin_page_step(cx)?;Ok(())})?;Ok(())})?;
    }else{
     let target=if state.failed{&mut self.guest_fault}else{&mut self.output};let requires_execution=state.execution;
     driver.dispatch_operation_step(requires_execution,false,|cx|{with_controller_pair(&mut self.home,target,cx,|runtime,instance,state,output,cx|{
      let controller=state.controller.as_mut().ok_or_else(||refused("execution lost its native controller"))?;
-     if requires_execution{if !controller.prepare_execution_step(cx)?{return Ok(())}let mut result=None;GuestRelayWakeDriver::execute_current_original(cx,|execution,cx|{result=Some(controller.advance_step(runtime,instance,output,Some(execution),cx));controller.execution_receipt()})?;result.ok_or_else(||refused("scoped execution did not run"))??;}else{controller.advance_step(runtime,instance,output,None,cx)?}Ok(())
+     if requires_execution{if !controller.prepare_execution_step(cx)?{return Ok(())}let mut result=None;GuestRelayWakeDriver::execute_current_original(cx,|execution,cx|{result=Some(controller.advance_step(runtime,instance,output,Some(execution),cx));controller.execution_receipt()})?;result.ok_or_else(||refused("scoped execution did not run"))??;}else{controller.advance_step(runtime,instance,output,None,cx)?}output.read_intermediate(|bytes|driver.publish_partial(bytes));Ok(())
     })?;Ok(())})?;
    }
    semio_framework_async::yield_once().await;

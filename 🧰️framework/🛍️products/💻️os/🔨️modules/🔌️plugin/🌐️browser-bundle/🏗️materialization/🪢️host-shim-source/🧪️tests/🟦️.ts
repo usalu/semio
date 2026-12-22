@@ -47,3 +47,17 @@ describe("generated browser host shim", () => {
     } finally { done(); }
   });
 });
+
+test("post-apply context remains absent without protected authority", async () => {
+  const { createActorHost, done } = await shimModule();
+  try {
+    const host = createActorHost("describe-probe", 1n);
+    expect(host.postApplyEdgeContext!(0)).toBe(-1);
+    expect(host.postApplyEdgeContext!(0xffffffff)).toBe(-1);
+    host.__bindOriginalClock!(() => 1n);
+    const turn = original(vectors.turn);
+    host.__checkoutOriginal!(turn);
+    expect(host.postApplyEdgeContext!(0)).toBe(-1);
+    host.__returnOriginal!(turn);
+  } finally { done(); }
+});

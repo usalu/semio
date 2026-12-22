@@ -1,6 +1,7 @@
 //! 🖌️ Repaint support: the canvas a stroke or fill paints into, its refusals and the painted diff.
 
 use super::*;
+use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageFrame;
 
 /// 🖼️ The image a repaint (a stroke, a region fill) paints into and where it sits: the source image (decoded, so its
 /// profile and metadata ride along), its asset key, and the layer's mask
@@ -130,8 +131,11 @@ pub struct Painted {
 
 /// 🗄️ Files `pixels` repainted on `canvas` as a new content-addressed asset of `layer_id` in the lossless carrier.
 pub fn painted(canvas: Canvas, pixels: Vec<u8>, layer_id: &str) -> Painted {
-    let mut image = canvas.source.clone();
-    image.frames[0].rgba8 = pixels;
+    let source = &canvas.source;
+    let mut frames = Vec::with_capacity(source.frames.len());
+    frames.push(SemioImageFrame { delay_ms: source.frames[0].delay_ms, rgba8: pixels });
+    frames.extend_from_slice(&source.frames[1..]);
+    let image = SemioImageSnapshot { schema: source.schema.clone(), width: source.width, height: source.height, colorspace: source.colorspace, bit_depth: source.bit_depth, frames, icc: source.icc.clone(), metadata: source.metadata.clone() };
     filed(canvas, image, layer_id)
 }
 
@@ -178,10 +182,17 @@ pub fn rect_samples(pixels: &[u8], image_width: u32, x: u32, y: u32, width: u32,
 /// ↩️ The region that restores the rectangle `region` writes, read from `base`'s own samples; `None` when `base` shows no
 /// image there (the layer's pointer and pool are then restored by the whole-image inverse).
 pub fn inverse_pixel_region(region: &RasterPixelRegion, base: &RasterSnapshot) -> Option<RasterPixelRegion> {
-    let target = canvas(&region.layer_id, &region.target, base).ok()?;
-    target.previous.as_ref()?;
-    let frame = target.source.frames.first()?;
-    Some(RasterPixelRegion { samples: rect_samples(&frame.rgba8, target.source.width, region.x, region.y, region.width, region.height)?, ..region.clone() })
+    let view = canvas_view(&region.layer_id, &region.target, base).ok()?;
+    let image = view.image?;
+    let frame = image.frames.first()?;
+    let mut samples = rect_samples(&frame.rgba8, image.width, region.x, region.y, region.width, region.height)?;
+    if view.mask {
+        for pixel in samples.chunks_exact_mut(4) {
+            let coverage = semio_framework_pixels::compositing::layers::mask_coverage([pixel[0], pixel[1], pixel[2], pixel[3]]);
+            pixel.copy_from_slice(&[255, 255, 255, coverage]);
+        }
+    }
+    Some(RasterPixelRegion { layer_id: region.layer_id.clone(), target: region.target.clone(), x: region.x, y: region.y, width: region.width, height: region.height, samples })
 }
 
 /// 🖌️ Applies a validated rectangle to the existing canvas and files the resulting image.

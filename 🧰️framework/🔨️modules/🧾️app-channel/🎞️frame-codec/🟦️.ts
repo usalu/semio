@@ -142,6 +142,10 @@ export function encodeAppFrame(frame: AppFrameValue): Uint8Array {
     writeBytes(out, frame.Emit.output);
     writeBytes(out, frame.Emit.diagnostics);
     writeBytes(out, frame.Emit.child_ops);
+  } else if ("State" in frame) {
+    out.push(APP_FRAME_TAGS.State);
+    writeVarintU64(out, frame.State.in_reply_to);
+    writeBytes(out, frame.State.state);
   } else if ("Draft" in frame) {
     out.push(APP_FRAME_TAGS.Draft);
     writeVarintU64(out, frame.Draft.in_reply_to);
@@ -328,6 +332,8 @@ export function decodeAppFrame(bytes: Uint8Array): AppFrameValue {
     }
     case APP_FRAME_TAGS.Emit:
       return { Emit: { in_reply_to: readVarintU64(bytes, pos), document_ops: readBytes(bytes, pos), config_ops: readBytes(bytes, pos), draft_ops: readBytes(bytes, pos), output: readBytes(bytes, pos), diagnostics: readBytes(bytes, pos), child_ops: readBytes(bytes, pos) } };
+    case APP_FRAME_TAGS.State:
+      return { State: { in_reply_to: readVarintU64(bytes, pos), state: readBytes(bytes, pos) } };
     case APP_FRAME_TAGS.Draft:
       return { Draft: { in_reply_to: readVarintU64(bytes, pos), pack: readBytes(bytes, pos), spr: readBytes(bytes, pos), ops: readStr(bytes, pos) } };
     case APP_FRAME_TAGS.Children:

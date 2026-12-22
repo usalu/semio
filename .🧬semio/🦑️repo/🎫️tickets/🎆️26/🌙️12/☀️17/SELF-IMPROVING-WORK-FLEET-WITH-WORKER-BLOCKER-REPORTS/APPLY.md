@@ -423,3 +423,218 @@ One Sonnet helper per item, each in its own guarded clone built with `make-clone
 | Lock step | identity fence, per-scope seal and resume, parallel installers, real progress total, no-progress bound | `/private/tmp/claude-501/ffl` | `scratchpad/ff/lock/` | `lock-step-fast-follow.md` |
 | Sidecar restarts | start the new one, hand over, drain the old; restart only by import closure; a failed start keeps the old one | `/private/tmp/claude-501/ffs` | `scratchpad/ff/sidecar/` | `sidecar-start-then-drain.md` |
 | Compile gate | on compile-health: blocker for the publishing origin, deduplicated, closed when fixed; the 12-21 14:31 incident as a vector | `/private/tmp/claude-501/ffc` | `scratchpad/ff/compile-gate/` | `compile-gate-blocker.md` |
+
+### Durable copy, made because tmp_cleaner prunes /private/tmp
+
+`~/.local/share/semio/round11/` (17 MB) holds:
+- `manifests/` with the final, role-state, service-verb, host-step, fsmonitor, drift-0122 and worker-status-program manifests. Their `src` points into `srcs/`, named `<new-sha>.<ext>`; all 565 rows were sha-checked.
+- The landing tools: `check.py`, `land.py`, `imp.ts`, `strict/` and `tests/`.
+- `rebase/`: the ready rebase sources and the healer evidence.
+- `common.md`.
+
+The fast-follow deliverables get copied there when the helpers finish.
+
+### Service-verb rebased onto live 03:28 (2026-12-22)
+
+Live moved under the set at 03:28, through puts by g1-m11 on top of m01's 03:11 change. Rows: `scratchpad/sv-rebase/rows.json`, durable copy `~/.local/share/semio/round11/manifests/service-verb-0322.json`.
+
+| File | Live | New |
+|---|---|---|
+| build-surface | 6b7095a33ed6 | 84fb7c45e2a1 |
+| catalog | c2d9acadd09c | fca0db7d3e5a |
+| help fixture | b3ea5f64a90d | 18f6f74f5742 |
+| compact runtime | c2f70d442403 | 6dcad750fceb |
+| help runtime | a6c5c296af91 | a2b243d58e10 |
+
+- The first three are clean 3-way merges. Both runtime files are regenerated with their own generators (`catalogueRuntimeTextV1`, `helpRuntimeTextV1`) by `sv-rebase/gen.ts`.
+- Tests: runtime, help-runtime, help-offline, mesh and build-surface pass. help-snapshot, the main suite, requires and requirements fail identically with live's own files; the sibling lists them as pre-existing.
+- The help failures have one root: `cache gc` uses the flag `--within`, which the catalogue never defines. A live defect, reported to the sibling.
+- **Sibling's follow-up:**
+  - It defined `--within` in the catalogue: value required, valueName `seconds`, operations `cache`, EN/DE text. This fixes g1-server-1235, which also broke the build of `semio-framework-repo-cli-help-data`. The flag came in through g1-m03's base-less put at 12-21 14:32:21.
+  - New catalog fa42a7e61680, runtime cad28ec29431, help runtime 9176209205fc.
+  - My mistake: the help fixture `⚙️operations/🧪️tests/🧫️fixtures/📖️help/🔣️.json` is generated (`helpSnapshotTextV1`), not hand-written. My 3-way merge of it dropped run-record and test-file `--subtree`. The sibling regenerated it (8a5212663c36), and the freeze now runs all three generators.
+  - Result in w: help-snapshot 4/0, operations main 18/5.
+
+### Live repo-cli compile gaps (2026-12-22, coordinator's order)
+
+16 errors in `semio-framework-repo-cli` (from the sibling's `cli-check-0730.log`). Tools: `scratchpad/cli-fix/hist.py` reads puts from the journal (read-only); `gread.py` reads files through the gate; `handland.py` lands with a base check, a rollback copy in `~/.local/share/semio/round11/handland/` and a row in `live-compile-gaps-ledger.md`.
+
+- **Parking** (5 errors):
+  - g1-m03 published ledger and door on 12-21 at 15:00, but never the parking module.
+  - Hand-landed m03's current copy (85c820ad28e8, unchanged since 12-21 04:50) at 04:36:34, base 50d690a94e1b. g1-server published it at 04:36:36, and it stuck.
+- **Groups B–G** (run-record handler, capacity diagnostic, current_plan, `is_install`, `heal_installation`, `exact_file`, exec arity):
+  - g1-m01 published its own fixes to live at 04:41–04:43, so nothing was taken from g1-m03, which holds a different, larger design.
+  - Two test fixtures of m01 were not yet published (`⏩️before-mesh/🔣️.json`, `exact-file.json`); recheck at 05:13.
+  - Helper analysis: `scratchpad/cli-fix/groups.md`.
+- The sibling is to recheck on a fresh resync of b.
+- **Guarding the fix:**
+  - Blocker g1-server-1238 is filed for g1-m03's agent: merge its design onto m01's versions before publishing.
+  - m03's design (read 04:35–04:39) is saved: 18 files in `~/.local/share/semio/unpublished-edits-2026-12-22/g1-m03-design-0435/`. Its worktree now holds m01's versions.
+  - m01's 15 fixed paths are kept in `~/.local/share/semio/round11/m01-fix/`.
+  - `scratchpad/cli-fix/guard.py` has run since 04:52:08, for at most 10 h, over those paths plus the parking module. It accepts based edits and restores the fix after a base-less put, with a ledger row. Stop it after the window's install.
+
+### Fast-follow results (2026-12-22)
+
+- **Compile gate** (`ff/compile-gate/`, report `compile-gate-blocker.md`, 4 batches):
+  - Every base matches live.
+  - Its edit of `🚦️ready/🟦️.ts` is rebased onto my window version (eed9836b42b8 → 870fd2def222, `ff/compile-gate/rebase/merged.ts`).
+- **Sidecar start-then-drain** (`ff/sidecar/`, report `sidecar-start-then-drain.md`, 4 batches, the last cargo-pending):
+  - It conflicts with the window in agent, metrics test and ready.
+  - The helper is rebasing them onto the window and gate versions, keeping both designs (role-state record plus start-then-drain), into `ff/sidecar/manifest.window.json`.
+- **Lock step** (`ff/lock/`, report `lock-step-fast-follow.md`, 2 batches):
+  - `--all` went from aborting at 1800 s to 155 s on a clone. Both window cases are fixed: the scope error, and the detection of missing Cargo entries; the `cargo update` itself is cargo-pending.
+  - Two rows overlap fsmonitor (incremental 🧪️tests `🐍️.py` and `🟦️.ts`). Rebased onto fsmonitor's versions with clean merges in `ff/lock/manifest.after-fsmonitor.json`.
+  - Durable copies of all three sets are in `~/.local/share/semio/round11/manifests/`.
+- **05:13:** m01's two fixtures reached live by themselves (c5ae5fabfe82, 5a3b8bfbe5c2).
+- **05:23:** the open-ready test is still the old 94610d289198 on live and on m01. Left to m01 by the coordinator's decision; ask again after the window's install if m01 is quiet and it is still red (g1-server-1239).
+- **Guard:** no event since 04:52.
+- **Sidecar rebased** (`ff/sidecar/manifest.window.json`, durable `manifests/sidecar-after-gate.json`):
+
+  | File | Base | New |
+  |---|---|---|
+  | agent | 31d3f5d98f8d | 60b7bac9af74 |
+  | ready | 870fd2def222 | 4e9effeb3779 |
+  | metrics test | 849d23da1f90 | b1e0bf9d7adb |
+
+  Both designs are kept: the successor holds its role decisions and writes them on takeover.
+  - Ready main suite in my window copy at load around 40: with the sidecar's ready version, 2 runs had 1 failure each, a different process-adoption test each time. With the gate-only version, 2 runs were clean. Three more runs are pending to decide between load and a real effect.
+- **Lock step plus item 7** (`ff/lock/manifest.with-item7.json`, durable `manifests/lock-step-with-item7.json`, 3 batches, 65 rows):
+  - Two item 7 deletions are normalized to `removed`.
+  - Expected drift only on the two incremental test rows that follow fsmonitor.
+  - The check now covers removed dependencies, unreachable rows, versions and dead lock files: 7998 of cargo's predicted changes found, 363 not. Registry version choice and optional features toggled by a feature change stay with cargo, so the lock step runs on every lock workspace.
+  - Gap found in item 7: 51 lock files of undeclared workspaces; the merged command covers them.
+- **Final drift recheck** (`landing-final.json`, 461 rows, 05:44): answered "ok".
+  - 0 bases drifted and 0 source mismatches.
+  - All my rows are present with my expected new, except the sibling's documented regenerations of the four catalogue rows and its adoption versions of the two 🥾️entry rows. Those adoption versions keep every line my set added.
+
+### Install deadlock after the landing: Stage 1 loader needs a variable old launchers don't set (2026-12-22)
+
+- **Symptom:** since the landing at 05:45:02, every promotion run from the installed native falls back to the stored trampoline 3b97a84e6320 with `implementation-image-required`. This hits the self-reinstall and every `repo test-file`. The sibling stopped the install.
+- **Cause:** my captured loader (`📥️source/🔏️closure/🍞️bun/🟦️.ts`, 659d90a0ab83) reads contents from `SEMIO_CONTENTS_DIRECTORY`.
+  - Every new launcher sets it: promotion canary and self-check, `📥️execution`, the closure execute path, `runSealedDoorV1`, the resident pool and test-rust.
+  - Pre-landing launchers never do. It does not heal by itself, because the install needs promoted-from-live code.
+- **Fix** (`scratchpad/loader-fix/manifest.json`, durable `manifests/loader-default-store.json`):
+  - When the variable is unset, the loader reads from `join(snapshot root, sealed cacheDirectory)`, where the promoter stores the contents. The variable only overrides for isolated stores.
+  - Row: 659d90a0ab83 → 5301d1a8918c, plus a new vector test `🚚️launch/🧪️tests/🏠️default-store/` (JSON, Python model, test).
+  - The test passes 2/0 and fails 0/2 on the old loader; the launch test passes 3/0.
+  - Waiting for the coordinator's OK to land outside the window.
+- **Sidecar check:** 5 runs of the ready main suite with the sidecar's ready version gave 75/1, 75/1, 76/0, 75/1, 75/1; the gate-only version gave 2 clean runs, all at load around 40. This is a likely real flakiness increase; check before the fast follow lands.
+- **Outcome of the loader fix:**
+  - The sibling landed its own equivalent fix at 05:54:59 (`🍞️bun/🟦️.ts` 659d90a0ab83 → 08fe2ce0dbcb): the contents dir falls back to `join(value.root, contentStorePolicy.store)`. State `store` equals sealed `cacheDirectory`. My row was not landed, because the base check refused it on the drift.
+  - My vector test passes 2/0 against the live fix and fails on 659d90a0ab83. Its 3 files are offered to the sibling for the permanent "previous generation's launcher can start this one" check.
+  - Follow-ups:
+    - pin `store` and `cacheDirectory` to one source;
+    - a refusal text that names the module, the variable and the expected directory.
+
+### g1-m03's add-less burst broke repo and the capture (2026-12-22 05:59–06:10)
+
+- **What happened:** g1-m03 published 75 changed files with bases between 05:59:48 and 06:01:06, but none of the 25 new files they import. `repo` failed on the hub (watchdog → `🔖️identity/🐧️linux`, sampling → `🎛️controllers`), and so did the capture (warden 🔁️loop → `📓️alarms`).
+- **The repair:**
+  - Reverted the 5 runtime importers to their bases from the store blobs (06:08:33, 06:09:21), so the gate ran again.
+  - Fetched the 25 new files from m03 through the gate. They are closed over their imports and pass strict parse. Landed them with base absent (06:10:27–06:10:36).
+  - Re-applied m03's 5 versions (06:10:28).
+  - Result: 0 unresolved relative imports across m03's recent files; repo works.
+- **Tooling:** `handland.py` now creates missing directories. A crash on a new directory had let the re-apply run early for about 10 s.
+- **Blocker:** filed for the replica (publishes changes, not additions).
+- **Loader equivalence (coordinator's question):** the sibling's `contentStorePolicy.store` and my sealed `cacheDirectory` are always equal; `🏛️sealed/🌳️state/🟦️.test.ts:92` already pins `store` to `sealedPolicy.cacheDirectory`. Only my 3 vector-test files remain to land.
+- **Vector test landed** (06:11:24, base absent): `🚚️launch/🧪️tests/🏠️default-store/` (`🔣️.json` c53c70f1ecc9, `🐍️.py` 1535f106af6a, `🟦️.ts` b6b95ca1e776).
+- **Pre-capture check** (`scratchpad/precapture/closure-check.py` with `policy.json`, durable copies in `~/.local/share/semio/round11/`):
+  - Read-only; follows the TS closure from the 9 sealed kernel entries. 4581 files in 4.8 s, 0 unresolved on live. Four generated-text specifiers are exempted with EN/DE reasons.
+  - It covers today's gaps.
+  - Rust `mod`/`#[path]` is left to compile-health, because a naive Rust scan gave 131 false positives.
+  - Given to the sibling for its capture loop; it goes into the compile-gate fast follow.
+- **Running:** a helper is listing m03's unpublished new files that live or m03's importers already reference (`scratchpad/m03-new/`).
+
+### 2026-12-22 06:20–07:10: worker recovery, m03 pre-landing, launcher fix
+
+- **Worker recovery:** report in `worker-recovery-0622.md`.
+  - m16 and m01 are in the consent wait; m06's store is not mounted; m12's Go launcher refuses its own node_modules link.
+  - No gate verb can fix any of them; the user steps were given to the coordinator. m10 and m22 are only watched.
+  - node_modules link shapes: m04 is 65 bytes and m12 89 bytes; m01, m05 and m09 gave no answer; the rest are 76 bytes. The sibling's rollout holds back m04, m12, m01, m05 and m09.
+- **m03 pre-landing:** 25 new files that files on live already reference, re-read fresh and landed at 06:57:45. The run-record set (active, failure_scan, launch, owner, receipt.rs) was landed after verifying that m03's published run-record/🦀️.rs (base m01's) declares them. Published 25 of 25; the sibling runs the compile check.
+  - The m01-fix guard was restarted at 06:58 with refreshed expectations.
+- **Plain-mod scan:** `scratchpad/precapture/rust-mods.py` (durable copy in round11) handles stacked and spaced attributes. Its only real gap is 💻️os 🌉️mcp/🎥️view live and session (g1-m14, blocker g1-server-1246).
+- **Launcher fix (c)**, landed at 07:09:40, published 10 of 10:
+  - The fleet entry's boot programs pass an unusable namespace; the declaration is in `🚀️launcher/🥾️fleet-entry/`, and the registry stays at contract 1.
+  - Go suite 139/1 → 185/1; new permanent pre-landing check `🧪️tests/🕰️installed-launcher`, under which the hub seed 973aec85439e, the native fb1d489bee6b and an old Go build all accept the tree.
+  - g1-server-1245 has the notice for m12's agent. Manifest copy: `manifests/launcher-fleet-entry.json`.
+- **Rule for install A:** a change older consumers refuse (for example a contract bump) needs a staged rollout, never one landing.
+- **Track 1 / track 2 (07:25–07:35):** I landed 3 of m03's continuation files at 07:25 (readiness observation `unanswered`, readiness schema `WorkerReadPolicy.unansweredFault`, dashboard fleet store `read_parallel_within`); they hold.
+  - Live then still failed on `run_record::first_failure`, so the sibling's track 2 reverted m03's wave in the native closure (32 files, 07:31–07:35; `~/.local/share/semio/next-install/window/m03-wave-revert-live.json`).
+  - m03's work comes back after the capture as one compiled set: the 46-file list `scratchpad/cli-fix/m03-wave-diff.json`, plus the test-rust command and its APIs.
+- **Guard incident:** my m01-fix guard restored m03's run-record schema at 07:33:12 against the sibling's revert. The revert's put was not yet in the journal, so the guard took it for base-less. The guard is stopped.
+  - `guard.py` now acts only on a published put whose content equals the change (a based put or the hub's own put counts as a real edit); an unattributed change is left alone.
+  - It stays off until the capture.
+
+### 2026-12-22 08:15–08:45: capture be2ef157, native inputs, m02
+
+- **Native inputs not recorded for be2ef157:** the recorder reads build-script stdout at `<unit>/output`, while cargo 1.99 with `CARGO_BUILD_BUILD_DIR` writes `<unit>/run/stdout` (all 18 units in lane p65caed). The producer swallowed the error.
+  - A fix plus post-hoc recording is being built by a helper (`scratchpad/native-inputs/`).
+  - Evidence copies are kept in `~/.local/share/semio/round11/evidence/` (`lane-p65caed`, `root-94529badc403`).
+- **Promotion (corrected):** `promoted.json` starts no compile. Workers compile because their installed repo no longer matches the checkout. Adoption (`adoptPromotedNativeForWorkerV1`) considers only promoted records whose recorded inputs match the worker's tree.
+- **m02:**
+  - The journal fault is on m02 only (local state, not from our landings); the rule "set a bad line aside with a notice" is on the install B list.
+  - The replica is slow, not holding: 344 of 686 heads since 06:00 are not applied, a lag that starts at 06:36. One loop turn took 997 s, of which 985 s were publish.
+  - The likely cause is the whole-history `git log` in `committed_paths`, fixed by item 10 (b). m02 stays out of the rollout.
+- **m14:** native cancelled after 4430 s (repo-cli compile too long).
+- **m20:** failure from the 07:31–07:35 revert window.
+
+### 2026-12-22 ~09:00: restart hangs and the native-inputs result
+
+- **Restart hangs:** the two-signer hypothesis does not separate them. m16 also hangs with the cached bun.
+  - Every hung machine first logs "the service shell cannot list the cache images folder" (/bin/sh, the LaunchAgent program, is refused under ~/Documents).
+  - Restarts inside a living service shell succeed; hangs follow a launchd relaunch of the job (m17: daemon Killed: 9, unit runs=24, lastExitCode 137).
+  - The cure is the host step: SemioFleetHost as the stable responsible process, plus one grant. It is not present on m17 yet.
+  - The coordinator's step 2 (throwaway certificates and TCC test) needs the user's explicit OK, because it changes the keychain, launch agents and privacy prompts.
+- **Native inputs:** fix ready (`scratchpad/native-inputs/manifest.json`, 10 files, bases = live); tests native-inputs 5/5, post-hoc 2/2, release 7/2 unchanged.
+  - The post-hoc record for be2ef157 is verified (observation, binary and source digests, 8326 files).
+  - Adoption still needs a supported function that adds release members to an already published record.
+  - Evidence: `round11/evidence/lane-qf9dfa6` (the real release lane), `lane-p65caed` (preflight), `root-94529badc403`, `posthoc-be2ef157`.
+- **Cold or warm:** the gate's restart-replica, adopt and rebaseline all use `kickstart -k`, so they are cold.
+  - Yesterday's adopts and m18's today were cold and fine with /bin/sh and no host; m17's 08:25 cold start hung. So cold is necessary but not sufficient: the per-machine grant of the service shell decides.
+  - boot.sh survives a killed child.
+  - Install A: warm restarts on macOS. The host stage `fleet-host` plus one Allow per machine is the cure.
+
+### 2026-12-22 09:39: readiness hold landed
+
+- **Landed** (published 5/5): `🚦️ready/🟦️.ts` eed9836b42b8 → ed6b3828c3da and `🚦️ready/🧬️schema/🔣️.json` a5588bbb15c4 → 5c7856352353 (Policy `held`: fleet-host, worker-status, native; refusal `stage-held`, EN/DE, 5-min recheck), plus `🧪️tests/✋️held-stages` (7/0, Python oracle). Existing suites unchanged.
+- **Why:** both observed daemon freezes coincided with these stages starting newly signed processes. m17 froze at native start, the same second it installed own generation c2be21ec; m21 froze within ~1 min of worker-status starting a new host-first service. m11 survived two generation installs, so a race is likely.
+- **Watch:** `scratchpad/cli-fix/watch-hold.py` runs for 75 min over the nine healthy workers.
+- **Next:**
+  - a per-origin release list as a second set;
+  - the host set (`manifests/host-probe-installA.json`) as its own step after install A, per machine with the user present;
+  - the user checklist.
+- **Correction (10:0x):** boot.sh exits with its child's code when the child ran ≥20 s and ended with anything but 75 (`🥾️entry/🐚️.sh` ~131: `… || [ "$elapsed" -ge 20 ]; then exit "$rc"`).
+  - So m17's 08:25 restart was cold after all: watchdog kill (137), shell exit, launchd relaunch, and the new /bin/sh without its grant.
+  - Rule for install A: boot.sh never exits because of a child; it restarts in place.
+- **11:0x, native-inputs fix in install A:** the sibling applied it to ~/.ff after checking all 10 rows (base = live, src = new). There, bun passes 7/7 and both oracles exit 0. Record: `next-install/item10-rebase/native-inputs-applied.json`. Manifest: `~/.local/share/semio/round11/manifests/native-inputs-installA.json`.
+- **11:21:22, heal brake batch 1 landed** (published 9/9; bun 4/0 and the oracle on live).
+  - New: `🏗️build/✋️holds/` (`🔣️holds.json`, schema, module, tests).
+  - Edited: `🛰️sidecar/🟦️.ts` cf31153105aa, `🚦️ready/🟦️.ts` 54011de73798 and `🗂️suites/🔣️.json` 9508588264b9.
+  - Held origins get `SEMIO_REPO_SELF_REINSTALL=off` (with marker `_HELD`) at role launch and at stage spawn. It takes effect at install A's takeover.
+  - Batch 2 (Rust `route()` Held route, unbounded snapshot keyed by contracts, 2 new cargo deps) is for install A: `~/.local/share/semio/round11/manifests/heal-hold-batch2-installA.json`.
+  - Caveat: every landing in the sidecar/readiness closure re-runs repo-mcp, an explicit install, on each worker.
+- **11:42:16:** the stray ADB key pair (`--help`, `--help.pub`, put by g1-m03 at 05:55) was deleted. Rollback copies are 0600 in `~/.local/share/semio/round11/handland/stray-key-0555/`; blocker g1-server-1249.
+- **13:19:46, contract-fit set 1 landed** (published 18/18; fit test 9/0 on live).
+  - Workers no longer compile the CLI: they fit, adopt a green release, wait while ready, or do a first install.
+  - Seven fit contracts.
+  - Workers are excluded from green-heal.
+  - A CLI release is no longer tied to daemon promotion.
+  - Manifest: `scratchpad/contract-fit/manifest.json`; report: `contract-fit/report.md`.
+  - Rollback: `land.py rollback 1 --manifest=…`.
+- **15:3x, from the sibling:** m08 and m13 run receive-only on a stale rebaseline.
+  - The Rust `rebaseline_active()` ignores `resynced.json`, while the JS twin honours it; fixed in install A. Until then their backlogs cannot publish, so the m08 put watcher stays quiet. m13 is also unsealed.
+  - be2ef157 was withdrawn at 15:3x.
+  - m18 and m20 switch back warm to fb1d489b after their dwell.
+- **Readiness-set landing (per-machine stage release, stall fix, serving fix):** tonight, on the sibling's signal that every reachable worker has adopted install A's CLI release (or decided to wait) and has kept beating for 10 min.
+  - Expected between 22:00 and 23:30; at the latest 05:30, otherwise after the promotion's dwell.
+  - Conditions:
+    - one base-checked chain;
+    - install A's release still fits;
+    - every stage stays held (`released` empty);
+    - 15 min watch with rollback.
+  - Healer consent fix: cut-off 18:30 to ride along in install A.
+- **Healer consent fix, applied by the sibling to ~/.ff** (rides along in install A):
+  - 15 files under `🚑️healer/`, all bases = ~/.ff = live; record `item10-rebase/healer-consent-applied.json`; manifest `~/.local/share/semio/round11/manifests/healer-consent-installA.json`.
+  - Tests in ~/.ff: healer 37/0 and loop 15/0, both oracles exit 0.
+  - At install A's takeover the healer is retired and started fresh, because its entry file `🚑️healer/🟨️.mjs` changes. From then on it self-reloads.

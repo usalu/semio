@@ -4,10 +4,13 @@ use semio_framework_pixels::compositing::layers::{RasterStackResult,RasterStackR
 use semio_framework_value::{ValueError,ValueRefusalKind,RetirementDemand,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,OriginalRetirementFailure,OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkPoll,retained_clone::RetainedCloneClose};
 use std::mem::ManuallyDrop;
 
+/// ⏱️ Most compositing units one turn requests; the turn grant and fuel bound it further.
+const COMPOSITE_TURN_UNITS:usize=1<<16;
+
 #[derive(semio_framework_value::RetireOwned)]
 #[value(send_only)]
 struct CompositeData{job:Option<RasterStackJob>,retired:Option<RasterStackRetirement>,output:Option<RasterStackResult>,phase:u8}
-pub struct RasterCompositeWork{document:usize,preparing:ManuallyDrop<Option<RasterStackPreparationWork>>,data:ManuallyDrop<Option<CompositeData>>,retirement:RetainedCloneClose,closing:bool,failed:bool}
+pub struct RasterCompositeWork{document:usize,preparing:ManuallyDrop<Option<RasterStackPreparationWork>>,data:ManuallyDrop<Option<CompositeData>>,retirement:RetainedCloneClose,banded:bool,closing:bool,failed:bool}
 fn refusal(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
 fn progress_only(poll: OriginalRetirementPoll) -> RetainedWorkOutcome<RetainedCloneStep,OriginalRetirementFailure> {
     match poll {
@@ -17,7 +20,16 @@ fn progress_only(poll: OriginalRetirementPoll) -> RetainedWorkOutcome<RetainedCl
 }
 impl RasterCompositeWork{
     pub fn new(document:&RasterSnapshot)->Result<Self,ValueError>{Self::from_layers(document,&document.layers,false)}
-    pub fn from_layers(document:&RasterSnapshot,layers:&[RasterLayerNode],editable:bool)->Result<Self,ValueError>{let preparing=if editable{RasterStackPreparationWork::for_edit(document,layers)}else{RasterStackPreparationWork::from_layers(document,layers)}?;Ok(Self{document:document as*const _ as usize,preparing:ManuallyDrop::new(Some(preparing)),data:ManuallyDrop::new(Some(CompositeData{job:None,retired:None,output:None,phase:0})),retirement:Default::default(),closing:false,failed:false})}
+    pub fn from_layers(document:&RasterSnapshot,layers:&[RasterLayerNode],editable:bool)->Result<Self,ValueError>{let preparing=if editable{RasterStackPreparationWork::for_edit(document,layers)}else{RasterStackPreparationWork::from_layers(document,layers)}?;Ok(Self{document:document as*const _ as usize,preparing:ManuallyDrop::new(Some(preparing)),data:ManuallyDrop::new(Some(CompositeData{job:None,retired:None,output:None,phase:0})),retirement:Default::default(),banded:false,closing:false,failed:false})}
+    /// 🎞️ Composites one tile row at a time: the owner stays on the job, publishing [`RasterCompositeWork::band`] until it is closed, and never yields a whole result.
+    pub fn banded(mut self)->Self{self.banded=true;self}
+    fn job(&self)->Option<&RasterStackJob>{self.data.as_ref().filter(|data|!self.closing&&!self.failed&&data.phase==3).and_then(|data|data.job.as_ref())}
+    /// 🎞️ Canvas width and height, first row of the finished band and its packed RGBA rows.
+    pub fn band(&self)->Option<(u32,u32,u32,&[u8])>{self.job()?.band()}
+    /// 🎞️ Releases the finished band so compositing continues.
+    pub fn next_band(&mut self){if let Some(job)=self.data.as_mut().and_then(|data|data.job.as_mut()){job.next_band();}}
+    /// 🫥️ Whether the planned stack holds no visible pixel layer; false until planning finished.
+    pub fn is_empty_stack(&self)->bool{self.job().is_some_and(RasterStackJob::is_empty_stack)}
     pub fn output_ready(&self)->bool{!self.closing&&!self.failed&&self.data.as_ref().is_some_and(|data|data.phase==6&&data.output.is_some())}
     pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if self.closing||self.failed||!(1..=32768).contains(&body){return Err(refusal("raster.composite-work-inactive"))}let data=self.data.as_ref().ok_or_else(||refusal("raster.composite-work-transferred"))?;match data.phase{0=>if self.preparing.as_ref().unwrap().output_ready(){Ok(RetirementDemand{depth:1,..Default::default()})}else{self.preparing.as_ref().unwrap().demands(body)},2=>self.preparing.as_ref().unwrap().close_demands(body),3=>Ok(data.job.as_ref().unwrap().next_work_demand()),5=>data.retired.as_ref().unwrap().owner.selected_demand(body),_=>Ok(RetirementDemand{depth:1,..Default::default()})}}
     pub fn advance(&mut self,document:&RasterSnapshot,body:usize,effect:&mut RetainedAllocationEffect<'_>)
@@ -42,9 +54,10 @@ impl RasterCompositeWork{
                 progress_only(self.preparing.as_mut().unwrap().close_step(body,effect))
             }
             3 => {
-                let turn = advance_stack_turn(data.job.as_mut().unwrap(),256,effect);
+                let turn = advance_stack_turn(data.job.as_mut().unwrap(),COMPOSITE_TURN_UNITS,effect);
+                let banded = self.banded;
                 RetainedWorkOutcome { result:turn.result.map(|(state,progress)|{
-                    if state.done { data.phase=4; }
+                    if state.done && !banded { data.phase=4; }
                     RetainedCloneStep::Progress(progress)
                 }).map_err(Into::into),work:turn.work }
             }
@@ -70,7 +83,9 @@ impl RasterCompositeWork{
                         let turn = self.preparing.as_mut().unwrap().take_input(grant);
                         turn.result.map(|output| {
                             if let Some((input,progress))=output {
-                                data.job=Some(RasterStackJob::new(input));
+                                let mut job=RasterStackJob::new(input);
+                                if self.banded { job.banded(); }
+                                data.job=Some(job);
                                 self.preparing.as_mut().unwrap().cancel();
                                 data.phase=2;
                                 RetainedCloneStep::Progress(progress)

@@ -6,7 +6,7 @@
 
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{angle, counter_clockwise, dist, from_point2, loop_of, rectangle, same, signed_area, P};
-use crate::editor::bim::gestures::session::{snap_mark, Pointer, Step, Tool, ToolContext, ToolEvent, STOREY_MISSING, TYPE_MISSING};
+use crate::editor::bim::gestures::session::{snap_mark, GestureKey, Pointer, Step, Tool, ToolContext, ToolEvent, STOREY_MISSING, TYPE_MISSING};
 use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
 use semio_s_artifact_bim_model_entities::editor::bim::entities::ceilings::DEFAULT_DROP;
 use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::spaces::{SpaceRoom, SpaceStatus};
@@ -101,7 +101,8 @@ impl Area {
 
     fn space_at(&self, ctx: &mut ToolContext<'_>, at: P) -> Step {
         let Some(storey) = ctx.storey().map(str::to_string) else { return Step::refuse(STOREY_MISSING) };
-        let listed = ctx.snapshot.spaces.iter().filter(|(_, space)| space.storey == storey).filter_map(|(id, _)| ctx.inference.spaces.get(id)).find(|room| encloses(room, at));
+        let shown = ctx.shown();
+        let listed = ctx.snapshot.spaces.iter().filter(|(id, space)| space.storey == storey && shown.element(id)).filter_map(|(id, _)| ctx.inference.spaces.get(id)).find(|room| encloses(room, at));
         let room = match listed {
             Some(room) => Some(room.clone()),
             None => {
@@ -153,6 +154,17 @@ pub fn ridge_direction(ring: &[P]) -> f64 {
 impl Tool for Area {
     fn anchor(&self) -> Option<P> {
         self.vertices.last().copied()
+    }
+
+    fn key(&mut self, _ctx: &mut ToolContext<'_>, key: GestureKey) -> Option<Step> {
+        match key {
+            GestureKey::Back => {
+                self.pressed = None;
+                self.vertices.pop();
+                Some(Step::default())
+            }
+            _ => None,
+        }
     }
 
     fn event(&mut self, ctx: &mut ToolContext<'_>, event: &ToolEvent) -> Step {

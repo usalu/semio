@@ -48,12 +48,12 @@ export function registerTagsAppframeVariantPerTests(): void {
     expect(() => decodeDocumentArchiveBytes(Uint8Array.from([2]))).toThrow("unsupported or missing version");
   });
   it("carries one exact recursive document archive through actor request and event wires", () => {
-    const archive = Array.from(encodeDocumentArchiveBytes(documentArchive));
+    const archive = encodeDocumentArchiveBytes(documentArchive);
     const clientInstanceId = "12345678-1234-4123-8123-123456789abc";
     expect(decodeBackboneWorkerRequest(encodeBackboneWorkerRequest({ kind: "send", documentId: "root-1", clientInstanceId, message: { kind: "localDocumentArchive", archive } }))).toEqual({ kind: "send", documentId: "root-1", clientInstanceId, message: { kind: "localDocumentArchive", archive } });
     expect(decodeBackboneWorkerResponse(encodeBackboneWorkerResponse({ kind: "event", documentId: "root-1", clientInstanceId, event: { kind: "documentArchiveReplaced", archive } }))).toEqual({ kind: "event", documentId: "root-1", clientInstanceId, event: { kind: "documentArchiveReplaced", archive } });
-    expect(() => encodeBackboneWorkerRequest({ kind: "send", documentId: "root-1", clientInstanceId, message: { kind: "localDocumentArchive", archive: [2] } })).toThrow("unsupported or missing version");
-    expect(() => encodeBackboneWorkerResponse({ kind: "event", documentId: "root-1", clientInstanceId, event: { kind: "documentArchiveReplaced", archive: [2] } })).toThrow("unsupported or missing version");
+    expect(() => encodeBackboneWorkerRequest({ kind: "send", documentId: "root-1", clientInstanceId, message: { kind: "localDocumentArchive", archive: Uint8Array.of(2) } })).toThrow("unsupported or missing version");
+    expect(() => encodeBackboneWorkerResponse({ kind: "event", documentId: "root-1", clientInstanceId, event: { kind: "documentArchiveReplaced", archive: Uint8Array.of(2) } })).toThrow("unsupported or missing version");
   });
   /**
    * 🔒️ Cross-language drift guard: the exact same fixture values and golden hex committed in
@@ -87,6 +87,9 @@ export function registerTagsAppframeVariantPerTests(): void {
       ["ReadChildren", { ReadChildren: { seq: 1 } }],
       ["ReadChildHeads", { ReadChildHeads: { seq: 1 } }],
       ["ReadHistory", { ReadHistory: { seq: 1 } }],
+      ["ReadDraft", { ReadDraft: { seq: 1 } }],
+      ["ReadState", { ReadState: { seq: 1, query: [123, 125] } }],
+      ["ApplyViewOps", { ApplyViewOps: { seq: 1, held: 3, config_ops: [1], draft_ops: [2] } }],
     ];
           const commandGoldenHex: Readonly<Record<string, string>> = {
       ConfigCommand: "00010109",
@@ -109,6 +112,9 @@ export function registerTagsAppframeVariantPerTests(): void {
       ReadChildren: "0f01",
       ReadChildHeads: "2a01",
       ReadHistory: "1001",
+      ReadDraft: "3101",
+      ReadState: "3301027b7d",
+      ApplyViewOps: "32010301010102",
     };
           const frameFixtures: readonly (readonly [string, AppFrameValue])[] = [
       ["Done", { Done: { in_reply_to: 1 } }],
@@ -124,6 +130,7 @@ export function registerTagsAppframeVariantPerTests(): void {
       ["Error", { Error: { in_reply_to: null, fault: [99], report: [] } }],
       ["Emit", { Emit: { in_reply_to: 1, document_ops: [1], config_ops: [], draft_ops: [], output: [2], diagnostics: [], child_ops: [] } }],
       ["Draft", { Draft: { in_reply_to: 1, pack: [1], spr: [2], ops: "d" } }],
+      ["State", { State: { in_reply_to: 1, state: [123, 125] } }],
       ["Children", { Children: { in_reply_to: 1, entries: [{ slot: "s", child_id: "c", dialect: "d", envelope_pack: [1], owner: "" }] } }],
       ["ChildrenOfAMember", { Children: { in_reply_to: 1, entries: [{ slot: "s", child_id: "c", dialect: "d", envelope_pack: [1], owner: "content/forms-1" }] } }],
       ["ChildHeads", { ChildHeads: { in_reply_to: 1, entries: [{ slot: "s", child_id: "c", dialect: "d", head_pack: [1], owner: "" }] } }],
@@ -147,6 +154,7 @@ export function registerTagsAppframeVariantPerTests(): void {
       Error: "0900016300",
       Emit: "0a010101000001020000",
       Draft: "0b01010101020164",
+      State: "2301027b7d",
       Children: "0c0101017301630164010100",
       ChildrenOfAMember: "0c010101730163016401010f636f6e74656e742f666f726d732d31",
       ChildHeads: "200101017301630164010100",

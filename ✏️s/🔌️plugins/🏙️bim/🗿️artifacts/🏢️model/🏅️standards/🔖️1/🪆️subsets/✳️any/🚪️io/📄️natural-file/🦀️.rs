@@ -1,0 +1,86 @@
+//! 📄️ The natural file of the BIM editor: an IFC file. Opening reads IFC 2x3 or IFC4 into a model, saving writes IFC4.
+//! What the importer could not take over is kept in the model as the issue [`REPORT_ID`], so it is listed with the other issues until the person resolves or deletes it.
+//!
+//! @see ../📥️import/🏗️ifc — the importer this module calls.
+
+use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::export_ifc4;
+use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::stream::IfcCursor;
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ClashRef, IssuePriority, IssueStatus};
+use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Issue, ModelSnapshot};
+use semio_plugin::{MediaError, NaturalFileCodec, NATURAL_FILE_PORT};
+use std::collections::BTreeMap;
+
+/// 🪪️ The natural file declaration: IFC, the format the shell routes `.ifc` files by.
+pub const CODEC: NaturalFileCodec = NaturalFileCodec { format_kind: "s.stdio.ifc@4", extension: ".ifc", media_type: "application/x-ifc", binary: false };
+/// 🧾️ The id of the issue that lists what an import left out.
+pub const REPORT_ID: &str = "ifc-import-report";
+/// 📏️ The most notes the report spells out; the rest is counted.
+pub const REPORT_LINES: usize = 200;
+/// 🔢️ The most entity classes the headline of the report names.
+pub const REPORT_KINDS: usize = 6;
+
+fn refused(message: impl Into<String>) -> MediaError {
+    MediaError::Payload(NATURAL_FILE_PORT.to_string(), message.into())
+}
+
+/// 🧮️ How many items the notes leave out and of which entity classes: a note of the form `CLASS: 3 not imported …` counts three, every other note one.
+fn summary(notes: &[String]) -> (usize, String) {
+    let mut kinds = BTreeMap::<&str, usize>::new();
+    for note in notes {
+        let mut words = note.split([' ', ':']).filter(|word| !word.is_empty());
+        let kind = words.next().unwrap_or_default();
+        let count = words.next().and_then(|word| word.parse::<usize>().ok()).filter(|_| note.starts_with(&format!("{kind}: "))).unwrap_or(1);
+        *kinds.entry(kind).or_default() += count;
+    }
+    let total = kinds.values().sum();
+    let mut listed = kinds.iter().take(REPORT_KINDS).map(|(kind, count)| format!("{kind} {count}")).collect::<Vec<_>>().join(", ");
+    if kinds.len() > REPORT_KINDS {
+        listed.push_str(", …");
+    }
+    (total, listed)
+}
+
+fn report(model: &mut ModelSnapshot, notes: &[String]) {
+    if notes.is_empty() {
+        return;
+    }
+    let mut description = notes.iter().take(REPORT_LINES).cloned().collect::<Vec<_>>().join("\n");
+    if notes.len() > REPORT_LINES {
+        description.push_str(&format!("\n… +{}", notes.len() - REPORT_LINES));
+    }
+    let (total, kinds) = summary(notes);
+    model.issues.cold_insert(
+        REPORT_ID.to_string(),
+        Issue {
+            title: format!("IFC import: {total} not imported ({kinds}) / IFC-Import: {total} nicht übernommen ({kinds})"),
+            description,
+            status: IssueStatus::Open,
+            priority: IssuePriority::Low,
+            assignee: String::new(),
+            author: "IFC".to_string(),
+            created: "1970-01-01".to_string(),
+            labels: vec!["IFC".to_string()],
+            elements: Vec::new(),
+            clash: None::<ClashRef>,
+            viewpoint: None,
+        },
+    );
+}
+
+/// 📥️ The model of the bytes of an IFC 2x3 or IFC4 file, with the import report when something was left out; the file is read by the incremental [`IfcCursor`].
+pub fn decode(bytes: &[u8]) -> Result<ModelSnapshot, MediaError> {
+    let mut cursor = IfcCursor::default();
+    cursor.push(bytes).map_err(refused)?;
+    let (mut model, notes) = cursor.finish().map_err(refused)?;
+    report(&mut model, &notes);
+    Ok(model)
+}
+
+/// 📤️ The IFC4 file of `model`.
+pub fn encode(model: &ModelSnapshot) -> Result<Vec<u8>, MediaError> {
+    export_ifc4(model).map(|(bytes, _)| bytes).map_err(refused)
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;

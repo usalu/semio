@@ -1,9 +1,13 @@
 //! 🎛️ BIM window chrome: the status line of every window and the measures that set its view parameters (the plan's and the section's view, the world's projection, storey isolation
 //! and section plane). Both are keyed by the window instance the view addresses, read that window's own config, and dispatch `setView`.
 
+use crate::editor::bim::gestures::snap::SnapKind;
+use crate::editor::bim::tool_options::{self, ToolGroup};
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
+use semio_s_artifact_bim_model_kit::editor::bim::utilities;
 use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::ordered_storeys;
 use semio_s_artifact_bim_model_entities::editor::bim::entities::{storey_of, ENTITIES};
-use semio_s_artifact_bim_model_kit::editor::bim::kit::bim_window_action;
+use semio_s_artifact_bim_model_kit::editor::bim::kit::{bim_window_action, Shown};
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, sheet, world};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::{bim_labels, BimLabels};
 use semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::SeverityCounts;
@@ -18,6 +22,9 @@ use semio_plugin::WindowEngagementStatus;
 use semio_plugin::WindowMeasure;
 use std::collections::HashMap;
 
+#[path = "🪜️prompts/🦀️.rs"]
+pub mod prompts;
+
 /// 🪟️ The kind of the window instance a view addresses.
 pub fn addressed_kind(view_state: &ViewModel) -> Option<&str> {
     let id = view_state.window_id.as_deref()?;
@@ -29,8 +36,82 @@ fn count_on(snapshot: &ModelSnapshot, storey: &str) -> usize {
     ENTITIES.iter().filter(|row| !row.library && !matches!(row.kind, "site" | "building" | "storey" | "grid" | "view" | "curtain-panel-override")).map(|row| (row.ids)(snapshot).iter().filter(|id| storey_of(snapshot, id).as_deref() == Some(storey)).count()).sum()
 }
 
-/// 📟️ The status line of the addressed window: the storey it shows (or all), how many elements that is and how many are selected.
-pub fn status(snapshot: &ModelSnapshot, view_state: &ViewModel, plan_storey: Option<&str>, selected: usize) -> String {
+/// 🧾️ What the status line reads beside the model: the storey of a plan, the numbers of selected and hidden elements, the step of the armed gesture, the selected library entries and the
+/// stored tool options.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Facts {
+    pub plan_storey: Option<String>,
+    pub selected: usize,
+    pub hidden: usize,
+    pub stage: u8,
+    /// ⏳️ How far the checks are, in percent, while they are not current.
+    pub checking: Option<u8>,
+    pub library: Vec<String>,
+    pub options: Vec<(String, String)>,
+}
+
+/// 🧾️ The facts of the addressed window that its own config and the app config hold; the caller adds the selection, the step and the library.
+pub fn facts(snapshot: &ModelSnapshot, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel) -> Facts {
+    let count = |hidden: &[String], isolated: &[String]| Shown::of(snapshot, hidden, isolated).hidden_count();
+    let hidden = match addressed_kind(view_state) {
+        Some(plan::WINDOW_KIND_ID) => {
+            let config = plan::config::current(cfg);
+            count(&config.hidden_elements, &config.isolated_elements)
+        }
+        Some(section::WINDOW_KIND_ID) => {
+            let config = section::config::current(cfg);
+            count(&config.hidden_elements, &config.isolated_elements)
+        }
+        Some(world::WINDOW_KIND_ID) => {
+            let config = world::config::current(cfg);
+            count(&config.hidden_elements, &config.isolated_elements)
+        }
+        _ => 0,
+    };
+    Facts { plan_storey: plan_storey(snapshot, cfg, view_state), hidden, options: cfg.snapshot.entries(), ..Facts::default() }
+}
+
+/// 🪛️ The armed tool of the addressed window: its row, when the window is one the tool works in.
+fn armed(view_state: &ViewModel) -> Option<&'static utilities::UtilityRow> {
+    let id = utilities::active(view_state);
+    let kind = addressed_kind(view_state)?;
+    utilities::draws(id).then(|| utilities::UTILITIES.iter().find(|row| row.id == id && row.windows.contains(&kind))).flatten()
+}
+
+/// 🪜️ The line that says which tool is armed, its shortcut and what to do next.
+pub fn tool_step(labels: &BimLabels, row: &utilities::UtilityRow, stage: u8) -> String {
+    let name = (row.label)(labels).as_str().to_string();
+    let name = row.keys.map_or_else(|| name.clone(), |keys| format!("{name} ({})", prompts::shortcut(keys)));
+    let mut parts = vec![name];
+    parts.extend(prompts::step_of(row.id, stage).map(|step| (step.prompt)(labels).to_string()));
+    parts.extend(prompts::keys_of(row.id, stage).into_iter().map(|key| key(labels).to_string()));
+    parts.join(" · ")
+}
+
+fn family_label(labels: &BimLabels, family: tool_options::Family) -> &str {
+    use tool_options::Family;
+    match family {
+        Family::Wall => labels.kind_wall_type.as_str(),
+        Family::CurtainWall => labels.kind_curtain_wall_type.as_str(),
+        Family::Column => labels.kind_column_type.as_str(),
+        Family::Beam => labels.kind_beam_type.as_str(),
+        Family::Slab => labels.kind_slab_type.as_str(),
+        Family::Ceiling => labels.kind_ceiling_type.as_str(),
+        Family::Roof => labels.kind_roof_type.as_str(),
+        Family::Window => labels.kind_window_type.as_str(),
+        Family::Door => labels.kind_door_type.as_str(),
+        Family::Component => labels.kind_family.as_str(),
+    }
+}
+
+/// 🧱️ The line that names the type the armed tool draws with, or says that the library has none.
+pub fn type_in_use(snapshot: &ModelSnapshot, labels: &BimLabels, group: ToolGroup, facts: &Facts) -> String {
+    let kind = family_label(labels, group.family);
+    tool_options::in_use(&group.family.types(snapshot), &facts.options, group, &facts.library).map_or_else(|| BimLabels::named(labels.option_no_type, kind), |(_, name)| format!("{kind}: {name}"))
+}
+
+/// 📟️ The status line of the addressed window: the storey it shows (or all), how many elements that is, how many are selected and how many are hidden.
+pub fn status(snapshot: &ModelSnapshot, view_state: &ViewModel, plan_storey: Option<&str>, selected: usize, hidden: usize) -> String {
     let labels = bim_labels(view_state);
     let mut parts = Vec::new();
     match plan_storey.and_then(|storey| snapshot.storeys.get(storey).map(|row| (storey, row))) {
@@ -41,6 +122,9 @@ pub fn status(snapshot: &ModelSnapshot, view_state: &ViewModel, plan_storey: Opt
         None => parts.push(labels.status_all_storeys.as_str().to_string()),
     }
     parts.push(BimLabels::counted(labels.status_selected, selected));
+    if hidden > 0 {
+        parts.push(BimLabels::counted(labels.status_hidden, hidden));
+    }
     parts.join(" · ")
 }
 
@@ -53,12 +137,12 @@ pub fn problems(labels: &BimLabels, counts: &SeverityCounts) -> String {
 }
 
 /// ⌨️ The entry field of a window: the keyboard twin of the pointer. Typing keeps the line (window transient and presence), Enter gives it to the armed utility as a click, Escape cancels
-/// the gesture and empties the field. The host holds the line while it is typed, so the field publishes no value of its own.
-pub fn entry(window: &str, labels: &BimLabels) -> WindowEngagementInput {
+/// the gesture and empties the field. The host holds the line while it is typed, so the field publishes no value of its own. The placeholder says what the current step takes.
+pub fn entry(window: &str, placeholder: &str) -> WindowEngagementInput {
     WindowEngagementInput {
         id: Some(format!("{window}.entry")),
         value: None,
-        placeholder: Some(labels.entry_placeholder.as_str().to_string()),
+        placeholder: Some(placeholder.to_string()),
         disabled: None,
         on_change: Some(bim_window_action("engagementInput", None)),
         on_submit: Some(bim_window_action("engagementSubmit", None)),
@@ -67,26 +151,28 @@ pub fn entry(window: &str, labels: &BimLabels) -> WindowEngagementInput {
     }
 }
 
-/// 📟️ The engagement of the addressed window: its status line, the problems line and, for every window that has gestures, the entry field.
-pub fn engagements(snapshot: &ModelSnapshot, view_state: &ViewModel, plan_storey: Option<&str>, selected: usize, found: &SeverityCounts) -> HashMap<String, WindowEngagement> {
+/// 📟️ The engagement of the addressed window: the armed tool with its next step and type, the status line, the problems line (`found` is `None` while the checks are not current yet, and the line then says so, never an old count) and, for every window that has gestures, the entry field.
+pub fn engagements<'a>(snapshot: &ModelSnapshot, view_state: &ViewModel, facts: &Facts, found: impl Into<Option<&'a SeverityCounts>>) -> HashMap<String, WindowEngagement> {
     let Some(window) = view_state.window_id.clone() else { return HashMap::new() };
-    let text = status(snapshot, view_state, plan_storey, selected);
-    let found = problems(bim_labels(view_state), found);
+    let labels = bim_labels(view_state);
     let kind = addressed_kind(view_state);
-    let input = matches!(kind, Some(plan::WINDOW_KIND_ID | world::WINDOW_KIND_ID | section::WINDOW_KIND_ID | sheet::WINDOW_KIND_ID)).then(|| entry(&window, bim_labels(view_state)));
-    HashMap::from([(
-        window.clone(),
-        WindowEngagement {
-            session_active: Some(kind == Some(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID) && semio_s_artifact_bim_model_kit::editor::bim::utilities::draws(semio_s_artifact_bim_model_kit::editor::bim::utilities::active(view_state))),
-            options: None,
-            input,
-            control: None,
-            controls: None,
-            status: Some(vec![WindowEngagementStatus { id: format!("{window}.status"), text }, WindowEngagementStatus { id: format!("{window}.problems"), text: found }]),
-            possible_engagements: None,
-            requested_utility: None,
-        },
-    )])
+    let armed = armed(view_state);
+    let line = |id: &str, text: String| WindowEngagementStatus { id: id.to_string(), text };
+    let mut lines = Vec::new();
+    if let Some(row) = armed {
+        lines.push(line("engagement-step", tool_step(labels, row, facts.stage)));
+        if let Some(group) = tool_options::group_of(row.id) {
+            lines.push(line(&format!("{window}.type"), type_in_use(snapshot, labels, group, facts)));
+        }
+    }
+    lines.push(line(&format!("{window}.status"), status(snapshot, view_state, facts.plan_storey.as_deref(), facts.selected, facts.hidden)));
+    lines.push(match found.into() {
+        Some(found) => line("engagement-result", problems(labels, found)),
+        None => line("engagement-progress", facts.checking.map_or_else(|| labels.status_checking.as_str().to_string(), |percent| BimLabels::counted(labels.status_checking_progress, usize::from(percent)))),
+    });
+    let placeholder = armed.and_then(|row| prompts::step_of(row.id, facts.stage)).map_or_else(|| labels.entry_placeholder.as_str(), |step| (step.hint)(labels));
+    let input = matches!(kind, Some(plan::WINDOW_KIND_ID | world::WINDOW_KIND_ID | section::WINDOW_KIND_ID | sheet::WINDOW_KIND_ID)).then(|| entry(&window, placeholder));
+    HashMap::from([(window, WindowEngagement { session_active: Some(armed.is_some()), options: None, input, control: None, controls: None, status: Some(lines), possible_engagements: None, requested_utility: None })])
 }
 //#endregion 🔖️Status
 
@@ -117,7 +203,14 @@ fn view_items(snapshot: &ModelSnapshot, ids: Vec<String>) -> Vec<(String, String
 
 fn plan_measures(snapshot: &ModelSnapshot, config: &semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::BimPlanWindowConfig, labels: &BimLabels) -> Vec<WindowMeasure> {
     let view = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::active_view(snapshot, config).unwrap_or_default();
-    vec![select("bim.measure.plan.view", labels.measure_view.as_str(), &view, view_items(snapshot, plan::plan_views(snapshot)), "view")]
+    let mut measures = vec![select("bim.measure.plan.view", labels.measure_view.as_str(), &view, view_items(snapshot, plan::plan_views(snapshot)), "view")];
+    measures.extend(show_all("plan", &config.hidden_elements, &config.isolated_elements, labels));
+    measures
+}
+
+/// 👁️ The way back from hiding and isolating, offered by a window only while it hides something.
+fn show_all(window: &str, hidden: &[String], isolated: &[String], labels: &BimLabels) -> Option<WindowMeasure> {
+    (!(hidden.is_empty() && isolated.is_empty())).then(|| WindowMeasure::Toggle { id: format!("bim.measure.{window}.show-all"), icon_id: "eye".into(), label: Some(labels.clash_show_all.as_str().to_string()), pressed: true, text: None, on_change: bim_window_action("showAllElements", None) })
 }
 
 /// 📤️ One download toggle per export format: each runs the stepped, cancellable `exportModel` job.
@@ -161,7 +254,7 @@ fn world_measures(snapshot: &ModelSnapshot, config: &semio_s_artifact_bim_model_
         number("bim.measure.world.section-offset", labels.measure_section_offset.as_str(), config.section_offset, None, 0.1, "section_offset"),
         WindowMeasure::Toggle { id: "bim.measure.world.energy".into(), icon_id: "thermometer".into(), label: Some(labels.measure_env_overlay.as_str().to_string()), pressed: config.energy_overlay, text: Some(world::envelope::legend_text(labels, labels.locale().as_str().starts_with("de"), world::envelope::mode(config))), on_change: view_action("energy_overlay") },
         select("bim.measure.world.energy-mode", labels.measure_env_mode.as_str(), world::envelope::mode(config).key(), energy_modes, "energy_mode"),
-        WindowMeasure::Toggle { id: "bim.measure.world.show-all".into(), icon_id: "eye".into(), label: Some(labels.clash_show_all.as_str().to_string()), pressed: !(config.isolated_elements.is_empty() && config.section_box.is_empty()), text: None, on_change: bim_window_action("viewClash", Some(DslValue::object([("first".to_string(), DslValue::String(String::new())), ("second".to_string(), DslValue::String(String::new())), ("mode".to_string(), DslValue::String("clear".to_string()))]))) },
+        WindowMeasure::Toggle { id: "bim.measure.world.show-all".into(), icon_id: "eye".into(), label: Some(labels.clash_show_all.as_str().to_string()), pressed: !(config.hidden_elements.is_empty() && config.isolated_elements.is_empty() && config.section_box.is_empty()), text: None, on_change: bim_window_action("showAllElements", None) },
         WindowMeasure::Toggle { id: "bim.measure.world.analyse".into(), icon_id: "refresh".into(), label: Some(labels.measure_analyse.as_str().to_string()), pressed: false, text: None, on_change: bim_window_action("analyseModel", None) },
         WindowMeasure::measure_group("bim.measure.world.export", labels.measure_export.as_str(), export_toggles(labels)),
     ]
@@ -169,7 +262,9 @@ fn world_measures(snapshot: &ModelSnapshot, config: &semio_s_artifact_bim_model_
 
 fn section_measures(snapshot: &ModelSnapshot, config: &semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::BimSectionWindowConfig, labels: &BimLabels) -> Vec<WindowMeasure> {
     let view = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::active_view(snapshot, config).unwrap_or_default();
-    vec![select("bim.measure.section.view", labels.measure_view.as_str(), &view, view_items(snapshot, section::vertical_views(snapshot)), "view")]
+    let mut measures = vec![select("bim.measure.section.view", labels.measure_view.as_str(), &view, view_items(snapshot, section::vertical_views(snapshot)), "view")];
+    measures.extend(show_all("section", &config.hidden_elements, &config.isolated_elements, labels));
+    measures
 }
 
 fn schedule_measures(snapshot: &ModelSnapshot, config: &semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::config::BimScheduleWindowConfig, labels: &BimLabels) -> Vec<WindowMeasure> {
@@ -200,8 +295,69 @@ fn sheet_measures(snapshot: &ModelSnapshot, config: &semio_s_artifact_bim_model_
     measures
 }
 
-/// 🎚️ The measures of the addressed window, from that window's own config.
-pub fn measures<C>(snapshot: &ModelSnapshot, cfg: &ConfigView<'_, C>, view_state: &ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
+fn option_action(group: ToolGroup, option: &str) -> semio_plugin::ActionDescriptor {
+    bim_window_action("setToolOption", Some(DslValue::object([("tool".to_string(), DslValue::String(group.id.to_string())), ("option".to_string(), DslValue::String(option.to_string()))])))
+}
+
+fn option_select(group: ToolGroup, option: &str, label: &str, value: &str, items: Vec<(String, String)>) -> WindowMeasure {
+    WindowMeasure::Select { id: format!("bim.option.{}.{option}", group.id), label: Some(label.to_string()), value: value.to_string(), items: items.into_iter().map(|(value, label)| MeasureSelectItem { id: value.clone(), value, label }).collect(), on_change: option_action(group, option) }
+}
+
+fn option_length(group: ToolGroup, option: &str, label: &str, entries: &[(String, String)]) -> WindowMeasure {
+    let value = tool_options::chosen(entries, group.id, option).and_then(|value| value.parse().ok()).unwrap_or(0.0);
+    WindowMeasure::Number { id: format!("bim.option.{}.{option}", group.id), label: Some(label.to_string()), value, min: None, max: None, step: Some(0.05), ready: None, loading: None, waiting: None, disabled: None, on_change: option_action(group, option) }
+}
+
+/// 🧰️ The options of the armed tool for the framework's Utility Options rail: the type (or the offer to create one when the library has none) and, for walls, the location line, the height
+/// and the base offset.
+pub fn tool_option_measures(snapshot: &ModelSnapshot, labels: &BimLabels, utility: &str, entries: &[(String, String)]) -> Option<WindowMeasure> {
+    let group = tool_options::group_of(utility)?;
+    let types = group.family.types(snapshot);
+    let kind = family_label(labels, group.family);
+    let mut children = Vec::new();
+    if types.is_empty() {
+        children.push(WindowMeasure::Toggle { id: format!("bim.option.{}.create", group.id), icon_id: "plus".into(), label: Some(BimLabels::named(labels.option_create_type, kind)), pressed: false, text: None, on_change: bim_window_action("createEntity", Some(DslValue::object([("kind".to_string(), DslValue::String(group.family.kind().to_string()))]))) });
+    } else {
+        let chosen = tool_options::chosen(entries, group.id, "type").filter(|chosen| types.iter().any(|(id, _)| id == chosen)).unwrap_or_default().to_string();
+        let items = std::iter::once((String::new(), labels.option_automatic.as_str().to_string())).chain(types).collect();
+        children.push(option_select(group, "type", kind, &chosen, items));
+    }
+    if group.wall_shape {
+        let lines = [("center", labels.option_location_center.as_str()), ("interior", labels.option_location_interior.as_str()), ("exterior", labels.option_location_exterior.as_str()), ("core", labels.option_location_core.as_str())];
+        let location = tool_options::chosen(entries, group.id, "location").unwrap_or("center").to_string();
+        children.push(option_select(group, "location", labels.option_location.as_str(), &location, lines.iter().map(|(value, label)| (value.to_string(), label.to_string())).collect()));
+        children.push(option_length(group, "height", labels.option_height.as_str(), entries));
+        children.push(option_length(group, "offset", labels.option_offset.as_str(), entries));
+    }
+    let mut measure = WindowMeasure::measure_group(format!("bim.option.{}", group.id), labels.option_group.as_str(), children);
+    if let WindowMeasure::Group { active_utility_id, .. } = &mut measure {
+        *active_utility_id = Some(utility.to_string());
+    }
+    Some(measure)
+}
+
+/// 🧲️ One toggle per snap kind; a kind the author switched off reads as released.
+fn snap_group(labels: &BimLabels, entries: &[(String, String)]) -> WindowMeasure {
+    let name = |kind: SnapKind| match kind {
+        SnapKind::Endpoint => labels.snap_endpoint.as_str(),
+        SnapKind::Intersection => labels.snap_intersection.as_str(),
+        SnapKind::Midpoint => labels.snap_midpoint.as_str(),
+        SnapKind::Opening => labels.snap_opening.as_str(),
+        SnapKind::Perpendicular => labels.snap_perpendicular.as_str(),
+        SnapKind::Grid => labels.snap_grid.as_str(),
+        SnapKind::Edge => labels.snap_edge.as_str(),
+        SnapKind::Face => labels.snap_face.as_str(),
+        SnapKind::Underlay => labels.snap_underlay.as_str(),
+        SnapKind::Extension => labels.snap_extension.as_str(),
+        SnapKind::Orthogonal => labels.snap_orthogonal.as_str(),
+        SnapKind::Free => "",
+    };
+    let toggles = SnapKind::SWITCHABLE.into_iter().map(|kind| WindowMeasure::Toggle { id: format!("bim.measure.snap.{}", kind.key()), icon_id: "magnet".into(), label: Some(name(kind).to_string()), pressed: tool_options::chosen(entries, "snap", &kind.key()) != Some("off"), text: None, on_change: bim_window_action("toggleSnap", Some(DslValue::object([("kind".to_string(), DslValue::String(kind.key()))]))) }).collect();
+    WindowMeasure::measure_group("bim.measure.snap", labels.measure_snapping.as_str(), toggles)
+}
+
+/// 🎚️ The measures of the addressed window, from that window's own config, and the options of its armed tool from the app config.
+pub fn measures(snapshot: &ModelSnapshot, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
     let (Some(window), Some(kind)) = (view_state.window_id.clone(), addressed_kind(view_state)) else { return HashMap::new() };
     let labels = bim_labels(view_state);
     let measures = match kind {
@@ -212,11 +368,16 @@ pub fn measures<C>(snapshot: &ModelSnapshot, cfg: &ConfigView<'_, C>, view_state
         semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::WINDOW_KIND_ID => sheet_measures(snapshot, &semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::config::current(cfg), labels),
         _ => Vec::new(),
     };
+    let mut measures = measures;
+    if matches!(kind, plan::WINDOW_KIND_ID | world::WINDOW_KIND_ID) {
+        measures.push(snap_group(labels, &cfg.snapshot.entries()));
+    }
+    measures.extend(armed(view_state).and_then(|row| tool_option_measures(snapshot, labels, row.id, &cfg.snapshot.entries())));
     HashMap::from([(window, measures)])
 }
 
 /// 🪜️ The storey the addressed plan window shows, for its status line.
-pub fn plan_storey<C>(snapshot: &ModelSnapshot, cfg: &ConfigView<'_, C>, view_state: &ViewModel) -> Option<String> {
+pub fn plan_storey(snapshot: &ModelSnapshot, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel) -> Option<String> {
     (addressed_kind(view_state) == Some(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID)).then(|| semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::active_storey(snapshot, &semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::current(cfg))).flatten()
 }
 //#endregion 🔖️Measures

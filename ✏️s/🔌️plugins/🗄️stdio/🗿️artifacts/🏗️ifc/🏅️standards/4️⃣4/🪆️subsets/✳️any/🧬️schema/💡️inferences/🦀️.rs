@@ -10,7 +10,7 @@
 use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::IfcSnapshot;
 use framework_schema::ArtifactSchema;
 
-use super::bounds::compute_ifc_bounds;
+use super::bounds::{compute_ifc_bounds, compute_ifc_bounds_checkpointed};
 //#region 🔖️Inference
 /// 💡️ Everything inferable from an IFC4 snapshot. One field per named inference under
 /// `💡️inferences/` (currently: `bounds`, backed by the `📦bounds/` slug dir).
@@ -24,10 +24,11 @@ pub struct IfcInference {
 
 impl protocol::Inference<IfcSnapshot> for IfcInference {
     fn infer(snapshot: &IfcSnapshot) -> Result<Self, semio_framework_value::ValueError> {
-        Ok({
-        Self { bounds: compute_ifc_bounds(snapshot) }
-    
-        })
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &IfcSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        Ok(Self { bounds: compute_ifc_bounds_checkpointed(snapshot, checkpoint)? })
     }
 }
 

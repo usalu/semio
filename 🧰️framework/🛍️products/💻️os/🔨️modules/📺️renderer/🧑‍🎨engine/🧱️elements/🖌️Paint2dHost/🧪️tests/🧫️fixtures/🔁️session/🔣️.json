@@ -16,6 +16,7 @@
   },
   "assets": {
     "source": {
+      "digest": "raster-asset-session",
       "mime": "image/png",
       "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR4nGMQ0bD5DwACRAF4aig0hQAAAABJRU5ErkJggg=="
     }

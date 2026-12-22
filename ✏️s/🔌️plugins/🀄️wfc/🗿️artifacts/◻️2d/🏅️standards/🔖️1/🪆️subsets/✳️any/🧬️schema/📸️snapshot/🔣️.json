@@ -156,6 +156,13 @@
           },
           "pinnedTileId": {
             "type": "string"
+          },
+          "allowedTileIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
           }
         }
       }

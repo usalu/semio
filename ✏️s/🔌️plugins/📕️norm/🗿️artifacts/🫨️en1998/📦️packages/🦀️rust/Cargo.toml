@@ -16,6 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-s-plugin-norm-compliance = { workspace = true }
 pack = { workspace = true }
 semio-framework-dsl = { workspace = true }
 semio-os-kernel = { workspace = true }

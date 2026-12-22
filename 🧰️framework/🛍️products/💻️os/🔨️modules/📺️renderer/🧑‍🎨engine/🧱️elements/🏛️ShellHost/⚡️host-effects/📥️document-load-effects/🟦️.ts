@@ -1,6 +1,9 @@
 /** 📥️ The host effects that bring a document in: archive loading and file open requests.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | useApplyHostEffects}: each function is one effect arm of the `applyHostEffects` pass, moved verbatim. */
+import { encodePackValue } from "@semio-tech/framework/packs";
+import { naturalFileActionV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { sendNaturalFilesToActionV1 } from "./📚️natural-file-action/🟦️.ts";
 import type { Effect } from "@semio-tech/framework";
 import { programHistoryKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
@@ -144,6 +147,19 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
       if (code === "import-failed") console.warn(`[os-shell] ${documentTransferNoticeCodeV1(code)} ${baseSession.pluginId}#${baseSession.instanceId}: ${error instanceof Error ? error.message : String(error)}`, error);
       transfers.notifyDocumentTransfer(code, pickedName, "error");
     }
+    return;
+  }
+  const fileAction = actor === null ? naturalFileActionV1(baseSession.app, importAction || "importSnapshot") : null;
+  const sender = fileAction === null ? undefined : loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.handle;
+  if (fileAction !== null && sender?.sendNaturalSourceAction !== undefined) {
+    const files = await requestFileSelectionV1(filter, multiple);
+    const transfers = core.documentTransferRef.current;
+    await sendNaturalFilesToActionV1({
+      spec: fileAction, actionId: importAction || "importSnapshot", args: encodePackValue(args ?? {}), instanceId: baseSession.instanceId,
+      send: sender.sendNaturalSourceAction, files, notify: (notice, name) => transfers.notifyDocumentTransfer(notice, name, notice === "import-cancelled" ? "info" : "error"),
+      track: (name) => transfers.trackDocumentTransfer(name, baseSession.pluginId),
+      current: () => isCurrentEffectOwner(effectOwner) && effectOwner.plugin === sender && effectOwner.session.instanceId === baseSession.instanceId,
+    });
     return;
   }
   const selected = maxFileBytes === undefined ? undefined : await requestFileSelectionV1(filter, multiple);

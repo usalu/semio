@@ -1,6 +1,7 @@
 /** 🚀️ The browser actor route and the plugin route that run a dispatched action and settle its ledger entry.
  *
  * 🧱️ Child module of {@link ../../🟦️.ts | useShellActions}: each function is one stage of the shell input funnel (`onAction`), moved verbatim. */
+import { noteShellOperationCauseV1 } from "../../../🚧️agent-replacement-guard/🟦️";
 import { subscribeWorkspaceClipboardWrites } from "../../../../🔌️PluginRuntime/🧵️turn-dispatch/workspace-clipboard.ts";
 import { COMMAND_INGRESS_CAPACITY_FAULT } from "../../../../🔌️PluginRuntime/📥️invocation-frames/🟦️.ts";
 import { isTypedOperationFault, typedOperationFaultError } from "../../../../🔌️PluginRuntime/📬️typed-result/🟦️.ts";
@@ -209,6 +210,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       }
       const startedOperation = startedTypedOperationV1(response.output);
       releaseSourceWork?.admit(startedOperation?.operation);
+      if (startedOperation !== undefined) noteShellOperationCauseV1(targetSession.pluginId, targetSession.instanceId, startedOperation.operation, entry.provenance.inputSeq);
       if (startedOperation !== undefined && isCurrentEffectOwner(actionOwner)) {
         const cancel = () => onAction(typedOperationCancellationActionV1(action, startedOperation), actionOrigin!, false, undefined, actionOwner);
         task?.admit(startedOperation.operation, cancel, startedOperation.generationValue);

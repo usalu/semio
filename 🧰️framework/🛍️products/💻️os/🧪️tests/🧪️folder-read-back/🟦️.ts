@@ -13,7 +13,7 @@ type Merge = "unmergeable" | { readonly merged: number; readonly ahead: number }
 type Answers = { readonly merge?: Merge; readonly load?: "loaded" | "stale" | "cancelled" | "failed" };
 type Outcome = "adopted" | "reattached" | "failed" | FolderReadBackOutcomeV1;
 type ReadBackEvent = { readonly absent: null } | { readonly reconnect: null } | { readonly archive: Answers };
-type Case = { readonly id: string; readonly events: readonly ReadBackEvent[]; readonly calls: readonly string[]; readonly outcomes: readonly Outcome[] };
+type Case = { readonly id: string; readonly events: readonly ReadBackEvent[]; readonly calls: readonly string[]; readonly outcomes: readonly Outcome[]; readonly holdsDocument?: boolean };
 type Run = { readonly calls: string[]; readonly outcomes: Outcome[] };
 
 const cancel = (): DOMException => new DOMException("the person cancelled the load", "AbortError");
@@ -26,7 +26,7 @@ const corpus = JSON.parse(readFileSync(new URL("🔣️.json", fixtures), "utf8"
 async function replay(testCase: Case): Promise<Run> {
   const calls: string[] = [];
   const outcomes: Outcome[] = [];
-  const attach = (): FolderReadBackRouteV1<Answers> => new FolderReadBackRouteV1<Answers>(new FolderArchivePersistenceV1(async () => { calls.push("write"); }));
+  const attach = (): FolderReadBackRouteV1<Answers> => new FolderReadBackRouteV1<Answers>(new FolderArchivePersistenceV1(async () => { calls.push("write"); }), testCase.holdsDocument === true);
   let route = attach();
   let detached = false;
   for (const event of testCase.events) {
@@ -58,7 +58,7 @@ async function replay(testCase: Case): Promise<Run> {
       cancelled,
       detach: async (failure) => {
         calls.push("detach");
-        expect([testCase.id, failure === null ? "cancelled" : failure.error instanceof Error ? failure.error.message : "unknown"]).toEqual([testCase.id, answers.load === "cancelled" ? "cancelled" : "plugin.document-load.history-invalid"]);
+        expect([testCase.id, failure === null ? "cancelled" : failure.error instanceof Error ? failure.error.message : "unknown"]).toEqual([testCase.id, answers.merge === "unmergeable" && testCase.holdsDocument ? "document-backbone.archive-unmergeable" : answers.load === "cancelled" ? "cancelled" : "plugin.document-load.history-invalid"]);
       },
       history: async () => { calls.push("history"); },
       refresh: async () => { calls.push("refresh"); },
@@ -76,7 +76,8 @@ async function replay(testCase: Case): Promise<Run> {
 function model(testCase: Case): Run {
   const calls: string[] = [];
   const outcomes: Outcome[] = [];
-  let adopted = false;
+  let adopted = testCase.holdsDocument === true;
+  let unread = adopted;
   let detached = false;
   for (const event of testCase.events) {
     if ("reconnect" in event) {
@@ -91,6 +92,7 @@ function model(testCase: Case): Run {
     }
     if ("absent" in event) {
       adopted = true;
+      unread = false;
       calls.push("write");
       outcomes.push("adopted");
       continue;
@@ -102,6 +104,13 @@ function model(testCase: Case): Run {
         if (merge.merged > 0) calls.push("history", "refresh");
         if (merge.ahead > 0) calls.push("write");
         outcomes.push("held");
+        unread = false;
+        continue;
+      }
+      if (unread) {
+        calls.push("detach");
+        detached = true;
+        outcomes.push("detached");
         continue;
       }
     }

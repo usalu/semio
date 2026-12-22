@@ -1,0 +1,57 @@
+{
+  "toleranceMilliseconds": 3000,
+  "records": [
+    {
+      "id": "20261220T100000000Z-42-aaaaaa",
+      "pid": 42,
+      "startedAtMs": 1000000
+    },
+    {
+      "id": "20261220T110000000Z-42-bbbbbb",
+      "pid": 42,
+      "startedAtMs": 5000000
+    },
+    {
+      "id": "20261220T120000000Z-42-cccccc",
+      "pid": 42,
+      "startedAtMs": 9000000
+    },
+    {
+      "id": "20261220T110000000Z-420-dddddd",
+      "pid": 420,
+      "startedAtMs": 5000000
+    }
+  ],
+  "lookups": [
+    {
+      "name": "the first run at or after the process start",
+      "pid": 42,
+      "startedMs": 4999000,
+      "expected": "20261220T110000000Z-42-bbbbbb"
+    },
+    {
+      "name": "a record written just before the recorded start",
+      "pid": 42,
+      "startedMs": 5000500,
+      "expected": "20261220T110000000Z-42-bbbbbb"
+    },
+    {
+      "name": "an earlier owner of a reused pid is not taken",
+      "pid": 42,
+      "startedMs": 8000000,
+      "expected": "20261220T120000000Z-42-cccccc"
+    },
+    {
+      "name": "a longer pid does not match",
+      "pid": 4,
+      "startedMs": 1000000,
+      "expected": null
+    },
+    {
+      "name": "a process that opened no run",
+      "pid": 42,
+      "startedMs": 20000000,
+      "expected": null
+    }
+  ]
+}

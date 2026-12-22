@@ -16,6 +16,8 @@ pub struct BimDispatchCtx<'a> {
     pub view: Option<&'a ViewModel>,
     pub window_kind: String,
     pub utility: String,
+    pub tool_options: Vec<(String, String)>,
+    pub tool_library: Vec<String>,
     pub plan: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::BimPlanWindowConfig,
     pub world: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::BimWorldWindowConfig,
     pub section: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::BimSectionWindowConfig,
@@ -26,17 +28,25 @@ pub struct BimDispatchCtx<'a> {
     pub gestures: Option<semio_plugin::ArtifactInstanceOperationOwnerHandle>,
     pub window_transient: crate::editor::bim::transient::BimWindowTransient,
     pub transient_out: Option<crate::editor::bim::transient::BimWindowTransient>,
+    pub concealed: Vec<String>,
 }
 
 impl<'a> BimDispatchCtx<'a> {
+    /// 🙈️ The ids a command names, without the selected ones its window hides.
+    pub fn named(&self, ids: &[String]) -> Vec<String> {
+        ids.iter().filter(|id| !self.concealed.contains(id)).cloned().collect()
+    }
+
     /// 🕹️ The context of a command addressed at `view` with the config snapshot of its window.
     pub fn new(selected: Vec<String>, library_selected: Vec<String>, view: Option<&'a ViewModel>, window_config: Option<&semio_plugin::WindowConfigSnapshot>, presence: Option<&BimPresence>) -> Self {
-        Self {
+        let mut ctx = Self {
             selected,
             library_selected,
             window_kind: view.and_then(crate::editor::bim::chrome::addressed_kind).unwrap_or_default().to_string(),
             utility: view.map_or(semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY, semio_s_artifact_bim_model_kit::editor::bim::utilities::active).to_string(),
             view,
+            tool_options: Vec::new(),
+            tool_library: Vec::new(),
             plan: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::from_snapshot(window_config),
             world: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::from_snapshot(window_config),
             section: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::from_snapshot(window_config),
@@ -47,7 +57,17 @@ impl<'a> BimDispatchCtx<'a> {
             gestures: None,
             window_transient: Default::default(),
             transient_out: None,
-        }
+            concealed: Vec::new(),
+        };
+        ctx.tool_library = crate::editor::bim::tool_options::library(&ctx);
+        ctx
+    }
+
+    /// 🧰️ The context with the tool choices of the app config.
+    pub fn configured(mut self, config: &semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig) -> Self {
+        self.tool_options = config.entries();
+        self.tool_library = crate::editor::bim::tool_options::library(&self);
+        self
     }
 
     /// 🗣️ The labels of the addressed view; `None` when the command carries no view.

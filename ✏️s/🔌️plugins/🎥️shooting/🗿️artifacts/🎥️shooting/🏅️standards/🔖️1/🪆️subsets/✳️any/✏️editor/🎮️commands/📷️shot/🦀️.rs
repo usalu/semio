@@ -143,8 +143,36 @@ pub mod patch_shots {
         ((digits.len() == 3 || digits.len() == 6) && digits.bytes().all(|b| b.is_ascii_hexdigit())).then(|| value.to_owned())
     }
 
-    fn patch_drawing(id: &str, field: &str, value: &str) -> Option<ShootingMutation> {
-        let value = value.trim();
+    /// 🗂️ Adds, removes or edits one entry of a shot's layer mappings; the patch replaces the whole list.
+    /// Entries are addressed by [`crate::ShootingLayerMapping::key`], so a concurrent removal cannot shift an edit onto another layer.
+    fn edit_layer_mappings(current: &[crate::ShootingLayerMapping], field: &str, value: &str) -> Option<Vec<crate::ShootingLayerMapping>> {
+        let mut mappings = current.to_vec();
+        if field == "addLayerMapping" {
+            mappings.push(crate::ShootingLayerMapping::new(value));
+            return Some(mappings);
+        }
+        let (action, key) = field.rsplit_once(':')?;
+        let index = mappings.iter().position(|mapping| mapping.key() == key)?;
+        if action == "removeLayerMapping" {
+            mappings.remove(index);
+            return Some(mappings);
+        }
+        let mapping = &mut mappings[index];
+        let optional = (!value.is_empty()).then(|| value.to_owned());
+        match action.strip_prefix("layerMapping:")? {
+            "source" => mapping.source = value.to_owned(),
+            "target" => mapping.target = optional,
+            "color" => mapping.color = optional,
+            "fillColor" => mapping.fill_color = optional,
+            "width" => mapping.width = match optional { Some(width) => Some(width.trim().parse().ok()?), None => None },
+            "visible" => mapping.visible = value.parse().ok()?,
+            _ => return None,
+        }
+        Some(mappings)
+    }
+
+    fn patch_drawing(shot: &ShootingShot, field: &str, raw: &str) -> Option<ShootingMutation> {
+        let value = raw.trim();
         let mut patch = crate::ShootingDrawingPatch::default();
         match field {
             "background" => patch.background = Some(value.parse().ok()?),
@@ -154,7 +182,10 @@ pub mod patch_shots {
             "visibleLines" => patch.visible_lines = Some(value.parse().ok()?),
             "hiddenLines" => patch.hidden_lines = Some(value.parse().ok()?),
             "outlineLines" => patch.outline_lines = Some(value.parse().ok()?),
-            "mergeLines" => patch.merge_lines = Some(value.parse().ok()?),
+            "creaseAngle" => patch.crease_angle = Some(value.parse().ok()?),
+            "intersectionLines" => patch.intersection_lines = Some(value.parse().ok()?),
+            "fillStyle" => patch.fill_style = Some(value.to_owned()),
+            "fillTones" => patch.fill_tones = Some(value.parse().ok()?),
             "visibleColor" => patch.visible_color = Some(color(value)?),
             "hiddenColor" => patch.hidden_color = Some(color(value)?),
             "outlineColor" => patch.outline_color = Some(color(value)?),
@@ -167,9 +198,12 @@ pub mod patch_shots {
                 }
             }
             "lineEasing" => patch.line_easing = Some(value.parse::<f64>().ok().filter(|v| (0.0..=10.0).contains(v))?),
-            _ => return None,
+            _ => patch.layer_mappings = Some(edit_layer_mappings(shot.drawing.as_ref().map_or(&[], |drawing| &drawing.layer_mappings), field, raw)?),
         }
-        Some(ShootingMutation::SetShotDrawing(crate::mutations::set_shot_drawing::SetShotDrawing { id: id.to_owned(), patch }))
+        if patch.apply(shot.drawing.as_ref()).is_some_and(|drawing| !drawing.is_valid()) {
+            return None;
+        }
+        Some(ShootingMutation::SetShotDrawing(crate::mutations::set_shot_drawing::SetShotDrawing { id: shot.id.clone(), patch }))
     }
 
     fn patch_camera(camera: &mut crate::ShootingCamera, field: &str, value: &str) -> bool {
@@ -202,7 +236,10 @@ pub mod patch_shots {
         let mut result = Emit::default();
         for id in &payload.shot_ids {
             let Some(shot) = doc.snapshot.shots.iter().find(|shot| &shot.id == id) else { continue };
-            if let Some(mutation) = shot_mutation_for_field(id.clone(), field, &value).or_else(|| patch_drawing(id, field, &payload.value)) {
+            if field == "addLayerMapping" && payload.value.is_empty() {
+                continue;
+            }
+            if let Some(mutation) = shot_mutation_for_field(id.clone(), field, &value).or_else(|| patch_drawing(shot, field, &payload.value)) {
                 result.artifact_mutations.push(mutation);
             } else {
                 let fallback = crate::shooting_resolve_shot_camera(doc.snapshot, shot, &cfg.snapshot.camera);

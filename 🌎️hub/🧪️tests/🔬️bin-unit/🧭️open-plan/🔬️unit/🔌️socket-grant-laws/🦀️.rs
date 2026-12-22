@@ -44,6 +44,12 @@ fn socket_grant_document_route_is_exact_replay_safe_actor_bound_and_revoke_live(
             other => panic!("expected forged actor ack, got {other:?}"),
         }
 
+        let mut impersonated = sample_envelope("claimed-agent-actor", &WireArtifactId("socket-a".into())).await;
+        impersonated.actor = ActorId(format!("agent:someone-else@{STUDIO}").into());
+        socket.send(client_binary(&ClientFrame::Commands { batch_id: 76, envelopes: vec![impersonated] }, Lane::Command).await).await.expect("claimed agent command");
+        let ack = next_server_frame(&mut socket).await;
+        assert!(matches!(&ack, ServerFrame::Ack { batch_id: 76, stages, .. } if matches!(&stages[0], AckStage::Applied { outcome } if matches!(outcome.as_ref(), ApplyOutcome::Rejected { reason, .. } if reason == "socket subject actor mismatch"))), "a client cannot author as another principal: {ack:?}");
+
         let mut committed = sample_envelope("committed-once", &WireArtifactId("socket-a".into())).await;
         committed.actor = ActorId(receipt.actor_id.clone());
         let accepted = |frame: &ServerFrame, batch: u64| matches!(frame, ServerFrame::Ack { batch_id, stages, .. } if *batch_id == batch && matches!(stages.last(), Some(AckStage::Applied { outcome }) if matches!(outcome.as_ref(), ApplyOutcome::Accepted)));
@@ -203,5 +209,61 @@ fn socket_grant_directory_route_uses_credential_free_hello_and_revokes_live() {
         assert!(matches!(next_directory_message(&mut socket).await, DirectoryStreamMessage::Event { event } if event.space_id.as_deref() == Some(STUDIO)));
         assert_eq!(post_session_sign_out(bearer_headers(&token), State(state), Bytes::new()).await, StatusCode::NO_CONTENT);
         assert_eq!(next_close_code(&mut socket, false).await, 4401);
+    });
+}
+
+/// 🙋️ The hub actor follows the authenticated principal within a space: the fixture's rows (keyed and hashed
+/// independently) are reproduced, a later session of one principal is the same author, every other space, account, kind or
+/// device is another one, and another hub key names everybody differently.
+#[test]
+fn session_actor_follows_the_signed_in_principal() {
+    use semio_hub_directory_contract::model::{AuthSessionKind, DirectoryPrincipalV1};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧫️fixtures/🙋️principal-actor-v1/🔣️.json")).expect("fixture");
+    let hex = fixture["keyHex"].as_str().expect("key");
+    let key = HubActorKey(std::array::from_fn(|index| u8::from_str_radix(&hex[index * 2..index * 2 + 2], 16).expect("hex")));
+    let mut actors = std::collections::BTreeMap::new();
+    for row in fixture["rows"].as_array().expect("rows") {
+        let text = |name: &str| row[name].as_str().expect(name);
+        let principal = DirectoryPrincipalV1 { user_id: text("userId"), session_kind: AuthSessionKind::parse(text("sessionKind")).expect("kind"), device_instance_id: text("deviceInstanceId") };
+        let actor = session_actor_id(&key, text("spaceId"), principal);
+        assert_eq!(actor, text("actorId"), "{}", text("case"));
+        assert_ne!(session_actor_id(&HubActorKey([1; 32]), text("spaceId"), principal), actor, "{}", text("case"));
+        actors.insert(text("case").to_string(), actor);
+    }
+    assert_eq!(actors["first-session"], actors["later-session"]);
+    assert_eq!(actors.values().collect::<std::collections::BTreeSet<_>>().len(), actors.len() - 1);
+}
+
+/// 🔁️ Through the grant route: a later session of the same principal is granted the same actor. The device instance is the
+/// one value the client chooses, and it only picks among its own account's actors: claiming another account's device
+/// never reaches that account's actor.
+#[test]
+fn a_client_chosen_device_never_reaches_another_accounts_actor() {
+    run_socket_test(|| async {
+        let state = test_state().await;
+        announce_document_for_test(&state, STUDIO, "principal-actor").await;
+        let actor = |email: &'static str, device: &'static str| {
+            let state = state.clone();
+            async move {
+                let seeded = issue_test_session(&state, email).await;
+                upsert_member_for_test(&state, STUDIO, email, directory::os_directory::DirectorySpaceRole::Author).await;
+                let issue = AuthSessionIssue {
+                    user_id: seeded.user_id,
+                    identity_provider: "test-verifier".into(),
+                    identity_subject_digest: semio_hub_directory_contract::identity_subject_digest("test-verifier", email).expect("test subject digest"),
+                    ttl_secs: 3_600,
+                    device_instance_id: device.into(),
+                    session_kind: AuthSessionKind::DevelopmentLocal,
+                    correlation_id: directory::os_identity::time_ordered_id(),
+                    peer_class: "test".into(),
+                };
+                let token = state.directory.issue_auth_session(&issue).await.expect("session").capability.expose_once();
+                issue_document_socket_grant_fixture(Path((STUDIO.to_string(), "principal-actor".to_string())), bearer_headers(&token), State(state.clone())).await.expect("grant").0.actor_id
+            }
+        };
+        let victim = actor("principal-a@example.com", "laptop").await;
+        assert_eq!(actor("principal-a@example.com", "laptop").await, victim, "a later session of the same principal owns the earlier edits");
+        assert_ne!(actor("principal-a@example.com", "phone").await, victim, "undo stays per device");
+        assert_ne!(actor("principal-b@example.com", "laptop").await, victim, "another account claiming the same device reaches its own actor only");
     });
 }

@@ -138,7 +138,7 @@ impl Sampler {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Edge { pub id: String, pub curve: TrimmedCurve }
+pub struct Edge { pub id: String, pub curve: TrimmedCurve, pub layer: String }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Payload { pub edges: Vec<Edge> }
@@ -149,7 +149,11 @@ struct WirePayload { version: u8, edges: Vec<WireEdge> }
 
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
-struct WireEdge { id: String, curve: WireCurve }
+struct WireEdge { id: String, curve: WireCurve, #[serde(default, deserialize_with = "present")] layer: Option<String> }
+
+fn present<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {
+    serde::Deserialize::deserialize(deserializer).map(Some)
+}
 
 #[derive(serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase", deny_unknown_fields)]
@@ -174,7 +178,8 @@ pub fn decode_payload(bytes: &[u8]) -> Result<Payload, String> {
             WireCurve::Nurbs { control_points, weights, degree, knots, range } => TrimmedCurve { curve: Curve::Nurbs { control_points, weights, degree, knots }, range },
         };
         if !valid_curve(&curve) { return Err("invalid BRep curve".into()); }
-        edges.push(Edge { id: edge.id, curve });
+        if edge.layer.as_ref().is_some_and(|layer| layer.is_empty() || layer.chars().count() > 256) { return Err("invalid BRep edge layer".into()); }
+        edges.push(Edge { id: edge.id, curve, layer: edge.layer.unwrap_or_default() });
     }
     Ok(Payload { edges })
 }

@@ -34,7 +34,7 @@ it("admits drawing controls through the shared preview and export request using 
         lights: { ambientIntensity: 1, ambientColor: "#fff", sunAzimuth: 0, sunElevation: 45, sunIntensity: 1, sunColor: "#fff" },
         drawing: entry.drawing as IconRenderRequest["drawing"],
       };
-      expect(validate(request)).toBe(entry.accept);
+      expect(validate(request)).toBe("schemaAccepts" in entry ? entry.schemaAccepts : entry.accept);
       if (entry.accept) await expect(renderIconRequest(request)).resolves.toHaveProperty("dataUrl");
       else await expect(renderIconRequest(request)).rejects.toThrow("export schema");
     }

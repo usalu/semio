@@ -9,7 +9,7 @@ import {PARENT_MEMORY_EXIT_V1,compilerAttemptMeasurementsV1,settleRefusedUnitV1,
 import {closeSync,existsSync,mkdtempSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,realpathSync,renameSync,rmdirSync,statSync,unlinkSync,writeFileSync} from "node:fs";
 import {availableParallelism,constants as osConstants,loadavg,tmpdir,totalmem} from "node:os";
 import {basename,join,resolve} from "node:path";
-import {admitFactsV1,canonicalExtraFilenameV1,expandRustcArgumentsV1,extraFilenameV1,extraNeutralV1,extraRestoreV1,withCanonicalExtraFilenameV1,withCanonicalMetadataV1,keyEnvironmentV1,linkedUnitV1,laneRestoreV1,localCompilerInputKeyV1,normalizeRustcArgumentsV1,parseRustcUnitV1,rustcBypassV1,rustSysrootV1,sha256V1,sourceValueV1,toolchainIdentityV1,withoutIncrementalV1,deterministicFrontEndArgumentsV1,frontEndThreadsV1,unitKeyPartsV1,unitKeyV1,UNIT_CACHE_POLICY_V1} from "./🔏️key/🟦️.ts";
+import {admitFactsV1,canonicalExtraFilenameV1,expandRustcArgumentsV1,extraFilenameV1,extraNeutralV1,extraRestoreV1,withCanonicalExtraFilenameV1,withCanonicalMetadataV1,keyEnvironmentV1,linkedUnitV1,laneRestoreV1,localCompilerInputKeyV1,normalizeRustcArgumentsV1,parseRustcUnitV1,rustcBypassV1,rustCommitV1,rustSysrootV1,sha256V1,sourceValueV1,toolchainIdentityV1,withoutIncrementalV1,deterministicFrontEndArgumentsV1,frontEndThreadsV1,unitKeyPartsV1,unitKeyV1,UNIT_CACHE_POLICY_V1} from "./🔏️key/🟦️.ts";
 import {SlotWaitTimeoutV1,acquireLightSlotV1,acquireSlotV1,acquireUnitClaimV1,tryAcquireSlotV1,type ClaimV1} from "./🔒️lock/🟦️.ts";
 import {digestFileV1,emitUnitEventV1,forgetCrateEntriesV1,localEntryV1,lookupUnitV1,newestEntryV1,publishUnitV1,churnReportV1,readEvictionsV1,readLookupsV1,recordLookupV1,restoreUnitV1,unitTraceV1,type UnitEventV1,type EntryMissReasonV1} from "./💾️store/🟦️.ts";
 import {compilerTemporaryArgumentsV1,compilerTemporaryEnvironmentV1,withCompilerTemporaryOwnerV1,lanePathsV1} from "./🧵️lane/🟦️.ts";
@@ -223,7 +223,7 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
  argv=canonicalRequestArgumentsV1(expandRustcArgumentsV1(argv,cwd),cwd,workspace);
  const sourceRemapped=():readonly string[]=>{
   try{
-   const commit=/^commit-hash: ([0-9a-f]{40})$/mu.exec(toolchainIdentityV1(settings.root,settings.inner,environment))?.[1],extra=rustSourceRemapArgumentsV1(expandRustcArgumentsV1(argv,cwd),rustSysrootV1(settings.root,settings.inner,environment),commit);
+   const commit=rustCommitV1(settings.root,settings.inner,environment),extra=rustSourceRemapArgumentsV1(expandRustcArgumentsV1(argv,cwd),rustSysrootV1(settings.root,settings.inner,environment),commit);
    if(extra.length===0)return argv;
    const first=argv.findIndex(argument=>argument==="--remap-path-prefix"||argument.startsWith("--remap-path-prefix=")),at=first<0?argv.length:first;
    return Object.freeze([...argv.slice(0,at),...extra,...argv.slice(at)]);

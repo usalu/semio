@@ -67,8 +67,9 @@ const policy=componentSchema.definitions.Policy.const;
 const inputExpansionPolicy=componentSchema.definitions.InputExpansionPolicy.const;
 const bazelLimits=componentSchema.definitions.Limits.const,repositoryPathUnits=componentSchema.definitions.PathBudget.const.repositoryUnits;
 
-import{captureBuildSourceClosureV1,buildSourceClosureIdentityV1,buildSourceClosureTextV1,type BuildSourceScopeV1}from"../../📥️source/🔏️closure/🟦️.ts";
+import{attachBuildSourceClosureContentsV1,buildSourceClosureContentsV1,captureBuildSourceClosureV1,buildSourceClosureIdentityV1,buildSourceClosureTextV1,pinBuildSourceClosureV1,type BuildSourceScopeV1}from"../../📥️source/🔏️closure/🟦️.ts";
 import{buildSourceClosureLoaderV1}from"../../📥️source/🔏️closure/🍞️bun/📜️file/🟦️.ts";
+import{contentStoreDirectoryV1}from"../../🏛️sealed/🌳️state/🟦️.ts";
 import sourceClosureSchema from "../../📥️source/🔏️closure/🧬️schema/🔣️.json" with {type:"json"};
 import{buildSchedulingOverlayNameV1,splitBuildSourceClosureV1}from"../../📥️source/🔏️closure/🗓️scheduling/🟦️.ts";
 import buildPolicy from "../../🔣️policy.json" with { type: "json" };
@@ -725,13 +726,14 @@ function requireBazelAdapterV1(adapter:BazelImplementationV1|undefined):BazelImp
 
 /** 🪞️ Captures one implementation and splits it by the scheduling domains its scope opted into: the keyed part carries the whole identity, the overlay holds the scheduling files that no action key covers; a capture without domains is its own keyed part. */
 export async function captureBazelImplementationV1(root:string,entry:string,original:ScriptInvocation,scope?:BuildSourceScopeV1,scheduling:readonly string[]=[]){
- const captured=await captureBuildSourceClosureV1(root,entry,original,scope);
- return scheduling.length?splitBuildSourceClosureV1(captured,scheduling):{keyed:captured,overlay:undefined};
+ const captured=await captureBuildSourceClosureV1(root,entry,original,scope),contents=buildSourceClosureContentsV1(captured)!,split=scheduling.length?splitBuildSourceClosureV1(captured,scheduling):{keyed:captured,overlay:undefined};
+ attachBuildSourceClosureContentsV1(split.keyed,contents);if(split.overlay)attachBuildSourceClosureContentsV1(split.overlay,contents);
+ return split;
 }
 
 /** 📦️ Publishes both finite immutable executable input sets while the workspace writer is held; a scope with scheduling domains also publishes the unkeyed overlay beside its snapshot, and a scope without one removes a stale overlay. */
 export async function publishBazelImplementationV1(root:string,workspace:string,original:ScriptInvocation,scopeIds:readonly string[]=[]):Promise<BazelImplementationsV1>{
- const publish=async(entry:string,file:string,scope?:BuildSourceScopeV1,scheduling:readonly string[]=[])=>{const {keyed,overlay}=await captureBazelImplementationV1(root,entry,original,scope,scheduling),snapshot=buildSourceClosureTextV1(keyed),value:BazelImplementationV1={version:1,snapshot:join(workspace,file),runner:join(workspace,"📜️script.ts"),sha256:snapshot.sha256,loaderSha256:hash(buildSourceClosureLoaderV1)};requireBazelImplementationV1(value,value);await writeBazelImmutableInputV1(value.snapshot,snapshot.text,sourceClosureSchema.definitions.Policy.const.maximumSnapshotBytes,original);const overlayPath=join(workspace,buildSchedulingOverlayNameV1(file));if(overlay)await writeBazelImmutableInputV1(overlayPath,JSON.stringify(overlay),bazelLimits.immutableInputBytes,original);else await rm(overlayPath,{force:true});return value;};
+ const publish=async(entry:string,file:string,scope?:BuildSourceScopeV1,scheduling:readonly string[]=[])=>{const {keyed,overlay}=await captureBazelImplementationV1(root,entry,original,scope,scheduling),snapshot=buildSourceClosureTextV1(keyed),pinned=(pinBuildSourceClosureV1(keyed,contentStoreDirectoryV1(root),"bazel-"+file),overlay?pinBuildSourceClosureV1(overlay,contentStoreDirectoryV1(root),"bazel-"+buildSchedulingOverlayNameV1(file)):undefined),value:BazelImplementationV1={version:1,snapshot:join(workspace,file),runner:join(workspace,"📜️script.ts"),sha256:snapshot.sha256,loaderSha256:hash(buildSourceClosureLoaderV1)};void pinned;requireBazelImplementationV1(value,value);await writeBazelImmutableInputV1(value.snapshot,snapshot.text,sourceClosureSchema.definitions.Policy.const.maximumSnapshotBytes,original);const overlayPath=join(workspace,buildSchedulingOverlayNameV1(file));if(overlay)await writeBazelImmutableInputV1(overlayPath,JSON.stringify(overlay),bazelLimits.immutableInputBytes,original);else await rm(overlayPath,{force:true});return value;};
  const adapter=await publish(slash(relative(root,import.meta.filename)),"adapter.json"),implementation=await publish(bazelImplementationEntryV1(root),"implementation.json",bazelImplementationScopeV1);
  const scopes:Record<string,BazelImplementationV1>={},rows=bazelScopesFromEnvironmentV1(process.env);for(const id of [...scopeIds].sort())try{const row=bazelScopeByIdV1(id,rows);scopes[id]=await publish(bazelImplementationEntryV1(root),`implementation.${id}.json`,row.scope,row.scheduling);}catch(error){if(!(isRepoErrorV1(error)&&error.key==="build.closure.source-not-admitted")&&(error as NodeJS.ErrnoException)?.code!=="ENOENT")throw error;console.warn(`[bazel] implementation scope ${id} is out of date (${String((error as Error).message).slice(0,bazelLimits.scopeReasonCharacters)}), its actions keep the full executor closure\n[bazel] Implementierungs-Scope ${id} ist veraltet, seine Aktionen behalten den vollen Executor-Abschluss`);}
  await writeBazelImmutableInputV1(adapter.runner,buildSourceClosureLoaderV1,bazelLimits.immutableInputBytes,original);

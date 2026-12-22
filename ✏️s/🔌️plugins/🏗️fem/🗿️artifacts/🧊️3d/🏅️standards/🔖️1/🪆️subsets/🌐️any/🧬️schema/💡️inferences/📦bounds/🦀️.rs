@@ -28,9 +28,17 @@ pub struct Fem3dBounds {
 /// 📦️ Computes `bounds` from a fem3d snapshot's `nodes`/`elements` — the min/max extent of every
 /// node's `(x, y, z)`, plus their counts. Empty `nodes` yields the origin-degenerate box.
 pub fn compute_fem3d_bounds(snapshot: &Fem3dSnapshot) -> Fem3dBounds {
+    compute_fem3d_bounds_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`compute_fem3d_bounds`] with a cancellation checkpoint every 4096 records.
+pub fn compute_fem3d_bounds_checkpointed(snapshot: &Fem3dSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Fem3dBounds, semio_framework_value::ValueError> {
     let mut min = [f64::INFINITY; 3];
     let mut max = [f64::NEG_INFINITY; 3];
-    for node in snapshot.nodes.iter() {
+    for (at, node) in snapshot.nodes.iter().enumerate() {
+        if at % 4096 == 0 {
+            checkpoint()?;
+        }
         min[0] = min[0].min(node.x);
         min[1] = min[1].min(node.y);
         min[2] = min[2].min(node.z);
@@ -42,7 +50,7 @@ pub fn compute_fem3d_bounds(snapshot: &Fem3dSnapshot) -> Fem3dBounds {
         min = [0.0; 3];
         max = [0.0; 3];
     }
-    Fem3dBounds { bounding_box: Fem3dBoundingBox { min, max }, node_count: snapshot.nodes.len() as u32, element_count: snapshot.elements.len() as u32 }
+    Ok(Fem3dBounds { bounding_box: Fem3dBoundingBox { min, max }, node_count: snapshot.nodes.len() as u32, element_count: snapshot.elements.len() as u32 })
 }
 //#endregion 🔖️Bounds
 

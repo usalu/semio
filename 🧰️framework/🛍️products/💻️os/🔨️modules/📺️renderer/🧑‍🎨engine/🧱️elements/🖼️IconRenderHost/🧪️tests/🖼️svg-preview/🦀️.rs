@@ -18,7 +18,7 @@ fn rgba_preview_matches_export_samples_and_preserves_cancel() {
 
     let cancel = CancelToken::root_now();
     let budget = fixture["previewRaster"]["byteBudget"].as_u64().unwrap() as usize;
-    let image = rasterize(&contents, &cancel, budget).expect("preview raster");
+    let image = rasterize(&contents, &cancel, budget, (96, 64)).expect("preview raster");
     assert_eq!((image.width, image.height), (96, 64));
     for probe in fixture["expected"]["probes"].as_array().unwrap() {
         let x = probe["position"][0].as_u64().unwrap() as usize;
@@ -30,7 +30,7 @@ fn rgba_preview_matches_export_samples_and_preserves_cancel() {
         }
     }
     cancel.cancel_now();
-    assert!(rasterize(&contents, &cancel, budget).is_err());
+    assert!(rasterize(&contents, &cancel, budget, (96, 64)).is_err());
 }
 
 #[test]
@@ -45,7 +45,8 @@ fn preview_raster_cap_keeps_the_svg_aspect_ratio_and_straight_alpha() {
         let width = case["sourceSize"][0].as_u64().unwrap();
         let height = case["sourceSize"][1].as_u64().unwrap();
         let svg = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}"><rect width="{width}" height="{height}" fill="{fill}" fill-opacity="{opacity}"/></svg>"#);
-        let image = rasterize(svg.as_bytes(), &cancel, budget).expect("preview raster");
+        let pane = case["paneSize"].as_array().map_or((u32::MAX, u32::MAX), |size| (size[0].as_u64().unwrap() as u32, size[1].as_u64().unwrap() as u32));
+        let image = rasterize(svg.as_bytes(), &cancel, budget, pane).expect("preview raster");
         assert_eq!(u64::from(image.width), case["expectedSize"][0].as_u64().unwrap());
         assert_eq!(u64::from(image.height), case["expectedSize"][1].as_u64().unwrap());
         assert!(image.pixels.len() <= budget);
@@ -57,7 +58,8 @@ fn preview_raster_cap_keeps_the_svg_aspect_ratio_and_straight_alpha() {
 
 #[test]
 fn a_preview_requires_one_complete_pixel() {
-    assert_eq!(preview_extent(16384.0, 1.0, 3), None);
-    assert_eq!(preview_extent(16384.0, 1.0, 4), Some((1, 1)));
-    assert_eq!(preview_extent(1.0, 16384.0, 4), Some((1, 1)));
+    let pixels = |width, height, budget| preview_extent(width, height, (u32::MAX, u32::MAX), budget).map(|extent| (extent.width, extent.height));
+    assert_eq!(pixels(16384.0, 1.0, 3), None);
+    assert_eq!(pixels(16384.0, 1.0, 4), Some((1, 1)));
+    assert_eq!(pixels(1.0, 16384.0, 4), Some((1, 1)));
 }

@@ -312,6 +312,7 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     async fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         E::interaction_topology(doc, cfg)
     }
+    /// 🗺️ Supplies topology directly from the current snapshot when the app has one.
     fn snapshot_interaction_topology() -> Option<fn(&Self::Snapshot) -> Result<protocol::InteractionTopology, ValueError>> {
         E::snapshot_interaction_topology()
     }

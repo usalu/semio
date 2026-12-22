@@ -4,5 +4,5 @@ extension wfc2d
 start line
 
 line = keyword [SP arguments]
-keyword = "change-seed" / "create-slot" / "delete-slot" / "move-slot" / "resize-slot" / "connect-slots" / "disconnect-slots" / "pin-slot" / "unpin-slot" / "create-tile" / "delete-tile" / "change-tile-weight" / "change-tile-media" / "create-rule" / "delete-rule" / "drag-slots" / "set-slot-positions" / "change-tile-label" / "change-rule" / "change-edge-relation" / "change-solver"
+keyword = "change-seed" / "create-slot" / "delete-slot" / "move-slot" / "resize-slot" / "connect-slots" / "disconnect-slots" / "pin-slot" / "unpin-slot" / "create-tile" / "delete-tile" / "change-tile-weight" / "change-tile-media" / "create-rule" / "delete-rule" / "drag-slots" / "set-slot-positions" / "change-tile-label" / "change-rule" / "change-edge-relation" / "change-solver" / "restrict-slot"
 arguments = OCTET+

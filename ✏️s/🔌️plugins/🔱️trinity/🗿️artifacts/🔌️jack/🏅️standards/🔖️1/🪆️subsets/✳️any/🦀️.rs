@@ -58,7 +58,7 @@ pub fn io_declaration<C:crate::standards::v1::subsets::any::schema::composition:
 pub fn subset<PA: crate::standards::v1::subsets::any::registration::ArtifactApps<C>,C:crate::standards::v1::subsets::any::schema::composition::JackComposition>() -> SubsetDeclaration<PA> {
     SubsetDeclaration {
         dialect: TRINITY_JACK_DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::jack_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::JackComposedInference<C>, _>(TRINITY_JACK_DIALECT.artifact_kind, schema::jack_artifact_schema_descriptor(), inference_descriptors()),
         io: io_declaration::<C>(),
         viewer: viewer_surface::<viewer::TrinityJackViewer<C>, PA>(viewer::create_trinity_jack_viewer()),
         editor: editor_surface::<editor::TrinityJackPlayApp<C>, PA>(editor::create_trinity_jack_app()),

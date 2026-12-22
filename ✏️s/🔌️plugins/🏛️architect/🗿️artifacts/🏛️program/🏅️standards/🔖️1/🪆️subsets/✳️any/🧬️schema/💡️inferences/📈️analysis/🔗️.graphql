@@ -1,0 +1,6 @@
+"📈️ Every analysis of an architect program."
+type ProgramAnalysisInference { analyses: [ProgramAnalysis!]! }
+type ProgramAnalysis { kind: ProgramAnalysisKind! title: String! summary: String! findings: [String!]! metrics: [ProgramAnalysisMetric!]! diagnostics: [ProgramAnalysisDiagnostic!]! entityIds: [ID!]! }
+enum ProgramAnalysisKind { gap conflict dependency capacity demand utilization workflow risk cost scenario sensitivity impact trend requirementComparison requirementClustering requirementFiltering requirementSorting requirementScoring requirementWeighting relationshipAnalysis }
+type ProgramAnalysisMetric { name: String! value: Float! unit: String }
+type ProgramAnalysisDiagnostic { severity: String! code: String! message: String! entityId: ID register: String }

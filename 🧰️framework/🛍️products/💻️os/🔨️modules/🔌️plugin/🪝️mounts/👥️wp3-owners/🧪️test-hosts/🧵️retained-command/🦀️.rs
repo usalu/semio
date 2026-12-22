@@ -214,6 +214,47 @@ pub async fn test_retained_keyed_dispatch<A, F, R>(
             assert!(app.close_terminal_is_empty());
         }
     }
+    /// 🧯️ A refused command reports its own code and message; a command that was cancelled first stays cancelled.
+    #[doc(hidden)]
+    pub async fn test_refused_admission_keeps_its_own_fault<A: ArtifactApp + Default>(registry: AppActionRegistry, verb: &str, command: fn(&str, i32) -> A::Command, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) {
+        let fixture: Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🔗️tool-latest-wins-integration.json")).unwrap();
+        let refused = &fixture["refusedAdmission"];
+        let mut original_scope = artifact_app_laws::OriginalFixtureScope::admit();
+        let cx = original_scope.cx();
+        let mut app = VcsArtifactApp::<A>::with_registry(A::default(), registry, protocol::ActorId("fixture".into()), mounted_policy, identity).await.expect("reference snapshot");
+        app.bind_instance_id(7).await;
+        let meta = ActionMeta { expected_document_revision: None, actor: "fixture".into(), instance_id: 7, view_state: None };
+        for case in refused["cases"].as_array().unwrap() {
+            let name = case["id"].as_str().unwrap();
+            admit_fixture_typed_action(&mut app, verb, Box::new(command(name, 1)), &meta, identity, cx).await;
+            let id = *app.tools.latest_wins_order.items.front().expect("pending command");
+            let pending = app.tools.latest_wins_commands.get_mut(id).unwrap();
+            pending.cancel_requested = case["userCancel"].as_bool().unwrap();
+            if case["cancelled"].as_bool().unwrap() { pending.lease.as_ref().unwrap().cancel(); }
+            *pending.fault = Some(Fault::new(semio_framework::FaultOrigin::Plugin, semio_framework::FaultCode::new(refused["code"].as_str().unwrap()), refused["message"].as_str().unwrap()).into());
+            pending.quote_refusal();
+            pending.closing = true;
+            pending.lease.as_ref().unwrap().cancel();
+            for _ in 0..100_000 {
+                if app.tools.tool_operations.get(id).is_some_and(|mounted| mounted.result_page.is_some()) { break; }
+                if app.tools.tool_operations.get(id).is_some() {
+                    cx.with_retained_loan(mounted_policy.preparation, |same| ::semio_framework_async::poll::resolve_ready(app.advance_typed_operation_publication(identity, same)).map_err(semio_framework_job::OriginalTurnFailure::from)).unwrap();
+                } else {
+                    app.typed_ctx().advance_latest_wins_command_one(mounted_policy.preparation, cx).await.unwrap();
+                }
+                if let Some((_, grant, progress, _)) = app.take_typed_operation_preparation_receipt() { assert!(progress.fits(grant)); }
+            }
+            let page = app.tools.tool_operations.get(id).and_then(|mounted| mounted.result_page.as_ref()).expect("the closed command presents its result page");
+            assert_eq!(serde_json::json!(format!("{:?}", page.lane)), case["lane"], "{name}");
+            let fault = semio_plugin_decl_tool_records::decode_typed_operation_fault_page(page.bytes());
+            assert_eq!(serde_json::json!(fault.code.0), case["code"], "{name}");
+            assert_eq!(fault.message == refused["message"].as_str().unwrap(), case["code"] == refused["code"], "{name}");
+            drive_host_typed_continuations(&mut app, 7, 100_000, mounted_policy, identity, cx).await;
+            assert_eq!(app.live_typed_operation_slots(), 0, "{name}");
+        }
+        close_fixture_app_to_terminal_emptiness(&mut app, mounted_policy, cx).await;
+    }
+
     #[doc(hidden)]
 pub async fn test_typed_operation_slot_preadmission<A: ArtifactApp + Default>(registry: AppActionRegistry, verb: &str, command: fn(&str, i32) -> A::Command, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) {
         let mut original_scope = artifact_app_laws::OriginalFixtureScope::admit();

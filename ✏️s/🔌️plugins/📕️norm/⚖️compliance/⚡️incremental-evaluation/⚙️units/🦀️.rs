@@ -153,12 +153,23 @@ pub trait UnitSource {
 
 /// 🧮️ Full evaluation as the ordered fold of all units (the reference every incremental run must equal).
 pub fn evaluate_units<S: UnitSource + ?Sized>(document: &S::Document) -> CheckReport {
+    match evaluate_units_checkpointed::<S, std::convert::Infallible>(document, &mut || Ok(())) {
+        Ok(report) => report,
+        Err(never) => match never {},
+    }
+}
+
+/// ⏸️ [`evaluate_units`] with a checkpoint before each unit, so a caller can cancel between them.
+pub fn evaluate_units_checkpointed<S: UnitSource + ?Sized, E>(document: &S::Document, checkpoint: &mut dyn FnMut() -> Result<(), E>) -> Result<CheckReport, E> {
     let mut report = CheckReport::default();
-    S::units(document).iter().for_each(|unit| report.extend(unit.execute(document)));
+    for unit in S::units(document) {
+        checkpoint()?;
+        report.extend(unit.execute(document));
+    }
     let summary = S::summarise(document, &report);
     report.extend(summary);
     S::OWNERS.file(&document.to_value(), &mut report);
-    report
+    Ok(report)
 }
 
 /// 🧭️ `report`, a full evaluation of `document`, with every check filed under its owner exactly as the units of `S` do.

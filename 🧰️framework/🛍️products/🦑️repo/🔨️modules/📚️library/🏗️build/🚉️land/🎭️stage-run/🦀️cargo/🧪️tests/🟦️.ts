@@ -7,7 +7,7 @@ import {dirname,join} from "node:path";
 import {STAGE_RUN_PROTOCOL_V1} from "../../🟦️.ts";
 import {runStageCliV1,stageArgumentsV1} from "../../⌨️command/🟦️.ts";
 import {landCheckoutV1,readLandPolicyV1} from "../../../🟦️.ts";
-import {stageCargoArgumentsV1,stageCargoFailureLinesV1,stageCargoSpawnV1,stageCargoV1,type StageCargoPortsV1,type StageCargoRunV1} from "../🟦️.ts";
+import {stageCargoArgumentsV1,stageCargoFailureLinesV1,stageCargoIngressV1,stageCargoSpawnV1,stageCargoV1,type StageCargoPortsV1,type StageCargoRunV1} from "../🟦️.ts";
 import {pinnedRustToolchainV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/📌️pinned/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
@@ -102,3 +102,10 @@ test("the inner repo cargo of a stage opens a run of its own: the run variables 
  const started=stageCargoSpawnV1(run,"repo");
  expect(started.environment.SEMIO_RUN_DIRECTORY).toBeUndefined();expect(started.environment.SEMIO_RUN_ID).toBeUndefined();expect(started.environment.KEEP).toBe("1");
 });
+
+test("the ingress command of a stage passes the argument parsing of the installed repo (real process, nothing compiled)",scratch(async directory=>{
+ put(directory,"Cargo.toml",'[package]\nname="tiny"\nversion="0.1.0"\nedition="2021"\n[workspace]\n');put(directory,"src/lib.rs","");
+ const outcome=await stageCargoIngressV1({root:join(import.meta.dir,"../".repeat(10)),overlay:directory,arguments:["locate-project","--manifest-path","Cargo.toml"],store:"isolated",configuration:"prototype",environment:process.env});
+ expect(outcome.status,outcome.output).toBe(0);
+ expect(outcome.output).toContain(join(directory,"Cargo.toml"));
+}),600_000);

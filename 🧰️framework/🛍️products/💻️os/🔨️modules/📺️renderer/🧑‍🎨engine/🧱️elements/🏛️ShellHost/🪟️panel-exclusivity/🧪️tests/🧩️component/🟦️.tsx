@@ -32,10 +32,10 @@ const reduce = (state: Panels, action: ShellAction): Panels => {
   return state;
 };
 
-const Footer: React.FC = () => {
+const Footer: React.FC<{ readonly selectionPending?: boolean }> = ({ selectionPending = false }) => {
   const [panels, raw] = React.useReducer(reduce, undefined, initial);
   const shell = React.useRef<HTMLDivElement>(null);
-  const dispatch = useExclusivePanelDispatchV1(raw as React.Dispatch<ShellAction>, panels, () => shell.current);
+  const dispatch = useExclusivePanelDispatchV1(raw as React.Dispatch<ShellAction>, panels, () => shell.current, () => selectionPending);
   return (
     <div ref={shell} data-shell="true" className="semio-scope">
       {(Object.keys(footer) as Anchor[]).map((anchor) => (
@@ -78,5 +78,12 @@ describe("footer panel exclusivity through the real chip open path", () => {
       act(() => { fireEvent.keyDown(container.firstElementChild!, { key: "Escape" }); });
       expect(openPanels(container)).toEqual([]);
     } finally { document.removeEventListener("keydown", binding); }
+  });
+
+  it("leaves the panels open on Escape while a selection is pending, so Escape clears the selection first", () => {
+    const { container } = render(<Footer selectionPending />);
+    act(() => { fireEvent.click(chip(container, "tool")); });
+    act(() => { fireEvent.keyDown(container.firstElementChild!, { key: "Escape" }); });
+    expect(openPanels(container)).toEqual(["bottom-left"]);
   });
 });

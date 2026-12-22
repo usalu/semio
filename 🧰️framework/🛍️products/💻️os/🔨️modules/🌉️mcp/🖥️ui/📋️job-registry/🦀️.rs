@@ -68,6 +68,7 @@ struct JobRecord {
     pub progress: Option<f64>,
     pub message: Option<String>,
     pub result: Option<serde_json::Value>,
+    pub partial: Option<serde_json::Value>,
     pub error: Option<GatewayError>,
     pub cancel_requested: bool,
     worker_owned: bool,
@@ -126,6 +127,8 @@ pub struct JobSnapshot {
     pub progress: Option<f64>,
     pub message: Option<String>,
     pub result: Option<serde_json::Value>,
+    /// 📶️ The newest intermediate value of an unfinished or stopped job; never its result.
+    pub partial: Option<serde_json::Value>,
     pub error: Option<GatewayError>,
     pub cancel_requested: bool,
     pub proposal_offered: bool,
@@ -134,7 +137,7 @@ pub struct JobSnapshot {
 
 impl JobSnapshot {
     pub fn to_json(&self) -> serde_json::Value {
-        serde_json::json!({
+        let mut snapshot = serde_json::json!({
             "jobId": self.job_id,
             "kind": self.kind,
             "status": self.status,
@@ -143,7 +146,11 @@ impl JobSnapshot {
             "result": self.result,
             "error": self.error.as_ref().map(GatewayError::to_tool_error_payload),
             "cancelRequested": self.cancel_requested,
-        })
+        });
+        if let Some(partial) = &self.partial {
+            snapshot["partial"] = partial.clone();
+        }
+        snapshot
     }
 }
 
@@ -181,7 +188,7 @@ impl JobRegistry {
 
     fn begin_owned_with_id(&self, job_id: impl Into<String>, kind: &str, worker_owned: bool) -> String {
         let job_id = job_id.into();
-        let mut record = JobRecord { kind: kind.to_string(), status: JobStatus::Pending, progress: None, message: None, result: None, error: None, cancel_requested: false, worker_owned, proposal_offered: false, commit_admitted: false, on_cancel: None, events: Vec::new(), next_ordinal: 0 };
+        let mut record = JobRecord { kind: kind.to_string(), status: JobStatus::Pending, progress: None, message: None, result: None, partial: None, error: None, cancel_requested: false, worker_owned, proposal_offered: false, commit_admitted: false, on_cancel: None, events: Vec::new(), next_ordinal: 0 };
         record.append("accepted", None, None);
         self.jobs.lock().expect("job registry lock poisoned").insert(job_id.clone(), record);
         bind_job_to_active_scope(&job_id);
@@ -210,6 +217,14 @@ impl JobRegistry {
         accepted
     }
 
+    /// 📶️ Replaces the job's newest intermediate value; refused once the job is terminal.
+    pub fn set_partial(&self, job_id: &str, partial: serde_json::Value) -> bool {
+        let mut jobs = self.jobs.lock().expect("job registry lock poisoned");
+        let Some(record) = jobs.get_mut(job_id).filter(|record| !record.status.is_terminal()) else { return false };
+        record.partial = Some(partial);
+        true
+    }
+
     /// 📈️ A terminal transition pushes no progress row — the response (or `job_get`) is the terminal signal — and
     /// the binding is released so a long-lived stdio process never accumulates one entry per
     /// job it ever ran.
@@ -226,6 +241,7 @@ impl JobRegistry {
                 }
                 record.error = if status == JobStatus::Cancelled { None } else { error };
                 if status == JobStatus::Succeeded {
+                    record.partial = None;
                     record.progress = Some(1.0);
                 }
                 let kind = match status {
@@ -367,7 +383,7 @@ impl JobRegistry {
 }
 
 fn record_snapshot(job_id: &str, record: &JobRecord) -> JobSnapshot {
-    JobSnapshot { job_id: job_id.to_string(), kind: record.kind.clone(), status: record.status, progress: record.progress, message: record.message.clone(), result: record.result.clone(), error: record.error.clone(), cancel_requested: record.cancel_requested, proposal_offered: record.proposal_offered, commit_admitted: record.commit_admitted }
+    JobSnapshot { job_id: job_id.to_string(), kind: record.kind.clone(), status: record.status, progress: record.progress, message: record.message.clone(), result: record.result.clone(), partial: record.partial.clone(), error: record.error.clone(), cancel_requested: record.cancel_requested, proposal_offered: record.proposal_offered, commit_admitted: record.commit_admitted }
 }
 
 static JOB_REGISTRY: OnceLock<JobRegistry> = OnceLock::new();

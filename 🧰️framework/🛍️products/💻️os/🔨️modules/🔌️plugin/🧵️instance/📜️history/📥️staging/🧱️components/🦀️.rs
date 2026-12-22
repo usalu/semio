@@ -52,12 +52,22 @@ pub struct CommandHistory<A: ArtifactApp> {
     /// ✏️ Every `Supersede` transition of the store's event log, classified per author (history edit, its undo, its
     /// redo) — derived from the transitions, so the history rows and undo of history edits survive reload.
     pub supersedes: SupersedeLedger,
+    /// ⏩️ The chunked replay of a checkpoint off the current line between two state reads.
+    pub past_replay: Option<Box<PastReplay<A::Snapshot>>>,
+}
+
+/// ⏩️ A checkpoint replay in flight: its checkpoint and store generation, how many of its edits are folded, and their state.
+pub struct PastReplay<S> {
+    pub key: (String, u64),
+    pub done: usize,
+    pub state: S,
 }
 
 impl<A: ArtifactApp> CommandHistory<A> {
     /// 🎻️ Builds the component from the parts the composer constructs first; every other field starts at its construction value.
     pub fn new() -> Self {
         Self {
+            past_replay: None,
             cache: None,
             cache_parked: Vec::new(),
             command_log: PagedCommandLog::new(),

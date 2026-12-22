@@ -15,5 +15,8 @@ export async function nativeImageGrowRetryV1(run:()=>Promise<void>,pause:(millis
 }
 /** 🚪️ Bounds the free host bytes a creation needs: `hdiutil resize` refuses (status 22, "Invalid argument") any size beyond the free bytes of the host volume although the backing stays sparse, so the whole envelope plus the initial extent must be free. See https://ss64.com/mac/hdiutil.html */
 export function nativeImageSparseAdmissionBytesV1(maximumPhysicalBytes:number):number{return maximumPhysicalBytes+protocol.initialBytes;}
-/** 🚫️ Recognizes a grow refusal only when the host is short and the image tool returned its invalid-size status. */
-export function nativeImageSparseGrowHostShortV1(error:unknown,freeBytes:number,imageBytes:number):boolean{return Number.isSafeInteger(freeBytes)&&freeBytes>=0&&Number.isSafeInteger(imageBytes)&&imageBytes>freeBytes&&(error instanceof Error?error.message:String(error)).split("\n",1)[0]!.endsWith(` exited with status ${protocol.growHostShortExitStatus} signal null`);}
+
+/** 🚪️ Classifies a failed grow as host shortage only with the measured deficit and hdiutil status 22. */
+export function nativeImageSparseGrowHostShortV1(error:unknown,hostFreeBytes:number,filesystemBytes:number):boolean{
+ return Number.isSafeInteger(hostFreeBytes)&&hostFreeBytes>=0&&Number.isSafeInteger(filesystemBytes)&&filesystemBytes>0&&hostFreeBytes<filesystemBytes&&error instanceof Error&&/ exited with status 22 signal null(?:\s|$)/u.test(error.message);
+}

@@ -31,6 +31,12 @@ use semio_framework_value_derive::{FromValue, ToValue};
 /// one of them failing to satisfy this trait.
 pub trait Inference<P>: Clone + Default + protocol::value::ToValue + protocol::value::FromValue {
     fn infer(snapshot: &P) -> Result<Self, semio_framework_value::ValueError>;
+
+    /// ⏸️ [`infer`](Self::infer) with a checkpoint before each independent work unit, so a caller can cancel between them; an inference with several units overrides this and must return the same value.
+    fn infer_checkpointed(snapshot: &P, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        checkpoint()?;
+        Self::infer(snapshot)
+    }
 }
 
 /// 🗺️ Region vocabulary shared by [`DiffRegions::touches`] and an [`InferenceFieldSpec`]'s
@@ -117,6 +123,23 @@ pub trait InferenceSpec<P>: Inference<P> {
     /// algorithm changes so a warm cache never serves a value computed under the old algorithm.
     fn schema_version() -> u32;
     fn fields() -> &'static [InferenceFieldSpec];
+    /// 🧩️ [`Inference::infer_checkpointed`] over a composed document: an artifact whose content lives in owned children overrides this and reads them with [`inference_child`]; the generic service has already refused a request lacking a child the snapshot names.
+    fn infer_composed(snapshot: &P, children: &dyn InferenceChildren, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        let _ = children;
+        Self::infer_checkpointed(snapshot, checkpoint)
+    }
+}
+
+/// 🪆️ The head snapshot packs of a composed document's owned children, as one inference request carries them.
+pub trait InferenceChildren {
+    fn child_pack(&self, slot: &str, child_id: &str) -> Option<&[u8]>;
+}
+
+/// 🧸️ The owned child at `slot`/`child_id`, decoded; an absent or undecodable child is a refusal naming it.
+pub fn inference_child<S: pack::snapshot::ArtifactPack>(children: &dyn InferenceChildren, slot: &str, child_id: &str) -> Result<S, semio_framework_value::ValueError> {
+    let refuse = |message: String| semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvariantViolated, message);
+    let pack = children.child_pack(slot, child_id).ok_or_else(|| refuse(format!("the request carries no owned child {slot}/{child_id}")))?;
+    S::decode_pack(pack).map_err(|error| refuse(format!("owned child {slot}/{child_id}: {error:?}")))
 }
 //#endregion 🔖️Inference
 

@@ -27,7 +27,7 @@ testkit = ["semio-os-mcp-compiled-components/testkit"]
 
 [dependencies]
 semio-os-mcp-compiled-components = { path = "../../../🏠️workspace/🧊️compiled-components/📦️packages/🦀️rust" }
-framework_hash = { path = "../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust", package = "semio-framework-hash" }
+semio-os-mcp-guest-document-codec = { path = "../../../🏠️workspace/🗂️guest-document-codec/📦️packages/🦀️rust" }
 semio-framework = { workspace = true }
 semio-framework-actor = { path = "../../../../../../../🔨️modules/🎭️actor/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { workspace = true }
@@ -36,7 +36,6 @@ semio-framework-async-sync = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
 semio-os-kernel = { path = "../../../../../📦️packages/🦀️rust", features = ["sync", "ureq"] }
 semio-framework-pack-json = { path = "../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
-semio-framework-schema-registry = { path = "../../../../../../../🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-os-mcp-foundation = { path = "../../../🧱️foundation/📦️packages/🦀️rust" }
 semio-os-mcp-schema = { path = "../../../📐️schema-contract/📦️packages/🦀️rust" }
@@ -49,17 +48,10 @@ semio-framework-job-worker = { path = "../../../../../../../🔨️modules/🧵�
 semio-framework-value-native-decoding-continuation = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/🫴️recipient/🔁️continuation/📦️packages/🦀️rust" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-semio-framework-dsl-record = { path = "../../../../../../../🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
-semio-framework-job-native-decode = { path = "../../../../../../../🔨️modules/🧵️job/⏱️context/🛬️decode/📦️packages/🦀️rust" }
-semio-framework-replication = { path = "../../../../../../../🔨️modules/📡️replication/📦️packages/🦀️rust" }
-semio-framework-value-native-owned = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 semio-framework-value-native-decoding = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
-semio-os-history = { path = "../../../../📡️spr/📜️history/📦️packages/🦀️rust" }
-semio-os-store-document = { path = "../../../../🏪️store/🧾️document/📦️packages/🦀️rust" }
 semio-os-mcp-frame-projection = { path = "../../../🏠️workspace/🧩️artifact-app-frames/🔎️projection/📦️packages/🦀️rust" }
 semio-plugin = { path = "../../../../🔌️plugin/📦️packages/🦀️rust" }
 semio-plugin-guest-contract = { workspace = true }
-semio-plugin-document-media = { path = "../../../../🔌️plugin/🗃️document/📦️packages/🦀️rust" }
 semio-plugin-host = { path = "../../../../🔌️plugin/🖥️host/📦️packages/🦀️rust" }
 semio-plugin-host-poll = { path = "../../../../🔌️plugin/🖥️host/🔁️poll/📦️packages/🦀️rust" }
 semio-plugin-host-poll-events = { path = "../../../../🔌️plugin/🖥️host/🔁️poll/📥️events/📦️packages/🦀️rust" }
@@ -68,7 +60,4 @@ semio-plugin-host-poll-session = { path = "../../../../🔌️plugin/🖥️host
 [dev-dependencies]
 serde_json = { workspace = true }
 semio-framework-job = { workspace = true, features = ["testkit"] }
-semio-framework-test-fixtures = { path = "../../../../../../../🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
-semio-framework-trace-memory-testing = { path = "../../../../../../../🔨️modules/⏱️trace/🧮️memory/🧪️testing/📥️requests/📦️packages/🦀️rust" }
-semio-framework-value-testing-admission = { path = "../../../../../../../🔨️modules/🌱️value/🧪️testing/📥️admission/📦️packages/🦀️rust" }
 semio-framework-value-testing-allocator = { path = "../../../../../../../🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }

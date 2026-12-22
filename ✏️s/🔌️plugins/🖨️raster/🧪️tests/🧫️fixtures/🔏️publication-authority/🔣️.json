@@ -14,7 +14,7 @@
           "routes": [
             "addLayer",
             "applyFilter",
-            "deleteLayer",
+            "deleteLayer", "deleteSelection", "duplicateSelection",
             "dropLayerKind",
             "duplicateLayer",
             "fillRegion",
@@ -61,6 +61,7 @@
             "setImageGrid",
             "setMaskValue",
             "setPaintTarget",
+            "setSelectionRadius", "increaseBrushSize", "decreaseBrushSize", "swapColors", "setSecondaryColor",
             "selectPixels"
           ]
         },
@@ -70,7 +71,7 @@
             "host-only"
           ],
           "routes": [
-            "exportPng"
+            "exportPng", "selectAllPixels", "deselectPixels", "invertPixelSelection"
           ]
         }
       ]

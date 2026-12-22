@@ -22,6 +22,6 @@ test("loop passes unknown, unsafe and recovered samples to the disk controller",
 });
 
 test("a missing Linux MemAvailable is not mistaken for an observed total",async()=>{
- const probe={platform:"linux" as const,run:async()=>"",load:()=>0,read:async(path:string)=>path==="/proc/meminfo"?"MemTotal: 16384000 kB\n":path==="/proc/vmstat"?"pswpout 0\n":null};
+ const probe={platform:"linux" as const,run:async()=>"",load:()=>0,read:async(path:string)=>path==="/proc/self/cgroup"?"":path==="/proc/meminfo"?"MemTotal: 16384000 kB\n":path==="/proc/vmstat"?"pswpout 0\n":null};
  const sample=await readWardenHostSampleV1(policy,probe,undefined,()=>10000,{});expect(sample.evidence.availableObserved).toBe(false);expect(sample.record.host.availableMegabytes).toBe(sample.record.host.totalMegabytes);
 });

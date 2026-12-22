@@ -12,6 +12,7 @@ import {censusPortsV1,censusRunV1} from "./🔭️census/🟨️.mjs";
 import {holderAliveV1,holderOfLockV1} from "./🫀️holder/🟨️.mjs";
 import {lostEntriesV1,lostFilesReadV1,lostListV1,lostReadJsonV1,lostReadV1,lostRoundReadV1,lostRoundsV1,lostSweepV1,lostTreeV1} from "./🧺️lost/🟨️.mjs";
 import {gateClosureRowsV1,gateClosureV1,healGateClosureV1,installGateClosureV1} from "./🧩️gate-closure/🟨️.mjs";
+import {serviceReportV1} from "./🩺️service/🟨️.mjs";
 import {meshAddressUnionV1,meshBannerOkV1,meshClosureMissingPathsV1,meshConnectTimeoutV1,meshEnrolPlanV1,meshEntryAdmittedV1,meshEntryBodyV1,meshEntrySignV1,meshEntryVerifyV1,meshProbeNextV1,meshReachCauseV1,meshReachMatrixV1,meshSelfCheckStepV1,meshServicePriorityV1} from "./🧭️reach/🟨️.mjs";
 import {connect as netConnect} from "node:net";
 import {createHash,createPrivateKey,createPublicKey,randomBytes} from "node:crypto";
@@ -55,14 +56,14 @@ export function meshFingerprintV1(publicKey){
  return `SHA256:${createHash("sha256").update(Buffer.from(publicKey.split(" ")[1],"base64")).digest("base64").replace(/=+$/u,"")}`;
 }
 
-/** 🚪️ The verdict of the gate on a command a peer sent (`SSH_ORIGINAL_COMMAND`): the verb and its arguments when the verb is one of the policy, allowed, and its arguments are of the declared kind; else the refusal reason (`empty`, `verb-unknown`, `verb-refused`, `argument-invalid`). A pure function shared with the Rust twin through the fixture. */
+/** 🚪️ The verdict of the gate on a command a peer sent (`SSH_ORIGINAL_COMMAND`): the verb and its arguments when the verb is one of the policy, enabled, and its arguments are of the declared kind; else the refusal reason (`empty`, `verb-unknown` for any word outside the closed set, `shell` included, `verb-refused` for a verb the kill switch `enabled: false` turned off, `argument-invalid`). A pure function shared with the Rust twin through the fixture. */
 export function meshGateVerdictV1(command,policy=meshPolicyV1){
  const words=command.trim().split(/\s+/u).filter(word=>word!=="");
  if(words.length===0)return {ok:false,verb:null,reason:"empty"};
  const [verb,...args]=words,rule=Object.hasOwn(policy.verbs,verb)?policy.verbs[verb]:undefined;
  if(rule===undefined)return {ok:false,verb:null,reason:"verb-unknown"};
  if(!rule.enabled)return {ok:false,verb,reason:"verb-refused"};
- const fits=rule.arguments==="none"?args.length===0:rule.arguments==="pids"?args.length>=1&&args.length<=64&&args.every(arg=>/^[1-9][0-9]{0,9}$/u.test(arg)):rule.arguments==="digest"?args.length===1&&/^[0-9a-f]{64}$/u.test(args[0]):rule.arguments==="cancel-word"?args.length===0||args.length===1&&args[0]===policy.rebaseline.cancelWord:true;
+ const fits=rule.arguments==="none"?args.length===0:rule.arguments==="pids"?args.length>=1&&args.length<=64&&args.every(arg=>/^[1-9][0-9]{0,9}$/u.test(arg)):rule.arguments==="digest"?args.length===1&&/^[0-9a-f]{64}$/u.test(args[0]):rule.arguments==="cancel-word"?args.length===0||args.length===1&&args[0]===policy.rebaseline.cancelWord:false;
  return fits?{ok:true,verb,args}:{ok:false,verb,reason:"argument-invalid"};
 }
 
@@ -185,7 +186,7 @@ const writeAtomic=(file,text,mode)=>{
  try{writeFileSync(temporary,text,mode===undefined?undefined:{mode});renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
 };
 /** 🔢️ The version of the gate program (the `mesh.mjs` copy of the mesh directory): the provisioning of an older program never replaces a newer installed one, and the boot program restores the gate it was installed with. */
-export const meshGateVersionV1=38;
+export const meshGateVersionV1=39;
 
 /** 🔢️ The `meshGateVersionV1` of an installed gate text; 0 for a gate without one (older than this rule). */
 export const meshGateVersionOfV1=text=>{const match=/export const meshGateVersionV1=(\d+);/u.exec(typeof text==="string"?text:"");return match===null?0:Number(match[1]);};
@@ -788,6 +789,12 @@ export function meshLogV1(platform=meshPlatformV1(),nowMs=Date.now(),policy=mesh
  return {version:1,platform,wallMs:nowMs,files};
 }
 
+/** 🛂️ The answer of the read-only gate verb `service` (`serviceReportV1` of `🩺️service`): the launchd jobs or systemd user units, the fleet host binaries and the TCC lines that `Policy.serviceReport` names, each read through the spawn helper of the gate with the timeout of its part, on Linux through the user bus of `meshUserBusEnvironmentV1`; no argument, no request, nothing written. `ports` replace the home folder, the spawn helper and the environment in tests.
+ * @see ./🧬️schema/🔣️.json GateService */
+export function meshServiceV1(platform=meshPlatformV1(),nowMs=Date.now(),ports={}){
+ return serviceReportV1({platform,nowMs,policy:meshPolicyV1.serviceReport,home:ports.home??homedir(),uid:userInfo().uid,run:ports.run??run,environment:Object.hasOwn(ports,"environment")?ports.environment:platform==="linux"?meshUserBusEnvironmentV1():process.env});
+}
+
 /** 📂️ The answer of the gate verb `listing`: the children of the directories `{dirs}` of the stdin JSON below the worktree of this machine (`lostListV1`), bounded and resumable through `rest`; nothing is written.
  * @see ./🧬️schema/🔣️.json `Policy.lost` */
 export async function meshListingV1(stream,platform=meshPlatformV1(),policy=meshPolicyV1.lost){
@@ -1040,24 +1047,26 @@ export function meshRestartReplicaV1(platform=meshPlatformV1(),ports={}){
  return {before,after,restarted:true};
 }
 
-/** 🔦️ Whether the build agent of this machine logged the start of its readiness role (`restartReady.startMarker`) at or after `sinceMs`, read from the last `tailBytes` of its log: an agent whose roles are switched off in its service environment (`SEMIO_READY`, `SEMIO_GRAPH_SERVER`, `SEMIO_OWNER_POOL` set to `off`) restarts cleanly and never logs it. Never throws.
- * @see ./🧬️schema/🔣️.json `Policy.restartReady` */
-export function meshReadyStartedV1(file,sinceMs,policy=meshPolicyV1.restartReady){
- try{
-  const handle=openSync(file,"r");
-  try{const size=fstatSync(handle).size,length=Math.min(size,policy.tailBytes),buffer=Buffer.alloc(length);readSync(handle,buffer,0,length,size-length);
-   return buffer.toString("utf8").split("\n").some(line=>line.includes(policy.startMarker)&&Date.parse(line.slice(0,24))>=sinceMs);}
-  finally{closeSync(handle);}
- }catch{return false;}
+/** 🔦️ What the role-state record `record` of the build agent says about its readiness role to a gate that restarted the agent: `{readyState, switch, failure}` with `readyState` `started`, `off` (with the `switch` of `Policy.restartReady.switches`), `failed` (with the `failure`, the reason of the record cut to `reasonCharacters`) or `unknown` while the record is not one of the agent `pid` that decided the role at or after `sinceMs` (a record of the agent before, a record without the role, a malformed one). A pure function; the record is `RoleState` of the role-state schema of the agent.
+ * @see ../../../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🎭️roles/🧬️schema/🔣️.json
+ * @see ../../../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🎭️roles/🧪️tests/🧫️cases.json `gate` */
+export function meshReadyStateV1(record,pid,sinceMs,policy=meshPolicyV1.restartReady){
+ const role=record!==null&&typeof record==="object"&&record.version===1&&record.pid===pid&&record.roles!==null&&typeof record.roles==="object"?record.roles.ready:undefined;
+ const unknown={readyState:"unknown",switch:null,failure:null};
+ if(role===null||typeof role!=="object"||!Number.isSafeInteger(role.atMs)||role.atMs<sinceMs)return unknown;
+ if(role.state==="started")return {readyState:"started",switch:null,failure:null};
+ if(role.state==="off"&&policy.switches.includes(role.switch))return {readyState:"off",switch:role.switch,failure:null};
+ if(role.state==="failed"&&typeof role.reason==="string")return {readyState:"failed",switch:null,failure:Array.from(role.reason).slice(0,policy.reasonCharacters).join("")};
+ return unknown;
 }
 
-/** 🚑️ Restarts the readiness role of this machine (`restart-ready`): the role is a child of the sidecar `build-agent`, so the gate ends the process tree of the agent named by its record (`Policy.restartReady.record`: SIGTERM to the process group, SIGKILL after `graceMilliseconds`; `taskkill /T` on Windows) and the readiness process that `ready.json` of the store names when it outlived the agent, and the sidecar supervisor of the replica daemon starts a fresh agent, which starts a fresh role. Answers the pid of the agent before and after, the pids it ended, the age of `ready.json` (`null` when unreadable) and `readyStarted`: whether the new agent logged the start of its readiness role within `startAttempts` seconds (`false` for an agent whose roles are switched off in its environment, which a restart cannot fix). Without a live agent record nothing is ended (`restarted: false`, `reason: no-agent`): the daemon starts the agent itself. Refuses to answer `restarted` unless a live agent with another pid appears within the confirm window.
+/** 🚑️ Restarts the readiness role of this machine (`restart-ready`): the role is a child of the sidecar `build-agent`, so the gate ends the process tree of the agent named by its record (`Policy.restartReady.record`: SIGTERM to the process group, SIGKILL after `graceMilliseconds`; `taskkill /T` on Windows) and the readiness process that `ready.json` of the store names when it outlived the agent, and the sidecar supervisor of the replica daemon starts a fresh agent, which starts a fresh role. The gate waits up to `agentWaitMilliseconds` for a live agent of another pid (long enough for the restart back-off of the supervisor) and then up to `roleWaitMilliseconds` for the role-state record of that agent (`Policy.restartReady.roles`) to decide the readiness role ({@link meshReadyStateV1}). Answers the pid of the agent before and after, the pids it ended, the age of `ready.json` (`null` when unreadable), `readyState` (`started`, `off`, `failed` or `unknown`), the `switch` of an `off` role and the `failure` of a `failed` one. Without a live agent record nothing is ended (`restarted: false`, `reason: no-agent`): the daemon starts the agent itself. Refuses to answer `restarted` unless a live agent with another pid appears within the wait.
  * @see ../../🧷️sidecars/🟦️.ts `signalSidecarTreeV1`, the same end the sidecar supervisor performs
  * @see ./🧬️schema/🔣️.json `Policy.restartReady` */
 export function meshRestartReadyV1(platform=meshPlatformV1(),ports={}){
  const policy=meshPolicyV1.restartReady,worktree=ports.worktree??entryManifest(platform)?.worktree;
  if(typeof worktree!=="string")throw Error("no worktree / kein Arbeitsbaum");
- const alive=ports.alive??meshProcessAliveV1,nowMs=ports.now?.()??Date.now(),nowMs0=nowMs,sleep=ports.sleep??(milliseconds=>Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,milliseconds));
+ const alive=ports.alive??meshProcessAliveV1,nowMs=ports.now?.()??Date.now(),sleep=ports.sleep??(milliseconds=>Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,milliseconds));
  const signal=ports.signal??((pid,name)=>{
   if(platform==="windows"){run("taskkill",["/PID",String(pid),"/T",...name==="SIGKILL"?["/F"]:[]]);return;}
   try{process.kill(-pid,name);return;}catch{}
@@ -1072,17 +1081,20 @@ export function meshRestartReadyV1(platform=meshPlatformV1(),ports={}){
  for(let waited=0;waited<policy.graceMilliseconds&&doomed.some(pid=>alive(pid));waited+=policy.confirmIntervalMilliseconds)sleep(policy.confirmIntervalMilliseconds);
  for(const pid of doomed)if(alive(pid))signal(pid,"SIGKILL");
  let after=null;
- for(let attempt=0;attempt<policy.confirmAttempts&&after===null;attempt++){
+ for(let waited=0;after===null;waited+=policy.confirmIntervalMilliseconds){
   const current=agentOf();
-  if(current!==null&&current!==before)after=current;else sleep(policy.confirmIntervalMilliseconds);
+  if(current!==null&&current!==before)after=current;
+  else if(waited>=policy.agentWaitMilliseconds)break;
+  else sleep(policy.confirmIntervalMilliseconds);
  }
- if(after===null)throw Error(`no new build agent lives ${policy.confirmAttempts*policy.confirmIntervalMilliseconds/1000} s after the end of ${doomed.join(", ")} (agent before ${before??"none"}) / kein neuer Build-Agent läuft ${policy.confirmAttempts*policy.confirmIntervalMilliseconds/1000} s nach dem Ende von ${doomed.join(", ")} (Agent vorher ${before??"keiner"})`);
- let readyStarted=false;
- for(let attempt=0;attempt<policy.startAttempts&&!readyStarted;attempt++){
-  readyStarted=meshReadyStartedV1(join(worktree,...policy.log.split("/")),nowMs0,policy);
-  if(!readyStarted)sleep(policy.confirmIntervalMilliseconds);
+ const seconds=policy.agentWaitMilliseconds/1000;
+ if(after===null)throw Error(`no new build agent lives ${seconds} s after the end of ${doomed.join(", ")} (agent before ${before??"none"}) / kein neuer Build-Agent läuft ${seconds} s nach dem Ende von ${doomed.join(", ")} (Agent vorher ${before??"keiner"})`);
+ let state=meshReadyStateV1(readJson(join(worktree,...policy.roles.split("/"))),after,nowMs,policy);
+ for(let waited=0;state.readyState==="unknown"&&waited<policy.roleWaitMilliseconds;waited+=policy.confirmIntervalMilliseconds){
+  sleep(policy.confirmIntervalMilliseconds);
+  state=meshReadyStateV1(readJson(join(worktree,...policy.roles.split("/"))),after,nowMs,policy);
  }
- return {before,after,ended:doomed,recordAgeMs,restarted:true,readyStarted};
+ return {before,after,ended:doomed,recordAgeMs,restarted:true,...state};
 }
 
 /** 🔒️ Pins the sealed code snapshot `<storeRoot>/v1/bootstrap/code/<digest>` against the pruner of the store for the length of a stream: writes the lease file `<prefix><digest>-<token>.json` (`CodeLease` of the resilience schema, `Policy.adoptLease`) with `expiresMs` of now plus the ttl and answers `{refresh,release}`; `refresh` pushes the expiry again (the stream calls it every `refreshMilliseconds`), `release` removes the file. A holder that dies leaves a lease that expires on its own after the ttl.
@@ -1660,7 +1672,7 @@ export async function meshGateV1(peer,command,directory=meshDirectoryV1(),platfo
  appendLine(join(directory,"gate-starts.jsonl"),{version:1,id,atMs,pid:process.pid,peer,verb:verdict.verb});
  try{
   const origin=verdict.verb==="ping"?readJson(join(directory,"origin.json"))?.originId:undefined;
-  const args=verdict.args,result=verdict.verb==="ping"?{atMs,originId:typeof origin==="string"&&new RegExp(meshSchemaV1.definitions.Origin.pattern,"u").test(origin)?origin:null}:verdict.verb==="status"?meshGateStatusV1(directory,platform):verdict.verb==="stopped"?meshProcessCensusV1(directory,Date.now(),platform):verdict.verb==="resume"?meshResumeV1(directory,args,platform):verdict.verb==="restart-replica"?meshRestartReplicaV1(platform):verdict.verb==="restart-ready"?meshRestartReadyV1(platform):verdict.verb==="rebaseline"?meshRebaselineV1(args.length===1,platform):verdict.verb==="sync-on"?meshSyncOnV1(platform):verdict.verb==="sync-off"?meshSyncOffV1(platform):verdict.verb==="adopt"?await meshAdoptV1(args[0],process.stdin,platform):verdict.verb==="reap"?await meshReapV1(directory,platform):verdict.verb==="end-orphans"?await meshEndOrphansV1(platform):verdict.verb==="log"?meshLogV1(platform):verdict.verb==="collect"?meshCollectV1(directory,platform):verdict.verb==="listing"?await meshListingV1(process.stdin,platform):verdict.verb==="sweep-lost"?await meshSweepLostV1(process.stdin,platform):verdict.verb==="read"?await meshReadV1(process.stdin,platform):verdict.verb==="lost"?await meshLostV1(process.stdin,platform):undefined;
+  const args=verdict.args,result=verdict.verb==="ping"?{atMs,originId:typeof origin==="string"&&new RegExp(meshSchemaV1.definitions.Origin.pattern,"u").test(origin)?origin:null}:verdict.verb==="status"?meshGateStatusV1(directory,platform):verdict.verb==="stopped"?meshProcessCensusV1(directory,Date.now(),platform):verdict.verb==="resume"?meshResumeV1(directory,args,platform):verdict.verb==="restart-replica"?meshRestartReplicaV1(platform):verdict.verb==="restart-ready"?meshRestartReadyV1(platform):verdict.verb==="rebaseline"?meshRebaselineV1(args.length===1,platform):verdict.verb==="sync-on"?meshSyncOnV1(platform):verdict.verb==="sync-off"?meshSyncOffV1(platform):verdict.verb==="adopt"?await meshAdoptV1(args[0],process.stdin,platform):verdict.verb==="reap"?await meshReapV1(directory,platform):verdict.verb==="end-orphans"?await meshEndOrphansV1(platform):verdict.verb==="log"?meshLogV1(platform):verdict.verb==="collect"?meshCollectV1(directory,platform):verdict.verb==="listing"?await meshListingV1(process.stdin,platform):verdict.verb==="sweep-lost"?await meshSweepLostV1(process.stdin,platform):verdict.verb==="read"?await meshReadV1(process.stdin,platform):verdict.verb==="lost"?await meshLostV1(process.stdin,platform):verdict.verb==="service"?meshServiceV1(platform):undefined;
   if(verdict.verb==="collect"&&result.reached===false&&result.freedBytes===0){
    const gib=bytes=>bytes===null?"?":(bytes/1073741824).toFixed(1),blocked=result.blocked.slice(0,4).map(row=>`${row.name} ${gib(row.bytes)} GiB (${row.reason})`).join(", "),notice=meshNoticeV1("gate.failed",{verb:"collect",caller:peer,error:`freed nothing, free ${gib(result.freeBeforeBytes)} of floor ${gib(result.floorBytes)} GiB${result.steps.some(step=>step.note==="timed out")?", timed out":""}; blocked by: ${blocked===""?"nothing named":blocked}`});
    return finish(1,{ok:false,verb:"collect",result,notice},{peer,verb:"collect",ok:false,error:notice.en});

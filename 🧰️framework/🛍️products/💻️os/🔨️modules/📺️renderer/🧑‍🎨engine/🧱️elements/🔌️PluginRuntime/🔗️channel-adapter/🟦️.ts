@@ -6,9 +6,10 @@ import { operationDiagnosticFanouts, operationFaultFanouts, operationFaultSettle
  */
 
 import { mediaTransportPort } from "@semio-tech/framework-os/modules/renderer/engine/media/channel";
-import { type Effect, type HistoryPatch, type InvocationResponse, type SemioFaultError } from "@semio-tech/framework";
+import { conflictResolutionFromU8, mergePolicyFromU8, type Effect, type HistoryPatch, type InvocationResponse, type SemioFaultError } from "@semio-tech/framework";
 import {
-  decodePackValue
+  decodePackValue,
+  encodePackValue,
 } from "@semio-tech/framework/packs";
 import {
   AppChannelClient,
@@ -139,9 +140,9 @@ export async function adaptPluginHandle(pluginId: string, lease: { readonly hand
   return {
     pluginId,
     manifest,
-    createApp: async (appId) => {
+    createApp: async (appId, actor) => {
       if (disposing) throw new Error("plugin-handle.closed");
-      const instanceId = await handle.createApp(appId);
+      const instanceId = await handle.createApp(appId, actor);
       if (disposing) { await handle.destroyApp(instanceId); throw new Error("plugin-handle.closed"); }
       forgetPluginInstanceRetirementV1(pluginId, instanceId);
       channels.set(instanceId, new AppChannelClient(handle, channelRequests, instanceId, appId));
@@ -218,6 +219,28 @@ export async function adaptPluginHandle(pluginId: string, lease: { readonly hand
     loadAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).loadDocumentArchive(archive, signal, progress),
     mergeAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).mergeDocumentArchive(archive, signal, progress),
     readWindowConfigPacks: (instanceId) => requireChannel(instanceId).readWindowConfigs(),
+    previewReplacement: async (instanceId, invocation, viewState) => {
+      const frames = await requireChannel(instanceId).previewCommand(encodePackValue({ invocation, ...(viewState === undefined ? {} : { viewState }) }));
+      const emit = frames.find((frame): frame is Extract<AppFrameValue, { readonly Emit: unknown }> => "Emit" in frame);
+      if (!emit || emit.Emit.output.length === 0) return false;
+      const output = decodePackValue(Uint8Array.from(emit.Emit.output));
+      return typeof output === "object" && output !== null && "replacement" in output;
+    },
+    readStoreState: async (instanceId, store) => requireChannel(instanceId).readStoreState(store),
+    readDecodedState: async (instanceId, query) => requireChannel(instanceId).readDecodedState(query),
+    conflicts: async (instanceId, write) => {
+      const channel = requireChannel(instanceId);
+      const faultOf = (frames: readonly AppFrameValue[]): void => {
+        const error = frames.find((frame): frame is Extract<AppFrameValue, { readonly Error: unknown }> => "Error" in frame);
+        if (error) throw new Error(faultDisplayMessage(error.Error.fault, decodePackValue));
+      };
+      if (write) faultOf(await ("policy" in write ? channel.setMergePolicy(mergePolicyFromU8(write.policy) ?? "Normal") : channel.resolveConflict(write.conflictId, conflictResolutionFromU8(write.resolution) ?? "accept")));
+      const frames = await channel.readConflicts();
+      faultOf(frames);
+      const read = frames.find((frame): frame is Extract<AppFrameValue, { readonly Conflicts: unknown }> => "Conflicts" in frame);
+      if (!read) throw new Error("the channel answered no conflicts");
+      return decodePackValue(Uint8Array.from(read.Conflicts.conflicts));
+    },
     loadWindowConfigPack: (instanceId, entry) => requireChannel(instanceId).loadWindowConfig(entry),
     ephemeralSnapshot: async (instanceId) => requireChannel(instanceId).ephemeral(),
     pushPresence: async (instanceId, ownColor, peers) => {

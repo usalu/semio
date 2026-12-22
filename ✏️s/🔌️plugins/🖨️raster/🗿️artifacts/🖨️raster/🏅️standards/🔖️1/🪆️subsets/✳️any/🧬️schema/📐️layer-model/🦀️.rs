@@ -80,8 +80,101 @@ pub fn one_f32() -> f32 {
     1.0
 }
 
-pub fn default_blend() -> String {
-    "normal".into()
+/// 🌓️ The closed set of layer blend modes, the sixteen of [Compositing and Blending](https://www.w3.org/TR/compositing-1/#blending).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub enum RasterBlendMode {
+    #[default]
+    #[dsl(key = "normal")]
+    Normal,
+    #[dsl(key = "multiply")]
+    Multiply,
+    #[dsl(key = "screen")]
+    Screen,
+    #[dsl(key = "overlay")]
+    Overlay,
+    #[dsl(key = "darken")]
+    Darken,
+    #[dsl(key = "lighten")]
+    Lighten,
+    #[dsl(key = "colorDodge")]
+    ColorDodge,
+    #[dsl(key = "colorBurn")]
+    ColorBurn,
+    #[dsl(key = "hardLight")]
+    HardLight,
+    #[dsl(key = "softLight")]
+    SoftLight,
+    #[dsl(key = "difference")]
+    Difference,
+    #[dsl(key = "exclusion")]
+    Exclusion,
+    #[dsl(key = "hue")]
+    Hue,
+    #[dsl(key = "saturation")]
+    Saturation,
+    #[dsl(key = "color")]
+    Color,
+    #[dsl(key = "luminosity")]
+    Luminosity,
+}
+
+impl RasterBlendMode {
+    /// 📇️ Every mode in the order pickers offer them.
+    pub const ALL: [Self; 16] = [Self::Normal, Self::Multiply, Self::Screen, Self::Overlay, Self::Darken, Self::Lighten, Self::ColorDodge, Self::ColorBurn, Self::HardLight, Self::SoftLight, Self::Difference, Self::Exclusion, Self::Hue, Self::Saturation, Self::Color, Self::Luminosity];
+
+    /// 🏷️ The wire name shared by every encoding.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Normal => "normal",
+            Self::Multiply => "multiply",
+            Self::Screen => "screen",
+            Self::Overlay => "overlay",
+            Self::Darken => "darken",
+            Self::Lighten => "lighten",
+            Self::ColorDodge => "colorDodge",
+            Self::ColorBurn => "colorBurn",
+            Self::HardLight => "hardLight",
+            Self::SoftLight => "softLight",
+            Self::Difference => "difference",
+            Self::Exclusion => "exclusion",
+            Self::Hue => "hue",
+            Self::Saturation => "saturation",
+            Self::Color => "color",
+            Self::Luminosity => "luminosity",
+        }
+    }
+
+    /// 🧩️ The compositor's formula for this mode.
+    pub const fn composite(self) -> semio_framework_pixels::compositing::CompositeBlend {
+        use semio_framework_pixels::compositing::CompositeBlend;
+        match self {
+            Self::Normal => CompositeBlend::Normal,
+            Self::Multiply => CompositeBlend::Multiply,
+            Self::Screen => CompositeBlend::Screen,
+            Self::Overlay => CompositeBlend::Overlay,
+            Self::Darken => CompositeBlend::Darken,
+            Self::Lighten => CompositeBlend::Lighten,
+            Self::ColorDodge => CompositeBlend::ColorDodge,
+            Self::ColorBurn => CompositeBlend::ColorBurn,
+            Self::HardLight => CompositeBlend::HardLight,
+            Self::SoftLight => CompositeBlend::SoftLight,
+            Self::Difference => CompositeBlend::Difference,
+            Self::Exclusion => CompositeBlend::Exclusion,
+            Self::Hue => CompositeBlend::Hue,
+            Self::Saturation => CompositeBlend::Saturation,
+            Self::Color => CompositeBlend::Color,
+            Self::Luminosity => CompositeBlend::Luminosity,
+        }
+    }
+}
+
+impl std::str::FromStr for RasterBlendMode {
+    type Err = &'static str;
+    fn from_str(name: &str) -> Result<Self, Self::Err> {
+        Self::ALL.into_iter().find(|mode| mode.name() == name).ok_or("raster-blend-mode-unknown")
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
@@ -144,8 +237,8 @@ pub enum RasterLayerNode {
         #[value(default = "one_f32")]
         opacity: f32,
         #[dsl(key = "blend")]
-        #[value(default = "default_blend")]
-        blend_mode: String,
+        #[value(default)]
+        blend_mode: RasterBlendMode,
         #[dsl(block)]
         #[value(default)]
         transform: RasterTransform,
@@ -167,8 +260,8 @@ pub enum RasterLayerNode {
         #[value(default = "one_f32")]
         opacity: f32,
         #[dsl(key = "blend")]
-        #[value(default = "default_blend")]
-        blend_mode: String,
+        #[value(default)]
+        blend_mode: RasterBlendMode,
         #[dsl(block)]
         #[value(default)]
         transform: RasterTransform,
@@ -188,8 +281,8 @@ pub enum RasterLayerNode {
         #[value(default = "one_f32")]
         opacity: f32,
         #[dsl(key = "blend")]
-        #[value(default = "default_blend")]
-        blend_mode: String,
+        #[value(default)]
+        blend_mode: RasterBlendMode,
         #[dsl(block)]
         #[value(default)]
         transform: RasterTransform,

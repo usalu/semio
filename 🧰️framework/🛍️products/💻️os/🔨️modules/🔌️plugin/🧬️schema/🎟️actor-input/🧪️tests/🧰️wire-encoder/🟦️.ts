@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { decodePackValue, encodePackValue, packUInt, type PackValue } from "../../../../../../../../🔨️modules/🎁️packs/🟦️.ts";
 import { createActorInputWireV1 } from "../../../../../../../../🔨️modules/🎭️actor/🎟️retained-turn/📨️actor-input-wire/🟦️.ts";
+import { expectFixtureV1 } from "../../../../../../../../🔨️modules/🧪️test/🧫️fixture-update/🟦️.ts";
 
 const fixtures = resolve(import.meta.dirname, "../../🧫️fixtures/🔣️.json");
 const corpus = JSON.parse(readFileSync(fixtures, "utf8")) as { valid: { operation: string; wire: unknown; packHex?: string }[] };
@@ -20,14 +21,8 @@ test("the self-contained encoder writes the same bytes as the repo pack library 
 });
 
 test("every pinned packHex is the encoder output and decodes back to the authored wire", () => {
-  if (process.env.SEMIO_PIN_ACTOR_INPUT_HEX === "1") {
-    for (const entry of corpus.valid) entry.packHex = hex(wire.encode(entry.wire));
-    writeFileSync(fixtures, JSON.stringify(corpus, null, 2) + "\n");
-  }
-  for (const { wire: value, packHex } of corpus.valid) {
-    expect(packHex).toBe(hex(wire.encode(value)));
-    expect(decodePackValue(wire.encode(value))).toEqual(carriers(value));
-  }
+  expectFixtureV1(fixtures, JSON.stringify({ ...corpus, valid: corpus.valid.map((entry) => ({ ...entry, packHex: hex(wire.encode(entry.wire)) })) }, null, 2) + "\n");
+  for (const { wire: value } of corpus.valid) expect(decodePackValue(wire.encode(value))).toEqual(carriers(value));
 });
 
 test("a jco-lowered event crosses as its own lowered form with absent optionals as null", () => {

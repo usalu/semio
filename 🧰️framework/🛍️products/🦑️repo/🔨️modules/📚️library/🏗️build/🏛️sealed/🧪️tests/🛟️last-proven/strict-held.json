@@ -1,0 +1,9 @@
+{
+  "path": "tool/helper.ts",
+  "live": "function dec(value:unknown){return value;}\n@dec class Z{}\nexport const v=\"D\";\nexport const z=Z;",
+  "notices": [
+    "tool/helper.ts:0:0 [implementation] The sealed Node loader cannot compile this file as a module",
+    "Invalid or unexpected token",
+    "Der versiegelte Node-Lader kann diese Datei nicht als Modul übersetzen"
+  ]
+}

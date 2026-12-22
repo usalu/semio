@@ -277,7 +277,7 @@ pub fn invalidated_gltf_inference_fields(touched: Option<&protocol::TouchedPaths
 //#endregion 🧭️LeafDag
 
 //#region 🧩️Assembly
-pub use crate::standards::v2_0::subsets::any::schema::inferences::dag_assembly::compute_gltf_inference;
+pub use crate::standards::v2_0::subsets::any::schema::inferences::dag_assembly::{compute_gltf_inference, compute_gltf_inference_checkpointed};
 //#endregion 🧩️Assembly
 
 //#region 🧠️InferenceContract

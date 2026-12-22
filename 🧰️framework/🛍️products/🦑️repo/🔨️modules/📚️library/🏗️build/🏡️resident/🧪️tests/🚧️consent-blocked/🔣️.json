@@ -26,11 +26,11 @@
    "identity": "same",
    "atMs": 1780000000000,
    "exit": 4,
-   "en": "macOS blocks `repo` from your Documents folder: the read of /Users/dev/Documents/semio is refused (EPERM), so the checkout /Users/dev/Documents/semio cannot be used (cli). The one step: open System Settings, Privacy & Security, Files & Folders (or Full Disk Access) and switch on Documents Folder for repo, then run the command again.",
-   "de": "macOS sperrt `repo` für deinen Ordner Documents: Lesen von /Users/dev/Documents/semio wird verweigert (EPERM), daher kann der Checkout /Users/dev/Documents/semio nicht verwendet werden (cli). Der eine Schritt: Öffne Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Voller Festplattenzugriff) und schalte den Ordner Documents für repo ein, dann führe den Befehl erneut aus.",
+   "en": "macOS blocks `repo` from your Documents folder: the read of /Users/dev/Documents/semio is refused (EPERM), so the checkout /Users/dev/Documents/semio cannot be used (cli). The one step: open System Settings, Privacy & Security, Files & Folders and switch on Documents Folder for repo, then run the command again.",
+   "de": "macOS sperrt `repo` für deinen Ordner Documents: Lesen von /Users/dev/Documents/semio wird verweigert (EPERM), daher kann der Checkout /Users/dev/Documents/semio nicht verwendet werden (cli). Der eine Schritt: Öffne Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner und schalte den Ordner Documents für repo ein, dann führe den Befehl erneut aus.",
    "userStep": {
-    "en": "System Settings, Privacy & Security, Files & Folders (or Full Disk Access): switch on Documents Folder for repo.",
-    "de": "Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Voller Festplattenzugriff): schalte den Ordner Documents für repo ein."
+    "en": "System Settings, Privacy & Security, Files & Folders: switch on Documents Folder for repo.",
+    "de": "Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner: schalte den Ordner Documents für repo ein."
    }
   }
  },
@@ -61,11 +61,11 @@
    "identity": "unknown",
    "atMs": 1780000000000,
    "exit": 4,
-   "en": "macOS holds `bun` at your Desktop folder: the start of /Users/dev/Desktop/work/semio gave no answer within 3 s, so a consent dialog probably waits for you and the checkout /Users/dev/Desktop/work/semio cannot be used (sidecar). The one step: click Allow on the dialog, or open System Settings, Privacy & Security, Files & Folders (or Full Disk Access) and switch on Desktop Folder for bun, then run the command again.",
-   "de": "macOS hält `bun` an deinem Ordner Desktop an: Start von /Users/dev/Desktop/work/semio antwortete nicht innerhalb von 3 s, wahrscheinlich wartet eine Zustimmungsabfrage auf dich, daher kann der Checkout /Users/dev/Desktop/work/semio nicht verwendet werden (sidecar). Der eine Schritt: Klicke in der Abfrage auf Erlauben oder öffne Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Voller Festplattenzugriff) und schalte den Ordner Desktop für bun ein, dann führe den Befehl erneut aus.",
+   "en": "macOS holds `bun` at your Desktop folder: the start of /Users/dev/Desktop/work/semio gave no answer within 3 s, so a consent dialog probably waits for you and the checkout /Users/dev/Desktop/work/semio cannot be used (sidecar). The one step: click Allow on the dialog, or open System Settings, Privacy & Security, Files & Folders and switch on Desktop Folder for bun, then run the command again.",
+   "de": "macOS hält `bun` an deinem Ordner Desktop an: Start von /Users/dev/Desktop/work/semio antwortete nicht innerhalb von 3 s, wahrscheinlich wartet eine Zustimmungsabfrage auf dich, daher kann der Checkout /Users/dev/Desktop/work/semio nicht verwendet werden (sidecar). Der eine Schritt: Klicke in der Abfrage auf Erlauben oder öffne Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner und schalte den Ordner Desktop für bun ein, dann führe den Befehl erneut aus.",
    "userStep": {
-    "en": "System Settings, Privacy & Security, Files & Folders (or Full Disk Access): switch on Desktop Folder for bun.",
-    "de": "Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Voller Festplattenzugriff): schalte den Ordner Desktop für bun ein."
+    "en": "System Settings, Privacy & Security, Files & Folders: switch on Desktop Folder for bun.",
+    "de": "Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner: schalte den Ordner Desktop für bun ein."
    }
   }
  },
@@ -96,11 +96,11 @@
    "identity": "changed",
    "atMs": 1780000000000,
    "exit": 4,
-   "en": "macOS blocks `repo` from your Downloads folder: the start of /Users/dev/Downloads/semio is refused (EPERM), so the checkout /Users/dev/Downloads/semio cannot be used (worker-stage). The one step: open System Settings, Privacy & Security, Files & Folders (or Full Disk Access) and switch on Downloads Folder for repo, then run the command again.",
-   "de": "macOS sperrt `repo` für deinen Ordner Downloads: Start von /Users/dev/Downloads/semio wird verweigert (EPERM), daher kann der Checkout /Users/dev/Downloads/semio nicht verwendet werden (worker-stage). Der eine Schritt: Öffne Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Voller Festplattenzugriff) und schalte den Ordner Downloads für repo ein, dann führe den Befehl erneut aus.",
+   "en": "macOS blocks `repo` from your Downloads folder: the start of /Users/dev/Downloads/semio is refused (EPERM), so the checkout /Users/dev/Downloads/semio cannot be used (worker-stage). The one step: open System Settings, Privacy & Security, Files & Folders and switch on Downloads Folder for repo, then run the command again.",
+   "de": "macOS sperrt `repo` für deinen Ordner Downloads: Start von /Users/dev/Downloads/semio wird verweigert (EPERM), daher kann der Checkout /Users/dev/Downloads/semio nicht verwendet werden (worker-stage). Der eine Schritt: Öffne Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner und schalte den Ordner Downloads für repo ein, dann führe den Befehl erneut aus.",
    "userStep": {
-    "en": "System Settings, Privacy & Security, Files & Folders (or Full Disk Access): switch on Downloads Folder for repo.",
-    "de": "Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Voller Festplattenzugriff): schalte den Ordner Downloads für repo ein."
+    "en": "System Settings, Privacy & Security, Files & Folders: switch on Downloads Folder for repo.",
+    "de": "Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner: schalte den Ordner Downloads für repo ein."
    }
   }
  },

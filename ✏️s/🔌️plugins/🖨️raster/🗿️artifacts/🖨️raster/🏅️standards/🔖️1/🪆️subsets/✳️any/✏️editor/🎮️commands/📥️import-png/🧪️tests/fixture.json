@@ -1,9 +1,9 @@
 {
   "picker": {
-    "accept": "image/png,.png",
+    "accept": "image/png,image/jpeg,image/gif,.png,.jpg,.jpeg,.gif",
     "readAs": "dataUrl",
     "importAction": "importPngFile",
-    "maxFileBytes": 3144704
+    "maxFileBytes": 16777216
   },
   "cases": [
     {
@@ -17,8 +17,18 @@
       "offset": 37
     },
     {
+      "name": "jpeg-data-url",
+      "payload": "data:image/jpeg;base64,/9j/4AAQ",
+      "offset": 23
+    },
+    {
+      "name": "gif-data-url",
+      "payload": "data:image/gif;base64,R0lGODlh",
+      "offset": 22
+    },
+    {
       "name": "reject-wrong-carrier",
-      "payload": "data:image/jpeg;base64,iVBORw0KGgo=",
+      "payload": "data:image/webp;base64,UklGRg==",
       "offset": null
     },
     {
@@ -28,7 +38,7 @@
     }
   ],
   "labels": {
-    "en": "Import PNG",
-    "de": "PNG importieren"
+    "en": "Import Image",
+    "de": "Bild importieren"
   }
 }

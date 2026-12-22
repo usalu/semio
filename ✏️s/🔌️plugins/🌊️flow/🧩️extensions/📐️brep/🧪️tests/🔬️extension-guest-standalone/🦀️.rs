@@ -92,6 +92,39 @@ fn bundle_invoke(bundle: &mut ExtensionBundle, capability: &str, request: &[u8])
     panic!("extension invoke published no payload");
 }
 
+/// 🖼️ The request frame the guest reads: the record with its byte members as lengths, then the bytes.
+fn framed(request: &semio_plugin::WireArtifactInferenceRequest) -> Vec<u8> {
+    let mut header: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(request)).unwrap();
+    header["policy"] = serde_json::json!(request.policy.len());
+    header["previousState"] = serde_json::json!(request.previous_state.as_ref().map(Vec::len));
+    header["canonicalPayload"] = serde_json::json!(request.canonical_payload.len());
+    header["dependencies"] = serde_json::json!(request.dependencies.iter().map(|(name, bytes)| (name, bytes.len())).collect::<Vec<_>>());
+    let mut segments: Vec<&[u8]> = vec![&request.policy, request.previous_state.as_deref().unwrap_or_default(), &request.canonical_payload];
+    segments.extend(request.dependencies.iter().map(|(_, bytes)| bytes.as_slice()));
+    semio_framework::encode_inference_frame(header.to_string().as_bytes(), &segments).unwrap()
+}
+
+/// 🖼️ The result frame as its record with the byte members read back from the body; dependency bytes are not echoed.
+fn unframed_value(frame: &[u8]) -> serde_json::Value {
+    let (header, mut body) = semio_framework::split_inference_frame(frame).expect("the result is framed");
+    let mut header: serde_json::Value = serde_json::from_slice(header).unwrap();
+    for member in ["policy", "previousState", "canonicalPayload"] {
+        if let Some(length) = header[member].as_u64() {
+            header[member] = serde_json::json!(semio_framework::take_inference_segment(&mut body, length).expect("declared segment"));
+        }
+    }
+    assert!(body.is_empty());
+    for row in header["dependencies"].as_array_mut().unwrap() {
+        row[1] = serde_json::json!([]);
+    }
+    header
+}
+
+/// 🖼️ [`unframed_value`] as the typed result record.
+fn unframed(frame: &[u8]) -> semio_plugin::WireArtifactInferenceResult {
+    semio_framework_pack_json::from_json_str(&unframed_value(frame).to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the result decodes")
+}
+
 fn bundle_infer(bundle: &ExtensionBundle, request: &[u8]) -> Vec<u8> {
     let mut caller = super::tests::evaluation_caller();
     for _ in 0..65_536 {
@@ -359,7 +392,7 @@ fn named_geometry_bypass_preserves_original_node_identity_and_round_grants() {
         for hop in 0..=law["compactHops"].as_u64().unwrap() {
             if hop>0 {payload["inputJson"]=serde_json::json!("");payload["resume"]=serde_json::json!(true);}
             let request=WireArtifactInferenceRequest {wire_version:semio_plugin::ARTIFACT_INFERENCE_WIRE_VERSION,owner:metadata.owner.into(),artifact_kind:metadata.artifact_kind.into(),artifact_schema:metadata.artifact_schema.into(),artifact_schema_version:1,inference_schema:metadata.inference_schema.into(),inference_schema_version:1,algorithm_version:1,policy_version:1,revision:1,generation:1,source_dialect:"s.flow.flow.standard.v1.dialect.canonical".into(),policy:vec![],budgets:WireArtifactInferenceBudget {allocation_bytes:1048576,work_units:law["roundUnits"].as_u64().unwrap(),recursion_depth:64},retained:semio_framework_pack_json::from_json_str(&semio_framework_pack_json::to_string(&super::tests::geometry_test_retained()),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap(),cancellation_id:law["cancellationGroup"].as_str().unwrap().into(),previous_state:None,requested_cache_mode:WireArtifactInferenceCacheMode::Bypass,canonical_payload:serde_json::to_vec(&payload).unwrap(),dependencies:vec![]};
-            let result:WireArtifactInferenceResult=semio_framework_pack_json::from_json_str(std::str::from_utf8(&bundle_infer(&owner,semio_framework_pack_json::to_json_string(&request).as_bytes())).unwrap(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+            let result:WireArtifactInferenceResult=unframed(&bundle_infer(&owner,&framed(&request)));
             let envelope:serde_json::Value=serde_json::from_slice(&result.canonical_payload).unwrap();let progress=flow_extension_sdk::evaluation_progress(&reader,fixture["evaluate"]["operatorId"].as_str().unwrap(),hash);receipts.push((result.complete,result.actual_cache_mode,envelope,progress.map(|value|value.units_done),reader.owner_identity()));
         }
     }
@@ -437,13 +470,13 @@ async fn named_geometry_inference_resumes_with_progress_matches_output_and_cance
         previous_state: None, requested_cache_mode: semio_plugin::WireArtifactInferenceCacheMode::Cold,
         canonical_payload: request.into_bytes(), dependencies: vec![],
     };
-    let named_result = bundle_infer(&bundle, semio_framework_pack_json::to_json_string(&named).as_bytes());
+    let named_result = bundle_infer(&bundle, &framed(&named));
     let cancellation = semio_plugin::cancel_artifact_inference(&named.cancellation_id);
     let mut retirement_rounds=0;while flow_extension_sdk::evaluation_retirement_pending(&scope){super::tests::retire_cancelled_funded(&scope,8);retirement_rounds+=1;assert!(retirement_rounds<100000);}
     let retired = flow_extension_sdk::evaluation_progress(&scope,"brep.bool.cut", 0xfeedcafe).is_none();drop(scope);
     close_geometry_test_bundle(&mut bundle);
     let answer = named_result;
-    let answer: semio_plugin::WireArtifactInferenceResult = semio_framework_pack_json::from_json_str(std::str::from_utf8(&answer).unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let answer: semio_plugin::WireArtifactInferenceResult = unframed(&answer);
     assert!(!answer.complete);
     assert_eq!(answer.quality, "ExactNumericalWithinTolerance");
     cancellation.unwrap();
@@ -467,9 +500,9 @@ async fn named_geometry_inference_standard_gateway_uses_registered_extension_con
         previous_state: None, requested_cache_mode: WireArtifactInferenceCacheMode::Cold,
         canonical_payload: semio_framework_pack_json::to_string(fixture.get("request").unwrap()).into_bytes(), dependencies: vec![],
     };
-    let wire = semio_framework_pack_json::to_json_string(&request);
-    let answer = bundle_infer(&bundle, wire.as_bytes());
-    let result: WireArtifactInferenceResult = semio_framework_pack_json::from_json_str(std::str::from_utf8(&answer).unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let wire = framed(&request);
+    let answer = bundle_infer(&bundle, &wire);
+    let result: WireArtifactInferenceResult = unframed(&answer);
     assert_eq!(result.inference_schema, metadata.inference_schema);
     assert!(result.complete);
     assert_eq!(result.actual_cache_mode, request.requested_cache_mode);
@@ -480,8 +513,8 @@ async fn named_geometry_inference_standard_gateway_uses_registered_extension_con
     let mut schema_request = request.clone();
     schema_request.cancellation_id = "named-schema-value".into();
     schema_request.canonical_payload = geometry_test_request("brep.text", semio_framework_pack_json::object([("value".into(), semio_framework_pack_json::object([("$schema".into(), semio_framework_pack_json::Value::from("text")), ("value".into(), semio_framework_pack_json::Value::from("Mesh Label"))]))]), 0, 1, 1).into_bytes();
-    let schema_answer = bundle_infer(&bundle, semio_framework_pack_json::to_json_string(&schema_request).as_bytes());
-    let schema_result: WireArtifactInferenceResult = semio_framework_pack_json::from_json_str(std::str::from_utf8(&schema_answer).unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let schema_answer = bundle_infer(&bundle, &framed(&schema_request));
+    let schema_result: WireArtifactInferenceResult = unframed(&schema_answer);
     assert_eq!(schema_result.quality, "SchemaValue");
     assert_eq!(schema_result.validity, "valid");
     assert!(schema_result.complete);
@@ -494,8 +527,8 @@ async fn named_geometry_inference_standard_gateway_uses_registered_extension_con
     let mut previous_units = 0;
     let mut mesh_trips = 0;
     loop {
-        let answer = bundle_infer(&bundle, semio_framework_pack_json::to_json_string(&mesh_request).as_bytes());
-        let output: WireArtifactInferenceResult = semio_framework_pack_json::from_json_str(std::str::from_utf8(&answer).unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let answer = bundle_infer(&bundle, &framed(&mesh_request));
+        let output: WireArtifactInferenceResult = unframed(&answer);
         assert_eq!(output.quality, "PolygonMesh");
         let envelope = semio_framework_pack_json::parse_bytes(&output.canonical_payload, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let units = envelope.get("unitsDone").and_then(|value| value.as_u64()).unwrap();
@@ -508,17 +541,17 @@ async fn named_geometry_inference_standard_gateway_uses_registered_extension_con
         mesh_request.previous_state = Some(output.canonical_payload);
     }
     assert!(mesh_trips > 1);
-    let automatic: WireArtifactInferenceResult = semio_framework_pack_json::from_json_str(std::str::from_utf8(&bundle_infer(&bundle, wire.as_bytes())).unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let automatic: WireArtifactInferenceResult = unframed(&bundle_infer(&bundle, &wire));
     let automatic_envelope = semio_framework_pack_json::parse_bytes(&automatic.canonical_payload, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let volume_input = semio_framework_pack_json::object([("geometry".into(), geometry_test_output(&automatic_envelope).get("solid").unwrap().clone())]);
     let mut volume_request = request.clone();
     volume_request.cancellation_id = "named-geometry-volume".into();
     volume_request.canonical_payload = geometry_test_request("brep.measure.volume", volume_input, 0, 1, 1).into_bytes();
-    let volume_answer = bundle_infer(&bundle, semio_framework_pack_json::to_json_string(&volume_request).as_bytes());
+    let volume_answer = bundle_infer(&bundle, &framed(&volume_request));
     close_geometry_test_bundle(&mut bundle);
     assert!(automatic.complete);
     assert_eq!(automatic.quality, result.quality);
-    let volume_result: WireArtifactInferenceResult = semio_framework_pack_json::from_json_str(std::str::from_utf8(&volume_answer).unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let volume_result: WireArtifactInferenceResult = unframed(&volume_answer);
     let volume_envelope = semio_framework_pack_json::parse_bytes(&volume_result.canonical_payload, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     assert_eq!(geometry_test_output(&volume_envelope).get("volume").unwrap().get("value").and_then(semio_framework_pack_json::Value::as_f64), fixture.get("expectedVolume").and_then(semio_framework_pack_json::Value::as_f64));
 }

@@ -70,6 +70,11 @@ async fn clicking_the_base_and_the_target_writes_one_copy_and_selects_it() {
     assert_eq!(rig.snapshot.walls[&minted].axis, line((0.0, 3.0), (8.0, 3.0)));
     assert!(rig.snapshot.walls.contains_key("w-south"), "the original stays");
     assert_eq!(step.pick.map(|pick| pick.targets), Some(vec![("wall".to_string(), minted)]), "the copy ends up selected");
+    let again = rig.click(1.0, 6.0);
+    let ModelMutation::CopyElements(second) = only(&again.mutations) else { panic!("another copy-elements") };
+    assert_eq!((second.ids.clone(), second.vector.y), (vec!["w-south".to_string()], 5.0), "copy places again from the same base");
+    rig.escape();
+    assert!(rig.click(1.0, 8.0).mutations.is_empty(), "escape ends the repeating");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -102,7 +107,7 @@ async fn with_nothing_selected_the_press_selects_the_element_under_it_and_copies
 }
 
 #[semio_framework_async_macros::async_test]
-async fn the_mirror_line_of_two_clicks_mirrors_in_place_and_control_makes_copies() {
+async fn the_mirror_line_of_two_clicks_makes_copies_and_control_mirrors_in_place() {
     let mut rig = Rig::plan("mirror", room());
     rig.selected = vec!["w-south".into()];
     assert!(rig.click(10.0, -1.0).mutations.is_empty());
@@ -110,16 +115,16 @@ async fn the_mirror_line_of_two_clicks_mirrors_in_place_and_control_makes_copies
     assert!(rig.shows(Shape::Path), "the line and the mirrored ghost show");
     let step = rig.click(10.0, 7.0);
     let ModelMutation::MirrorElements(mirror) = only(&step.mutations) else { panic!("a mirror-elements") };
-    assert_eq!((mirror.line_start.x, mirror.line_end.y, mirror.prefix.clone()), (10.0, 7.0, None));
-    assert_eq!(rig.snapshot.walls["w-south"].axis, line((12.0, 0.0), (20.0, 0.0)), "the wall stands mirrored and runs the other way");
+    let minted = semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::mint(mirror.prefix.as_deref().expect("copies by default"), 1, 0);
+    assert_eq!(rig.snapshot.walls[&minted].axis, line((12.0, 0.0), (20.0, 0.0)), "the copy stands mirrored and runs the other way");
+    assert_eq!(rig.snapshot.walls["w-south"].axis, line((0.0, 0.0), (8.0, 0.0)), "the original stays");
     let mut rig = Rig::plan("mirror", room());
     rig.selected = vec!["w-south".into()];
     rig.click(10.0, -1.0);
-    let step = rig.send(ToolEvent::Down(rig.pointer(10.0, 7.0, Modifiers { shift: false, ctrl: true, meta: false })));
+    let step = rig.send(ToolEvent::Down(rig.pointer(10.0, 7.0, Modifiers { shift: false, ctrl: true, alt: false, meta: false })));
     let ModelMutation::MirrorElements(mirror) = only(&step.mutations) else { panic!("a mirror-elements") };
-    let minted = semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::mint(mirror.prefix.as_deref().expect("control makes copies"), 1, 0);
-    assert_eq!(rig.snapshot.walls[&minted].axis, line((12.0, 0.0), (20.0, 0.0)));
-    assert_eq!(rig.snapshot.walls["w-south"].axis, line((0.0, 0.0), (8.0, 0.0)), "the original stays");
+    assert_eq!((mirror.line_start.x, mirror.line_end.y, mirror.prefix.clone()), (10.0, 7.0, None));
+    assert_eq!(rig.snapshot.walls["w-south"].axis, line((12.0, 0.0), (20.0, 0.0)), "the wall itself stands mirrored");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -170,4 +175,16 @@ async fn a_refused_result_writes_nothing_and_the_gesture_starts_over() {
     let before = rig.snapshot.clone();
     rig.click(1.0, 4.0);
     assert_eq!(rig.snapshot, before);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_typed_whole_number_sets_the_copy_count_of_an_array() {
+    let mut rig = Rig::plan("array", room());
+    rig.selected = vec!["w-south".into()];
+    let before = rig.snapshot.walls.len();
+    rig.down(0.0, 0.0);
+    rig.down(0.0, 2.0);
+    let step = rig.typed("3");
+    assert!(step.refused.is_none(), "{step:?}");
+    assert_eq!(rig.snapshot.walls.len(), before + 3);
 }

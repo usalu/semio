@@ -1,0 +1,9 @@
+{
+  "quote": {
+    "comment": "A seeded estimates.json holding `samples` runs of the exact class `cargo:fetch` at `peakMegabytes` beside an unrelated compiler peak-hint record of `compilerHintMegabytes`: the quoted ask of `cargo fetch` is its own measured peak plus the estimate margin, never the compiler peak.",
+    "compilerHintMegabytes": 8123,
+    "peakMegabytes": 1500,
+    "samples": 8,
+    "totalMegabytes": 16384
+  }
+}

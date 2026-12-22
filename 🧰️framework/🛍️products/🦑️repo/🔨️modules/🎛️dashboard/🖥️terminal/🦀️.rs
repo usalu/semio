@@ -131,7 +131,7 @@ fn run_view<B: TerminalBackend>(
         let mut quit = false;
         for event in &events { if dash.handle(tui, event) == Flow::Quit { quit = true; break; } }
         if quit || dash.quit_requested { break; }
-        let polled = dash.poll_daemon(tui, |root, executable| dashboard_daemon::lifecycle::spawn_daemon(root, executable).map(|_| ()).map_err(|error| error.to_string()));
+        let polled = dash.poll_daemon(tui, |root, executable| dashboard_daemon::lifecycle::connect_or_start(root, executable).map_err(|error| error.to_string()));
         if polled.quit { break; }
         let background = dash.poll_background(tui);
         let sources = dash.poll_source_suggestions();

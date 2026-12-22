@@ -27,3 +27,6 @@ pub mod archive_decoding {
     #[path = "🦀️.rs"]
     mod tests;
 }
+
+#[path = "../../📸️projection-test.rs"]
+mod projection_tests;

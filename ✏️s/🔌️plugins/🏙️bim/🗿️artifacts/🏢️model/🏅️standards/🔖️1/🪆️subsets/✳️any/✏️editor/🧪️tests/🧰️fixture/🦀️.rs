@@ -10,8 +10,8 @@ use semio_plugin::ArtifactView;
 use semio_plugin::ConfigView;
 use semio_plugin::EditorApp;
 use semio_plugin::Emit;
-use semio_plugin::NoConfig;
-use semio_plugin::NoConfigMutation;
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
 use semio_plugin::ViewModel;
 use crate::editor::bim::BimModelApp;
 use semio_s_artifact_bim_model_gestures::editor::bim::gestures::ToolSession;
@@ -117,6 +117,9 @@ pub struct Rig {
     pub surface: Surface,
     pub selected: Vec<String>,
     pub library: Vec<String>,
+    pub hidden: Vec<String>,
+    pub isolated: Vec<String>,
+    pub eye: Option<semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Eye>,
     pub preview: Preview,
     operations: usize,
 }
@@ -135,7 +138,7 @@ impl Rig {
             Surface::Section { .. } => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID,
             Surface::Sheet { .. } => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::WINDOW_KIND_ID,
         };
-        Self { snapshot, session: ToolSession::new(utility, kind), surface, selected: Vec::new(), library: Vec::new(), preview: Preview::default(), operations: 0 }
+        Self { snapshot, session: ToolSession::new(utility, kind), surface, selected: Vec::new(), library: Vec::new(), hidden: Vec::new(), isolated: Vec::new(), eye: None, preview: Preview::default(), operations: 0 }
     }
 
     pub fn pointer(&self, x: f64, y: f64, modifiers: Modifiers) -> Pointer {
@@ -180,6 +183,9 @@ impl Rig {
         let mut context = ToolContext::new(&snapshot, &inference, self.surface.clone(), &format!("op{}", self.operations));
         context.selected = &self.selected;
         context.library = &self.library;
+        context.hidden = &self.hidden;
+        context.isolated = &self.isolated;
+        context.eye = self.eye;
         context.labels = Some(&semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels::NATIVE_EN);
         let (step, preview) = feed(&mut self.session, &mut context);
         self.preview = preview;
@@ -306,6 +312,14 @@ pub mod context {
         Dispatched { result, lanes: settled.lanes }
     }
 
+    /// 🎯️ [`dispatch_in`] that reports a refusal instead of failing, with every UI scope the settled operation asked the host to refresh and whether it edited the document.
+    pub async fn dispatch_scoped(app: &mut BimApp, command: BimCommand, view: &ViewModel) -> Result<(Vec<semio_framework::kernel::UiDirtyScope>, bool), String> {
+        let action_meta = semio_plugin::ActionMeta { instance_id: BIM_TEST_INSTANCE, view_state: Some(view.clone().into()), ..meta("local") };
+        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &action_meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|failure| format!("{failure:?}"))?;
+        let settled = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, BIM_TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|failure| format!("{failure:?}"))?;
+        Ok((settled.ui_scopes, settled.lanes.contains(&TypedOperationResultLane::Artifact)))
+    }
+
     pub struct Dispatched {
         pub result: InvocationResult,
         pub lanes: Vec<TypedOperationResultLane>,
@@ -362,8 +376,8 @@ pub mod support {
     use semio_plugin::Emit;
     use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
     use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-    use semio_plugin::NoConfig;
-    use semio_plugin::NoConfigMutation;
+    use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
+    use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
     use semio_plugin::ViewModel;
     use semio_plugin::HistoryView;
 
@@ -419,14 +433,14 @@ pub mod support {
     }
 
     /// 🧪️ Runs `body` against `snapshot` the way a handler sees it.
-    pub fn run<R>(snapshot: &ModelSnapshot, body: impl FnOnce(&ArtifactView<'_, ModelSnapshot>, &ConfigView<'_, NoConfig>) -> R) -> R {
+    pub fn run<R>(snapshot: &ModelSnapshot, body: impl FnOnce(&ArtifactView<'_, ModelSnapshot>, &ConfigView<'_, BimConfig>) -> R) -> R {
         let history = HistoryView::empty();
         let doc = ArtifactView::new(snapshot, &history);
-        body(&doc, &ConfigView { snapshot: &NoConfig::default(), window: None })
+        body(&doc, &ConfigView { snapshot: &BimConfig::default(), window: None })
     }
 
     /// 🔁️ The snapshot after the emitted mutations are applied one after the other through the central applier.
-    pub fn applied(snapshot: &ModelSnapshot, emit: &Emit<ModelMutation, NoConfigMutation>) -> ModelSnapshot {
+    pub fn applied(snapshot: &ModelSnapshot, emit: &Emit<ModelMutation, BimConfigMutation>) -> ModelSnapshot {
         emit.artifact_mutations.iter().fold(snapshot.clone(), |state, mutation| semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&state, mutation).expect("the emitted mutation applies"))
     }
 }

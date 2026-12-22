@@ -1,11 +1,17 @@
 """⏸️ Independent Python oracle (standard library only) of the pause proof of the host warden: after pauseJudgeTicks ticks the swap-out rate must have fallen to pauseEffectiveBasisPoints of the rate at the pause or less, else the pause is ineffective and the subject is not paused again for the churn times pauseBackoffMillisecondsPerMegabytePerSecond. `python3 🐍️.py --run <cases.json>` prints the verdicts; `--write` stores them as `expect`; `--check` fails when they are stale.
 @see ../../🧬️schema/🔣️.json (Policy)"""
+import importlib.util
+from pathlib import Path
 import json
 import math
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 POLICY = json.load(open(os.path.join(HERE, "..", "..", "🧬️schema", "🔣️.json"), encoding="utf8"))["definitions"]["Policy"]["const"]
 
 
@@ -23,15 +29,12 @@ def main():
     results = [judge(case) for case in document["cases"]]
     if mode == "--run":
         print(json.dumps(results))
-    elif mode == "--write":
+    elif mode == "--expect":
         for case, result in zip(document["cases"], results):
             case["expect"] = result
-        json.dump(document, open(path, "w", encoding="utf8"), ensure_ascii=False, indent=1)
-    elif mode == "--check":
-        if [case.get("expect") for case in document["cases"]] != results:
-            sys.exit("stale expectation: run --write")
+        print(fixture_update.expect_fixture(path, json.dumps(document, ensure_ascii=False, indent=1)))
     else:
-        sys.exit("usage: --run|--write|--check <cases.json>")
+        sys.exit("usage: --run|--expect <cases.json>")
 
 
 if __name__ == "__main__":

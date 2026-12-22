@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$Worktree,
-    [switch]$VerifyOnly
+    [switch]$VerifyOnly,
+    [switch]$Stage
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,6 +48,13 @@ try {
     $smoke.Dispose()
 }
 if ($VerifyOnly) { $app; return }
+if ($Stage) {
+    $current = Join-Path (Split-Path $homeDirectory) 'SemioWorkerStatus.exe'
+    $task = Get-ScheduledTask -TaskName 'semio-fleet-worker-status' -ErrorAction SilentlyContinue
+    $change = -not $task -or $task.State -ne 'Running' -or $task.Actions[0].Execute -ne $current -or -not (Test-Path -LiteralPath $current) -or (Get-FileHash -LiteralPath $current).Hash -ne (Get-FileHash -LiteralPath $app).Hash
+    ConvertTo-Json -Compress @{ app = $app; change = [bool]$change }
+    return
+}
 
 $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited

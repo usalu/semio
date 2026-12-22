@@ -13,6 +13,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-filesystem-workspace.workspace = true
 process_identity = { package = "semio-framework-process-identity", path = "../../../../🔖️identity/📦️packages/🦀️rust" }
 semio-framework-runtime-language = { path = "../../../../../⚙️runtime/🗣️language/📦️packages/🦀️rust" }
 machine_state = { package = "semio-framework-process-machine-state", path = "../../../🏠️machine-state/📦️packages/🦀️rust" }

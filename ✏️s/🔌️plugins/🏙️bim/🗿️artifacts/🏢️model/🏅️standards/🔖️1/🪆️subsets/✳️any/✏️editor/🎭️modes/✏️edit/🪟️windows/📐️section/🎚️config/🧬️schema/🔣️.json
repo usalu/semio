@@ -6,7 +6,11 @@
   "required": [
     "view",
     "framed",
-    "viewport"
+    "viewport",
+    "isolatedElements",
+    "hiddenElements",
+    "selectedOptions",
+    "worksetVisibility"
   ],
   "properties": {
     "view": {
@@ -17,6 +21,64 @@
     },
     "viewport": {
       "$ref": "https://json.schemas.assets.semio-tech.com/framework/ui/viewport/2d"
+    },
+    "isolatedElements": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "hiddenElements": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "selectedOptions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OptionSelection"
+      }
+    },
+    "worksetVisibility": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/WorksetVisibility"
+      }
+    }
+  },
+  "$defs": {
+    "OptionSelection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "group",
+        "option"
+      ],
+      "properties": {
+        "group": {
+          "type": "string"
+        },
+        "option": {
+          "type": "string"
+        }
+      }
+    },
+    "WorksetVisibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workset",
+        "visible"
+      ],
+      "properties": {
+        "workset": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        }
+      }
     }
   }
 }

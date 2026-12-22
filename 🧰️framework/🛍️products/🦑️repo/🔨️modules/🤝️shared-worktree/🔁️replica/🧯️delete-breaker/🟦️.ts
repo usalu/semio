@@ -1,9 +1,11 @@
-import{renderMessageV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+import{clippedTextV1,renderBoundedMessageV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {mkdir,readFile,rename,rm,writeFile} from "node:fs/promises";
 import {dirname,join} from "node:path";
 import {compileJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import texts from "./📖️texts/🔣️.json" with {type:"json"};
+import resilienceSchema from "../../🛡️resilience/🧬️schema/🔣️.json" with {type:"json"};
+const FINDING_TEXT_MAXIMUM:number=resilienceSchema.definitions.Finding.properties.en.maxLength;
 
 /** 📐️ The numbers of the breaker, read from the schema that the Rust implementation reads too. */
 export type DeleteBreakerPolicyV1=Readonly<{windowMilliseconds:number;maximumDeletes:number;sampleLimit:number;quarantineMaximumEvents:number;rootManifests:readonly string[]}>;
@@ -137,13 +139,13 @@ export function expandDeleteItemsV1(groups:readonly Readonly<{ms:number;count?:n
 
 /** 💬️ Renders one catalogue message in one language. */
 export function deleteBreakerTextV1(language:"en"|"de",key:string,variables:Readonly<Record<string,string|number>>):string{
- return renderMessageV1((texts.messages as Readonly<Record<string,Readonly<Record<"en"|"de",string>>>>),key,language,variables);
+ return renderBoundedMessageV1((texts.messages as Readonly<Record<string,Readonly<Record<"en"|"de",string>>>>),key,language,variables,FINDING_TEXT_MAXIMUM);
 }
 
 /** 🩺️ The bilingual finding of a latched breaker, ready for the health record. */
 export function deleteFindingV1(kind:DeleteFindingKindV1,origin:string,latch:Readonly<Omit<DeleteLatchV1,"reason">&{reason:DeleteReasonV1|"vacant"}>,count:number=latch.count,policy:DeleteBreakerPolicyV1=DELETE_BREAKER_POLICY_V1):DeleteFindingV1{
  const variables={count,origin,limit:policy.maximumDeletes,seconds:Math.round(policy.windowMilliseconds/1000),percent:DELETE_SHARE_RULE_V1.basisPoints/100,roots:latch.roots.slice(0,policy.sampleLimit).join(", "),paths:latch.sample.join(", ")},key=`finding.${kind}.${latch.reason}`;
- const finding:DeleteFindingV1={version:1,kind,origin,reason:latch.reason,count,sinceMs:latch.sinceMs,sample:latch.sample,en:deleteBreakerTextV1("en",key,variables),de:deleteBreakerTextV1("de",key,variables)};
+ const finding:DeleteFindingV1={version:1,kind,origin,reason:latch.reason,count,sinceMs:latch.sinceMs,sample:latch.sample.map(path=>clippedTextV1(path,FINDING_TEXT_MAXIMUM)),en:deleteBreakerTextV1("en",key,variables),de:deleteBreakerTextV1("de",key,variables)};
  check("Finding",finding,"Closed delete breaker finding required");
  return finding;
 }

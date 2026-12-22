@@ -1,12 +1,18 @@
 """🧹️ Independent Python oracle (standard library only) of the relaunchable-service rule of the host warden (2026-12-16): written from the schema, sharing no code with the TypeScript implementation. `python3 🐍️.py --run <cases.json>` prints the victims of every case, `--write` stores them as `expect`, `--check` fails when it is stale.
 @see ../🧬️schema/🔣️.json
 @see ../🟦️.ts"""
+import importlib.util
+from pathlib import Path
 import json
 import os
 import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 with open(os.path.join(HERE, "..", "🧬️schema", "🔣️.json"), encoding="utf8") as handle:
     POLICY = json.load(handle)["definitions"]["Policy"]["const"]
 
@@ -48,15 +54,11 @@ def main(argv):
     if mode == "--run":
         print(json.dumps(results))
         return 0
-    if mode == "--write":
+    if mode == "--expect":
         for case, result in zip(document["cases"], results):
             case["expect"] = result
-        with open(path, "w", encoding="utf8") as handle:
-            json.dump(document, handle, ensure_ascii=False, indent=1)
-            handle.write("\n")
+        print(fixture_update.expect_fixture(path, json.dumps(document, ensure_ascii=False, indent=1) + "\n"))
         return 0
-    if mode == "--check":
-        return 0 if all(case.get("expect") == result for case, result in zip(document["cases"], results)) else 1
     return 2
 
 

@@ -1,0 +1,9 @@
+{
+ "description": "EN: Where a captured loader reads file contents: the directory named by the contents variable when it is set, otherwise the sealed store of the snapshot's workspace (root joined with the sealed cacheDirectory). A launcher from before the content store sets no variable, so its loader must still find the contents the promoter stored. DE: Wo ein erfasster Loader Dateiinhalte liest: im von der Inhaltsvariable genannten Ordner, wenn sie gesetzt ist, sonst im versiegelten Speicher des Arbeitsbaums des Schnappschusses (Wurzel plus cacheDirectory). Ein Starter von vor dem Inhaltsspeicher setzt keine Variable, sein Loader muss die vom Promoter gespeicherten Inhalte trotzdem finden.",
+ "cases": [
+  {"id": "variable unset, contents in the workspace store", "variable": null, "contentsIn": "default", "runs": true},
+  {"id": "variable set to an isolated store", "variable": "isolated", "contentsIn": "isolated", "runs": true},
+  {"id": "variable set, the workspace store does not count", "variable": "isolated", "contentsIn": "default", "runs": false},
+  {"id": "variable unset, contents only elsewhere", "variable": null, "contentsIn": "isolated", "runs": false}
+ ]
+}

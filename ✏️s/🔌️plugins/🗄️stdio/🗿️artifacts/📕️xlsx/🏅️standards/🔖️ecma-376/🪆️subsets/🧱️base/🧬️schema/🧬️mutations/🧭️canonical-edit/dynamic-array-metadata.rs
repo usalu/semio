@@ -153,8 +153,8 @@ pub(crate) fn plan_dynamic_metadata(snapshot: &XlsxSnapshot) -> Result<(usize, X
     Ok((1, diff, Some(DynamicMetadataReceipt { part_path: path, relationship_id, cm_index: 1, part_index: Some(part_index), relationship_index: Some(relationship_index), override_index: Some(override_index), type_index: None, future_index: None, cell_index: None })))
 }
 
-pub(crate) fn rollback_dynamic_metadata(snapshot: &XlsxSnapshot, receipt: &DynamicMetadataReceipt, worksheet_part_path: &str, anchor_path: &[usize]) -> Result<XlsxDiff, String> {
-    if receipt.part_index.is_none() { return rollback_appended_metadata(snapshot, receipt, worksheet_part_path, anchor_path); }
+pub(crate) fn rollback_dynamic_metadata(snapshot: &XlsxSnapshot, receipt: &DynamicMetadataReceipt) -> Result<XlsxDiff, String> {
+    if receipt.part_index.is_none() { return rollback_appended_metadata(snapshot, receipt); }
     if receipt.cm_index != 1 || receipt.type_index.is_some() || receipt.future_index.is_some() || receipt.cell_index.is_some() { return Err("unsupported dynamic metadata receipt".into()); }
     let part_index = receipt.part_index.ok_or("missing metadata part index")?;
     let relationship_index = receipt.relationship_index.ok_or("missing metadata relationship index")?;
@@ -173,7 +173,6 @@ pub(crate) fn rollback_dynamic_metadata(snapshot: &XlsxSnapshot, receipt: &Dynam
             if item.target_mode == OpcTargetMode::Internal && resolve_relationship_target(owner, &item.target) == receipt.part_path { return Err("dynamic metadata has another relationship".into()); }
         }
     }
-    scan_cm(snapshot, receipt.cm_index, Some((worksheet_part_path, anchor_path)))?;
     Ok(XlsxDiff {
         opc: Some(OpcDiff { content_types: Some(OpcContentTypesDiff { defaults: None, overrides: Some(OpcContentTypeEntriesDelta::removal_by_id(override_name, override_index)) }), relationships: Some(OpcOwnersDelta { modified: vec![OpcOwnerModification { id: workbook, patch: OpcOwnerPatch { relationships: OpcRelationshipsDelta::removal_by_id(receipt.relationship_id.clone(), relationship_index) } }], ..Default::default() }), ..Default::default() }),
         xml_parts: Some(XlsxXmlPartsDelta { removed: vec![XlsxXmlPartRemoval { id: receipt.part_path.clone(), index: part_index }], ..Default::default() }),
@@ -272,7 +271,7 @@ fn metadata_type_referenced(node: &XmlNode, parent: &[(String, String)], target:
     Ok(false)
 }
 
-fn rollback_appended_metadata(snapshot: &XlsxSnapshot, receipt: &DynamicMetadataReceipt, worksheet_part_path: &str, anchor_path: &[usize]) -> Result<XlsxDiff, String> {
+fn rollback_appended_metadata(snapshot: &XlsxSnapshot, receipt: &DynamicMetadataReceipt) -> Result<XlsxDiff, String> {
     if receipt.relationship_index.is_some() || receipt.override_index.is_some() { return Err("invalid appended metadata receipt".into()); }
     let type_index = receipt.type_index.ok_or("missing metadata type position")?;
     let future_index = receipt.future_index.ok_or("missing future metadata position")?;
@@ -298,17 +297,24 @@ fn rollback_appended_metadata(snapshot: &XlsxSnapshot, receipt: &DynamicMetadata
     let XmlNode::Element { children, .. } = &mut edited else { return Err("invalid metadata root".into()) };
     children.remove(future_index);
     if metadata_type_referenced(&edited, &[], info.type_count, 0, &mut 100_000)? { return Err("dynamic metadata type has another reference".into()); }
-    scan_cm(snapshot, receipt.cm_index, Some((worksheet_part_path, anchor_path)))?;
     Ok(part_diff(&receipt.part_path, &[], XmlNodeDiff::Replace { node: Some(edited) }))
 }
 
 fn ensure_unused_cm(snapshot: &XlsxSnapshot, target: usize) -> Result<(), String> {
-    scan_cm(snapshot, target, None)
+    if scan_cm(snapshot, target, None)?.1 { return Err("dynamic metadata is referenced by another cell".into()); }
+    Ok(())
 }
 
-fn scan_cm(snapshot: &XlsxSnapshot, target: usize, excluded: Option<(&str, &[usize])>) -> Result<(), String> {
+/// 🔗️ Reports whether cells besides the anchor still use its metadata, so that removing the anchor must keep it.
+pub(crate) fn dynamic_metadata_shared(snapshot: &XlsxSnapshot, index: usize, worksheet_part_path: &str, anchor_path: &[usize]) -> Result<bool, String> {
+    let (anchored, shared) = scan_cm(snapshot, index, Some((worksheet_part_path, anchor_path)))?;
+    if !anchored { return Err("dynamic metadata anchor reference is missing".into()); }
+    Ok(shared)
+}
+
+fn scan_cm(snapshot: &XlsxSnapshot, target: usize, anchor: Option<(&str, &[usize])>) -> Result<(bool, bool), String> {
     use xlsx_model::vocabulary::visit_worksheet_cells;
-    let mut found = false;
+    let (mut anchored, mut other) = (false, false);
     let mut budget = 100_000usize;
     for part in &snapshot.xml_parts {
         let Some(root) = part.document.root.as_ref() else { continue };
@@ -318,10 +324,9 @@ fn scan_cm(snapshot: &XlsxSnapshot, target: usize, excluded: Option<(&str, &[usi
             budget = budget.checked_sub(1).ok_or("metadata reference scan limit exceeded")?;
             let Some(cm) = attribute_value(cell.node, &cell.scope, &[""], "cm")? else { return Ok(()) };
             if cm.parse::<usize>().map_err(|_| "invalid cell metadata index")? != target { return Ok(()); }
-            if excluded.is_some_and(|(worksheet, anchor)| part.path == worksheet && path == anchor) { found = true; Ok(()) }
-            else { Err("dynamic metadata is referenced by another cell".into()) }
+            if anchor.is_some_and(|(worksheet, anchor)| part.path == worksheet && path == anchor) { anchored = true; } else { other = true; }
+            Ok(())
         })?;
     }
-    if excluded.is_some() && !found { return Err("dynamic metadata anchor reference is missing".into()); }
-    Ok(())
+    Ok((anchored, other))
 }

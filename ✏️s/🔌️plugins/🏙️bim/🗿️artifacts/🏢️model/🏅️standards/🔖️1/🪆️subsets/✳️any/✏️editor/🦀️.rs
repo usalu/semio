@@ -2,10 +2,10 @@
 //! node, every window render in `🎭️modes/✏️edit/🪟️windows/*`, every panel in `📌️panels/*`, derived values in `model_graph::instance`, what an entity kind is in `🧩️entities`. A command only
 //! emits mutations (or window config, presence and effects); nothing here applies a diff.
 
-use semio_s_artifact_bim_model_move_storey::editor::bim::commands::{browse_families, set_override, apply_template, conditions, edit_classification, edit_template, search_classification, move_storey, place_elements, place_grid_columns, remove_classification, remove_property, select_findings, coordinate, set_classification, set_property, split_wall};
-use semio_s_artifact_bim_model_gestures::editor::bim::commands::{gesture_keys, canvas_commit_draft, canvas_escape, delete_selection, engagement_input, engagement_submit, cursor_keys, world_pointer_down, world_pointer_move};
+use semio_s_artifact_bim_model_move_storey::editor::bim::commands::{clipboard_actions, flip_openings, view_actions, wall_joins, browse_families, set_override, apply_template, conditions, edit_classification, edit_template, search_classification, move_storey, place_elements, place_grid_columns, remove_classification, remove_property, select_findings, coordinate, import_issues, set_classification, set_property, split_wall};
+use semio_s_artifact_bim_model_gestures::editor::bim::commands::{gesture_keys, canvas_commit_draft, canvas_escape, delete_selection, engagement_input, engagement_submit, cursor_keys, world_pointer_down, world_pointer_move, world_pointer_up, toggle_snap};
 use crate::editor::bim::commands::{analyse_model, export_sheets, canvas_double_click, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, export_schedule_csv, export_model};
-use semio_s_artifact_bim_model_coordination::editor::bim::commands::{arm_utility, attach_walls, create_entity, create_view, edit_family, edit_schedule, flip_walls, rename_entity, set_camera, set_field, set_view};
+use semio_s_artifact_bim_model_coordination::editor::bim::commands::{arm_utility, attach_walls, create_entity, create_view, edit_family, edit_schedule, flip_walls, rename_entity, set_camera, set_field, set_tool_option, set_view};
 use semio_s_artifact_bim_model_tests::editor::bim::config::app_schema_descriptor;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_holding;
@@ -49,8 +49,8 @@ use semio_plugin::InteractiveJobClassification;
 use semio_plugin::MediaClass;
 use semio_plugin::MediaForm;
 use semio_plugin::MediaType;
-use semio_plugin::NoConfig;
-use semio_plugin::NoConfigMutation;
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
 use semio_plugin::NoDraft;
 use semio_plugin::NoDraftMutation;
 use semio_plugin::TreeWindows;
@@ -80,12 +80,15 @@ macro_rules! bim_command_table {
             "renameEntity" as "rename-entity" => rename_entity::RenameEntity, [Artifact]; Mutation, cmd_rename_entity, cmd_rename_entity_describe;
             "setField" as "set-field" => set_field::SetField, [Artifact]; Mutation, cmd_set_field, cmd_set_field_describe;
             "setView" as "set-view" => set_view::SetView, [WindowConfig, Presence]; View, cmd_set_view, cmd_set_view_describe;
+            "setToolOption" as "set-tool-option" => set_tool_option::SetToolOption, [Config]; View, cmd_set_tool_option, cmd_set_tool_option_describe;
             "editFamily" as "edit-family" => edit_family::EditFamily, [Artifact]; Mutation, cmd_edit_family, cmd_edit_family_describe;
             "editSchedule" as "edit-schedule" => edit_schedule::EditSchedule, [Artifact]; Mutation, cmd_edit_schedule, cmd_edit_schedule_describe;
             "exportScheduleCsv" as "export-schedule-csv" => export_schedule_csv::ExportScheduleCsv, [HostOnly]; View, cmd_export_schedule_csv, cmd_export_schedule_csv_describe;
             "analyseModel" as "analyse-model" => analyse_model::AnalyseModel, [HostOnly]; View, cmd_analyse_model, cmd_analyse_model_describe;
             "exportModel" as "export-model" => export_model::ExportModel, [HostOnly]; View, cmd_export_model, cmd_export_model_describe;
             "exportSheets" as "export-sheets" => export_sheets::ExportSheets, [HostOnly]; View, cmd_export_sheets, cmd_export_sheets_describe;
+            "armDrawSection" as "arm-draw-section" => arm_utility::ArmDrawSection, [HostOnly]; View, cmd_arm_draw_section, cmd_arm_draw_section_describe;
+            "armDrawElevation" as "arm-draw-elevation" => arm_utility::ArmDrawElevation, [HostOnly]; View, cmd_arm_draw_elevation, cmd_arm_draw_elevation_describe;
             "armViewport" as "arm-viewport" => arm_utility::ArmViewport, [HostOnly]; View, cmd_arm_viewport, cmd_arm_viewport_describe;
             "setCamera" as "camera" => set_camera::SetCamera, [WindowConfig, Presence]; View, cmd_set_camera, cmd_set_camera_describe;
             "canvasPointerDown" as "canvas-pointer-down" => canvas_pointer_down::CanvasPointerDown, [Artifact, WindowTransient]; Mutation, cmd_canvas_pointer_down, cmd_canvas_pointer_down_describe;
@@ -96,6 +99,8 @@ macro_rules! bim_command_table {
             "canvasEscape" as "canvas-escape" => canvas_escape::CanvasEscape, [Artifact, WindowTransient, Presence]; Mutation, cmd_canvas_escape, cmd_canvas_escape_describe;
             "worldPointerDown" as "world-pointer-down" => world_pointer_down::WorldPointerDown, [Artifact, WindowTransient]; Mutation, cmd_world_pointer_down, cmd_world_pointer_down_describe;
             "worldPointerMove" as "world-pointer-move" => world_pointer_move::WorldPointerMove, [Artifact, WindowTransient]; Mutation, cmd_world_pointer_move, cmd_world_pointer_move_describe;
+            "toggleSnap" as "toggle-snap" => toggle_snap::ToggleSnap, [Config]; View, cmd_toggle_snap, cmd_toggle_snap_describe;
+            "worldPointerUp" as "world-pointer-up" => world_pointer_up::WorldPointerUp, [Artifact, WindowTransient]; Mutation, cmd_world_pointer_up, cmd_world_pointer_up_describe;
             "armSelect" as "arm-select" => arm_utility::ArmSelect, [HostOnly]; View, cmd_arm_select, cmd_arm_select_describe;
             "armWall" as "arm-wall" => arm_utility::ArmWall, [HostOnly]; View, cmd_arm_wall, cmd_arm_wall_describe;
             "armWallArc" as "arm-wall-arc" => arm_utility::ArmWallArc, [HostOnly]; View, cmd_arm_wall_arc, cmd_arm_wall_arc_describe;
@@ -128,10 +133,11 @@ macro_rules! bim_command_table {
             "gestureTurnBack" as "gesture-turn-back" => gesture_keys::GestureTurnBack, [Artifact, WindowTransient]; Mutation, cmd_gesture_turn_back, cmd_gesture_turn_back_describe;
             "gestureQuarter" as "gesture-quarter" => gesture_keys::GestureQuarter, [Artifact, WindowTransient]; Mutation, cmd_gesture_quarter, cmd_gesture_quarter_describe;
             "gestureMirror" as "gesture-mirror" => gesture_keys::GestureMirror, [Artifact, WindowTransient]; Mutation, cmd_gesture_mirror, cmd_gesture_mirror_describe;
-            "gestureNext" as "gesture-next" => gesture_keys::GestureNext, [Artifact, WindowTransient]; Mutation, cmd_gesture_next, cmd_gesture_next_describe;
-            "gesturePrevious" as "gesture-previous" => gesture_keys::GesturePrevious, [Artifact, WindowTransient]; Mutation, cmd_gesture_previous, cmd_gesture_previous_describe;
+            "gestureNext" as "gesture-next" => gesture_keys::GestureNext, [Artifact, WindowTransient, Presence]; Mutation, cmd_gesture_next, cmd_gesture_next_describe;
+            "gesturePrevious" as "gesture-previous" => gesture_keys::GesturePrevious, [Artifact, WindowTransient, Presence]; Mutation, cmd_gesture_previous, cmd_gesture_previous_describe;
             "gestureRaise" as "gesture-raise" => gesture_keys::GestureRaise, [Artifact, WindowTransient]; Mutation, cmd_gesture_raise, cmd_gesture_raise_describe;
             "gestureLower" as "gesture-lower" => gesture_keys::GestureLower, [Artifact, WindowTransient]; Mutation, cmd_gesture_lower, cmd_gesture_lower_describe;
+            "gestureBack" as "gesture-back" => gesture_keys::GestureBack, [Artifact, WindowTransient]; Mutation, cmd_gesture_back, cmd_gesture_back_describe;
             "gestureSystem" as "gesture-system" => gesture_keys::GestureSystem, [Artifact, WindowTransient]; Mutation, cmd_gesture_system, cmd_gesture_system_describe;
             "armSpace" as "arm-space" => arm_utility::ArmSpace, [HostOnly]; View, cmd_arm_space, cmd_arm_space_describe;
             "armGrid" as "arm-grid" => arm_utility::ArmGrid, [HostOnly]; View, cmd_arm_grid, cmd_arm_grid_describe;
@@ -157,12 +163,31 @@ macro_rules! bim_command_table {
             "armLeader" as "arm-leader" => arm_utility::ArmLeader, [HostOnly]; View, cmd_arm_leader, cmd_arm_leader_describe;
             "armSweep" as "arm-sweep" => arm_utility::ArmSweep, [HostOnly]; View, cmd_arm_sweep, cmd_arm_sweep_describe;
             "flipWalls" as "flip-walls" => flip_walls::FlipWalls, [Artifact]; Mutation, cmd_flip_walls, cmd_flip_walls_describe;
+            "armCorner" as "arm-corner" => arm_utility::ArmCorner, [HostOnly]; View, cmd_arm_corner, cmd_arm_corner_describe;
+            "armMatch" as "arm-match" => arm_utility::ArmMatch, [HostOnly]; View, cmd_arm_match, cmd_arm_match_describe;
+            "armPaste" as "arm-paste" => arm_utility::ArmPaste, [HostOnly]; View, cmd_arm_paste, cmd_arm_paste_describe;
+            "pasteInPlace" as "paste-in-place" => clipboard_actions::PasteInPlace, [Artifact]; Mutation, cmd_paste_in_place, cmd_paste_in_place_describe;
+            "duplicateSelection" as "duplicate-selection" => clipboard_actions::DuplicateSelection, [Artifact]; Mutation, cmd_duplicate_selection, cmd_duplicate_selection_describe;
+            "selectPlaced" as "select-placed" => clipboard_actions::SelectPlaced, [HostOnly]; View, cmd_select_placed, cmd_select_placed_describe;
+            "selectSimilar" as "select-similar" => clipboard_actions::SelectSimilar, [HostOnly]; View, cmd_select_similar, cmd_select_similar_describe;
+            "copyToStoreys" as "copy-to-storeys" => clipboard_actions::CopyToStoreys, [Artifact]; Mutation, cmd_copy_to_storeys, cmd_copy_to_storeys_describe;
+            "flipOpenings" as "flip-openings" => flip_openings::FlipOpenings, [Artifact]; Mutation, cmd_flip_openings, cmd_flip_openings_describe;
+            "isolateElements" as "isolate-elements" => view_actions::IsolateElements, [WindowConfig]; View, cmd_isolate_elements, cmd_isolate_elements_describe;
+            "hideElements" as "hide-elements" => view_actions::HideElements, [WindowConfig]; View, cmd_hide_elements, cmd_hide_elements_describe;
+            "showAllElements" as "show-all-elements" => view_actions::ShowAllElements, [WindowConfig]; View, cmd_show_all_elements, cmd_show_all_elements_describe;
+            "viewStoreyUp" as "view-storey-up" => view_actions::ViewStoreyUp, [WindowConfig, Presence]; View, cmd_view_storey_up, cmd_view_storey_up_describe;
+            "viewStoreyDown" as "view-storey-down" => view_actions::ViewStoreyDown, [WindowConfig, Presence]; View, cmd_view_storey_down, cmd_view_storey_down_describe;
+            "joinWalls" as "join-walls" => wall_joins::JoinWalls, [Artifact]; Mutation, cmd_join_walls, cmd_join_walls_describe;
+            "unjoinWalls" as "unjoin-walls" => wall_joins::UnjoinWalls, [Artifact]; Mutation, cmd_unjoin_walls, cmd_unjoin_walls_describe;
+            "attachWallBases" as "attach-wall-bases" => wall_joins::AttachWallBases, [Artifact]; Mutation, cmd_attach_wall_bases, cmd_attach_wall_bases_describe;
+            "detachWalls" as "detach-walls" => wall_joins::DetachWalls, [Artifact]; Mutation, cmd_detach_walls, cmd_detach_walls_describe;
             "attachWalls" as "attach-walls" => attach_walls::AttachWalls, [Artifact]; Mutation, cmd_attach_walls, cmd_attach_walls_describe;
             "storeyUp" as "storey-up" => move_storey::StoreyUp, [Artifact]; Mutation, cmd_storey_up, cmd_storey_up_describe;
             "storeyDown" as "storey-down" => move_storey::StoreyDown, [Artifact]; Mutation, cmd_storey_down, cmd_storey_down_describe;
             "splitWall" as "split-wall-at" => split_wall::SplitWallAt, [Artifact]; Mutation, cmd_split_wall, cmd_split_wall_describe;
             "setProperty" as "set-property" => set_property::SetProperty, [Artifact]; Mutation, cmd_set_property, cmd_set_property_describe;
             "removeProperty" as "remove-property" => remove_property::RemoveProperty, [Artifact]; Mutation, cmd_remove_property, cmd_remove_property_describe;
+            "importIssues" as "import-issues" => import_issues::ImportIssues, [Artifact]; Mutation, cmd_import_issues, cmd_import_issues_describe;
             "setClassification" as "set-classification" => set_classification::SetClassification, [Artifact]; Mutation, cmd_set_classification, cmd_set_classification_describe;
             "removeClassification" as "remove-classification" => remove_classification::RemoveClassification, [Artifact]; Mutation, cmd_remove_classification, cmd_remove_classification_describe;
             "applyTemplate" as "apply-template" => apply_template::ApplyTemplate, [Artifact]; Mutation, cmd_apply_template, cmd_apply_template_describe;
@@ -197,7 +222,7 @@ macro_rules! command_enum {
     ($($id:literal as $key:literal => $module:ident :: $payload:ident, [$($lane:ident),+]; $kind:ident, $label:ident, $describe:ident;)+) => {
         semio_plugin::app_commands! {
             /// 🎯️ `BimModelApp::Command`: the sole dispatch surface of the editor, generated from the command table.
-            pub enum BimCommand for ModelSnapshot, ModelMutation, NoConfig, NoConfigMutation, ctx = BimDispatchCtx<'_> {
+            pub enum BimCommand for ModelSnapshot, ModelMutation, BimConfig, BimConfigMutation, ctx = BimDispatchCtx<'_> {
                 $($id as $key => $module::$payload),+
             }
         }
@@ -223,6 +248,21 @@ macro_rules! manifest_actions {
 
 bim_command_table!(command_enum);
 bim_command_table!(tool_roster);
+
+/// 👁️ Runs a command on what its window shows: a command that edits the model never sees a selected element the window hides, and refuses when only such elements were there to act on.
+pub fn dispatch_on_shown(command: &BimCommand, doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+    let id = command.command_id();
+    let edits = BIM_PUBLICATION_CONTRACTS.iter().any(|contract| contract.tool_id == id && contract.lanes.iter().any(|lane| matches!(lane, ArtifactToolPublicationLane::Artifact)));
+    if edits {
+        semio_s_artifact_bim_model_gestures::editor::bim::gestures::conceal_hidden_selection(ctx, doc.snapshot);
+    }
+    let only_hidden = !ctx.concealed.is_empty() && ctx.selected.is_empty() && !["canvas", "world", "gesture"].iter().any(|prefix| id.starts_with(prefix));
+    match command.dispatch(doc, cfg, ctx) {
+        Ok(emit) if !only_hidden || !emit.artifact_mutations.is_empty() => Ok(emit),
+        Err(fault) if !only_hidden => Err(fault),
+        _ => Err(semio_s_artifact_bim_model_kit::editor::bim::kit::fault("bim.selection.hidden", "everything selected is hidden in this window")),
+    }
+}
 bim_command_table!(manifest_actions);
 //#endregion 🔖️CommandTable
 

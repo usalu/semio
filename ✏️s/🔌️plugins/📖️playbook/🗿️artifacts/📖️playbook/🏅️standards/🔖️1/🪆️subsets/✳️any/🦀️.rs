@@ -65,7 +65,7 @@ pub fn io_declaration() -> IoDeclaration {
 pub fn subset<A: crate::PlaybookApplication>() -> SubsetDeclaration<A> {
     SubsetDeclaration {
         dialect: PLAYBOOK_DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::playbook_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::PlaybookInference, _>(PLAYBOOK_DIALECT.artifact_kind, schema::playbook_artifact_schema_descriptor(), inference_descriptors()),
         io: io_declaration(),
         viewer: viewer_surface::<viewer::PlaybookViewer, A>(viewer::create_playbook_viewer()),
         editor: editor_surface::<editor::PlaybookPlayApp, A>(editor::create_playbook_play_app()),

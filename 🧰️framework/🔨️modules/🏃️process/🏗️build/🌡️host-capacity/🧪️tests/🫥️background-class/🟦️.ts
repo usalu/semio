@@ -64,6 +64,6 @@ test("A waiting background request raises no barrier and heads no line: later lo
 });
 
 test("the stored vectors are exactly what the independent Python oracle writes from the class table of the schema",()=>{
- const run=spawnSync(requireTestToolV1("python"),["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),"--check"],{encoding:"utf8"});
+ const run=spawnSync(requireTestToolV1("python"),["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
 });

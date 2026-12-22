@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
+import type { World3dWorkingPlane } from "../📐️working-plane/🟦️.ts";
 import { sunPositionFromAzimuthElevation, type GumballConfig, type SelectionMarqueeMethod } from "@semio-tech/ui-react";
 import { parseViewport3dProjectionFramePolicy, type ContextMenuItemSpec, type MergeMode, type Viewport3dProjectionFramePolicy } from "@semio-tech/framework";
 // #region 🔌️Adapters
@@ -56,6 +57,8 @@ type WorldCameraRecord = {
 export type WorldMeshRecord = {
   readonly id: string;
   readonly data?: WorldMeshData;
+  /** 🔑️ Content reference of the `data` a paged scene carries out of line (`framework.scene.content`). */
+  readonly content?: string;
   readonly url?: string;
   /** 🥽️ Built-in procedural mesh kind (`box`, `vortex-marker`, `torus`, …) — a REFERENCE this host resolves
    * itself through {@link meshDataFromKind}. Scene payloads never carry a built-in kind's tessellation:
@@ -154,6 +157,16 @@ export type WorldSelectionRecord = {
   readonly hoveredComponent?: WorldHoverComponent;
   readonly showEdges?: boolean;
   readonly engagementSessionActive?: boolean;
+  /** 📐️ The plane the engaged tool works on; the world ground z=0 when absent. */
+  readonly engagementPlane?: World3dWorkingPlane;
+  /** 🤏️ Whether the engaged tool takes the release of a press (`worldPointerUp`), so it can press, drag and let go. */
+  readonly engagementDrag?: boolean;
+  /** 👆️ Whether only a press on an already selected element engages (the select tool); every other press selects and navigates as usual. */
+  readonly engagementOnSelection?: boolean;
+  /** ✏️ Whether a gesture is in progress, so Escape, Backspace and Tab belong to it. */
+  readonly engagementGesture?: boolean;
+  /** 🔁️ Tab has a target, so the focused drawing surface sends it as `gestureNext`. */
+  readonly engagementCycle?: boolean;
   /** 🖱️➡️ When true and `targets.face` is set, dragging an already-selected face starts a push/pull gesture (`worldFaceDragEnd` on release) instead of the default marquee/orbit. */
   readonly faceDragActive?: boolean;
   readonly hoveredKindId?: string;

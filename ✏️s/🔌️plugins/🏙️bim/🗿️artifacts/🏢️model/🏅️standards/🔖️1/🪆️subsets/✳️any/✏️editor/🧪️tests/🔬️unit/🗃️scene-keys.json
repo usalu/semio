@@ -1,0 +1,5 @@
+{
+  "world": ["revision", "camera", "projection", "hiddenStoreys", "sectionPlane", "structuralOverlay", "framed", "selection", "hover", "preview", "framing", "armed"],
+  "section": ["revision", "camera", "framed", "selection", "utility", "framing", "language", "overlay"],
+  "pageRequests": 5
+}

@@ -124,6 +124,17 @@
           "value": "s.stdio.tsv"
         }
       ]
+    },
+    {
+      "id": "s.stdio.tsv.inference.schema-s-stdio-tsv-inference.v1",
+      "category": "inference",
+      "descriptor": "runtime-capability:inference:schema:s.stdio.tsv.inference",
+      "claims": [
+        {
+          "namespace": "schema",
+          "value": "s.stdio.tsv.inference"
+        }
+      ]
     }
   ],
   "support_ledger": {

@@ -34,6 +34,7 @@ import {readHostWardenStateV1} from "../../../../../../../../🔨️modules/🏃
 import {HOST_WARDEN_POLICY_V1,hostWardenSheddingV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
 import { resolveLanguageV1 } from "../../../../../../../../🔨️modules/⚙️runtime/🗣️language/🟦️.ts";
 import { CATALOG_LANGUAGES_V1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+import {agentRoleSwitchedOffV1,agentRolesFileV1,agentRolesStoreV1,createAgentRoleStateV1,type AgentRoleRecorderV1} from "./🎭️roles/🟦️.ts";
 
 /** 🪵️ How much of the end of a readiness child's error output the supervisor keeps to name why the child ended. */
 const READY_STDERR_TAIL_BYTES_V1=16_384;
@@ -49,8 +50,9 @@ function hostPressureV1(nowMs:number):boolean{
  try{return hostWardenSheddingV1(HOST_WARDEN_POLICY_V1,readHostWardenStateV1(undefined,nowMs),nowMs);}catch{return false;}
 }
 
-/** 🌱️ Runs the graph server as a child process of the agent with a closure of its own: an edit of the graph code (hundreds of files) restarts only this child, never the agent and its workers, and the child resumes from its state file. It is started again with a back-off when it ends (at once after status 75, which means new code), is asked to end (SIGTERM, it saves its state) when the agent stops or restarts, and is not started at all with `SEMIO_GRAPH_SERVER=off`. */
-export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,entry:string,role:"graph"|"pool"|"ready"|"spool"="graph",options:Readonly<{graceMilliseconds?:number;silencePollMilliseconds?:number;silenceGraceMilliseconds?:number;fallbackProbeMilliseconds?:number;pressure?:()=>boolean}>={}):Readonly<{stop():Promise<void>}>{
+/** 🌱️ Runs the graph server as a child process of the agent with a closure of its own: an edit of the graph code (hundreds of files) restarts only this child, never the agent and its workers, and the child resumes from its state file. It is started again with a back-off when it ends (at once after status 75, which means new code), is asked to end (SIGTERM, it saves its state) when the agent stops or restarts, and is not started at all with `SEMIO_GRAPH_SERVER=off`. Every decision on the role (`off` with its switch, `started` at each spawn, `failed` when the spawn throws or the child ends with a status that is neither 0 nor 75) goes to the role-state record of the agent (`options.roles`).
+ * @see ./🎭️roles/🧬️schema/🔣️.json */
+export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,entry:string,role:"graph"|"pool"|"ready"|"spool"="graph",options:Readonly<{graceMilliseconds?:number;silencePollMilliseconds?:number;silenceGraceMilliseconds?:number;fallbackProbeMilliseconds?:number;pressure?:()=>boolean;roles?:AgentRoleRecorderV1}>={}):Readonly<{stop():Promise<void>}>{
  const grace=options.graceMilliseconds??5000;
  const ended=new AbortController(),signal=AbortSignal.any([context.signal,ended.signal]);
  let child:ReturnType<typeof Bun.spawn>|undefined;
@@ -58,8 +60,8 @@ export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,en
  const settleDrain=():void=>{drainingChild=undefined;if(context.work!==undefined)context.work.childDraining=false;finishDrain?.();finishDrain=undefined;};
  const requestDrain=():void=>{if(role!=="ready"||child===undefined||signal.aborted||drained!==undefined)return;drainingChild=child;drained=new Promise(done=>{finishDrain=done;});if(context.work!==undefined)context.work.childDraining=true;try{child.send({type:READY_DRAIN_V1.request});}catch{}};
  const finished=(async():Promise<void>=>{
-  const switchName=role==="graph"?"SEMIO_GRAPH_SERVER":role==="pool"?"SEMIO_OWNER_POOL":role==="spool"?"SEMIO_SPOOL":"SEMIO_READY";
-  if(context.environment[switchName]==="off"){context.write(`${role} role switched off by ${switchName}=off in the service environment; a restart cannot start it / Rolle ${role} durch ${switchName}=off in der Dienstumgebung abgeschaltet; ein Neustart kann sie nicht starten`);return;}
+  const switchName=agentRoleSwitchedOffV1(role,context.environment);
+  if(switchName!==null){options.roles?.decide(role,{state:"off",switch:switchName,atMs:Date.now()});context.write(`${role} role switched off by ${switchName}=off in the service environment; a restart cannot start it / Rolle ${role} durch ${switchName}=off in der Dienstumgebung abgeschaltet; ein Neustart kann sie nicht starten`);return;}
   const store=context.environment.SEMIO_FLEET_STORE_ROOT;
   if(role==="ready"&&store!==undefined&&store!=="")await storeGateV1.settle(store);
   let delay=1000,startedMs=Date.now(),crashes=0;
@@ -105,10 +107,10 @@ export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,en
     if(signal.aborted)break;
    }
    const started=Date.now();
-   let code=1;
+   let code=1,unstarted:string|undefined;
    stderrTail="";
    startedMs=started;
-   try{let spawned:ReturnType<typeof Bun.spawn>;spawned=Bun.spawn([process.execPath,running,role],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:role==="ready"?"pipe":"inherit",env:{...context.environment,...role==="pool"?graphChildEnvironmentV1():{},...role==="ready"?{SEMIO_READY_AGENT_CHANNEL:"1"}:{},SEMIO_SIDECAR_CHILD:"1"} as Record<string,string>,...role==="ready"?{ipc:(message:unknown)=>{if(spawned===drainingChild&&(message as {type?:string}|null)?.type===READY_DRAIN_V1.acknowledgment)settleDrain();}}:{}});child=spawned;const teed=role==="ready"?teeReadyStderrV1(spawned.stderr as ReadableStream<Uint8Array>,text=>{stderrTail=(stderrTail+text).slice(-READY_STDERR_TAIL_BYTES_V1);}):undefined;code=await spawned.exited;if(teed!==undefined)await Promise.race([teed,Bun.sleep(1000)]);}catch{}
+   try{let spawned:ReturnType<typeof Bun.spawn>;spawned=Bun.spawn([process.execPath,running,role],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:role==="ready"?"pipe":"inherit",env:{...context.environment,...role==="pool"?graphChildEnvironmentV1():{},...role==="ready"?{SEMIO_READY_AGENT_CHANNEL:"1"}:{},SEMIO_SIDECAR_CHILD:"1"} as Record<string,string>,...role==="ready"?{ipc:(message:unknown)=>{if(spawned===drainingChild&&(message as {type?:string}|null)?.type===READY_DRAIN_V1.acknowledgment)settleDrain();}}:{}});child=spawned;options.roles?.decide(role,{state:"started",atMs:Date.now()});const teed=role==="ready"?teeReadyStderrV1(spawned.stderr as ReadableStream<Uint8Array>,text=>{stderrTail=(stderrTail+text).slice(-READY_STDERR_TAIL_BYTES_V1);}):undefined;code=await spawned.exited;if(teed!==undefined)await Promise.race([teed,Bun.sleep(1000)]);}catch(error){unstarted=`could not start: ${error instanceof Error?error.message:String(error)}`;}
    if(child===drainingChild)settleDrain();
    child=undefined;
    if(signal.aborted){if(watchdog!==undefined)clearInterval(watchdog);return;}
@@ -120,6 +122,7 @@ export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,en
    if(code===75){delay=1000;await sleep(500,signal);continue;}
    if(Date.now()-started>=60_000)delay=1000;
    context.write(`${role} ended with status ${code}, starting again in ${delay/1000} s`);
+   if(code!==0)options.roles?.decide(role,{state:"failed",exit:unstarted===undefined?code:null,reason:unstarted??(stderrTail.trim()===""?`ended with status ${code}`:readyFallbackReasonV1(stderrTail,code)),atMs:Date.now()});
    if(role==="ready"&&statusFile!==undefined&&code!==0&&storeGateV1.open(store)){crashes++;void publishReadyCrashV1(statusFile,{atMs:Date.now(),code,count:crashes,seconds:delay/1000,cause:stderrTail.trim()===""?"":readyFallbackReasonV1(stderrTail,code)});}else crashes=0;
    await sleep(delay,signal);
    delay=Math.min(15_000,delay*2);
@@ -135,8 +138,9 @@ export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,en
 /** 👷️ The build agent (worker and load reporter) of this machine (which also keeps the fleet mirror state of the machine fresh, so a machine that has nothing to install still learns whether the mirror is healthy): finds the scheduler through the fleet facts (waiting, with the facts refreshed, until one is published), joins it with the fleet credential and runs the worker and the load reporter until the scheduler moves or the signal aborts. A worker that cannot be offered for a reason that is not the disk (no policy, no worker key, no sandbox, no compiler) is looked at again every 15 seconds and joins as soon as the reason is gone; free disk space is judged by the running worker with every admission, not here. */
 export async function runAgent(context:RemoteExecutionSidecarContextV1):Promise<void>{
  const policy=readRemoteExecutionPolicyV1(),environment:Record<string,string|undefined>={...context.environment,SEMIO_WORKSPACE_ROOT:context.root},say=context.write,code=remoteExecutionSidecarWatchV1("agent").baseline.slice(0,16);
- const graph=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts")),pool=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"pool"),spool=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"spool");
- const ready=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"ready");
+ const roles=createAgentRoleStateV1({file:agentRolesFileV1(context.root),store:agentRolesStoreV1(context.environment),pid:process.pid,agentVersion:code,report:say});
+ const graph=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"graph",{roles}),pool=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"pool",{roles}),spool=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"spool",{roles});
+ const ready=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"ready",{roles});
  context.drain?.addEventListener("abort",()=>{void Promise.all([graph.stop(),pool.stop(),spool.stop()]);},{once:true});
  await syncFleetIdentityV1({root:context.root}).then(result=>{if(result.error!==undefined)say(`fleet identity: ${result.error}`);},()=>undefined);
  markCacheRelayHostV1();

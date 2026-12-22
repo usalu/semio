@@ -3,17 +3,23 @@
 #[path = "🧊️brep/🦀️.rs"]
 pub mod brep;
 
+#[path = "🧹️cleanup/🦀️.rs"]
+pub mod cleanup;
+
 #[path = "🎞️frustum/🦀️.rs"]
 pub mod frustum;
-
-#[path = "🧵️linework/🦀️.rs"]
-pub mod linework;
 
 #[path = "🕶️visibility/🦀️.rs"]
 pub mod visibility;
 
-#[path = "🪶️silhouette/🦀️.rs"]
-pub mod silhouette;
+#[path = "✂️intersections/🦀️.rs"]
+pub mod intersections;
+
+#[path = "🗺️regions/🦀️.rs"]
+pub mod regions;
+
+#[path = "🕸️topology/🦀️.rs"]
+pub mod topology;
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

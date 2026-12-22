@@ -149,7 +149,7 @@ describe("package manager seam: language-agnostic contract vectors",()=>{
   for(const row of vectors.canonical){expect(core.canonicalJsonV1(row.value)).toBe(row.json);expect(core.sha256HexV1(row.json)).toBe(row.sha256);}
  });
  test("the independent Python oracle re-derives every vector",()=>{
-  const run=spawnSync(testPythonV1()??"python3",["-I",join(here,"🐍️.py"),"check",join(here,"🔣️.json")],{encoding:"utf8"});
+  const run=spawnSync(testPythonV1()??"python3",["-I",join(here,"🐍️.py"),join(here,"🔣️.json")],{encoding:"utf8"});
   expect(run.stderr).toBe("");
   expect(run.stdout).toContain("vectors equal the oracle");
   expect(run.status).toBe(0);

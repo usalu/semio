@@ -59,7 +59,7 @@ fn the_definition_binds_the_framework_artifact_tab_first_in_the_workbench() {
     let editor = crate::editor::wfc2d::create_wfc2d_editor();
     let workbench: Vec<_> = editor.panel_tabs.iter().filter(|tab| tab.group == PanelGroup::Workbench).collect();
     assert_eq!(workbench.first().and_then(|tab| tab.body_key.as_deref()), Some(WFC_2D_BODY_ARTIFACT));
-    assert!(editor.interactions.iter().any(|domain| domain.id == WFC_2D_INTERACTION_ARTIFACT));
+    assert!(editor.interactions.iter().any(|domain| domain.id == WFC_2D_SLOT_DOMAIN));
 }
 
 #[test]
@@ -118,7 +118,7 @@ fn a_closed_section_builds_no_children_and_a_window_request_materialises_its_sli
 fn the_topology_addresses_exactly_the_rendered_rows() {
     let snapshot = sample();
     let topology = interaction_topology(&snapshot);
-    let ids: Vec<&str> = topology.domains[WFC_2D_INTERACTION_ARTIFACT].ordered.iter().map(|node| node.id.as_str()).collect();
+    let ids: Vec<&str> = topology.domains[WFC_2D_SLOT_DOMAIN].ordered.iter().map(|node| node.id.as_str()).collect();
     let mut expected: Vec<String> = Vec::new();
     expected.extend(snapshot.slots.iter().map(slot_target_id));
     expected.extend(snapshot.edges.iter().map(edge_target_id));

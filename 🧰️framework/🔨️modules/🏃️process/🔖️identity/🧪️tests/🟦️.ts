@@ -2,6 +2,19 @@ import Ajv from "ajv";
 import {expect,test} from "bun:test";
 import {spawn,spawnSync} from "node:child_process";
 import cases from "./identity-unknown.json" with {type:"json"};
+import linuxBirthCases from "./linux-birth.json" with {type:"json"};
+import {readLinuxProcessOwnerV1} from "../🐧️linux/🟦️.ts";
+
+for(const row of linuxBirthCases)test(row.name,()=>{
+ const observation=readLinuxProcessOwnerV1(row.pid,{
+  stat:()=>[row.pid,"("+row.comm+")",row.state,7,...Array(17).fill(0),row.ticks].join(" "),
+  bootSeconds:()=>BigInt(row.bootSeconds),clockTicks:()=>row.rate,now:()=>row.now,liveness:()=>{throw Error("unexpected liveness probe");},
+ });
+ expect(observation).toEqual(row.startMs===null?"unknown":{
+  pid:row.pid,startMs:row.startMs,bootAtMs:row.bootSeconds*1000,nowMs:row.now,exiting:row.exiting??false,
+ });
+});
+
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {PROCESS_IDENTITY_POLICY_V1 as P,ProcessIdentityRecordErrorV1,requireProcessIdentityV1,ownProcessIdentityV1,processHolderAliveV1,parsePosixProcessStartV1,pinSpawnedProcessV1,processIdentityDeadV1,processIdentityOfV1,processIdentityVerdictV1,darwinTimevalMillisecondsV1,readDarwinBootTimeV1,readDarwinProcessStartV1,readProcessStartV1,type ProcessStartReaderV1} from "../🟦️.ts";
 import {readyIdentityV1,readyPinStageRootV1,readyStageProcessVerdictV1} from "../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts";

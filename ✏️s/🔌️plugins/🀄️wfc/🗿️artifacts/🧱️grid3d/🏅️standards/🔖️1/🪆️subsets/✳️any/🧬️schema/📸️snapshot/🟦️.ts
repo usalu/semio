@@ -50,6 +50,13 @@ export interface Grid3dPinnedCell {
   tileId: string;
 }
 
+export interface Grid3dRestrictedCell {
+  x: number;
+  y: number;
+  z: number;
+  tileIds: string[];
+}
+
 export interface Grid3dCell {
   x: number;
   y: number;
@@ -88,6 +95,7 @@ export interface Grid3dSnapshot {
   rules: Grid3dRule[];
   pinned: Grid3dPinnedCell[];
   masked: Grid3dCell[];
+  restricted: Grid3dRestrictedCell[];
   solver: Grid3dSolver;
 }
 
@@ -127,6 +135,7 @@ export function emptyGrid3dSnapshot(): Grid3dSnapshot {
     rules: [],
     pinned: [],
     masked: [],
+    restricted: [],
     solver: { heuristic: "weighted-entropy", restart: { kind: "never" }, maxAttempts: 1 },
   };
 }

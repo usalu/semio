@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createWriteStream } from "node:fs";
+import { createWriteStream, existsSync, readdirSync } from "node:fs";
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join, resolve, win32 } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -157,6 +157,7 @@ export const scenariosV1 = [
   { name: "house", example: "house", file: "Family-House.ifc", oracle: "house" },
   { name: "office", example: "office", file: "Office-Building.ifc", oracle: "office" },
   { name: "demo-edited", example: "demo", edit: true, file: "Demo-Audit-42.ifc", oracle: "demoEdited", memory: 2048 },
+  { name: "model-from-scratch", example: "house", script: "bim-model-from-scratch.ts", file: "Model-From-Scratch.ifc", ifcOracle: "bim-model-from-scratch-ifc.py" },
 ];
 
 export const houseExportPhasesV1 = [["ifc", "Family-House.ifc"], ["glb", "Family-House.glb"], ["gbxml", "Family-House.gbxml"], ["svg", "Family-House.svg"], ["bcf", "Family-House.bcfzip"], ["pdf", "Family-House-sheets.pdf"]].map(([format, file]) => ({ name: "house-" + format, example: "house", format, file, oracle: "house" }));
@@ -205,6 +206,14 @@ export function ifcOracleArgsV1(reader, oracle, ...inputs) {
 const ticket = fileURLToPath(new URL(".", import.meta.url));
 const generated = join(ticket, "🗑️generated");
 
+const pythonEnvironments = fileURLToPath(new URL("../../../../../../../.cache/b/d/m/python/environments/", import.meta.url));
+
+/** 🐍️ The managed environment's Python, which carries the independent readers; undefined where it was never set up. */
+export function managedPythonV1(directory = pythonEnvironments) {
+  if (!existsSync(directory)) return undefined;
+  return readdirSync(directory).map(name => join(directory, name, "bin", "python")).find(python => existsSync(python));
+}
+
 export function acceptanceRuntimeV1(args, env) {
   const capacity = args[0] === "capacity" && args[1] === "run" ? args.indexOf("--") : -1;
   const toolArgs = capacity >= 0 ? args.slice(capacity + 1) : ["repo", ...args];
@@ -218,7 +227,7 @@ export function acceptanceRuntimeV1(args, env) {
 }
 
 async function run(command, args, env, log) {
-  if (command === "repo") ({ args, env } = acceptanceRuntimeV1(args, env));
+  if (command === "repo") ({ args, env } = acceptanceRuntimeV1(args, { ...env, SEMIO_TOOL_PYTHON: managedPythonV1() ?? env.SEMIO_TOOL_PYTHON }));
   console.log(`Starting ${log}`);
   const stream = createWriteStream(log, { flags: "wx" });
   const child = spawn(command, args, { cwd: process.cwd(), env, stdio: ["ignore", "pipe", "pipe"] });
@@ -313,12 +322,12 @@ async function runAcceptanceV1(options, signal) {
     const original = scenario.file && join(output, scenario.file);
     const smokeEnv = scenarioEnvironmentV1({ ...env, BIM_SMOKE_OUTPUT_DIR: output }, sha, scenario, options.worldFormats, options.houseSheetsBcf, options["--gbxml-diagnostics"]);
     if (options["--surface-probe"] === "on") smokeEnv.BIM_SMOKE_SURFACE_PROBE = "1";
-    await run("repo", ["capacity", "run", `--memory=${scenario.memory ?? 3072}`, "--cpu=1", "--", "repo", "tools", "exec", "--light", "bun", "--", join(ticket, "bim-browser-smoke.ts")], smokeEnv, join(folder, scenario.name + ".log"));
+    await run("repo", ["capacity", "run", `--memory=${scenario.memory ?? 3072}`, "--cpu=1", "--", "repo", "tools", "exec", "--light", "bun", "--", join(ticket, scenario.script ?? "bim-browser-smoke.ts")], smokeEnv, join(folder, scenario.name + ".log"));
     if (original) {
       assert.ok((await stat(original)).isFile(), `Fresh download missing: ${original}`);
       const download = join(folder, scenario.file);
       await rename(original, download);
-      if (!scenario.format || scenario.format === "ifc") await run("repo", ifcOracleArgsV1(options["--ifc-reader"], join(ticket, "bim-ifc-oracle.py"), download, scenario.oracle), env, join(folder, scenario.name + "-ifc.log"));
+      if (!scenario.format || scenario.format === "ifc") await run("repo", ifcOracleArgsV1(options["--ifc-reader"], join(ticket, scenario.ifcOracle ?? "bim-ifc-oracle.py"), download, ...(scenario.oracle ? [scenario.oracle] : [])), env, join(folder, scenario.name + "-ifc.log"));
       else if (scenario.format === "glb") await run("repo", ["tools", "exec", "--light", "bun", "--", join(ticket, "bim-world-format-oracle.ts"), download], env, join(folder, scenario.name + "-oracle.log"));
       else await run("repo", ["tools", "exec", "--light", "python", "--", join(ticket, "bim-house-single-format-oracle.py"), scenario.format, download], env, join(folder, scenario.name + "-oracle.log"));
     }

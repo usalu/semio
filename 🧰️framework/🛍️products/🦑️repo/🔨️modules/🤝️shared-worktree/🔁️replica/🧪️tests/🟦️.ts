@@ -184,7 +184,7 @@ test("an offline edit written within the concurrency window still wins by modifi
  const events=(await readEventsV1(store,"b",undefined)).events;
  expect(events).toHaveLength(1);
  expect(events[0]).toMatchObject({operation:"put",path:"w.txt"});
- expect(events[0]!.base??null,"the kept row names the head b never held on disk, so it is unverified and the edit over it claims no base").toBeNull();
+ expect(events[0]!.base??null,"the kept row names the head b never held on disk, the edit over it carries that head as its base, never none").toBe(sha("a older"));
  expect(events[0]!.hlc>remote).toBe(true);
  await settle(machines);await settle(machines);
  expect(read(a,"w.txt")).toBe("b newer");expect(read(b,"w.txt")).toBe("b newer");
@@ -1297,15 +1297,20 @@ test("a revert intent publishes the older disk content once over the head, witho
  }finally{await shut(a!);await shut(b!);}
 });
 
-test("a restore of earlier content that the fleet published is held when the replica resumed since, and a write after the last sync is a real revert otherwise",async()=>{
+test("after a resume a restore of earlier content that the fleet published is held with its bytes under lost/ and a ledger record, and a write after the last sync is a real revert otherwise",async()=>{
  const {machines:[a,b]}=await fleet(["a","b"]);
  try{
   for(const path of ["rs/held.txt","rs/real.txt"]){write(b!,path,"one");await publish(b!);await follow(a!);write(b!,path,"two","future");await publish(b!);await follow(a!);expect(read(a!,path)).toBe("two");}
+  await Bun.sleep(30);
+  const {markResumedV1}=await import("../🟦️.ts");markResumedV1(a!.replica!);
   const fresh=(path:string):void=>{const file=at(a!,path);writeFileSync(file,"one");const stamp=Date.now()/1000;utimesSync(file,stamp,stamp);};
   fresh("rs/held.txt");fresh("rs/real.txt");await Bun.sleep(30);
-  const {markResumedV1}=await import("../🟦️.ts");markResumedV1(a!.replica!);
   await publishOnceV1(a!.replica!,undefined,["rs/held.txt"]);await publishOnceV1(a!.replica!,undefined,["rs/held.txt"]);
   expect(a!.replica!.manifest.get("rs/held.txt")?.sha256).toBe(sha("two"));await follow(a!);await follow(a!);expect(read(a!,"rs/held.txt")).toBe("two");
+  const kept=(directory:string):string[]=>{const found:string[]=[];const walk=(folder:string):void=>{if(!existsSync(folder))return;for(const entry of readdirSync(folder,{withFileTypes:true}))entry.isDirectory()?walk(join(folder,entry.name)):found.push(readFileSync(join(folder,entry.name),"utf8"));};walk(directory);return found;};
+  expect(kept(join(a!.replica!.paths.directory,"lost"))).toContain("one");
+  const ledger=JSON.parse(readFileSync(join(a!.replica!.paths.directory,"conflicts.json"),"utf8")) as {conflicts:{path:string;loserSha256:string}[]};
+  expect(ledger.conflicts.some(record=>record.path==="rs/held.txt"&&record.loserSha256===sha("one"))).toBe(true);
   const later=Date.now()/1000+5;utimesSync(at(a!,"rs/real.txt"),later,later);
   await publishOnceV1(a!.replica!,undefined,["rs/real.txt"]);
   expect(a!.replica!.manifest.get("rs/real.txt")?.sha256).toBe(sha("one"));

@@ -7,8 +7,8 @@
   ],
   "messages": {
     "usage": {
-      "en": "Expected: repo stage test <stage> [--resync] [--json] [--language en|de] [--] [<file>...] | repo stage typecheck <stage> [--resync] [--json] [--language en|de] [--] [<file>...] | repo stage lock <stage> [--resync] [--json] [--language en|de] | repo stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language en|de] -- <cargo args>",
-      "de": "Erwartet: repo stage test <Stage> [--resync] [--json] [--language en|de] [--] [<Datei>...] | repo stage typecheck <Stage> [--resync] [--json] [--language en|de] [--] [<Datei>...] | repo stage lock <Stage> [--resync] [--json] [--language en|de] | repo stage cargo <Stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language en|de] -- <Cargo-Argumente>"
+      "en": "Expected: repo stage test <stage> [--resync] [--json] [--language en|de] [--] [<file>...] | repo stage typecheck <stage> [--resync] [--json] [--language en|de] [--] [<file>...] | repo stage lock <stage> [--stale] [--resync] [--json] [--language en|de] | repo stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language en|de] -- <cargo args>",
+      "de": "Erwartet: repo stage test <Stage> [--resync] [--json] [--language en|de] [--] [<Datei>...] | repo stage typecheck <Stage> [--resync] [--json] [--language en|de] [--] [<Datei>...] | repo stage lock <Stage> [--stale] [--resync] [--json] [--language en|de] | repo stage cargo <Stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language en|de] -- <Cargo-Argumente>"
     },
     "option.unknown": {
       "en": "Unknown option for stage: {option}",
@@ -86,6 +86,14 @@
       "en": "[stage] {affected} of {total} Cargo workspace(s) depend on a staged manifest",
       "de": "[stage] {affected} von {total} Cargo-Workspace(s) hängen von einem vorbereiteten Manifest ab"
     },
+    "progress.lock.check": {
+      "en": "[stage] checking the Cargo.lock of {total} Cargo workspace(s)",
+      "de": "[stage] prüfe die Cargo.lock von {total} Cargo-Workspace(s)"
+    },
+    "progress.lock.failing": {
+      "en": "[stage] {count} of {total} Cargo.lock(s) fail the lock check",
+      "de": "[stage] {count} von {total} Cargo.lock bestehen die Lock-Prüfung nicht"
+    },
     "progress.lock": {
       "en": "[stage] ({index}/{count}) locking {workspace}",
       "de": "[stage] ({index}/{count}) sperre {workspace}"
@@ -117,6 +125,10 @@
     "none.typecheck": {
       "en": "No script to check: name files after --",
       "de": "Kein Skript zu prüfen: Dateien nach -- nennen"
+    },
+    "none.stale": {
+      "en": "Every Cargo.lock passes the lock check and no staged Cargo.toml affects one: no Cargo.lock to regenerate",
+      "de": "Jede Cargo.lock besteht die Lock-Prüfung und keine vorbereitete Cargo.toml betrifft eine: keine Cargo.lock neu zu erzeugen"
     },
     "none.lock": {
       "en": "No Cargo workspace depends on a staged, added or deleted Cargo.toml: no Cargo.lock to regenerate",

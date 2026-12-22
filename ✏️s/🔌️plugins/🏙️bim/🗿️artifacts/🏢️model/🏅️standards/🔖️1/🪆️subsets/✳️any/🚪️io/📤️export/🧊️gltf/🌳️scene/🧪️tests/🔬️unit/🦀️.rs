@@ -62,6 +62,7 @@ fn the_nodes_form_the_site_building_storey_element_hierarchy() {
         assert_eq!(storey.extras.get("kind").and_then(|kind| kind.as_str()), Some("storey"));
         assert_eq!(building.extras.get("kind").and_then(|kind| kind.as_str()), Some("building"));
         assert_eq!(element.extras.get("storey").and_then(|id| id.as_str()), storey.extras.get("id").and_then(|id| id.as_str()));
+        assert_eq!(storey.extras.get("layer").and_then(|layer| layer.as_str()), Some(storey.name.as_str()));
     }
     let site = &model.nodes[model.roots[0]];
     assert_eq!(site.extras.get("kind").and_then(|kind| kind.as_str()), Some("site"));

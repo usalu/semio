@@ -17,6 +17,7 @@ import{eagerClosureV1}from"../../🌱️eager-closure/🟦️.ts";
 import{buildSourceClosureStreamLoaderV1}from"../../../📥️source/🔏️closure/🟦️.ts";
 import{capturedLoaderPrefixV1}from"../../../📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
 import corpus from"./🔣️.json";
+import{ContentStoreV1,manifestTextV1}from"../../🌳️state/🟦️.ts";
 
 type Member={name:string;directory:string;exports:Record<string,string>};
 const root=(()=>{let at=dirname(fileURLToPath(import.meta.url));while(!existsSync(join(at,"go.work"))){const up=dirname(at);if(up===at)throw Error("Workspace root required");at=up;}return at;})();
@@ -83,11 +84,11 @@ for(const row of corpus.loader.cases)test("loader case "+row.id,()=>withDirector
  const directory=realpathSync(temporary),install=()=>{write(directory,"node_modules/"+corpus.loader.package+"/package.json",JSON.stringify({name:corpus.loader.package,version:"1.0.0",main:"index.js"}));write(directory,"node_modules/"+corpus.loader.package+"/index.js","module.exports='early';");};
  fixture(directory,row.files);mkdirSync(join(directory,"node_modules"),{recursive:true});
  const captured=await captureNxAuthorizerSourcesV1(directory,"a.ts",AbortSignal.timeout(60000),{installed:true}),bytes=nxAuthorizerCapturedBytesV1(captured),imports=nxAuthorizerCapturedImportsV1(directory,captured);
- const text=JSON.stringify({version:1,root:directory,entry:"a.ts",files:captured.manifest.sources.map(source=>({...source,base64:Buffer.from(bytes.get(source.path)!).toString("base64"),imports:imports.get(source.path)!}))}),snapshot=join(directory,"snapshot.json");writeFileSync(snapshot,text);
+ const contents=new ContentStoreV1(directory),text=manifestTextV1({version:1,root:directory,entry:"a.ts",files:captured.manifest.sources.map(source=>{contents.put(source.sha256,Buffer.from(bytes.get(source.path)!));return{...source,size:bytes.get(source.path)!.byteLength,imports:imports.get(source.path)!};})}),snapshot=join(directory,"snapshot.json");writeFileSync(snapshot,text);
  if(row.installedAtStart)install();
  const descriptor=openSync(snapshot,"r");
  try{
-  const run=spawnSync(process.execPath,[...capturedLoaderPrefixV1(buildSourceClosureStreamLoaderV1),createHash("sha256").update(text).digest("hex")],{cwd:directory,encoding:"utf8",env:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",SEMIO_LANGUAGE:"en"},stdio:["ignore","pipe","pipe",descriptor]});
+  const run=spawnSync(process.execPath,[...capturedLoaderPrefixV1(buildSourceClosureStreamLoaderV1),createHash("sha256").update(text).digest("hex")],{cwd:directory,encoding:"utf8",env:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",SEMIO_LANGUAGE:"en",SEMIO_CONTENTS_DIRECTORY:directory},stdio:["ignore","pipe","pipe",descriptor]});
   if(row.refusal!==undefined){expect(run.status).not.toBe(0);expect(run.stderr).toContain(row.refusal);return;}
   expect({status:run.status,out:run.stdout.trim(),err:run.stderr}).toEqual({status:0,out:row.out,err:""});
   rmSync(join(directory,"node_modules",corpus.loader.package),{recursive:true,force:true});

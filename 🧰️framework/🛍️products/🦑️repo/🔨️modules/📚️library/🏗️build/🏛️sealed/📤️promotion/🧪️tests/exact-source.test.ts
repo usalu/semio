@@ -25,7 +25,7 @@ test.each(rows)("$name",async row=>{
    expect(proven).toBeUndefined();
    reads++;
    const original=await fixtureCaptureV1(root)(signal);
-   if(row.mode==="held")return {...original,held:[{path:"tool/helper.ts",base64:""}]};
+   if(row.mode==="held")return {...original,held:[{path:"tool/helper.ts",bytes:()=>Buffer.alloc(0)}]};
    if(row.mode==="hole")return {...original,holes:[{path:"tool/helper.ts",importer:"tool/entry.ts",reason:"proven-bytes-for-absent-file"}]};
    return original;
   };

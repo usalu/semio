@@ -196,6 +196,18 @@ pub enum ApprovalGate {
 
 //#endregion 🔖️ApprovalGate
 
+/// 🚨️ `capability` as a run of it that replaces the document is gated: destructive, always asked, and saying what is lost.
+pub fn replacing_capability(capability: &CapabilityDefinition) -> CapabilityDefinition {
+    let mut gated = capability.clone();
+    gated.effects.destructive = true;
+    gated.policy.approval = ApprovalMode::Always;
+    gated.description = format!("{}\n\n{REPLACEMENT_APPROVAL_TEXT}", gated.description);
+    gated
+}
+
+/// 🚨️ What the human reads before a replacement: English, then German.
+pub const REPLACEMENT_APPROVAL_TEXT: &str = "This replaces the whole document. Its history is discarded and cannot be restored by undo. — Dies ersetzt das gesamte Dokument. Der Verlauf wird verworfen und kann nicht durch Rückgängig wiederhergestellt werden.";
+
 //#region 🔖️PolicyEngine
 
 /// ⚖️ The pure decision layer — scope subset checks and the approval gate. Holds the SAME
@@ -220,7 +232,7 @@ impl PolicyEngine {
 
     /// 🚦️ `Never` → never; `WhenDestructive` → iff `effects.destructive`; `Always` → always — then
     /// `auto_approve` may still waive the requirement for the headless case.
-    fn requires_approval(&self, capability: &CapabilityDefinition) -> bool {
+    pub fn requires_approval(&self, capability: &CapabilityDefinition) -> bool {
         let required_by_mode = match capability.policy.approval {
             ApprovalMode::Never => false,
             ApprovalMode::WhenDestructive => capability.effects.destructive,
@@ -253,6 +265,12 @@ impl PolicyEngine {
         let payload = serde_json::to_value(&record).unwrap_or(serde_json::Value::Null);
         let handle = self.handles.mint(HandleKind::Approval, session.clone(), Attachment::Capability { capability_id: capability.id.to_string() }, payload, now_ms);
         ApprovalGate::Required { approval_handle: handle }
+    }
+
+    /// 🧾️ What the approval behind `approval_handle` was asked for, when `session` owns one.
+    pub fn approval_summary(&self, session: &SessionHandle, approval_handle: &str, now_ms: u64) -> Option<serde_json::Value> {
+        let record = self.handles.resolve(approval_handle, session, now_ms).ok().filter(|record| record.kind == HandleKind::Approval)?;
+        serde_json::from_value::<ApprovalRecord>(record.payload).ok().map(|approval| approval.diff_summary)
     }
 
     /// ↩️ Resolves a pending `appr_` handle (human decision or `--auto-approve` shortcut) — revokes

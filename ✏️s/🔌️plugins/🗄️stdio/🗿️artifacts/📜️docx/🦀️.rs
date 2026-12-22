@@ -77,7 +77,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
         .schema(semio_s_artifact_stdio_docx_base_descriptor::standards::v_ecma_376::subsets::base::schema::descriptor::docx_artifact_schema_descriptor())
         .formats(formats)
         .schema_documents(semio_framework_schema_registry::ScopeSchemaExports { scope: "s.stdio.docx", exports: &[semio_framework_schema_registry::SchemaExport { id: "xml-document", leaves: semio_s_artifact_stdio_xml::schema::XML_DOCUMENT_SCHEMA_LEAVES }] })
-        .inferences([semio_s_artifact_stdio_docx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::docx_artifact_inference_descriptor()])
+        .snapshot_inference::<semio_s_artifact_stdio_docx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::DocxInference, _>(semio_s_artifact_stdio_docx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::docx_artifact_inference_descriptor())
         .composers(semio_s_artifact_stdio_docx_base::standards::v_ecma_376::subsets::base::io::io_registry::entries())
         .composers(io_registry::subset_entries())
         .subset_validators(docx_subset_validators())

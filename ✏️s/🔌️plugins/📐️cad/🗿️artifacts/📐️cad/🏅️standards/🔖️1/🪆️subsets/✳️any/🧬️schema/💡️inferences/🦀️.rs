@@ -101,6 +101,15 @@ impl protocol::Inference<CadSnapshot> for CadInference {
 
         })
     }
+
+    fn infer_checkpointed(snapshot: &CadSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        checkpoint()?;
+        let object_count = object_count(snapshot);
+        checkpoint()?;
+        let vertex_count = vertex_count(snapshot);
+        checkpoint()?;
+        Ok(Self { object_count, vertex_count, bounds: scene_bounds(snapshot), primitive_hashes: Vec::new() })
+    }
 }
 
 impl protocol::InferenceSpec<CadSnapshot> for CadInference {
@@ -117,6 +126,31 @@ impl protocol::InferenceSpec<CadSnapshot> for CadInference {
             protocol::InferenceFieldSpec { id: "s.cad.cad.inference.bounds", reads: &["shapeModel", "buildingModel", "energyModel", "structureClassicModel"] },
             protocol::InferenceFieldSpec { id: "s.cad.cad.inference.primitiveHashes", reads: &["shapeModel", "buildingModel", "energyModel", "structureClassicModel"] },
         ]
+    }
+    fn infer_composed(snapshot: &CadSnapshot, children: &dyn protocol::InferenceChildren, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        let models = [("shapeModel", &snapshot.shape_model), ("buildingModel", &snapshot.building_model), ("energyModel", &snapshot.energy_model), ("structureClassicModel", &snapshot.structure_classic_model)];
+        let mut objects = Vec::new();
+        for (slot, child) in models {
+            let Some(child) = child else { continue };
+            let model: semio_s_artifact_stdio_semio_model::schema::snapshot::SemioModelSnapshot = protocol::inference_child(children, slot, &child.child_id)?;
+            checkpoint()?;
+            objects.push(semio_s_artifact_cad_cad_model::geometry::objects_from_model_snapshot(&model));
+        }
+        let panes: Vec<_> = objects.iter().map(|objects| crate::bounds::CadPaneContent { objects, geometry: None }).collect();
+        let mut inferred = Self::from_content(&panes);
+        for child in &snapshot.breps {
+            let brep: semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot = protocol::inference_child(children, "breps", &child.child_id)?;
+            checkpoint()?;
+            inferred.vertex_count += brep.vertices.len();
+            for point in brep.vertices.iter().map(|vertex| [vertex.point.x, vertex.point.y, vertex.point.z]).filter(|point| point.iter().all(|coordinate| coordinate.is_finite())) {
+                let bounds = inferred.bounds.get_or_insert(crate::bounds::CadBounds { min: point, max: point });
+                for axis in 0..3 {
+                    bounds.min[axis] = bounds.min[axis].min(point[axis]);
+                    bounds.max[axis] = bounds.max[axis].max(point[axis]);
+                }
+            }
+        }
+        Ok(inferred)
     }
 }
 //#endregion 🔖️Inference

@@ -33,6 +33,24 @@ impl BackrefState {
     pub(super) fn capture(cursor:&Vp8lBackrefCursor<'_,'_,'_>)->Self {Self{position:cursor.position,end:cursor.end,width:cursor.width,written:cursor.written,total:cursor.total,length:cursor.length,distance_code:cursor.distance_code,mode:cursor.mode,width_bits:cursor.width_bits,used:cursor.used,extra:cursor.extra,prefix:cursor.prefix,code:cursor.code,depth:cursor.depth,outcome:cursor.outcome}}
     pub(super) fn bind<'s,'t,'a>(self,source:&'s [u8],tree:&'t Vp8lHuffman<'a>)->Vp8lBackrefCursor<'s,'t,'a>{Vp8lBackrefCursor{source,tree,position:self.position,end:self.end,width:self.width,written:self.written,total:self.total,length:self.length,distance_code:self.distance_code,mode:self.mode,width_bits:self.width_bits,used:self.used,extra:self.extra,prefix:self.prefix,code:self.code,depth:self.depth,outcome:self.outcome}}
 }
+impl BackrefState {
+    fn needs_bit(&self, tree: &Vp8lHuffman<'_>) -> bool { self.mode != 3 && !(self.mode == 1 && tree.single_symbol().is_some()) && self.position < self.end }
+    fn distance_prefix(&mut self, symbol: u16) {
+        if symbol >= 40 { self.outcome = Some(Err(BackrefError::InvalidCode)); return; }
+        self.prefix = symbol; self.width_bits = extra_bits(symbol); self.used = 0; self.extra = 0;
+        if self.width_bits == 0 { self.distance_code = prefix_value(symbol, 0); self.mode = 3; } else { self.mode = 2; }
+    }
+    fn step(&mut self, bit: Option<bool>, tree: &Vp8lHuffman<'_>) {
+        if self.mode == 3 { let distance = map_distance(self.distance_code, self.width); let length = self.length as usize; self.outcome = Some(if distance > self.written { Err(BackrefError::Distance) } else if length > self.total - self.written { Err(BackrefError::OutputLimit) } else { Ok(BackrefCommand { length, distance, end_bit: self.position }) }); }
+        else if self.mode == 1 && tree.single_symbol().is_some() { self.distance_prefix(tree.single_symbol().unwrap()); }
+        else if let Some(bit) = bit {
+            self.position += 1;
+            if self.mode == 1 { self.code = (self.code << 1) | u32::from(bit); self.depth += 1; if let Some(symbol) = tree.prefix_symbol(self.code, self.depth) { self.distance_prefix(symbol); } else if self.depth == 15 { self.outcome = Some(Err(BackrefError::InvalidCode)); } }
+            else { self.extra |= u32::from(bit) << self.used; self.used += 1; if self.used == self.width_bits { if self.mode == 0 { self.length = prefix_value(self.prefix, self.extra); self.mode = 1; } else { self.distance_code = prefix_value(self.prefix, self.extra); self.mode = 3; } self.used = 0; self.extra = 0; } }
+        } else { self.outcome = Some(Err(BackrefError::Truncated)); }
+    }
+}
+
 impl<'s,'t,'a> Vp8lBackrefCursor<'s,'t,'a> {
     /// 🎟️ Binds the consumed green length symbol and caller-owned output frontier.
     /// The caller must take these values from the same authenticated literal source and retain output custody.
@@ -59,39 +77,54 @@ impl<'s,'t,'a> Vp8lBackrefCursor<'s,'t,'a> {
     }
     pub fn position_bits(&self) -> usize { self.position }
     pub fn outcome(&self) -> Option<Result<BackrefCommand,BackrefError>> { self.outcome }
-    fn distance_prefix(&mut self, symbol:u16) {
-        if symbol >= 40 { self.outcome = Some(Err(BackrefError::InvalidCode)); return; }
-        self.prefix = symbol; self.width_bits = extra_bits(symbol); self.used = 0; self.extra = 0;
-        if self.width_bits == 0 { self.distance_code = prefix_value(symbol,0); self.mode = 3; } else { self.mode = 2; }
-    }
     /// ▶️ Pays one source bit, singleton lookup or bounded command validation per turn.
     pub fn advance(&mut self, cancelled: bool, effect: &mut RetainedAllocationEffect<'_>) -> Result<Result<Option<BackrefTurn>,BackrefError>,ValueError> {
         if cancelled { return Ok(Err(BackrefError::Cancelled)); }
         if self.outcome.is_some() { return Ok(Ok(None)); }
         let bytes = size_of::<Self>() + 64; let grant = effect.grant();
         if grant.maximum_items < 1 || grant.maximum_copy_bytes < bytes || grant.maximum_depth < 1 || effect.remaining_work_units()? < 4 || !effect.performed(4)? { return Ok(Ok(None)); }
-        if self.mode == 3 {
-            let distance = map_distance(self.distance_code, self.width); let length = self.length as usize;
-            self.outcome = Some(if distance > self.written { Err(BackrefError::Distance) } else if length > self.total - self.written { Err(BackrefError::OutputLimit) } else { Ok(BackrefCommand { length, distance, end_bit:self.position }) });
-        } else if self.mode == 1 && self.tree.single_symbol().is_some() {
-            self.distance_prefix(self.tree.single_symbol().unwrap());
-        } else if self.position == self.end { self.outcome = Some(Err(BackrefError::Truncated)); }
-        else {
-            let bit = super::super::source_bit(self.source, self.position).expect("admitted backreference source"); self.position += 1;
-            if self.mode == 1 {
-                self.code = (self.code << 1) | u32::from(bit); self.depth += 1;
-                if let Some(symbol) = self.tree.prefix_symbol(self.code, self.depth) { self.distance_prefix(symbol); }
-                else if self.depth == 15 { self.outcome = Some(Err(BackrefError::InvalidCode)); }
-            } else {
-                self.extra |= u32::from(bit) << self.used; self.used += 1;
-                if self.used == self.width_bits {
-                    if self.mode == 0 { self.length = prefix_value(self.prefix,self.extra); self.mode = 1; }
-                    else { self.distance_code = prefix_value(self.prefix,self.extra); self.mode = 3; }
-                    self.used = 0; self.extra = 0;
-                }
-            }
-        }
+        let mut state = BackrefState::capture(self);
+        let bit = if state.needs_bit(self.tree) { super::super::source_bit(self.source, state.position) } else { None };
+        state.step(bit, self.tree); *self = state.bind(self.source, self.tree);
         Ok(Ok(Some(BackrefTurn { progress:RetainedCloneProgress { copied_items:1, copied_bytes:bytes, ..Default::default() }, outcome:self.outcome })))
+    }
+}
+
+/// 🧵️ Decodes a funded backreference from the exact paged literal source.
+pub struct PagedVp8lBackrefCursor<'s, 't, 'a, const N: usize> { source: &'s semio_framework_value::paged::PagedBytes<N>, tree: &'t Vp8lHuffman<'a>, state: BackrefState }
+impl<'s, 't, 'a, const N: usize> PagedVp8lBackrefCursor<'s, 't, 'a, N> {
+    /// 🎟️ Moves only the stopped literal marker after admission is fully funded.
+    pub fn admit_from_literal(literal: &mut super::PagedVp8lLiteralCursor<'s, 't, 'a, N>, cancelled: bool, effect: &mut RetainedAllocationEffect<'_>) -> Result<Result<Option<(Self, RetainedCloneProgress)>, BackrefError>, ValueError> {
+        if cancelled { return Ok(Err(BackrefError::Cancelled)); }
+        let Some((symbol, start, end, width, written, total)) = literal.state.backreference_extent() else { return Ok(Err(BackrefError::Bounds)); };
+        let tree = literal.trees[4];
+        if !(256..280).contains(&symbol) || width == 0 || width > 16384 || written == 0 || written > total || start > end { return Ok(Err(BackrefError::Bounds)); }
+        if !tree.ready() || tree.alphabet_size() != 40 || tree.active_symbols() == 0 { return Ok(Err(BackrefError::DistanceTree)); }
+        let bytes = size_of::<Self>() + size_of::<Option<u16>>(); let grant = effect.grant();
+        if grant.maximum_items < 2 || grant.maximum_copy_bytes < bytes || grant.maximum_depth < 1 || effect.remaining_work_units()? < 2 || !effect.performed(2)? { return Ok(Ok(None)); }
+        let prefix = symbol - 256; let width_bits = extra_bits(prefix);
+        let state = BackrefState { position: start, end, width, written, total, length: if width_bits == 0 { prefix_value(prefix, 0) } else { 0 }, distance_code: 0, mode: if width_bits == 0 { 1 } else { 0 }, width_bits, used: 0, extra: 0, prefix, code: 0, depth: 0, outcome: None };
+        literal.state.take_backreference();
+        Ok(Ok(Some((Self { source: literal.source, tree, state }, RetainedCloneProgress { copied_items: 2, copied_bytes: bytes, ..Default::default() }))))
+    }
+    pub fn position_bits(&self) -> usize { self.state.position }
+    pub fn outcome(&self) -> Option<Result<BackrefCommand, BackrefError>> { self.state.outcome }
+    /// 📏️ Quotes the original page path only for a bit-reading turn.
+    pub fn demand(&self) -> Result<semio_framework_value::RetirementDemand, ValueError> {
+        if self.state.outcome.is_some() { return Ok(Default::default()); }
+        let depth = if self.state.needs_bit(self.tree) { self.source.byte_read_depth(self.state.position / 8)?.max(1) } else { 1 };
+        Ok(semio_framework_value::RetirementDemand { copy_bytes: size_of::<Self>() + 64, depth, ..Default::default() })
+    }
+    /// ▶️ Pays one original page read, singleton symbol or command validation.
+    pub fn advance(&mut self, cancelled: bool, effect: &mut RetainedAllocationEffect<'_>) -> Result<Result<Option<BackrefTurn>, BackrefError>, ValueError> {
+        use semio_framework_value::ByteReadSource;
+        if cancelled { return Ok(Err(BackrefError::Cancelled)); }
+        if self.state.outcome.is_some() { return Ok(Ok(None)); }
+        let demand = self.demand()?; let grant = effect.grant();
+        if grant.maximum_items < 1 || grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_depth < demand.depth || effect.remaining_work_units()? < 4 || !effect.performed(4)? { return Ok(Ok(None)); }
+        let bit = if self.state.needs_bit(self.tree) { let position = self.state.position; let byte = self.source.byte_at(position / 8).ok_or_else(|| ValueError::invariant("paged VP8L backreference source changed"))?; Some(((byte >> (position % 8)) & 1) != 0) } else { None };
+        self.state.step(bit, self.tree);
+        Ok(Ok(Some(BackrefTurn { progress: RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }, outcome: self.state.outcome })))
     }
 }
 

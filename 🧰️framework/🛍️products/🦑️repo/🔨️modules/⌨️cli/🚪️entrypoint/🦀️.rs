@@ -78,7 +78,10 @@ fn repository(mut original: Vec<OsString>) {
     if local_query {
         if let Some(code) = entrypoint::run_native_build(&argv) { finish(code); }
     }
-    if let Some(root) = gated.as_ref() { let _ = profile::phase("mesh.ensure",None,|| semio_framework_repo_cli_mesh_ensure::ensure(root)); }
+    let early_task_plan = (unicode && unicode_root && !local_query).then(|| repo_cli::script_runtime::early_task_plan(&argv)).flatten();
+    let ensure_mesh = || if let Some(root) = gated.as_ref() { let _ = profile::phase("mesh.ensure",None,|| semio_framework_repo_cli_mesh_ensure::ensure(root)); };
+    let mesh_deferred = early_task_plan.is_some();
+    if !mesh_deferred { ensure_mesh(); }
     if unicode {
         if let Some(code) = repo_cli::install_flight(&argv) { finish(code); }
     }
@@ -122,7 +125,7 @@ fn repository(mut original: Vec<OsString>) {
     let code = match (plan.kind, runtime_args) {
         ("build" | "script" | "workspace", Some(runtime)) => {
             let mut binding = None;
-            repo_cli::script_runtime::try_run(plan.kind, runtime, &mut binding)
+            repo_cli::script_runtime::try_run(plan.kind, runtime, &mut binding, early_task_plan.filter(|_| !rewritten_build), || if mesh_deferred { ensure_mesh() })
                 .unwrap_or_else(|| handoff(bootstrap_launcher(), handoff_args, binding.as_ref()))
         }
         ("build" | "script" | "workspace", None) => {

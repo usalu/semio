@@ -138,12 +138,14 @@ impl<T: Topology + Clone> WfcJob<T> {
         if self.state.contradiction.is_some() || self.state.empty_count > 0 {
             match self.recovery() {
                 Recovery::Backtrack => {
+                    self.state.backtrack_path.clear();
                     self.state.backtrack_frame = self.state.decisions.pop();
                     self.state.backtracks += 1;
                     self.state.attempt_backtracks += 1;
                     self.state.stage = WfcStage::BacktrackTrailEntry;
                 }
                 Recovery::Restart => {
+                    self.state.backtrack_path.clear();
                     self.state.backtrack_frame = self.state.decisions.first().copied();
                     self.state.decisions.clear();
                     self.state.restarting = true;
@@ -155,7 +157,7 @@ impl<T: Topology + Clone> WfcJob<T> {
                 }
             }
         } else if self.state.queue.is_empty() && self.state.arc_cursor.is_none() {
-            self.state.stage = if self.state.singleton_count == self.state.domains.len() { WfcStage::Complete } else { WfcStage::CommitSlot };
+            self.state.stage = if self.state.goal_reached() { WfcStage::Complete } else { WfcStage::CommitSlot };
         } else {
             self.state.stage = WfcStage::PropagateCompatibilityEdge;
         }
@@ -240,6 +242,7 @@ impl<T: Topology + Clone> WfcJob<T> {
                     self.state.trail.len() as u64,
                     self.state.decisions.len() as u64,
                     self.state.observed.len() as u64,
+                    if self.state.scoped { self.state.scope.len() as u64 + 1 } else { 0 },
                 ];
                 for field in fields {
                     put_u64(&mut build.bytes, field);
@@ -295,6 +298,16 @@ impl<T: Topology + Clone> WfcJob<T> {
                     put_u32(&mut build.bytes, pattern.get());
                     build.outer += 1;
                 } else {
+                    build.phase = CheckpointPhase::Scope;
+                    build.outer = 0;
+                }
+            }
+            CheckpointPhase::Scope => {
+                if let Some(node) = self.state.scope.get(build.outer) {
+                    ensure_materialization_space(&build.bytes, build.byte_limit, CHECKPOINT_SCOPE_ENTRY_BYTES, b"wfc-checkpoint-byte-limit-exceeded")?;
+                    put_u32(&mut build.bytes, node.get());
+                    build.outer += 1;
+                } else {
                     build.phase = CheckpointPhase::Done;
                 }
             }
@@ -314,28 +327,31 @@ impl<T: Topology + Clone> WfcJob<T> {
             return Ok(None);
         }
         if build.cursor < self.state.domains.len() {
-            if build.assignment.len() >= build.item_limit {
+            if build.assignment.len() + build.open >= build.item_limit {
                 return Err(empty_job_fault());
             }
-            let value = self.state.domains[build.cursor].first_set().expect("complete domain").get();
-            let encoded = value.to_string();
+            let value = (self.state.domain_counts[build.cursor] == 1).then(|| self.state.domains[build.cursor].first_set().expect("singleton domain").get());
+            let encoded = value.map_or_else(|| "null".to_string(), |value| value.to_string());
             let additional = usize::from(build.cursor != 0).checked_add(encoded.len()).ok_or_else(empty_job_fault)?;
             ensure_materialization_space(&build.bytes, build.byte_limit, additional, b"wfc-commit-byte-limit-exceeded")?;
             if build.cursor != 0 {
                 build.bytes.push(b',');
             }
-            build.assignment.push(value);
+            match value {
+                Some(value) => build.assignment.push(value),
+                None => build.open += 1,
+            }
             build.bytes.extend_from_slice(encoded.as_bytes());
             build.cursor += 1;
             return Ok(None);
         }
-        if build.assignment.len() != build.item_limit {
+        if build.assignment.len() + build.open != build.item_limit {
             return Err(empty_job_fault());
         }
         let tail = format!("],\"observations\":{},\"compatibility_edges\":{},\"backtracks\":{}}}", self.state.observations, self.state.compatibility_edges, self.state.backtracks);
         ensure_materialization_space(&build.bytes, build.byte_limit, tail.len(), b"wfc-commit-byte-limit-exceeded")?;
         build.bytes.extend_from_slice(tail.as_bytes());
-        self.completed_commit = Some(WfcCommit { assignment: std::mem::take(&mut build.assignment), observations: self.state.observations, compatibility_edges: self.state.compatibility_edges, backtracks: self.state.backtracks });
+        self.completed_commit = (build.open == 0).then(|| WfcCommit { assignment: std::mem::take(&mut build.assignment), observations: self.state.observations, compatibility_edges: self.state.compatibility_edges, backtracks: self.state.backtracks });
         Ok(Some(std::mem::take(&mut build.bytes)))
     }
 

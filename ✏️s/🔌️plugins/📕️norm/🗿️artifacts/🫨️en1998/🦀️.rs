@@ -37,6 +37,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         C { identity: "s.norm-eurocode.en1998.standard.v1.profile.any", kind: "profile", descriptor: "any", claims: &[], localizations: &[] },
         C { identity: "s.norm-eurocode.en1998.schema.artifact", kind: "schema", descriptor: "s.norm-eurocode.en1998", claims: S, localizations: &[] },
         C { identity: "s.norm-eurocode.en1998.inference.outline", kind: "inference", descriptor: "s.norm-eurocode.en1998.inference", claims: I, localizations: &[] },
+        C { identity: "s.norm-eurocode.en1998.report", kind: "inference", descriptor: "s.norm-eurocode.en1998.report", claims: &[Q { namespace: "schema", value: "s.norm-eurocode.en1998.report" }], localizations: &[] },
         C { identity: "s.norm-eurocode.en1998.composer.any", kind: "composer", descriptor: "s.norm-eurocode.en1998@1/*", claims: M, localizations: &[] },
         C { identity: "s.norm-eurocode.en1998.grammar.document", kind: "grammar", descriptor: "en1998.document", claims: &[Q { namespace: "grammar", value: "en1998.document" }], localizations: &[] },
         C { identity: "s.norm-eurocode.en1998.grammar.op", kind: "grammar", descriptor: "en1998.op", claims: &[Q { namespace: "grammar", value: "en1998.op" }], localizations: &[] },
@@ -53,7 +54,8 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
 pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(semio_s_artifact_norm_en1998_schema::en1998_artifact_schema_descriptor())
-        .inferences([semio_s_artifact_norm_en1998_inferences::en1998_artifact_inference_descriptor()])
+        .snapshot_inference::<semio_s_artifact_norm_en1998_inferences::En1998Inference, _>(semio_s_artifact_norm_en1998_inferences::en1998_artifact_inference_descriptor())
+        .snapshot_inference::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_en1998_editor::En1998Family>, _>(semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_en1998_editor::En1998Family>())
         .composers(semio_s_artifact_norm_en1998_io::io_registry::entries())
         .languages(pilot_languages())
         .document_codec::<semio_plugin::EditorApp<semio_s_artifact_norm_en1998_editor::En1998PlayApp>>()

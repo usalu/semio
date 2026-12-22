@@ -1,0 +1,143 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/framework/pixels/compositing/tiles.json",
+  "title": "Incremental Tile Compositing Laws",
+  "description": "A canvas is split into square tiles of 256 pixels. After each edit an incremental composite of the listed number of tiles, applied to the previous picture, equals a full composite byte for byte. Generated image channels are (base + step * (x / 8 + y / 8)) modulo 256 with integer division.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["canvas", "images", "layers", "edits", "sourceOver"],
+  "properties": {
+    "canvas": { "$ref": "#/definitions/Canvas" },
+    "images": { "type": "object", "additionalProperties": { "$ref": "#/definitions/Image" } },
+    "layers": { "type": "array", "items": { "$ref": "#/definitions/Layer" } },
+    "edits": { "type": "array", "items": { "$ref": "#/definitions/Edit" } },
+    "sourceOver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "layers", "expected"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["width", "height", "at", "pixels"],
+            "properties": {
+              "width": { "type": "integer", "minimum": 1 },
+              "height": { "type": "integer", "minimum": 1 },
+              "at": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 2, "maxItems": 2 },
+              "pixels": { "$ref": "#/definitions/Bytes" }
+            }
+          }
+        },
+        "expected": { "$ref": "#/definitions/Bytes" }
+      }
+    }
+  },
+  "definitions": {
+    "Byte": { "type": "integer", "minimum": 0, "maximum": 255 },
+    "Bytes": { "type": "array", "items": { "$ref": "#/definitions/Byte" } },
+    "Rgba": { "type": "array", "items": { "$ref": "#/definitions/Byte" }, "minItems": 4, "maxItems": 4 },
+    "Affine": { "type": "array", "items": { "type": "number" }, "minItems": 6, "maxItems": 6 },
+    "Rect": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 4, "maxItems": 4 },
+    "Canvas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "origin"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "origin": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
+      }
+    },
+    "Image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "base", "step"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "base": { "$ref": "#/definitions/Rgba" },
+        "step": { "$ref": "#/definitions/Rgba" }
+      }
+    },
+    "Mask": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["width", "height", "base", "step", "transform", "invert"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "base": { "$ref": "#/definitions/Byte" },
+        "step": { "$ref": "#/definitions/Byte" },
+        "transform": { "$ref": "#/definitions/Affine" },
+        "invert": { "type": "boolean" }
+      }
+    },
+    "Layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "transform", "opacity", "blend", "visible", "mask"],
+      "properties": {
+        "id": { "type": "string" },
+        "kind": { "enum": ["pixels", "group", "adjustment"] },
+        "image": { "type": "string" },
+        "children": { "type": "array", "items": { "$ref": "#/definitions/Layer" } },
+        "brightness": { "type": "number" },
+        "contrast": { "type": "number" },
+        "transform": { "$ref": "#/definitions/Affine" },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "blend": { "type": "string" },
+        "visible": { "type": "boolean" },
+        "mask": { "$ref": "#/definitions/Mask" }
+      }
+    },
+    "Edit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "tiles"],
+      "properties": {
+        "name": { "type": "string" },
+        "tiles": { "type": "integer", "minimum": 0 },
+        "undo": { "const": true },
+        "set": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id"],
+          "properties": {
+            "id": { "type": "string" },
+            "opacity": { "type": "number" },
+            "blend": { "type": "string" },
+            "visible": { "type": "boolean" },
+            "brightness": { "type": "number" },
+            "invert": { "type": "boolean" },
+            "transform": { "$ref": "#/definitions/Affine" }
+          }
+        },
+        "paint": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["image", "rect", "rgba"],
+          "properties": { "image": { "type": "string" }, "rect": { "$ref": "#/definitions/Rect" }, "rgba": { "$ref": "#/definitions/Rgba" } }
+        },
+        "paintMask": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "rect", "coverage"],
+          "properties": { "id": { "type": "string" }, "rect": { "$ref": "#/definitions/Rect" }, "coverage": { "$ref": "#/definitions/Byte" } }
+        },
+        "move": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "above"],
+          "properties": { "id": { "type": "string" }, "above": { "type": "string" } }
+        },
+        "remove": { "type": "string" },
+        "add": { "$ref": "#/definitions/Layer" },
+        "canvas": { "$ref": "#/definitions/Canvas" }
+      }
+    }
+  }
+}

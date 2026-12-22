@@ -18,6 +18,11 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::schema(), "s.process.process3d")?)?,
         )?
         .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.process.process3d.inference.preview")?, ArtifactCapabilityKind::inference())
+                .descriptor(b"s.process.process3d.preview")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::schema(), "s.process.process3d.preview")?)?,
+        )?
+        .capability(
             ArtifactCapability::new(ArtifactIdentity::parse("s.process.process3d.inference.artifact")?, ArtifactCapabilityKind::inference())
                 .descriptor(b"s.process.process3d.inference")?
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::schema(), "s.process.process3d.inference")?)?,
@@ -53,7 +58,8 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
 pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     semio_plugin::ArtifactDeclaration::builder(definition()?)
         .schema(crate::process3d_artifact_schema_descriptor())
-        .inferences([semio_s_artifact_process_process3d_inferences::process3d_artifact_inference_descriptor()])
+        .snapshot_inference::<semio_s_artifact_process_process3d_inferences::Process3dInference, _>(semio_s_artifact_process_process3d_inferences::process3d_artifact_inference_descriptor())
+        .inference_services([semio_s_artifact_process_process3d_inferences::preview::process3d_preview_inference_service()])
         .composers(semio_s_artifact_process_process3d_io::io_registry::entries())
         .document_codec::<semio_plugin::EditorApp<semio_s_artifact_process_process3d_editor::Process3dPlayApp>>()
         .try_build()

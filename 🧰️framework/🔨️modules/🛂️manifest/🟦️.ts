@@ -48,7 +48,7 @@ export type { AccessibilitySpec, ActionDescriptor, BuiltNode, Component, InputKi
 export { argControl } from "./🎬️action-types-and-semantics/🟦️.ts";
 export type { ActionArgDef } from "./🎬️action-types-and-semantics/🟦️.ts";
 export { EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, FOCUS_WINDOW_ACTION_ID, FOCUS_ROW_CONTROL_ACTION_ID, FOCUS_ROW_CONTROL_ARG_ROW, FOCUS_ROW_CONTROL_EDITABLE_KINDS, FOCUS_ROW_CONTROL_KEY, FOCUS_WINDOW_ARG_FALLBACK, FOCUS_WINDOW_ARG_KIND, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, NODE_GRAPH_FIT_ACTION_ID, NODE_GRAPH_FIT_KEY, NODE_GRAPH_VIEWPORT_ACTION_ID } from "./🔘️definitions-action-ids-and-shell-brand/🟦️.ts";
-export { faultNoticeText, fillFaultNotice, isFaultNoticeCode, validateFaultNotices } from "./🔁️host-effects-choices-and-fault-notices/🟦️.ts";
+export { CARRIER_FAULT_CODES, carriedRefusalIdentifier, faultNoticeText, fillFaultNotice, INTERNAL_FAULT_NOTICE_SUFFIX, isFaultNoticeCode, refusalNoticeCode, validateFaultNotices } from "./🔁️host-effects-choices-and-fault-notices/🟦️.ts";
 export type { FaultNoticeDefinition } from "./🔁️host-effects-choices-and-fault-notices/🟦️.ts";
 export { inputLabelGlossary, inputNumericTransport, inputShape, mutationInputAudit, mutationInputDefs, mutationInputInstance } from "./📥️mutation-input-schema/🟦️.ts";
 export type { InputSchemaAudit } from "./📥️mutation-input-schema/🟦️.ts";

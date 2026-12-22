@@ -18,11 +18,10 @@ impl LayoutExportJob {
 
     fn base64_one(&mut self,work:&mut OutputWork)->Result<(),String>{
         if self.projected_media(){return self.media_projection_one(work)}
-        const TABLE:&[u8;64]=b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
         let remaining=self.output.len.saturating_sub(self.base64_cursor);if remaining==0{self.stage=ExportStage::PackageCommit;return Ok(());}
         let take=remaining.min(BASE64_INPUT_BYTES_PER_UNIT);let mut input=[0u8;BASE64_INPUT_BYTES_PER_UNIT];self.output.copy_range(self.base64_cursor,&mut input[..take],work)?;
         let mut encoded=[0u8;BASE64_INPUT_BYTES_PER_UNIT.div_ceil(3)*4];let length=take.div_ceil(3)*4;work.copy(length,1)?;
-        for(at,triple)in input[..take].chunks(3).enumerate(){let a=triple[0];let b=triple.get(1).copied().unwrap_or(0);let c=triple.get(2).copied().unwrap_or(0);let out=&mut encoded[at*4..at*4+4];out[0]=TABLE[(a>>2)as usize];out[1]=TABLE[((a&3)<<4|b>>4)as usize];out[2]=if triple.len()>1{TABLE[((b&15)<<2|c>>6)as usize]}else{b'='};out[3]=if triple.len()>2{TABLE[(c&63)as usize]}else{b'='};}
+        write_base64(&input[..take], &mut encoded[..length]);
         self.encoded.append(&encoded[..length],work)?;self.base64_cursor+=take;Ok(())
     }
 
@@ -401,3 +400,8 @@ pub fn output_name(request: &LayoutExportRequest) -> String {
 
 pub use semio_s_artifact_layout_layout_engine_export_primitives::decode_base64;
 //#endregion 🔧️CodecPrimitives
+
+pub(super) fn write_base64(input: &[u8], encoded: &mut [u8]) {
+    const TABLE:&[u8;64]=b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    for(at,triple)in input.chunks(3).enumerate(){let a=triple[0];let b=triple.get(1).copied().unwrap_or(0);let c=triple.get(2).copied().unwrap_or(0);let out=&mut encoded[at*4..at*4+4];out[0]=TABLE[(a>>2)as usize];out[1]=TABLE[((a&3)<<4|b>>4)as usize];out[2]=if triple.len()>1{TABLE[((b&15)<<2|c>>6)as usize]}else{b'='};out[3]=if triple.len()>2{TABLE[(c&63)as usize]}else{b'='};}
+}

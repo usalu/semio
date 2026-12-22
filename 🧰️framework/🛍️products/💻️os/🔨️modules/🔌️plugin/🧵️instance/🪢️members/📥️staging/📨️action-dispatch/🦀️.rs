@@ -40,6 +40,55 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         Ok(Some(self.as_render().finish_recorded(log_generation_before, &address.action_id, result).await))
     }
 
+    /// 🪟️ Applies one committed agent verb's previewed view lanes: the config and draft operations and, under the ticket
+    /// `held` (zero for none), the selection, window configuration, presence and transient state its preview kept. The
+    /// document lane stays empty.
+    pub async fn apply_view_ops(&mut self, held: u64, config_ops: Vec<u8>, draft_ops: Vec<u8>, meta: &ActionMeta, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {
+        use semio_plugin_reactor_app::app_runtime_helpers::decode_task_emission_lane;
+        let log_generation_before = self.history.log_generation;
+        let config_mutations = decode_task_emission_lane::<A::ConfigMutation>(&config_ops)?;
+        let draft_mutations = decode_task_emission_lane::<A::DraftMutation>(&draft_ops)?;
+        let kept = match held {
+            0 => None,
+            ticket => Some(self.tools.held_view_lanes.iter().position(|lanes| lanes.ticket == ticket).and_then(|index| self.tools.held_view_lanes.remove(index)).ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("view-lanes.expired"), format!("the held view lanes {ticket} of this verb are gone; run the verb again")))?),
+        };
+        let mut meta = meta.clone();
+        let mut emit = Emit { config_mutations, draft_mutations, ..Default::default() };
+        let mut ephemeral = None;
+        let mut interaction_verbs = Vec::new();
+        if let Some(kept) = kept {
+            meta.view_state = kept.view_state;
+            emit.window_config_mutations = kept.window_config;
+            emit.interaction_writes = kept.interaction_writes;
+            interaction_verbs = kept.interaction_verbs;
+            ephemeral = Some((kept.presence, kept.transient, kept.window_transient));
+        }
+        let result = self.as_dispatch().dispatch_emit("agent-view-ops", emit, &meta, identity).await?;
+        let fold = self.as_render().fold_inline_interaction_verbs("agent-view-ops", interaction_verbs, &meta, result.ui_scope.clone(), identity).await;
+        if let Some(diagnostic) = fold.diagnostics.first() {
+            return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("view-lanes.refused"), diagnostic.message.clone()));
+        }
+        if let Some((presence, transient, window_transient)) = ephemeral {
+            let refused = |reason: String| Fault::new(FaultOrigin::Framework, FaultCode::new("view-lanes.refused"), reason);
+            for mutation in presence {
+                let generation = self.stores.presence_store.generation_now();
+                self.stores.presence_store.apply_one(generation, mutation).map_err(|(reason, _)| refused(reason))?;
+            }
+            for mutation in transient {
+                let generation = self.stores.transient_store.generation_now();
+                self.stores.transient_store.apply_one(generation, mutation).map_err(|(reason, _)| refused(reason))?;
+            }
+            if !window_transient.is_empty() {
+                let authority = self.stores.window_transient_store.capture(meta.view_state.as_deref())?.ok_or_else(|| refused("window transient state needs one exact window of the caller's view".to_string()))?;
+                for write in &window_transient {
+                    self.stores.window_transient_store.write_latest(&authority, write)?;
+                }
+            }
+        }
+        self.as_render().finish_recorded(log_generation_before, "agent-view-ops", result).await;
+        Ok(())
+    }
+
     /// 🧵️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME: decodes each lane's wire ops back into this
     /// app's concrete `A::Mutation`/`A::ConfigMutation`/`A::DraftMutation` via `OpBinary::
     /// decode_op` (the SAME decode idiom `dispatch_typed_command` uses for `A::Command`) and

@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/procedural/generation2d/evaluation.json",
+  "title": "Generation2dEvaluationInference",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "evaluation",
+    "layers"
+  ],
+  "properties": {
+    "evaluation": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  }
+}

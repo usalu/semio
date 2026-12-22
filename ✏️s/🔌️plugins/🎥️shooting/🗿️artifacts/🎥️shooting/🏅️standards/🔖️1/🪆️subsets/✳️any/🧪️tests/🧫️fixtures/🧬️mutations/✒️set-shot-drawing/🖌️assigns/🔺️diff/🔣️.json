@@ -25,7 +25,24 @@
             "outlineColor": "#0b7",
             "outlineWidth": 3,
             "visibleWidth": 2.5,
-            "mergeLines": true
+            "creaseAngle": 45,
+            "intersectionLines": false,
+            "fillStyle": "tones",
+            "fillTones": 5,
+            "layerMappings": [
+              {
+                "source": "Walls",
+                "target": "Structure",
+                "color": "#123456",
+                "width": 0.5,
+                "fillColor": "#abc",
+                "visible": true
+              },
+              {
+                "source": "Roof",
+                "visible": false
+              }
+            ]
           }
         }
       }

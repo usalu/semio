@@ -2,31 +2,43 @@
   {
     "name": "host-ready",
     "plist": "<plist><dict><key>ProgramArguments</key><array><string>/Users/A &amp; B/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost</string><string>/usr/local/bin/repo</string></array></dict></plist>",
-    "ready": true,
-    "allow": true
+    "file": "executable",
+    "expected": "ready"
   },
   {
     "name": "host-missing",
     "plist": "<plist><dict><key>ProgramArguments</key><array><string>/Users/A &amp; B/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost</string><string>/usr/local/bin/repo</string></array></dict></plist>",
-    "ready": false,
-    "allow": false
+    "file": "missing",
+    "expected": "host-missing"
+  },
+  {
+    "name": "host-not-executable",
+    "plist": "<plist><dict><key>ProgramArguments</key><array><string>/Users/A &amp; B/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost</string><string>/usr/local/bin/repo</string></array></dict></plist>",
+    "file": "not-executable",
+    "expected": "host-not-executable"
   },
   {
     "name": "wrong-first",
     "plist": "<plist><dict><key>ProgramArguments</key><array><string>/usr/local/bin/repo</string><string>/usr/local/bin/repo</string></array></dict></plist>",
-    "ready": true,
-    "allow": false
+    "file": "executable",
+    "expected": "host-not-first"
   },
   {
     "name": "missing-arguments",
     "plist": "<plist><dict/></plist>",
-    "ready": true,
-    "allow": false
+    "file": "executable",
+    "expected": "host-not-first"
   },
   {
     "name": "relative-host",
     "plist": "<plist><dict><key>ProgramArguments</key><array><string>Users/A &amp; B/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost</string><string>/usr/local/bin/repo</string></array></dict></plist>",
-    "ready": true,
-    "allow": false
+    "file": "executable",
+    "expected": "host-not-first"
+  },
+  {
+    "name": "host-name-only-as-folder",
+    "plist": "<plist><dict><key>ProgramArguments</key><array><string>/opt/SemioFleetHost.app/Contents/MacOS/SemioFleetHost/repo</string></array></dict></plist>",
+    "file": "executable",
+    "expected": "host-not-first"
   }
 ]

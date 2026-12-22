@@ -27,6 +27,8 @@ pub struct Wfc2dSlotDsl {
     pub height: f64,
     #[dsl(key = "pinned")]
     pub pinned_tile_id: Option<String>,
+    #[dsl(key = "allowed")]
+    pub allowed_tile_ids: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
@@ -61,11 +63,11 @@ pub struct Wfc2dRuleDsl {
 }
 
 pub fn slot_to_dsl(slot: &Wfc2dSlot) -> Wfc2dSlotDsl {
-    Wfc2dSlotDsl { id: slot.id.clone(), x: slot.x, y: slot.y, width: slot.width, height: slot.height, pinned_tile_id: slot.pinned_tile_id.clone() }
+    Wfc2dSlotDsl { id: slot.id.clone(), x: slot.x, y: slot.y, width: slot.width, height: slot.height, pinned_tile_id: slot.pinned_tile_id.clone(), allowed_tile_ids: slot.allowed_tile_ids.clone() }
 }
 
 pub fn slot_from_dsl(slot: Wfc2dSlotDsl) -> Wfc2dSlot {
-    Wfc2dSlot { id: slot.id, x: slot.x, y: slot.y, width: slot.width, height: slot.height, pinned_tile_id: slot.pinned_tile_id }
+    Wfc2dSlot { id: slot.id, x: slot.x, y: slot.y, width: slot.width, height: slot.height, pinned_tile_id: slot.pinned_tile_id, allowed_tile_ids: slot.allowed_tile_ids }
 }
 
 pub fn edge_to_dsl(edge: &Wfc2dSlotEdge) -> Wfc2dSlotEdgeDsl {

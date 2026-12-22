@@ -7,22 +7,26 @@ pub const GEOMETRY_INFERENCE_SCHEMA: &str = "s.flow-extension-brep.geometry";
 pub const GEOMETRY_ARTIFACT_KIND: &str = "s.flow.flow";
 
 /// 🎟️ Keeps one original geometry execution source and its exact registry/session close authority.
-pub struct GeometryInferenceContext {session:SessionCapture,evaluation:std::sync::Mutex<flow_extension_sdk::ExtensionEvaluationResources>,normal:std::sync::Mutex<Option<GeometryInferenceTurn>>,tessellation:super::tessellation::TessellationResources}
+pub struct GeometryInferenceContext {session:SessionCapture,evaluation:std::sync::Mutex<flow_extension_sdk::ExtensionEvaluationResources>,normal:std::sync::Mutex<Option<GeometryInferenceTurn>>,tessellation:super::tessellation::TessellationResources,flow:std::sync::Mutex<Option<super::evaluation_inference::FlowEvaluationTurn>>}
 impl GeometryInferenceContext {
-    pub fn new(session:SessionCapture)->Self {let evaluation=flow_extension_sdk::ExtensionEvaluationResources::new(module_registry(&session));Self {session,evaluation:std::sync::Mutex::new(evaluation),normal:std::sync::Mutex::new(None),tessellation:super::tessellation::TessellationResources::new()}}
+    pub fn new(session:SessionCapture)->Self {let evaluation=flow_extension_sdk::ExtensionEvaluationResources::new(module_registry(&session));Self {session,evaluation:std::sync::Mutex::new(evaluation),normal:std::sync::Mutex::new(None),tessellation:super::tessellation::TessellationResources::new(),flow:std::sync::Mutex::new(None)}}
     pub(crate) fn evaluation(&self)->std::sync::MutexGuard<'_,flow_extension_sdk::ExtensionEvaluationResources> {self.evaluation.lock().unwrap_or_else(std::sync::PoisonError::into_inner)}
     pub fn session(&self)->&SessionCapture {&self.session}
+    pub(crate) fn flow(&self)->std::sync::MutexGuard<'_,Option<super::evaluation_inference::FlowEvaluationTurn>> {self.flow.lock().unwrap_or_else(std::sync::PoisonError::into_inner)}
+    /// 🛑️ Drops the whole-flow evaluation carrying `cancellation_id`.
+    pub(crate) fn cancel_flow(&self,cancellation_id:&str)->bool {let mut flow=self.flow();let matched=flow.as_ref().is_some_and(|turn|turn.cancellation_id()==cancellation_id);if matched{*flow=None;}matched}
     pub fn evaluate_raw(&self,source:&[u8],cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_plugin::ExtensionInvokeStep,semio_framework::Fault>{flow_extension_sdk::evaluate_invoke_json(&mut self.evaluation(),source,cx)}
     pub fn tessellate_raw(&self,source:&[u8],cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_plugin::ExtensionInvokeStep,semio_framework::Fault>{self.tessellation.invoke(&self.session,source,cx)}
     pub fn retirement_demands(&self,copy:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError> {
         use semio_plugin::ExtensionResourceOwner;
+        if self.flow().is_some(){return Ok(semio_framework_value::RetirementDemand{depth:1,..Default::default()});}
         if !self.tessellation.terminal_is_empty(){return self.tessellation.retirement_demands(copy);}
         let evaluation=self.evaluation();
         if let Some(owner)=self.normal.lock().expect("original geometry cursor").as_ref(){return owner.retirement_demands(evaluation.registry(),copy);}
         if !evaluation.terminal_is_empty(){return evaluation.retirement_demands(copy);}
         Ok(semio_framework_value::RetirementDemand {copy_bytes:self.session.next_close_copy_byte_demand()?,capacity_bytes:self.session.next_close_capacity_byte_demand(copy)?,release_bytes:self.session.next_close_release_byte_demand()?,depth:self.session.next_close_depth_demand()?})
     }
-    pub fn begin_close(&mut self) {self.tessellation.begin_close();if let Some(owner)=self.normal.get_mut().expect("exclusive geometry cursor").as_mut(){owner.begin_close();}semio_plugin::ExtensionResourceOwner::begin_close(self.evaluation.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner));}
+    pub fn begin_close(&mut self) {*self.flow()=None;self.tessellation.begin_close();if let Some(owner)=self.normal.get_mut().expect("exclusive geometry cursor").as_mut(){owner.begin_close();}semio_plugin::ExtensionResourceOwner::begin_close(self.evaluation.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner));}
     pub fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_plugin::PluginLifecycleStep,semio_framework_job::OriginalTurnFailure>{
         use semio_plugin::{ExtensionResourceOwner,PluginLifecycleStep};
         if !self.tessellation.terminal_is_empty(){let step=self.tessellation.close_step(cx)?;return Ok(PluginLifecycleStep::Progress(step.progress()));}
@@ -33,7 +37,7 @@ impl GeometryInferenceContext {
         let step=semio_framework_job::close_original_retained_effect_step(cx,demand,|effect|{let grant=effect.grant();self.session.close_step(effect).and_then(|step|semio_framework_value::retained_clone::admit_retained_clone_close(grant,step,self.session.terminal_is_empty(),"original geometry inference session"))})?;
         Ok(PluginLifecycleStep::retained(semio_framework_value::retained_clone::RetainedCloneStep::Progress(step.progress()),self.terminal_is_empty()))
     }
-    pub fn terminal_is_empty(&self)->bool {let evaluation=self.evaluation();self.tessellation.terminal_is_empty()&&self.normal.lock().is_ok_and(|owner|owner.is_none())&&semio_plugin::ExtensionResourceOwner::terminal_is_empty(&*evaluation)&&self.session.terminal_is_empty()}
+    pub fn terminal_is_empty(&self)->bool {let evaluation=self.evaluation();self.flow().is_none()&&self.tessellation.terminal_is_empty()&&self.normal.lock().is_ok_and(|owner|owner.is_none())&&semio_plugin::ExtensionResourceOwner::terminal_is_empty(&*evaluation)&&self.session.terminal_is_empty()}
 }
 
 use semio_framework_value::retirement::RetireOwned;

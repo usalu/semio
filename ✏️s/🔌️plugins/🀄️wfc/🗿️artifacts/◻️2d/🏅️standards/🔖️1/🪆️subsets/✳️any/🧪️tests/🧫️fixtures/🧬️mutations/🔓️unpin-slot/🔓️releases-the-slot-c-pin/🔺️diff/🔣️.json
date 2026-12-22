@@ -16,7 +16,8 @@
           "height": null,
           "pinnedTileId": {
             "value": null
-          }
+          },
+          "allowedTileIds": null
         }
       }
     ]

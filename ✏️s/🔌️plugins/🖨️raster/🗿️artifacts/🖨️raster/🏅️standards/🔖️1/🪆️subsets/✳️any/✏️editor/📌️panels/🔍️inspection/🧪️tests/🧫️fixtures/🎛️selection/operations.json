@@ -152,6 +152,10 @@
       "method": "invert",
       "en": "Invert Selection",
       "de": "Auswahl umkehren"
-    }
+    },
+    {"key": "select-grow", "method": "grow", "en": "Grow Selection", "de": "Auswahl erweitern"},
+    {"key": "select-shrink", "method": "shrink", "en": "Shrink Selection", "de": "Auswahl verkleinern"},
+    {"key": "select-feather", "method": "feather", "en": "Feather Selection", "de": "Weiche Auswahlkante"},
+    {"key": "select-color-range", "method": "colorRange", "en": "Select Color Range", "de": "Farbbereich auswählen"}
   ]
 }

@@ -254,7 +254,16 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
             return Ok(self.asset_decode_deferred_turn());
         }
         let session = self.pump_asset_decode_session_step(false, cx)?;
-        let kind = match session{Some(kind)=>kind,None if retire_cancelled_renderer_asset_step()=>RendererAssetDecodeTurnKind::Pending,None=>self.pump_renderer_asset_decode_step(cx)?};
+        let kind = match session {
+            Some(kind) => kind,
+            None if retire_cancelled_renderer_asset_step() => RendererAssetDecodeTurnKind::Pending,
+            None => {
+                let kind = self.pump_renderer_asset_decode_step(cx)?;
+                if kind == RendererAssetDecodeTurnKind::Idle && semio_renderer_wgpu_scene_state::advance_canvas_raster_decode(cx)? {
+                    RendererAssetDecodeTurnKind::Pending
+                } else { kind }
+            }
+        };
         #[cfg(not(target_arch = "wasm32"))]
         if session.is_none() && !matches!(kind, RendererAssetDecodeTurnKind::Idle | RendererAssetDecodeTurnKind::Fault) {
             if let Ok(wake) = self.0.waker.try_lock() {

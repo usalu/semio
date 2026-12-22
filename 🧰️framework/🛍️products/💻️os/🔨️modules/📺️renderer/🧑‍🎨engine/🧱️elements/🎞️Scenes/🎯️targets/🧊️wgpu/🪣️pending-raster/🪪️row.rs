@@ -27,11 +27,8 @@ pub struct OwnedMountedRasterRow {
 impl OwnedMountedRasterRow {
     fn identity(&self, issuer: OriginalSourceTurnIssuerIdentity, source: &SharedUtf8, generation: u64, index: usize, range: &Range<usize>, host: &str, layer: &str) -> bool {
         if self.issuer != issuer || self.generation != generation || self.index != index || &self.range != range || self.host_len != host.len() || self.layer_len != layer.len() { return false; }
-        if let Some(held) = self.source.original() { if !held.same_allocation(source) { return false; } }
-        let first = self.copied.min(self.host_len);
-        if self.bytes[..first] != host.as_bytes()[..first] { return false; }
-        let second = self.copied.saturating_sub(self.host_len);
-        self.bytes[self.host_len..self.host_len + second] == layer.as_bytes()[..second]
+        if self.source.original().is_none_or(|held| !held.same_allocation(source)) || self.copied != self.host_len + self.layer_len { return false; }
+        self.bytes[..self.host_len] == host.as_bytes()[..] && self.bytes[self.host_len..self.copied] == layer.as_bytes()[..]
     }
     pub fn source(&self) -> Option<&SharedUtf8> { self.source.original() }
     pub fn generation(&self) -> u64 { self.generation }
@@ -57,6 +54,8 @@ impl OwnedMountedRasterRow {
         Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
     }
     pub fn offer_outstanding(&self) -> bool { self.outstanding }
+    /// ✅️ Whether the original child poll has settled and may be finished.
+    pub fn offer_settled(&self) -> bool { self.settled }
     /// 📏️ Quotes the same child offer and the terminal witness installed with its completed poll.
     pub fn offer_demand(&self, surface: &PendingRasterSurface, body: usize) -> Result<(RetirementDemand, u64), ValueError> {
         if !self.outstanding || self.settled || !self.ready() || self.status.is_some() { return Err(ValueError::invariant("mounted raster offer is not polling")); }
@@ -122,11 +121,11 @@ fn valid(source: &SharedUtf8, host: &str, layer: &str, range: &Range<usize>) -> 
 /// ⛽️ Quotes the bounded identity validation needed for a row of these lengths.
 pub fn mounted_raster_row_work(host: &str, layer: &str) -> u64 { host.len().saturating_add(layer.len()).saturating_add(1) as u64 }
 /// 📏️ Quotes the next row construction action under the retained thread-local owner.
-pub fn mounted_raster_row_stage_demand() -> (RetirementDemand, u64) {
+pub fn mounted_raster_row_stage_demand(host: &str, layer: &str) -> (RetirementDemand, u64) {
     PENDING_RASTER_ROW.with(|cell| {
         let owner = cell.borrow();
         match owner.as_ref() {
-            None => (RetirementDemand { copy_bytes: size_of::<Option<OwnedMountedRasterRow>>(), depth: 1, ..Default::default() }, 2),
+            None => (RetirementDemand { copy_bytes: size_of::<Option<OwnedMountedRasterRow>>(), depth: 1, ..Default::default() }, RASTER_UPLOAD_KEY_BYTE_CAPACITY.saturating_add(host.len()).saturating_add(layer.len()).saturating_add(2) as u64),
             Some(row) if !row.ready() => (RetirementDemand { copy_bytes: 1, depth: 1, ..Default::default() }, row.copied as u64 + 2),
             Some(row) => (RetirementDemand { depth: 1, ..Default::default() }, row.copied as u64 + 1),
         }
@@ -143,7 +142,64 @@ pub fn mounted_raster_row_state(cx: &StepContext<'_>) -> Result<MountedRasterRow
         Some(_) => MountedRasterRowState::Building,
     }))
 }
-/// 🌱️ Copies bounded identity bytes per paid turn and retains the actual source lease.
+/// 🔢️ Reads the staged ordinal only for its original issuer.
+pub fn mounted_raster_row_index(cx: &StepContext<'_>) -> Result<Option<usize>, ValueError> {
+    let issuer = turn_issuer(cx)?;
+    Ok(PENDING_RASTER_ROW.with(|cell| cell.borrow().as_ref().filter(|row| row.issuer == issuer).map(|row| row.index)))
+}
+/// 🪪️ Checks the complete staged host without displacing another surface's row.
+pub fn mounted_raster_row_host_matches(cx: &StepContext<'_>, host: &str) -> Result<Option<bool>, ValueError> {
+    let issuer = turn_issuer(cx)?;
+    Ok(PENDING_RASTER_ROW.with(|cell| cell.borrow().as_ref().filter(|row| row.issuer == issuer).map(|row| {
+        row.host_len == host.len() && row.copied >= row.host_len && row.bytes[..row.host_len] == host.as_bytes()[..]
+    })))
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum HostAction { Proceed, Retire, Wait }
+fn host_action(row: Option<&OwnedMountedRasterRow>, issuer: OriginalSourceTurnIssuerIdentity, host: &str) -> Result<HostAction, ValueError> {
+    let Some(row) = row else { return Ok(HostAction::Proceed); };
+    if row.issuer != issuer { return Ok(HostAction::Wait); }
+    let original = row.host().ok_or_else(|| ValueError::invariant("mounted raster host incomplete"))?;
+    Ok(if row.closing || original != host { HostAction::Retire } else { HostAction::Proceed })
+}
+/// ♻️ Resolves a replaced host under the row issuer before borrowing the new surface.
+pub fn reconcile_mounted_raster_host(host: &str, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+    let issuer = turn_issuer(cx)?;
+    match mounted_raster_row_state(cx)? {
+        MountedRasterRowState::Vacant => return Ok(true),
+        MountedRasterRowState::Occupied => return Ok(false),
+        _ => {},
+    }
+    let work = RASTER_UPLOAD_KEY_BYTE_CAPACITY.saturating_mul(4).saturating_add(host.len()).saturating_add(1) as u64;
+    if !cx.charge_work_units(work) { return Ok(false); }
+    let (action, original) = PENDING_RASTER_ROW.with(|cell| -> Result<_, ValueError> {
+        let slot = cell.borrow();
+        let action = host_action(slot.as_ref(), issuer, host)?;
+        let original = if action == HostAction::Retire {
+            let original = slot.as_ref().and_then(OwnedMountedRasterRow::host).ok_or_else(|| ValueError::invariant("mounted raster host disappeared"))?;
+            let mut bytes = [0u8; RASTER_UPLOAD_KEY_BYTE_CAPACITY];
+            bytes[..original.len()].copy_from_slice(original.as_bytes());
+            Some((bytes, original.len()))
+        } else { None };
+        Ok((action, original))
+    })?;
+    match action {
+        HostAction::Proceed => Ok(true),
+        HostAction::Wait => Ok(false),
+        HostAction::Retire => {
+            let (bytes, length) = original.ok_or_else(|| ValueError::invariant("mounted raster host missing"))?;
+            let original = std::str::from_utf8(&bytes[..length]).map_err(|_| ValueError::invariant("mounted raster host encoding changed"))?;
+            let lookup = (SCENE_SURFACE_CAPACITY as u64).saturating_mul(length.saturating_add(2) as u64).saturating_add(1);
+            if !cx.charge_work_units(lookup) { return Ok(false); }
+            PENDING_RASTER_STATE.with(|cell| {
+                let mut state = cell.borrow_mut();
+                let surface = state.as_mut().and_then(|map| map.get_mut(original)).ok_or_else(|| ValueError::invariant("original mounted raster surface disappeared"))?;
+                Ok(matches!(cancel_owned_mounted_raster_row(surface, cx)?, InteractiveJobCloseStep::Complete { .. }))
+            })
+        },
+    }
+}
+/// 🌱️ Captures the complete bounded row identity and actual source lease in one paid turn.
 pub fn stage_mounted_raster_row(host: &str, layer: &str, source: &SharedUtf8, generation: u64, index: usize, range: Range<usize>, effect: &mut RetainedAllocationEffect<'_>) -> Result<(MountedRasterRowState, RetainedCloneProgress), ValueError> {
     if !valid(source, host, layer, &range) { return Err(ValueError::invariant("invalid mounted raster row")); }
     let issuer = row_issuer(effect)?;
@@ -154,33 +210,27 @@ pub fn stage_mounted_raster_row(host: &str, layer: &str, source: &SharedUtf8, ge
             if row.closing { return Err(ValueError::invariant("mounted raster row is closing")); }
         }
         let (demand, work) = match slot.as_ref() {
-            None => (RetirementDemand { copy_bytes: size_of::<Option<OwnedMountedRasterRow>>(), depth: 1, ..Default::default() }, 1),
+            None => (RetirementDemand { copy_bytes: size_of::<Option<OwnedMountedRasterRow>>(), depth: 1, ..Default::default() }, RASTER_UPLOAD_KEY_BYTE_CAPACITY.saturating_add(host.len()).saturating_add(layer.len()).saturating_add(2) as u64),
             Some(row) if row.source.original().is_none() => (SharedUtf8::lease_demand(), 1),
             Some(row) if !row.ready() => (RetirementDemand { copy_bytes: 1, depth: 1, ..Default::default() }, row.copied as u64 + 2),
             Some(row) => (RetirementDemand { depth: 1, ..Default::default() }, row.copied as u64 + 1),
         };
         if !effect.funds(demand, work)? { return Ok((MountedRasterRowState::Building, Default::default())); }
         if slot.is_none() {
-            if !effect.performed(1)? { return Ok((MountedRasterRowState::Building, Default::default())); }
+            if !effect.performed(work - 1)? { return Ok((MountedRasterRowState::Building, Default::default())); }
             let (lease, mut progress) = source.admit_clone(effect).result?;
-            *slot = Some(OwnedMountedRasterRow { issuer, source: ControlledRetirement::retain(lease), generation, index, range, host_len: host.len(), layer_len: layer.len(), copied: 0, bytes: [0; RASTER_UPLOAD_KEY_BYTE_CAPACITY], status: None, outstanding: false, mime: None, settled: false, closing: false });
+            let mut bytes = [0; RASTER_UPLOAD_KEY_BYTE_CAPACITY];
+            bytes[..host.len()].copy_from_slice(host.as_bytes());
+            bytes[host.len()..host.len() + layer.len()].copy_from_slice(layer.as_bytes());
+            *slot = Some(OwnedMountedRasterRow { issuer, source: ControlledRetirement::retain(lease), generation, index, range, host_len: host.len(), layer_len: layer.len(), copied: host.len() + layer.len(), bytes, status: None, outstanding: false, mime: None, settled: false, closing: false });
             progress.copied_bytes = demand.copy_bytes;
-            return Ok((if slot.as_ref().unwrap().ready() { MountedRasterRowState::Ready } else { MountedRasterRowState::Building }, progress));
+            return Ok((MountedRasterRowState::Ready, progress));
         }
         let row = slot.as_mut().unwrap();
-        let total = row.host_len + row.layer_len;
-        let available_work = effect.remaining_work_units()?.saturating_sub(row.copied as u64 + 1);
-        let count = (total - row.copied).min(effect.grant().maximum_copy_bytes).min(available_work.min(usize::MAX as u64) as usize);
-        let actual_work = row.copied as u64 + count as u64 + 1;
-        if !effect.performed(actual_work)? { return Ok((MountedRasterRowState::Building, Default::default())); }
+        if !row.ready() { return Err(ValueError::invariant("mounted raster row lost its complete identity")); }
+        if !effect.performed(row.copied as u64 + 1)? { return Ok((MountedRasterRowState::Building, Default::default())); }
         if !row.identity(issuer, source, generation, index, &range, host, layer) { return Err(ValueError::invariant("mounted raster row identity changed")); }
-        if row.ready() { return Ok((MountedRasterRowState::Ready, Default::default())); }
-        let start = row.copied; let end = start + count;
-        let host_end = end.min(row.host_len);
-        if start < host_end { row.bytes[start..host_end].copy_from_slice(&host.as_bytes()[start..host_end]); }
-        if end > row.host_len { let from = start.max(row.host_len); row.bytes[from..end].copy_from_slice(&layer.as_bytes()[from - row.host_len..end - row.host_len]); }
-        row.copied = end;
-        Ok((if row.ready() { MountedRasterRowState::Ready } else { MountedRasterRowState::Building }, RetainedCloneProgress { copied_items: 1, copied_bytes: count, ..Default::default() }))
+        Ok((MountedRasterRowState::Ready, Default::default()))
     })
 }
 /// 🤝️ Lends the exact completed row only to its original issuer and original source.
@@ -198,12 +248,86 @@ pub fn with_mounted_raster_row<T>(cx: &StepContext<'_>, source: &SharedUtf8, gen
         Ok(if row.ready() { Some(body(row)) } else { None })
     })
 }
+/// 🪪️ Lends the already staged row by its original source, index, range and host.
+pub fn with_staged_mounted_raster_row<T>(cx: &StepContext<'_>, source: &SharedUtf8, generation: u64, index: usize, range: &Range<usize>, host: &str, effect: &mut RetainedAllocationEffect<'_>, body: impl FnOnce(&mut OwnedMountedRasterRow, &mut RetainedAllocationEffect<'_>) -> T) -> Result<Option<T>, ValueError> {
+    let issuer = turn_issuer(cx)?;
+    if row_issuer(effect)? != issuer { return Err(ValueError::invariant("mounted raster row issuer changed")); }
+    PENDING_RASTER_ROW.with(|cell| {
+        let mut slot = cell.borrow_mut();
+        let Some(row) = slot.as_mut() else { return Ok(None) };
+        if row.issuer != issuer { return Ok(None); }
+        if row.closing { return Err(ValueError::invariant("mounted raster row is closing")); }
+        let work = host.len().saturating_add(1) as u64;
+        if !effect.funds(RetirementDemand { depth: 1, ..Default::default() }, work)? || !effect.performed(work)? { return Ok(None); }
+        if row.generation != generation || row.index != index || &row.range != range || row.host() != Some(host) || row.source().is_none_or(|held| !held.same_allocation(source)) { return Err(ValueError::invariant("mounted raster staged source changed")); }
+        Ok(if row.ready() { Some(body(row, effect)) } else { None })
+    })
+}
+/// 🛑️ Resolves the original in-flight offer before cancelling its surface and row.
+pub fn cancel_owned_mounted_raster_row(surface: &mut PendingRasterSurface, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+    let issuer = turn_issuer(cx)?;
+    let resolved = PENDING_RASTER_ROW.with(|cell| -> Result<bool, OriginalTurnFailure> {
+        let mut slot = cell.borrow_mut();
+        let Some(row) = slot.as_mut() else { return Ok(true); };
+        if row.issuer != issuer { return Ok(false); }
+        if row.outstanding && !row.settled {
+            let body = cx.retained_grant().maximum_copy_bytes;
+            let (demand, _) = row.offer_demand(surface, body)?;
+            semio_framework_job::close_original_source_effect_step(cx, demand, |effect| row.poll_offer(surface, effect))?;
+            return Ok(false);
+        }
+        if row.outstanding {
+            let demand = RetirementDemand { copy_bytes: 2 * size_of::<bool>() + size_of::<Option<RasterDecodeMime>>(), depth: 1, ..Default::default() };
+            semio_framework_job::close_original_source_effect_step(cx, demand, |effect| {
+                let before = effect.performed_work();
+                let result = row.finish_offer(effect).map(|progress| RetainedCloneStep::Progress(progress.unwrap_or_default())).map_err(semio_framework_value::OriginalRetirementFailure::from);
+                semio_framework_value::RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: effect.performed_work() - before })
+            })?;
+            return Ok(false);
+        }
+        if row.status.is_some() {
+            let demand = RetirementDemand { copy_bytes: size_of::<Option<PendingRasterDecodeStatus>>(), depth: 1, ..Default::default() };
+            semio_framework_job::close_original_source_effect_step(cx, demand, |effect| {
+                let before = effect.performed_work();
+                let result = row.take_status(effect).map(|taken| RetainedCloneStep::Progress(taken.map_or_else(Default::default, |(_, progress)| progress))).map_err(semio_framework_value::OriginalRetirementFailure::from);
+                semio_framework_value::RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: effect.performed_work() - before })
+            })?;
+            return Ok(false);
+        }
+        Ok(true)
+    })?;
+    if !resolved { return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() }); }
+    if !matches!(surface.cancel_decode(cx)?, InteractiveJobCloseStep::Complete { .. }) { return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() }); }
+    close_owned_mounted_raster_row(cx)
+}
 /// ♻️ Retires only the current issuer's row under the caller's original close authority.
 pub fn close_owned_mounted_raster_row(cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
     let issuer = turn_issuer(cx)?;
     close_row(cx, Some(issuer))
 }
 pub(super) fn close_any_mounted_raster_row(cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> { close_row(cx, None) }
+pub(super) fn cancel_any_mounted_raster_row(cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+    let active = PENDING_RASTER_ROW.with(|cell| cell.borrow().as_ref().is_some_and(|row| row.outstanding));
+    if !active { return close_any_mounted_raster_row(cx); }
+    if !cx.charge_work_units(RASTER_UPLOAD_KEY_BYTE_CAPACITY as u64 + 1) { return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() }); }
+    let issuer = turn_issuer(cx)?;
+    let target = PENDING_RASTER_ROW.with(|cell| {
+        let slot = cell.borrow();
+        let row = slot.as_ref()?;
+        if row.issuer != issuer { return None; }
+        let host = row.host()?;
+        let mut bytes = [0u8; RASTER_UPLOAD_KEY_BYTE_CAPACITY];
+        bytes[..host.len()].copy_from_slice(host.as_bytes());
+        Some((bytes, host.len()))
+    });
+    let Some((bytes, length)) = target else { return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() }); };
+    let host = std::str::from_utf8(&bytes[..length]).map_err(|_| ValueError::invariant("mounted raster host encoding changed"))?;
+    PENDING_RASTER_STATE.with(|cell| {
+        let mut state = cell.borrow_mut();
+        let surface = state.as_mut().and_then(|map| map.get_mut(host)).ok_or_else(|| ValueError::invariant("original mounted raster surface disappeared"))?;
+        cancel_owned_mounted_raster_row(surface, cx)
+    })
+}
 fn close_row(cx: &mut StepContext<'_>, issuer: Option<OriginalSourceTurnIssuerIdentity>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
     PENDING_RASTER_ROW.with(|cell| {
         let mut slot = cell.borrow_mut();
@@ -238,15 +362,24 @@ mod tests {
     fn identity_binds_issuer_generation_range_and_copied_prefix() {
         let cases: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("row-identity.json")).unwrap();
         let issuer = OriginalSourceTurnIssuer::new(); let foreign = OriginalSourceTurnIssuer::new();
-        let source = SharedUtf8::from("data"); let foreign_source = SharedUtf8::from("data"); let mut bytes = [0; RASTER_UPLOAD_KEY_BYTE_CAPACITY]; bytes[..3].copy_from_slice(b"hos");
-        let mut row = OwnedMountedRasterRow { issuer: issuer.identity(), source: ControlledRetirement::retain(source.clone()), generation: 7, index: 2, range: 0..4, host_len: 4, layer_len: 5, copied: 3, bytes, status: None, outstanding: false, settled: false, closing: false };
+        let source = SharedUtf8::from("data"); let foreign_source = SharedUtf8::from("data"); let mut bytes = [0; RASTER_UPLOAD_KEY_BYTE_CAPACITY]; bytes[..9].copy_from_slice(b"hostimage");
+        let mut row = OwnedMountedRasterRow { issuer: issuer.identity(), source: ControlledRetirement::retain(source.clone()), generation: 7, index: 2, range: 0..4, host_len: 4, layer_len: 5, copied: 9, bytes, status: None, outstanding: false, mime: None, settled: false, closing: false };
         for case in cases.as_array().unwrap() {
             let id = if case["issuer"] == "same" { issuer.identity() } else { foreign.identity() };
             let range = case["start"].as_u64().unwrap() as usize..case["end"].as_u64().unwrap() as usize;
             let selected = if case["source"] == "same" { &source } else { &foreign_source };
             assert_eq!(row.identity(id, selected, case["generation"].as_u64().unwrap(), case["index"].as_u64().unwrap() as usize, &range, case["host"].as_str().unwrap(), case["layer"].as_str().unwrap()), case["same"].as_bool().unwrap(), "{}", case["name"]);
         }
-        assert!(!row.ready());
+        assert!(row.ready());
+        let host_cases: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("row-host-replacement.json")).unwrap();
+        for case in host_cases["cases"].as_array().unwrap() {
+            let present = !case["row"].is_null();
+            row.issuer = if case["row"]["issuer"] == "b" { foreign.identity() } else { issuer.identity() };
+            row.closing = case["row"]["closing"].as_bool().unwrap_or(false);
+            let host = if case["currentHost"] == "old" { "host" } else { "new" };
+            let expected = match case["action"].as_str().unwrap() { "proceed" => HostAction::Proceed, "retire" => HostAction::Retire, "wait" => HostAction::Wait, _ => unreachable!() };
+            assert_eq!(host_action(present.then_some(&row), issuer.identity(), host).unwrap(), expected, "{}", case["name"]);
+        }
         let grant = RetainedCloneGrant { maximum_items: 4096, maximum_copy_bytes: 65536, maximum_capacity_bytes: 65536, maximum_release_bytes: 65536, maximum_depth: 64 };
         for _ in 0..100 { if row.source.terminal_is_empty() { break; } semio_framework_value::effect_fixture::settled(semio_framework_value::effect_fixture::with_effect(grant, 1_000_000, &mut None, |effect| row.source.step(4096, effect))).result.unwrap(); }
         assert!(row.source.terminal_is_empty());

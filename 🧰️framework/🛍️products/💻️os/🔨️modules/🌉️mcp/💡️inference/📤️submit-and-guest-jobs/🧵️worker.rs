@@ -3,7 +3,7 @@ use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_wire::job_registry::JobRegistry;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
-pub(super) fn run(registry: &JobRegistry, id: &str, work: impl FnOnce()) {
+pub(in crate::inference) fn run(registry: &JobRegistry, id: &str, work: impl FnOnce()) {
     if catch_unwind(AssertUnwindSafe(work)).is_err() {
         registry.fail(id, GatewayError::new(GatewayErrorCode::Internal, "the inference job thread ended without returning its result"));
     }

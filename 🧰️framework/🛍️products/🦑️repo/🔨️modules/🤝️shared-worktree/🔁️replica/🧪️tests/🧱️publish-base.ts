@@ -1,11 +1,11 @@
-/** 🧱️ Contract: a put is judged by the base it is written on against the head of its path at publish time, whatever its stamp. New content on no base over a newer head is held (case A of 2026-12-20), the previous version written back on the applied head by a file that predates the head is the old file and not published (case B), an edit on a base older than the head is merged when the lines do not clash and held as a recorded conflict when they do; the head is never replaced and the local bytes stay under `lost/`. An edit on the applied head, a deliberate revert on the applied head and a new path still publish.
+/** 🧱️ Contract: a put is judged by the base it is written on against the head of its path at publish time, whatever its stamp. New content on no base over a newer head is held (case A of 2026-12-20), the previous version written back on the applied head by a file that predates the head is the old file and not published (case B) while the file is older than the head, in a running replica a write with an old stamp after the apply is decided by its content and goes out, an edit on a base older than the head is merged when the lines do not clash and held as a recorded conflict when they do; the head is never replaced and the local bytes stay under `lost/`. An edit on the applied head, a deliberate revert on the applied head and a new path still publish.
  * @see ../../🎣️tiers/🧬️schema/🔣️.json `PublishBaseCase` */
 import {afterAll,expect,test} from "bun:test";
 import {createHash} from "node:crypto";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {appendEventsV1,formatHlcV1,readHeadV1,writeBlobV1} from "../../📒️journal/🟦️.ts";
+import {appendEventsV1,blobPathV1,formatHlcV1,readHeadV1,writeBlobV1} from "../../📒️journal/🟦️.ts";
 import {closeReplicaV1,followOnceV1,holdKeptEditV1,openReplicaV1,plain,publishOnceV1,refreshV1,setFile} from "../🟦️.ts";
 import {dropBlindJournalV1} from "../🕳️blind-journal/🟦️.ts";
 
@@ -15,7 +15,13 @@ const sha=(text:string):string=>createHash("sha256").update(text).digest("hex"),
 
 type Applied="none"|"head"|"base";
 
-async function scenario(versions:readonly string[],local:string,applied:Applied,stampOffsetMs:number|null,rowAheadMs:number=0):Promise<{published:number;events:number;disk:string;lost:boolean;second:number}>{
+const ledgerOf=(tree:string):{path:string;loserSha256:string;retrievable:boolean}[]=>{const file=join(tree,".cache","f","conflicts.json");return existsSync(file)?(JSON.parse(readFileSync(file,"utf8")) as {conflicts:{path:string;loserSha256:string;retrievable:boolean}[]}).conflicts:[];};
+const assertHeadRecorded=(rows:{path:string;loserSha256:string;retrievable:boolean}[],store:string,head:string):void=>{
+ expect(rows.filter(row=>row.path===path&&row.loserSha256===sha(head)&&row.retrievable).length).toBe(1);
+ expect(readFileSync(blobPathV1(store,sha(head)),"utf8")).toBe(head);
+};
+
+async function scenario(versions:readonly string[],local:string,applied:Applied,stampOffsetMs:number|null,rowAheadMs:number=0):Promise<{published:number;events:number;disk:string;lost:boolean;second:number;ledger:{path:string;loserSha256:string;retrievable:boolean}[];store:string}>{
  const store=temp("store"),source=temp("blobs"),tree=temp("tree"),now=Date.now();
  let previous:string|null=null;
  for(const [index,text] of versions.entries()){
@@ -38,7 +44,7 @@ async function scenario(versions:readonly string[],local:string,applied:Applied,
   const mid=readFileSync(file,"utf8");
   const events=(await readHeadV1(store,"c"))?.events??0;
   const second=(await publishOnceV1(replica,undefined,[path])).published;
-  return {published:first.published,events,disk:mid,lost:existsSync(join(tree,".cache","f","lost")),second};
+  return {published:first.published,events,disk:mid,lost:existsSync(join(tree,".cache","f","lost")),second,ledger:ledgerOf(tree),store};
  }finally{await closeReplicaV1(replica);dropBlindJournalV1(store);}
 }
 
@@ -52,9 +58,10 @@ test("case B: the previous version on the applied head, written by a file that p
  expect(result.published).toBe(0);expect(result.events).toBe(0);
 },120_000);
 
-test("case B: the previous version in a file older than the register row of the applied head, stamped after the head, is the old file and is not published",async()=>{
+test("case B: the previous version in a file older than the register row of the applied head, stamped after the head, goes out in a running replica: the content decides, not the stamp",async()=>{
  const result=await scenario(["one\n","two\n"],"one\n","head",5_000,10_000);
- expect(result.published).toBe(0);expect(result.events).toBe(0);
+ expect(result.published).toBe(1);expect(result.events).toBe(1);expect(result.disk).toBe("one\n");
+ assertHeadRecorded(result.ledger,result.store,"two\n");
 },120_000);
 
 test("a deliberate revert on the applied head, written after the head, still publishes",async()=>{
@@ -138,12 +145,12 @@ test("a held local file that changed again between the decision and the replacem
  }finally{await closeReplicaV1(replica);}
 },120_000);
 
-test("a synthetic stamp (below the floor of the stale-base policy) is no evidence: new content published as an edit on the head",async()=>{
+test("a synthetic stamp (below the floor of the stale-base policy) is no evidence: new content over a head this replica never applied is held, not published",async()=>{
  const result=await queuedOver(()=>1_700_000_001_000);
- expect(result.published).toBe(1);expect(result.held).toBe(false);expect(result.disk).toBe("work nobody had, saved again\n");
+ expect(result.published).toBe(0);
 },120_000);
 
-async function republished(local:string,stampMs:number):Promise<number>{
+async function republished(local:string,stampMs:number):Promise<{published:number;ledger:{path:string;loserSha256:string;retrievable:boolean}[];store:string}>{
  const store=temp("store"),source=temp("blobs"),tree=temp("tree"),now=Date.now();
  const base="a\n";
  const file0=join(source,sha(base));writeFileSync(file0,base);await writeBlobV1(store,"good",sha(base),file0);
@@ -157,14 +164,15 @@ async function republished(local:string,stampMs:number):Promise<number>{
   const target=join(tree,path);mkdirSync(dirname(target),{recursive:true});writeFileSync(target,base);
   setFile(replica,path,{...plain(head),mtimeMs:statSync(target).mtimeMs,seenMs:now});
   writeFileSync(target,local);const at=(now+stampMs)/1000;utimesSync(target,at,at);
-  return (await publishOnceV1(replica,undefined,[path])).published;
+  return {published:(await publishOnceV1(replica,undefined,[path])).published,ledger:ledgerOf(tree),store};
  }finally{await closeReplicaV1(replica);dropBlindJournalV1(store);}
 }
 
 test("case C: an edit written after the content began but before another origin republished it unchanged is an edit and publishes",async()=>{
- expect(await republished("a\nb\n",-600_000)).toBe(1);
+ expect((await republished("a\nb\n",-600_000)).published).toBe(1);
 },120_000);
 
-test("case C: a file older than the first event of its content is still a stale copy",async()=>{
- expect(await republished("a\nb\n",-7_200_000)).toBe(0);
+test("case C: a file older than the first event of its content goes out in a running replica: the content decides, not the stamp",async()=>{
+ const result=await republished("a\nb\n",-7_200_000);
+ expect(result.published).toBe(1);assertHeadRecorded(result.ledger,result.store,"a\n");
 },120_000);

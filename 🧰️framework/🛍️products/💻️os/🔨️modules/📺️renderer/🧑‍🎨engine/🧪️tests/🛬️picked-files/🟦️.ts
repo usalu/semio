@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { createWgpuPageHostIo } from "../../🎯️targets/🧊️wgpu/🚪️host-io/🟦️.ts";
-import { DOCUMENT_TRANSFER_NOTICE_LABELS_V1 } from "../../🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { DOCUMENT_TRANSFER_NOTICE_LABELS_V1, documentTransferNoticeTextV1 } from "../../🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { readSelectedFilesBoundedV1 } from "../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+import sizeLimit from "../🧫️fixtures/📏️import-size-limit/🔣️.json";
 import { createWgpuPickedFiles, WGPU_PICKED_FILE_CAPACITY, WGPU_PICKED_FILE_RANGE_MAX_BYTES } from "../../🎯️targets/🧊️wgpu/🛬️picked-files/🟦️.ts";
 
 const file = (name: string, text: string, type = ""): File => new File([text], name, { type });
@@ -72,7 +74,7 @@ describe("the file-open door's bounded pick", () => {
   };
 
   it("answers an oversized file as a named refusal, never as an empty pick", async () => {
-    expect(JSON.parse(await pickWith([file("big.step", "x".repeat(11))], 10))).toEqual({ refusal: { notice: "import-size-limit", file: "big.step" } });
+    expect(JSON.parse(await pickWith([file("big.step", "x".repeat(11))], 10))).toEqual({ refusal: { notice: "import-size-limit", file: "big.step", maximumBytes: 10 } });
   });
 
   it("answers a file within the bound as the picked files", async () => {
@@ -84,5 +86,38 @@ describe("the file-open door's bounded pick", () => {
     expect(label.en).toContain("{file}");
     expect(label.de).toContain("{file}");
     expect(label.en).not.toBe(label.de);
+    expect(label.en).toContain("{limit}");
+    expect(label.de).toContain("{limit}");
+  });
+
+  it("names the refused limit exactly as the shared fixture does, agreeing with Intl about the figure", () => {
+    for (const row of sizeLimit.cases) {
+      expect(documentTransferNoticeTextV1("import-size-limit", sizeLimit.file, "en", row.maximumBytes)).toBe(row.en);
+      expect(documentTransferNoticeTextV1("import-size-limit", sizeLimit.file, "de", row.maximumBytes)).toBe(row.de);
+      const mebi = row.maximumBytes >= 1_048_576;
+      const figure = (locale: string) => new Intl.NumberFormat(locale, { useGrouping: false, roundingMode: "floor", minimumFractionDigits: mebi ? 1 : 0, maximumFractionDigits: mebi ? 1 : 0 } as Intl.NumberFormatOptions).format(row.maximumBytes / (mebi ? 1_048_576 : 1024));
+      expect(row.en).toContain(`${figure("en")} ${mebi ? "MiB" : "KiB"}`);
+      expect(row.de).toContain(`${figure("de")} ${mebi ? "MiB" : "KiB"}`);
+    }
+  });
+});
+
+describe("a large picked file", () => {
+  const bytes = Uint8Array.from({ length: 4 * 1024 * 1024 + 5 }, (_, index) => (index * 31) % 251);
+  const read = (signal: AbortSignal, progress: () => void = () => {}) =>
+    readSelectedFilesBoundedV1([new File([bytes], "big.bin")], "dataUrl", bytes.length, { signal, progress });
+
+  it("is encoded in quanta exactly as Buffer encodes it", async () => {
+    const [opened] = await read(new AbortController().signal);
+    expect(opened!.contents).toBe(`data:application/octet-stream;base64,${Buffer.from(bytes).toString("base64")}`);
+  });
+
+  it("stops encoding when cancelled after the read", async () => {
+    const abort = new AbortController();
+    let seen = 0;
+    const pending = read(abort.signal, () => {
+      if (++seen === Math.ceil(bytes.length / (256 * 1024))) setTimeout(() => abort.abort(), 0);
+    });
+    await expect(pending).rejects.toThrow();
   });
 });

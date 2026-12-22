@@ -163,7 +163,7 @@ def plan(vector):
     group,settle=vector["group"],vector["settle"]
     base={"repo":group["repo"],"keep":None,"reap":[]}
     ds=group["daemons"]
-    if any(x["ageMs"] is None for x in ds): return dict(base,defer="unverified")
+    if group["runs"] is None or any(x["ageMs"] is None for x in ds): return dict(base,defer="unverified")
     if not ds: return dict(base,defer="single")
     youngest=min(x["ageMs"] for x in ds)
     if youngest<settle: return dict(base,defer="settling")

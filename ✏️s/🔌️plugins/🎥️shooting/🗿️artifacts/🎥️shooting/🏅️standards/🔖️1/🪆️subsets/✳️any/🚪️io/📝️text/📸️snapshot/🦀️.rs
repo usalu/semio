@@ -268,7 +268,7 @@ pub use snapshot_wire_codec::*;
 
 mod scene_native_codec {
 use super::*;
-use crate::{is_transparent_shooting_background, ShootingAsset, ShootingCamera, ShootingSavedCamera, ShootingSceneLighting, ShootingShot};
+use crate::{is_transparent_shooting_background, ShootingAsset, ShootingCamera, ShootingLayerMapping, ShootingSavedCamera, ShootingSceneLighting, ShootingShot};
 use semio_framework_pack_json::{json,Value};
 pub fn shooting_scene_svg(snapshot: &ShootingSnapshot) -> Result<(String, u32, u32), String> {
     let (drawing, width, height) = shooting_scene_to_semio_drawing(snapshot);
@@ -280,6 +280,22 @@ pub fn shooting_document_json_to_svg(value: &Value) -> Result<(String, u32, u32)
     let dsl_value: semio_framework_value::DslValue = semio_framework_pack_json::to_dsl_value(value);
     let snapshot: ShootingSnapshot = semio_framework_value::FromValue::from_value(dsl_value).map_err(|error| error.to_string())?;
     shooting_scene_svg(&snapshot)
+}
+
+/// 🗂️ Projects one layer mapping into the request, omitting the values the drawing's own style supplies.
+fn layer_mapping_request_value(mapping: &ShootingLayerMapping) -> Value {
+    let mut value = json!({ "source": mapping.source.as_str(), "visible": mapping.visible });
+    if let Some(fields) = value.as_object_mut() {
+        for (key, text) in [("target", &mapping.target), ("color", &mapping.color), ("fillColor", &mapping.fill_color)] {
+            if let Some(text) = text {
+                fields.insert(key, json!(text.as_str()));
+            }
+        }
+        if let Some(width) = mapping.width {
+            fields.insert("width", json!(width));
+        }
+    }
+    value
 }
 
 pub fn shooting_icon_render_request_json(snapshot: &ShootingSnapshot, shot: &ShootingShot, asset: &ShootingAsset, fallback_camera: &ShootingCamera, scene_fit: bool) -> String {
@@ -344,7 +360,11 @@ pub fn shooting_icon_render_request_json(snapshot: &ShootingSnapshot, shot: &Sho
                 "hiddenWidth": drawing.hidden_width,
                 "outlineWidth": drawing.outline_width,
                 "lineEasing": drawing.line_easing,
-                "mergeLines": drawing.merge_lines,
+                "creaseAngle": drawing.crease_angle,
+                "intersectionLines": drawing.intersection_lines,
+                "fillStyle": drawing.fill_style.as_str(),
+                "fillTones": drawing.fill_tones,
+                "layerMappings": drawing.layer_mappings.iter().map(layer_mapping_request_value).collect::<Vec<Value>>(),
             });
             if let (Some(fields), Some(color)) = (style.as_object_mut(), drawing.fill_color.as_deref()) {
                 fields.insert("fillColor", json!(color));

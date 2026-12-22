@@ -31,7 +31,12 @@
   "preview": "layout-preview",
   "sharedActions": [
     "setActivePage",
-    "setCamera"
+    "setCamera",
+    "zoomToPage"
+  ],
+  "blueprintActions": [
+    "zoomToSelection",
+    "setWindowOption"
   ],
   "preflightTargets": [
     {

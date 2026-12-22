@@ -137,6 +137,8 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
         let before = cx.retained_progress();
         let reserved_before = cx.reserved_return_progress();
         let mut spent = empty;
+        let started = cx.now_us();
+        let slice = semio_framework_trace::scaled_step_budget_us(semio_plugin_instance_ladders::MAINTENANCE_PASS_SLICE_US, cx.deadline_us().saturating_sub(started.unwrap_or_default()));
         loop {
             let reserved = original_lifecycle_delta(reserved_before, cx.reserved_return_progress())?;
             let fresh = original_lifecycle_delta(reserved, spent)?;
@@ -151,6 +153,9 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
             spent = original_lifecycle_delta(before, cx.retained_progress())?;
             if !matches!(step, PluginLifecycleStep::Progress(progress) if progress.copied_items != 0) {
                 return Ok(if spent == empty { step } else { PluginLifecycleStep::Progress(spent) });
+            }
+            if !semio_plugin_instance_ladders::maintenance_pass_open(spent.copied_items, started.zip(cx.now_us()).map(|(start, now)| now.saturating_sub(start)), slice) {
+                return Ok(PluginLifecycleStep::Progress(spent));
             }
         }
     }

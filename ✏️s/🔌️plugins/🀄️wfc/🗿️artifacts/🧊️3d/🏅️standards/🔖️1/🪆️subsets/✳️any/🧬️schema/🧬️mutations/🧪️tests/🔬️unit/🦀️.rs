@@ -6,7 +6,7 @@ use crate::standards::v1::subsets::any::schema::mutations::*;
 use crate::diff::Wfc3dDiff;
 use crate::schema::snapshot::{Color, GraphRule, Slot3d, SlotEdge, Tile, TileMedia3d, Wfc3dSnapshot};
 use protocol::SemanticMutation;
-use semio_framework_test_fixtures::fixture_path;
+use semio_framework_test_fixtures::{fixture_path, fixture_text};
 use vcs::apply_mutation;
 
 //#region 🧸️Fixtures
@@ -24,6 +24,14 @@ pub fn fixture_base_pinned() -> Wfc3dSnapshot {
     snapshot
 }
 
+/// 🚧️ `fixture_base` with `room-a` restricted to both tiles.
+pub fn fixture_base_restricted() -> Wfc3dSnapshot {
+    let mut snapshot = fixture_base();
+    let index = snapshot.slots.iter().position(|slot| slot.id == "room-a").expect("room-a exists");
+    snapshot.slots[index].restricted_tile_ids = vec!["corridor".into(), "room".into()];
+    snapshot
+}
+
 /// 🧸️ Every committed case, as `(mutation directory, case directory, base, mutation)`. The fixture
 /// generator and the aggregate round-trip law read the SAME table, so a case can never exist in one
 /// and be missing from the other.
@@ -36,7 +44,7 @@ pub fn fixture_cases() -> Vec<(&'static str, &'static str, Wfc3dSnapshot, Wfc3dM
             "🧩️create-slot",
             "🧩️inserts",
             fixture_base(),
-            create_slot(crate::schema::snapshot::canonical_slot_index(&fixture_base(), "room-c"), Slot3d { id: "room-c".into(), x: 3.0, y: 0.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None }),
+            create_slot(crate::schema::snapshot::canonical_slot_index(&fixture_base(), "room-c"), Slot3d { id: "room-c".into(), x: 3.0, y: 0.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() }),
         ),
         ("🕳️delete-slot", "🕳️removes", fixture_base(), delete_slot("room-a".into())),
         ("🚚️move-slot", "🚚️lifts-room-b-one-storey", fixture_base(), move_slot("room-b".into(), 2.0, 1.0, 0.0)),
@@ -50,6 +58,9 @@ pub fn fixture_cases() -> Vec<(&'static str, &'static str, Wfc3dSnapshot, Wfc3dM
         ("✂️disconnect-slots", "✂️severs", fixture_base(), disconnect_slots("edge-corridor-b".into())),
         ("📌️pin-slot", "📌️pins-room-a-to-the-room-tile", fixture_base(), pin_slot("room-a".into(), "room".into())),
         ("📍️unpin-slot", "📍️releases-the-pin-on-room-a", fixture_base_pinned(), unpin_slot("room-a".into())),
+        ("🚧️restrict-slot", "🚧️narrows-room-a-to-the-room-tile", fixture_base(), restrict_slot("room-a".into(), vec!["room".into()])),
+        ("🚧️restrict-slot", "🔓️lifts-the-restriction-on-room-a", fixture_base_restricted(), restrict_slot("room-a".into(), Vec::new())),
+        ("🗑️delete-tile", "🧹️narrows-the-restriction-on-room-a", fixture_base_restricted(), delete_tile("corridor".into())),
         ("🀄️create-tile", "🀄️adds", fixture_base(), create_tile(crate::schema::snapshot::canonical_tile_index(&fixture_base(), "stair"), stair)),
         ("🗑️delete-tile", "🗑️drops", fixture_base(), delete_tile("corridor".into())),
         ("⚖️change-tile-weight", "⚖️raises", fixture_base(), change_tile_weight("room".into(), 5.0)),
@@ -87,7 +98,7 @@ fn dispatch_registers_semantic_descriptors_with_approved_verbs() {
     for kind in Wfc3dMutation::kinds() {
         assert!(protocol::is_approved_verb(kind.verb), "verb '{}' must be in APPROVED_VERBS", kind.verb);
     }
-    assert_eq!(Wfc3dMutation::kinds().len(), 21);
+    assert_eq!(Wfc3dMutation::kinds().len(), 22);
 }
 
 #[test]
@@ -97,7 +108,7 @@ fn the_kinds_constant_matches_the_dispatch_roster_in_declaration_order() {
 }
 
 /// ↩️ THE point-invertibility law: apply, then apply every step of `inverse()` (listed in undo order, so reversed), and the document is
-/// byte-identical to what it was — for every one of the twenty-one kinds, including the two that
+/// byte-identical to what it was — for every one of the twenty-two kinds, including the two that
 /// cascade.
 #[test]
 fn every_mutation_inverse_restores_its_own_base_exactly() {
@@ -173,6 +184,46 @@ fn a_duplicate_id_is_fatal() {
     assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.duplicate-id"));
 }
 //#endregion 🔖️Laws
+
+/// 🚧️ A restriction is canonicalised by its builder, an unknown tile or slot is refused and an unchanged list warns.
+#[test]
+fn restrict_slot_canonicalises_refuses_and_warns() {
+    let base = fixture_base_restricted();
+    assert_eq!(restrict_slot("room-a".into(), vec!["room".into(), "corridor".into(), "room".into()]), restrict_slot("room-a".into(), vec!["corridor".into(), "room".into()]));
+    let code = |mutation: Wfc3dMutation| <Wfc3dMutation as ColdMutation<Wfc3dSnapshot>>::diff(&mutation, &base).messages().first().map(|message| message.code.0.clone());
+    assert_eq!(code(restrict_slot("ghost".into(), Vec::new())).as_deref(), Some("mutation.target-missing"));
+    assert_eq!(code(restrict_slot("room-a".into(), vec!["ghost".into()])).as_deref(), Some("mutation.target-missing"));
+    assert_eq!(code(restrict_slot("room-a".into(), vec!["room".into(), "corridor".into()])).as_deref(), Some("mutation.no-op"));
+    assert_eq!(code(restrict_slot("room-b".into(), Vec::new())).as_deref(), Some("mutation.no-op"));
+}
+
+/// 🧫️ The committed vectors that have no leaf test of their own hold: diff, outcome codes and after-snapshot.
+#[test]
+fn committed_restriction_vectors_hold() {
+    macro_rules! vector {
+        ($directory:literal) => {
+            (
+                fixture_text!(concat!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/", $directory, "/📸️snapshot/⬅️before/🔣️.json")),
+                fixture_text!(concat!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/", $directory, "/🦠️mutation/🔣️.json")),
+                fixture_text!(concat!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/", $directory, "/🔺️diff/🔣️.json")),
+                fixture_text!(concat!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/", $directory, "/📸️snapshot/➡️after/🔣️.json")),
+            )
+        };
+    }
+    for (before, mutation, diff, after) in [
+        vector!("🚧️restrict-slot/🔓️lifts-the-restriction-on-room-a"),
+        vector!("🚧️restrict-slot/⛔️refuses-an-unknown-tile"),
+        vector!("🗑️delete-tile/🧹️narrows-the-restriction-on-room-a"),
+    ] {
+        let decode = |text: &str| semio_framework_pack_json::from_json_str::<Wfc3dSnapshot>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("snapshot decodes");
+        let base = decode(before);
+        let mutation: Wfc3dMutation = semio_framework_pack_json::from_json_str(mutation, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes");
+        let expected: Wfc3dDiff = semio_framework_pack_json::from_json_str(diff, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("diff decodes");
+        let raised = <Wfc3dMutation as ColdMutation<Wfc3dSnapshot>>::diff(&mutation, &base);
+        assert_eq!(raised.diff(), &expected);
+        assert_eq!(apply_mutation(&base, &mutation).expect("applies").0, decode(after));
+    }
+}
 
 //#region 🏭️EvidenceGenerator
 /// 🏭️ Writes every case's committed quintet from the SAME table the laws above read. Ignored by

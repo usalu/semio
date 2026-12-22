@@ -2,15 +2,15 @@
  "$schema": "http://json-schema.org/draft-07/schema#",
  "$id": "https://semio.tech/framework/products/repo/build/remote-execution/sidecar/ready/green-heal.json",
  "title": "Ready Green Heal",
- "description": "EN: Every edit of a contract file (the five files the green receipts bind) makes every published green generation incompatible with the checkout until some host builds and publishes again. The heal watcher of the readiness role closes that gap without a coordinator: each eligible host compares the contract digests of its live checkout with the newest verified receipt; when none is compatible it waits until the contracts and the tree were quiet (`settleMilliseconds`, never longer than `settleMaximumMilliseconds`), waits its own place in a deterministic order (`electionWindowMilliseconds` times a rank derived from the contract set and the origin), and claims the contract set in the fleet store by creating `claim-<n>` (an exclusive create: exactly one host wins each number). The holder renews `beat-<n>` every `beatMilliseconds`; a claim without a beat for `leaseMilliseconds` is abandoned and the next number is claimable at once. The holder runs the install with the source `heal` (it adopts a compatible generation that appeared meanwhile, else compiles the live tree and publishes the generation), reports progress in `green-heal.json` and the log, stops when the contract set moves, a compatible receipt appears or the role stops, and ends the claim with `outcome-<n>` (published, failed with its cause, cancelled). A failure files a fleet blocker with the cause, the next attempt waits an exponential back-off (`backoffBaseMilliseconds` doubling up to `backoffMaximumMilliseconds`), and after `maximumAttempts` failures the set is left to the next contract edit. A cancellation costs no attempt. DE: Jede Änderung einer Vertragsdatei (der fünf Dateien, die die grünen Quittungen binden) macht jede veröffentlichte grüne Generation mit dem Checkout unverträglich, bis irgendein Rechner wieder baut und veröffentlicht. Der Heilungs-Wächter der Bereitschaftsrolle schließt diese Lücke ohne Koordinator: Jeder taugliche Rechner vergleicht die Vertrags-Digests seines lebenden Checkouts mit der neuesten geprüften Quittung; ist keine verträglich, wartet er, bis Verträge und Baum ruhig waren (`settleMilliseconds`, nie länger als `settleMaximumMilliseconds`), wartet seinen eigenen Platz in einer deterministischen Reihenfolge ab (`electionWindowMilliseconds` mal ein aus Vertragssatz und Herkunft abgeleiteter Rang) und beansprucht den Vertragssatz im Flottenspeicher durch Anlegen von `claim-<n>` (exklusives Anlegen: genau ein Rechner gewinnt jede Nummer). Der Halter erneuert `beat-<n>` alle `beatMilliseconds`; eine Beanspruchung ohne Schlag seit `leaseMilliseconds` ist verlassen und die nächste Nummer sofort beanspruchbar. Der Halter führt die Installation mit der Quelle `heal` aus (sie übernimmt eine inzwischen erschienene verträgliche Generation, sonst kompiliert sie den lebenden Baum und veröffentlicht die Generation), meldet den Fortschritt in `green-heal.json` und im Protokoll, bricht ab, wenn sich der Vertragssatz bewegt, eine verträgliche Quittung erscheint oder die Rolle endet, und beendet die Beanspruchung mit `outcome-<n>` (published, failed mit Ursache, cancelled). Ein Fehlschlag meldet einen Flotten-Blocker mit der Ursache, der nächste Versuch wartet eine exponentielle Wartezeit (`backoffBaseMilliseconds`, verdoppelt bis `backoffMaximumMilliseconds`), und nach `maximumAttempts` Fehlschlägen bleibt der Satz der nächsten Vertragsänderung überlassen. Ein Abbruch kostet keinen Versuch.",
+ "description": "EN: Every edit of a contract file (the five files the green receipts bind) makes every published green generation incompatible with the checkout until some host builds and publishes again. The heal watcher of the readiness role closes that gap without a coordinator: each eligible host compares the contract digests of its live checkout with the newest verified receipt; when none is compatible it waits until the contracts and the tree were quiet (`settleMilliseconds`, never longer than `settleMaximumMilliseconds`), waits its own place in a deterministic order (`electionWindowMilliseconds` times a rank derived from the contract set and the origin), and claims the contract set in the fleet store by creating `claim-<n>` (an exclusive create: exactly one host wins each number). The holder renews `beat-<n>` every `beatMilliseconds`; a claim without a beat for `leaseMilliseconds` is abandoned and the next number is claimable at once. The heal is no process of its own: the readiness loop of the holder runs its installing stage (`command.stage`) as the heal run, with the install source `heal` (it adopts a compatible generation that appeared meanwhile, else compiles the live tree and publishes the generation), under the same supervision, containment and adoption as every stage, and never starts a second install beside it. The holder records the run in `flightName` below `localDirectory`; a role that restarts takes the run over from that record (it keeps beating, and whichever role sees the stage end writes the one outcome), a claim of the origin that no record names gets the outcome `cancelled` with the reason `abandoned`. The holder reports progress in `green-heal.json`, ends the claim as cancelled when the contract set moves or a compatible receipt appears (the stage run goes on as an ordinary install), and ends it with `outcome-<n>` (published, failed with its cause, cancelled) when the stage run ends. A failure files a fleet blocker with the cause, the next attempt waits an exponential back-off (`backoffBaseMilliseconds` doubling up to `backoffMaximumMilliseconds`), and after `maximumAttempts` failures the set is left to the next contract edit. A cancellation costs no attempt. DE: Jede Änderung einer Vertragsdatei (der fünf Dateien, die die grünen Quittungen binden) macht jede veröffentlichte grüne Generation mit dem Checkout unverträglich, bis irgendein Rechner wieder baut und veröffentlicht. Der Heilungs-Wächter der Bereitschaftsrolle schließt diese Lücke ohne Koordinator: Jeder taugliche Rechner vergleicht die Vertrags-Digests seines lebenden Checkouts mit der neuesten geprüften Quittung; ist keine verträglich, wartet er, bis Verträge und Baum ruhig waren (`settleMilliseconds`, nie länger als `settleMaximumMilliseconds`), wartet seinen eigenen Platz in einer deterministischen Reihenfolge ab (`electionWindowMilliseconds` mal ein aus Vertragssatz und Herkunft abgeleiteter Rang) und beansprucht den Vertragssatz im Flottenspeicher durch Anlegen von `claim-<n>` (exklusives Anlegen: genau ein Rechner gewinnt jede Nummer). Der Halter erneuert `beat-<n>` alle `beatMilliseconds`; eine Beanspruchung ohne Schlag seit `leaseMilliseconds` ist verlassen und die nächste Nummer sofort beanspruchbar. Die Heilung ist kein eigener Prozess: die Bereitschaftsschleife des Halters führt ihre installierende Stufe (`command.stage`) als Heillauf aus, mit der Installationsquelle `heal` (sie übernimmt eine inzwischen erschienene verträgliche Generation, sonst kompiliert sie den lebenden Baum und veröffentlicht die Generation), unter derselben Aufsicht, Eindämmung und Übernahme wie jede Stufe, und startet nie eine zweite Installation daneben. Der Halter vermerkt den Lauf in `flightName` unter `localDirectory`; eine neu startende Rolle übernimmt den Lauf aus diesem Vermerk (sie schlägt weiter, und die Rolle, die das Ende der Stufe sieht, schreibt das eine Ergebnis), eine Beanspruchung der Herkunft, die kein Vermerk nennt, erhält das Ergebnis `cancelled` mit dem Grund `abandoned`. Der Halter meldet den Fortschritt in `green-heal.json`, beendet die Beanspruchung als abgebrochen, wenn sich der Vertragssatz bewegt oder eine verträgliche Quittung erscheint (der Stufenlauf geht als gewöhnliche Installation weiter), und beendet sie mit `outcome-<n>` (published, failed mit Ursache, cancelled), wenn der Stufenlauf endet. Ein Fehlschlag meldet einen Flotten-Blocker mit der Ursache, der nächste Versuch wartet eine exponentielle Wartezeit (`backoffBaseMilliseconds`, verdoppelt bis `backoffMaximumMilliseconds`), und nach `maximumAttempts` Fehlschlägen bleibt der Satz der nächsten Vertragsänderung überlassen. Ein Abbruch kostet keinen Versuch.",
  "definitions": {
   "Policy": {
    "const": {
     "version": 1,
     "directory": ["v1", "fleet", "green-heal"],
     "statusName": "green-heal.json",
-    "logDirectory": [".cache", "f", "green-heal"],
-    "logName": "install.log",
+    "localDirectory": [".cache", "f", "green-heal"],
+    "flightName": "flight.json",
     "claimPrefix": "claim-",
     "beatPrefix": "beat-",
     "outcomePrefix": "outcome-",
@@ -85,8 +85,8 @@
       "de": "[green-heal] dieser Rechner darf jetzt nicht bauen ({reason})"
      },
      "claimed": {
-      "en": "[green-heal] this host claimed contract set {set} (claim {number}) and builds the green generation",
-      "de": "[green-heal] dieser Rechner hat den Vertragssatz {set} beansprucht (Beanspruchung {number}) und baut die grüne Generation"
+      "en": "[green-heal] this host claimed contract set {set} (claim {number}); its readiness loop runs the installing stage as the heal run",
+      "de": "[green-heal] dieser Rechner hat den Vertragssatz {set} beansprucht (Beanspruchung {number}); seine Bereitschaftsschleife führt die installierende Stufe als Heillauf aus"
      },
      "lost": {
       "en": "[green-heal] another host claimed contract set {set} first (claim {number})",
@@ -116,12 +116,16 @@
       "en": "no repo binary is installed to run the heal install",
       "de": "es ist kein repo-Programm für die Heilungs-Installation installiert"
      },
+     "resumed": {
+      "en": "[green-heal] this role takes over the heal run of contract set {set} (claim {number}) that an earlier role of this host started",
+      "de": "[green-heal] diese Rolle übernimmt den Heillauf des Vertragssatzes {set} (Beanspruchung {number}), den eine frühere Rolle dieses Rechners gestartet hat"
+     },
      "cancelled": {
       "en": "[green-heal] the heal install of contract set {set} was cancelled: {reason}",
       "de": "[green-heal] die Heilungs-Installation des Vertragssatzes {set} wurde abgebrochen: {reason}"
      },
      "reasons": {
-      "stopped": {"en": "the role stops", "de": "die Rolle endet"},
+      "abandoned": {"en": "the role that claimed it ended before its heal run reported, and no role of this host owns the run", "de": "die Rolle, die ihn beanspruchte, endete, bevor ihr Heillauf berichtete, und keine Rolle dieses Rechners besitzt den Lauf"},
       "compatible": {"en": "a compatible green generation appeared", "de": "eine verträgliche grüne Generation ist erschienen"},
       "moved": {"en": "the contract files moved", "de": "die Vertragsdateien haben sich bewegt"}
      },
@@ -191,6 +195,22 @@
      "cause": {"type": "string"},
      "exit": {"type": ["integer", "null"]},
      "lines": {"type": "array", "items": {"type": "string"}}
+    }
+   }
+  },
+  "Flight": {
+   "const": {
+    "type": "object",
+    "required": ["version", "number", "origin", "set", "triple", "directory", "claimedMs"],
+    "additionalProperties": false,
+    "properties": {
+     "version": {"const": 1},
+     "number": {"type": "integer", "minimum": 1},
+     "origin": {"type": "string", "minLength": 1},
+     "set": {"type": "string", "minLength": 1},
+     "triple": {"type": "string", "minLength": 1},
+     "directory": {"type": "string", "minLength": 1},
+     "claimedMs": {"type": "integer", "minimum": 0}
     }
    }
   },

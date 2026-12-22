@@ -130,6 +130,12 @@ pub mod editor {
                 pub mod tests;
             }
             #[path = "."]
+            pub mod world_pointer_up {
+                #[cfg(test)]
+                #[path = "../../../../../../../🎮️commands/🌎️world-pointer-up/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
+            #[path = "."]
             pub mod arm_utility {
                 #[cfg(test)]
                 #[path = "../../../../../../../🎮️commands/🛠️arm-utility/🧪️tests/🔬️unit/🦀️.rs"]

@@ -39,6 +39,10 @@ impl SharedUtf8 {
     pub fn len(&self)->usize {self.as_str().len()}
     pub fn is_empty(&self)->bool {self.as_str().is_empty()}
     pub fn has_owner(&self)->bool {self.0.is_some()}
+    /// 🔗️ Tests whether both aliases own the same original UTF-8 allocation.
+    pub fn same_allocation(&self, other: &Self) -> bool {
+        self.0.as_ref().zip(other.0.as_ref()).is_some_and(|(left, right)| Arc::ptr_eq(left, right))
+    }
     pub fn original_allocation_bytes(&self)->usize {self.0.as_ref().map_or(0,|source|shared_retirement_allocation_bytes::<String>()+source.capacity())}
 }
 impl PartialEq for SharedUtf8 {fn eq(&self,other:&Self)->bool{self.as_str()==other.as_str()}}

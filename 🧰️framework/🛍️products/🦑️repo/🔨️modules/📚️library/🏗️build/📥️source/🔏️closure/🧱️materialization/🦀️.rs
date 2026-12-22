@@ -1,4 +1,4 @@
-//! 🧱️ Bounded materialization of the authorized source inventory into the existing canonical snapshot.
+//! 🧱️ Bounded materialization of the authorized source inventory into the content store and its canonical manifest.
 
 use semio_framework_hash::{hex_lower, Sha256};
 use semio_framework_schema_validator::{OwnedJsonSchemaValidator, SchemaError};
@@ -162,22 +162,30 @@ fn ancestry(path: &Path, known: &mut HashMap<PathBuf, (u64, u64)>, cancelled: &d
     Ok(())
 }
 
-struct Snapshot {
-    output: BufWriter<File>,
-    hash: Sha256,
-    bytes: usize,
+struct Manifest {
+    rows: Vec<String>,
 }
 
-impl Snapshot {
-    fn append(&mut self, data: &[u8]) -> io::Result<()> {
-        if data.len() > limit("maximumSnapshotBytes") - self.bytes { return Err(invalid("Source snapshot exceeds its bound")); }
-        self.output.write_all(data)?;
-        self.hash.update(data);
-        self.bytes += data.len();
-        Ok(())
-    }
+fn content_path(directory: &Path, sha256: &str) -> PathBuf {
+    directory.join("contents").join(&sha256[..2]).join(sha256)
+}
 
-    fn write_image(&mut self, mut file: &File, count: usize, buffer: &mut [u8], encoded: &mut [u8], cancelled: &dyn Fn() -> bool) -> io::Result<String> {
+/// 🗃️ Streams one source file into the content store while hashing it: a content the store already holds is only verified and its time renewed; a new one is written to a private temporary file, checked against the declared hash, made read-only and renamed into place, so a crash leaves nothing but a temporary file and a changed source leaves nothing at all.
+fn store_image(mut file: &File, count: usize, expected: &str, directory: &Path, buffer: &mut [u8], cancelled: &dyn Fn() -> bool) -> io::Result<()> {
+    let target = content_path(directory, expected);
+    let held = target.metadata().map(|facts| facts.is_file() && facts.len() == count as u64).unwrap_or(false);
+    let temporary_directory = directory.join("contents").join(".tmp");
+    let temporary = temporary_directory.join(format!("{}-{}", std::process::id(), expected));
+    let mut sink = if held {
+        None
+    } else {
+        std::fs::create_dir_all(&temporary_directory)?;
+        let mut options = OpenOptions::new();
+        options.write(true).create(true).truncate(true);
+        #[cfg(unix)] { use std::os::unix::fs::OpenOptionsExt; options.mode(0o600); }
+        Some(BufWriter::with_capacity(buffer.len(), options.open(&temporary)?))
+    };
+    let result = (|| {
         let mut hash = Sha256::new();
         let mut left = count;
         while left > 0 {
@@ -185,14 +193,34 @@ impl Snapshot {
             let read = left.min(buffer.len());
             file.read_exact(&mut buffer[..read])?;
             hash.update(&buffer[..read]);
-            let written = semio_framework_io_base64::base64_standard_encode_into(&buffer[..read], encoded)
-                .map_err(io::Error::other)?;
-            self.append(&encoded[..written])?;
+            if let Some(output) = sink.as_mut() { output.write_all(&buffer[..read])?; }
             left -= read;
         }
         if file.read(&mut [0])? != 0 { return Err(invalid("Source grew while read")); }
-        Ok(hex_lower(&hash.finalize()))
+        if hex_lower(&hash.finalize()) != expected { return Err(invalid("Source changed after inventory")); }
+        if let Some(output) = sink.as_mut() {
+            output.flush()?;
+            output.get_ref().sync_all()?;
+        }
+        Ok(())
+    })();
+    if result.is_err() || held {
+        drop(sink);
+        let _ = std::fs::remove_file(&temporary);
+        if result.is_ok() { if let Ok(stored) = File::open(&target) { let _ = stored.set_modified(std::time::SystemTime::now()); } }
+        return result;
     }
+    drop(sink);
+    #[cfg(unix)] {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&temporary, std::fs::Permissions::from_mode(0o444))?;
+    }
+    std::fs::create_dir_all(target.parent().unwrap())?;
+    if let Err(error) = std::fs::rename(&temporary, &target) {
+        let _ = std::fs::remove_file(&temporary);
+        if !target.is_file() { return Err(error); }
+    }
+    Ok(())
 }
 
 fn materialize(source: &str, cancelled: &dyn Fn() -> bool) -> io::Result<Value> {
@@ -201,8 +229,9 @@ fn materialize(source: &str, cancelled: &dyn Fn() -> bool) -> io::Result<Value> 
     let entry = text(&request, "entry")?;
     relative(&entry)?;
     let output_name = text(&request, "output")?;
-    let (root_path, output_path) = (Path::new(&root), Path::new(&output_name));
-    if !bounded(root_path) || !bounded(output_path) { return Err(invalid("Bounded absolute inventory paths required")); }
+    let contents_name = text(&request, "contents")?;
+    let (root_path, output_path, contents_path) = (Path::new(&root), Path::new(&output_name), Path::new(&contents_name));
+    if !bounded(root_path) || !bounded(output_path) || !bounded(contents_path) { return Err(invalid("Bounded absolute inventory paths required")); }
     let rows: Vec<Fields<'_>> = serde_json::from_str(request["files"].get()).map_err(io::Error::other)?;
     let mut known = HashMap::new();
     ancestry(root_path, &mut known, cancelled)?;
@@ -212,18 +241,17 @@ fn materialize(source: &str, cancelled: &dyn Fn() -> bool) -> io::Result<Value> 
     #[cfg(unix)] { use std::os::unix::fs::OpenOptionsExt; options.mode(0o600); }
     let output = options.open(output_path)?;
     let result = (|| {
-        let mut snapshot = Snapshot { output: BufWriter::with_capacity(limit("readChunkBytes"), output), hash: Sha256::new(), bytes: 0 };
-        snapshot.append(format!("{{\"version\":1,\"root\":{},\"entry\":{},\"files\":[", json!(root), json!(entry)).as_bytes())?;
         let chunk = limit("readChunkBytes") / 3 * 3;
         let mut buffer = vec![0; chunk];
-        let mut encoded = vec![0; chunk / 3 * 4];
+        let mut manifest = Manifest { rows: Vec::with_capacity(rows.len()) };
         let mut total = 0;
         let mut previous = String::new();
         let mut entry_seen = false;
-        for (index, row) in rows.iter().enumerate() {
+        for row in rows.iter() {
             check(cancelled)?;
             let path = text(row, "path")?;
             let expected = text(row, "sha256")?;
+            if expected.len() != 64 || !expected.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) { return Err(invalid("Invalid inventory digest")); }
             let name = root_path.join(relative(&path)?);
             if !bounded(&name) || path <= previous { return Err(invalid("Original sorted inventory required")); }
             entry_seen |= path == entry;
@@ -235,15 +263,12 @@ fn materialize(source: &str, cancelled: &dyn Fn() -> bool) -> io::Result<Value> 
             }
             let file = source_file(&name)?;
             if file_stamp(&file)? != before { return Err(invalid("Source descriptor changed")); }
-            if index != 0 { snapshot.append(b",")?; }
-            snapshot.append(format!("{{\"path\":{},\"sha256\":{},\"base64\":\"", json!(path), json!(expected)).as_bytes())?;
-            let actual = snapshot.write_image(&file, count, &mut buffer, &mut encoded, cancelled)?;
-            if actual != expected || file_stamp(&file)? != before || named_stamp(&name, false)? != before {
+            store_image(&file, count, &expected, contents_path, &mut buffer, cancelled)?;
+            if file_stamp(&file)? != before || named_stamp(&name, false)? != before {
                 return Err(invalid("Source changed after inventory"));
             }
-            snapshot.append(b"\",\"imports\":")?;
-            snapshot.append(row["imports"].get().as_bytes())?;
-            snapshot.append(b"}")?;
+            let imports: BTreeMap<String, String> = serde_json::from_str(row["imports"].get()).map_err(io::Error::other)?;
+            manifest.rows.push(format!("{{\"path\":{},\"sha256\":{},\"size\":{},\"imports\":{}}}", json!(path), json!(expected), count, serde_json::to_string(&imports).map_err(io::Error::other)?));
             total += count;
             previous = path;
         }
@@ -254,12 +279,17 @@ fn materialize(source: &str, cancelled: &dyn Fn() -> bool) -> io::Result<Value> 
             if identity != (stamp.device, stamp.inode) { return Err(invalid("Source ancestry changed")); }
         }
         check(cancelled)?;
-        snapshot.append(b"]}")?;
-        snapshot.output.flush()?;
-        snapshot.output.get_ref().sync_all()?;
+        let text = format!("{{\"version\":1,\"root\":{},\"entry\":{},\"files\":[{}]}}", json!(root), json!(entry), manifest.rows.join(","));
+        if text.len() > limit("maximumSnapshotBytes") { return Err(invalid("Source manifest exceeds its bound")); }
+        let mut sink = BufWriter::new(output);
+        sink.write_all(text.as_bytes())?;
+        sink.flush()?;
+        sink.get_ref().sync_all()?;
         check(cancelled)?;
-        if file_stamp(snapshot.output.get_ref())? != named_stamp(output_path, false)? { return Err(invalid("Snapshot output changed")); }
-        Ok(json!({"version":1,"bytes":snapshot.bytes,"sha256":hex_lower(&snapshot.hash.finalize())}))
+        if file_stamp(sink.get_ref())? != named_stamp(output_path, false)? { return Err(invalid("Snapshot output changed")); }
+        let mut hash = Sha256::new();
+        hash.update(text.as_bytes());
+        Ok(json!({"version":1,"bytes":text.len(),"sha256":hex_lower(&hash.finalize())}))
     })();
     if result.is_err() { let _ = std::fs::remove_file(output_path); }
     result
@@ -278,7 +308,7 @@ fn interruption_during_the_image_retires_partial_output() {
     sha.update(&bytes);
     let output = scratch.join("output.json");
     std::fs::write(scratch.join("entry.ts"), &bytes).unwrap();
-    let request = json!({"version":1,"root":scratch,"entry":"entry.ts","output":output,"files":[{"path":"entry.ts","sha256":hex_lower(&sha.finalize()),"imports":{}}]});
+    let request = json!({"version":1,"root":scratch,"entry":"entry.ts","output":output,"contents":scratch.join("store"),"files":[{"path":"entry.ts","sha256":hex_lower(&sha.finalize()),"imports":{}}]});
     let calls = Cell::new(0);
     let result = materialize(&request.to_string(), &|| {
         if output.metadata().is_err() { return false; }
@@ -301,4 +331,54 @@ fn materializer_interruption_status_uses_operator_cancellation() {
         let result = Err(io::Error::from(io::ErrorKind::Interrupted));
         assert_eq!(materialization_status(result, &cancelled, unavailable), row["expected"].as_i64().unwrap() as i32);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn manifest_and_contents_equal_the_shared_vector() {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let vector: Value = serde_json::from_str(include_str!("🧪️tests/manifest.json")).unwrap();
+    let test_root = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let scratch = test_root.canonicalize().unwrap().join(format!("semio-v-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
+    std::fs::create_dir(&scratch).unwrap();
+    let mut rows = Vec::new();
+    for file in vector["files"].as_array().unwrap() {
+        let path = file["path"].as_str().unwrap();
+        let content = file["content"].as_str().unwrap();
+        std::fs::write(scratch.join(path), content).unwrap();
+        let mut sha = Sha256::new();
+        sha.update(content.as_bytes());
+        rows.push(json!({"path":path,"sha256":hex_lower(&sha.finalize()),"imports":file["imports"]}));
+    }
+    let contents = scratch.join("store");
+    let request = |output: &str| json!({"version":1,"root":scratch,"entry":vector["entry"],"output":scratch.join(output),"contents":contents,"files":rows}).to_string();
+    let receipt = materialize(&request("first.json"), &|| false).unwrap();
+    let expected = vector["expected"].as_str().unwrap().replace("@ROOT@", scratch.to_str().unwrap());
+    let written = std::fs::read_to_string(scratch.join("first.json")).unwrap();
+    let second = materialize(&request("second.json"), &|| false).unwrap();
+    let mut stored = 0;
+    for row in &rows {
+        let sha = row["sha256"].as_str().unwrap();
+        let bytes = std::fs::read(content_path(&contents, sha)).unwrap();
+        stored += 1;
+        #[cfg(unix)] {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(content_path(&contents, sha)).unwrap().permissions().mode() & 0o222, 0);
+        }
+        let mut check = Sha256::new();
+        check.update(&bytes);
+        assert_eq!(hex_lower(&check.finalize()), sha);
+    }
+    let leftovers = std::fs::read_dir(contents.join("contents").join(".tmp")).map(|dir| dir.count()).unwrap_or(0);
+    std::fs::write(scratch.join("z.ts"), "changed").unwrap();
+    let changed = materialize(&request("third.json"), &|| false);
+    let retired = !scratch.join("third.json").exists();
+    std::fs::remove_dir_all(&scratch).unwrap();
+    assert_eq!(written, expected);
+    assert_eq!(receipt["sha256"], second["sha256"]);
+    assert_eq!(receipt["bytes"].as_u64().unwrap() as usize, expected.len());
+    assert_eq!(stored, 3);
+    assert_eq!(leftovers, 0);
+    assert!(changed.is_err());
+    assert!(retired);
 }

@@ -129,7 +129,23 @@ impl<const N: usize> PackageAssetCoordinator<N> {
 }
 
 impl<const N: usize> PackageAssetCoordinator<N> {
-    fn demand(&self, output: &ChunkRope) -> Result<RetirementDemand, ValueError> {
+    /// 📍️ Returns the link whose original may be required in the current scan.
+    pub fn required_source(&self) -> Option<usize> { (self.phase == Phase::Scan && self.link < self.link_count).then_some(self.link) }
+    /// 🔗️ Returns the current link while the coordinator owns it.
+    pub fn current_link(&self) -> Option<usize> { (self.phase != Phase::Done && self.link < self.link_count).then_some(self.link) }
+    /// 📏️ Quotes the fixed source-table reads made by one archive lookup.
+    pub fn lookup_demand(&self, _: ()) -> Result<(RetirementDemand, ()), ValueError> {
+        if self.phase != Phase::Done { return Err(ValueError::invariant("package asset lookup before completion")); }
+        Ok((RetirementDemand { copy_bytes: semio_s_artifact_layout_layout_engine_export::package_asset_lookup_copy_bytes(), depth: 1, ..Default::default() }, ()))
+    }
+    /// 📏️ Adds the admitted original page path to an asset turn quote.
+    pub fn demand_with_source_depth(&self, output: &ChunkRope, depth: usize) -> Result<RetirementDemand, ValueError> {
+        let mut demand = self.demand(output)?;
+        if matches!(self.phase, Phase::Scan | Phase::Emit) { demand.depth = demand.depth.max(depth); }
+        Ok(demand)
+    }
+    /// 📏️ Quotes the next owned asset turn.
+    pub fn demand(&self, output: &ChunkRope) -> Result<RetirementDemand, ValueError> {
         if self.binding.is_none() { return Ok(RetirementDemand { copy_bytes: size_of::<Option<OriginalSourceBinding>>() * 2, depth: 1, ..Default::default() }); }
         if !self.tables.ready() { return self.tables.demand(); }
         let extent = if self.phase == Phase::Emit { self.member.output_extent() } else { 0 };

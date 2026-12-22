@@ -8,6 +8,7 @@ use semio_plugin::UiAssemblyResult;
 use semio_plugin::UiValue;
 use semio_plugin::DslValue;
 use semio_s_artifact_bim_model_plan_linework::render::plan::CANVAS_TEXT_FONT_FAMILY;
+pub use semio_s_artifact_bim_model_plan_linework::render::plan::{Colour, Ink, Medium};
 use semio_ui_locale::Label;
 
 //#region 🔖️Constants
@@ -137,23 +138,16 @@ impl IdMint {
 //#endregion 🔖️Identity
 
 //#region 🔖️CanvasRecords
-/// 🎨️ A linear RGBA colour, components in 0..1.
-pub type Rgba = [f64; 4];
-
 /// 🖌️ How one canvas record is painted: an optional fill and an optional stroke of `(colour, width in metres, dash)`.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Paint {
-    pub fill: Option<Rgba>,
-    pub stroke: Option<(Rgba, f64)>,
+    pub fill: Option<Colour>,
+    pub stroke: Option<(Colour, f64)>,
     pub dash: Option<[f64; 2]>,
 }
 
 fn float(value: f64) -> DslValue {
     DslValue::float(value)
-}
-
-fn colour(value: Rgba) -> DslValue {
-    DslValue::Array(value.iter().map(|component| float(*component)).collect())
 }
 
 fn text(value: &str) -> DslValue {
@@ -179,8 +173,8 @@ pub fn path(points: &[[f64; 2]], closed: bool) -> Vec<DslValue> {
 
 /// 🖼️ One canvas path record in paint order; coordinates are already in the window's flipped logical space.
 pub fn path_record(id: &str, role: &str, segments: Vec<DslValue>, paint: Paint) -> DslValue {
-    let stroke = paint.stroke.map_or(DslValue::Null, |(rgba, width)| {
-        let mut entries = vec![("color".to_string(), colour(rgba)), ("width".to_string(), float(width)), ("cap".to_string(), text("round")), ("join".to_string(), text("round"))];
+    let stroke = paint.stroke.map_or(DslValue::Null, |(colour, width)| {
+        let mut entries = vec![colour.entry(), ("width".to_string(), float(width)), ("cap".to_string(), text("round")), ("join".to_string(), text("round"))];
         if let Some([on, off]) = paint.dash {
             entries.push(("dash".to_string(), DslValue::Array(vec![float(on), float(off)])));
         }
@@ -191,7 +185,7 @@ pub fn path_record(id: &str, role: &str, segments: Vec<DslValue>, paint: Paint) 
         ("role".to_string(), text(role)),
         ("transform".to_string(), DslValue::Array([1.0, 0.0, 0.0, 1.0, 0.0, 0.0].iter().map(|component| float(*component)).collect())),
         ("segments".to_string(), DslValue::Array(segments)),
-        ("fill".to_string(), paint.fill.map_or(DslValue::Null, |rgba| DslValue::object([("kind".to_string(), text("solid")), ("color".to_string(), colour(rgba))]))),
+        ("fill".to_string(), paint.fill.map_or(DslValue::Null, |colour| DslValue::object([("kind".to_string(), text("solid")), colour.entry()]))),
         ("stroke".to_string(), stroke),
         ("opacity".to_string(), float(1.0)),
         ("blendMode".to_string(), text("normal")),
@@ -201,13 +195,13 @@ pub fn path_record(id: &str, role: &str, segments: Vec<DslValue>, paint: Paint) 
 }
 
 /// 🔤️ One canvas text record anchored at `(x, y)`, `size` metres tall.
-pub fn text_record(id: &str, at: (f64, f64), content: &str, size: f64, rgba: Rgba) -> DslValue {
+pub fn text_record(id: &str, at: (f64, f64), content: &str, size: f64, colour: Colour) -> DslValue {
     DslValue::object([
         ("id".to_string(), text(id)),
         ("role".to_string(), text("overlay")),
         ("transform".to_string(), DslValue::Array([1.0, 0.0, 0.0, 1.0, at.0, at.1].iter().map(|component| float(*component)).collect())),
         ("segments".to_string(), DslValue::Array(Vec::new())),
-        ("fill".to_string(), DslValue::object([("kind".to_string(), text("solid")), ("color".to_string(), colour(rgba))])),
+        ("fill".to_string(), DslValue::object([("kind".to_string(), text("solid")), colour.entry()])),
         ("opacity".to_string(), float(1.0)),
         ("blendMode".to_string(), text("normal")),
         ("visible".to_string(), DslValue::Bool(true)),
@@ -218,6 +212,12 @@ pub fn text_record(id: &str, at: (f64, f64), content: &str, size: f64, rgba: Rgb
 /// 🧰️ The leading meta record that tells the host which utility is armed.
 pub fn meta_record(utility: &str) -> DslValue {
     DslValue::object([("id".to_string(), text("meta:utility")), ("role".to_string(), text("meta")), ("utility".to_string(), text(utility))])
+}
+
+/// ✏️ The overlay lane record of the key flags, carrying only those that hold: `gesture` (a gesture runs, so the canvas keeps Escape, Backspace and Space for it) and `gestureCycle` (Tab has a target now, so the canvas keeps Tab for it).
+pub fn gesture_record(running: bool, cycles: bool) -> Option<DslValue> {
+    let flags: Vec<(String, DslValue)> = [("gesture", running), ("gestureCycle", cycles)].into_iter().filter(|(_, held)| *held).map(|(key, _)| (key.to_string(), DslValue::Bool(true))).collect();
+    (!flags.is_empty()).then(|| DslValue::object([("id".to_string(), text("meta:gesture")), ("role".to_string(), text("meta"))].into_iter().chain(flags)))
 }
 
 /// 🖼️ Publishes the records as the window's canvas surface, framed on `bounds` until the author has navigated.
@@ -262,3 +262,5 @@ pub fn visible_in_options(inference: &semio_s_artifact_bim_model_inferences::sta
     };
     accepts(id) && scope.hosts.get(id).is_none_or(|parent| accepts(parent))
 }
+
+pub use semio_s_artifact_bim_model_tests_5::render::{element_host, shown_under, Shown};

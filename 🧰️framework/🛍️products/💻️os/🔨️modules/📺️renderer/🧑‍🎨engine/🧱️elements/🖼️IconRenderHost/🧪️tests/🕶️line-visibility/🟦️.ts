@@ -2,9 +2,12 @@
 import { readFileSync } from "node:fs";
 import { buildIconCamera } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🟦️.tsx";
 import { JSDOM } from "jsdom";
-import { paintIconDrawing, prepareIconSvgMeshes } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🟦️.ts";
+import { drawIconSvg, type IconDrawingOptions } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🟦️.ts";
+import { bakeModel, collectPrimitives } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🧊️model/🟦️.ts";
+import { Slices } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/⏱️slices/🟦️.ts";
+import type { IconRenderRequest } from "@semio-tech/ui-styling";
 import { expect, test } from "bun:test";
-import { BufferGeometry, Color, DoubleSide, EdgesGeometry, Scene, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, Raycaster, Triangle as ThreeTriangle, Vector3, Vector4 } from "three";
+import { BufferGeometry, Color, DoubleSide, EdgesGeometry, Scene, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, Ray, Raycaster, Triangle as ThreeTriangle, Vector3, Vector4 } from "three";
 import { Occluders, classifyOutline, clipEdge, projectPoint, type ClipPoint, type Edge, type Point } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/📐️line-visibility/🟦️.ts";
 
 import { SmoothSilhouettes } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/📐️line-visibility/🟦️.ts";
@@ -47,6 +50,8 @@ interface Fixture {
   };
   outlineSpans: { id: string; triangles: [Point, Point, Point][]; span: Edge; outline: [number, number][]; rest: [number, number][] }[];
   outlineScenes: { id: string; positions: Point[]; indices: number[]; expected: Record<OutlineLayer, Segment[]> }[];
+  depthCases: { id: string; line: Edge; triangles: [Point, Point, Point][]; visible: [number, number][]; hidden: [number, number][] }[];
+  indexScene: { seed: number; triangles: number; lines: number; width: number; height: number };
   cases: {
     id: string;
     line: Edge;
@@ -57,6 +62,13 @@ interface Fixture {
 }
 
 const fixture: Fixture = JSON.parse(readFileSync(new URL("../🧫️fixtures/🕶️line-visibility/🔣️.json", import.meta.url), "utf8"));
+
+/** 🪟️ Draws a scene and places the parsed drawing into an SVG element the assertions read. */
+async function drawInto(svg: Element, scene: Scene, camera: OrthographicCamera, request: IconRenderRequest, stroke: string | null, signal?: AbortSignal, brep?: IconDrawingOptions["brep"]): Promise<void> {
+  const markup = await drawIconSvg(scene, camera, request, { stroke, signal, brep });
+  const drawn = new new JSDOM("").window.DOMParser().parseFromString(markup, "image/svg+xml").documentElement;
+  svg.replaceChildren(...[...drawn.childNodes].map((node) => svg.ownerDocument.importNode(node, true)));
+}
 
 test("perspective and orthographic screen positions match Three cameras", () => {
   for (const entry of fixture.projections) {
@@ -209,9 +221,9 @@ test("SVG preserves tiny mesh boundary edges", async () => {
     camera.position.set(0,0,5); camera.zoom = 100000; camera.updateProjectionMatrix(); camera.lookAt(0,0,0);
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     const req = { assetUrl:"fixture.glb", format:"svg", width:120, height:80, camera:{ projection:"orthographic", position:[0,0,5], target:[0,0,0], up:[0,1,0], zoom:100000 }, lights:{ ambientIntensity:1, ambientColor:"#ffffff", sunAzimuth:0, sunElevation:90, sunIntensity:0, sunColor:"#ffffff" }, drawing:{ fill:false, visibleLines:true } } as const;
-    await paintIconDrawing(svg, scene, camera, req, "#000000");
+    await drawInto(svg, scene, camera, req, "#000000");
     const d = svg.querySelector("#visible-lines path")?.getAttribute("d") ?? "";
-    expect(d.match(/M/g)).toHaveLength(3);
+    expect(chainSegments(d)).toHaveLength(3);
   } finally {
     if (previousDocument) Object.defineProperty(globalThis, "document", previousDocument);
     else Reflect.deleteProperty(globalThis, "document");
@@ -235,9 +247,9 @@ test("SVG includes smooth view-dependent silhouette", async () => {
     camera.lookAt(0, 0, 0);
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     const req = { assetUrl: "fixture.glb", format: "svg", width: 120, height: 80, camera: { projection: "orthographic", position: [10,0,0], target: [0,0,0], up: [0,1,0], zoom: 1 }, lights: { ambientIntensity: 1, ambientColor: "#ffffff", sunAzimuth: 0, sunElevation: 90, sunIntensity: 0, sunColor: "#ffffff" }, drawing: { fill: false, visibleLines: true } } as const;
-    await paintIconDrawing(svg, scene, camera, req, "#000000");
+    await drawInto(svg, scene, camera, req, "#000000");
     const d = svg.querySelector("#visible-lines path")?.getAttribute("d") ?? "";
-    expect(d.includes("M0,1L0,-1") || d.includes("M0,-1L0,1")).toBe(true);
+    expect(sorted(chainSegments(d))).toContainEqual([0, -1, 0, 1]);
   } finally {
     if (previousDocument) Object.defineProperty(globalThis, "document", previousDocument);
     else Reflect.deleteProperty(globalThis, "document");
@@ -269,21 +281,17 @@ test("SVG line layers split a rear mesh edge independently of face paint", async
       lights: { ambientIntensity: 1, ambientColor: "#ffffff", sunAzimuth: 0, sunElevation: 90, sunIntensity: 0, sunColor: "#ffffff" },
       drawing: { background: false, fill: false, visibleLines: true, hiddenLines: true, visibleColor: "#123456", hiddenColor: "#805050", hiddenWidth: 2 },
     } as const;
-    await paintIconDrawing(svg, scene, camera, req, "#000000");
+    await drawInto(svg, scene, camera, req, "#000000");
     expect([...svg.children].map((node) => node.id)).toEqual(["hidden-lines", "visible-lines"]);
     expect(svg.querySelector("#hidden-lines")?.getAttribute("stroke-width")).toBe("2");
     expect(svg.querySelector("#visible-lines")?.getAttribute("stroke")).toBe("#123456");
-    const directions = (d: string) => {
-      const [a, b] = d.slice(1).split("L");
-      return [d, `M${b}L${a}`];
-    };
-    const data = (layer: string) => [...svg.querySelectorAll(`#${layer} path`)].flatMap((path) => path.getAttribute("d")!.split(/(?=M)/).flatMap(directions));
-    expect(data("hidden-lines")).toContain(meshScene.expected.hidden);
-    for (const visible of meshScene.expected.visible) expect(data("visible-lines")).toContain(visible);
+    const data = (layer: string) => sorted([...svg.querySelectorAll(`#${layer} path`)].flatMap((path) => chainSegments(path.getAttribute("d")!)));
+    expect(data("hidden-lines")).toContainEqual(sorted(chainSegments(meshScene.expected.hidden))[0]!);
+    for (const visible of meshScene.expected.visible) expect(data("visible-lines")).toContainEqual(sorted(chainSegments(visible))[0]!);
 
     const controller = new AbortController();
     controller.abort();
-    await expect(paintIconDrawing(svg, scene, camera, req, "#000000", controller.signal)).rejects.toThrow();
+    await expect(drawInto(svg, scene, camera, req, "#000000", controller.signal)).rejects.toThrow();
   } finally {
     if (previousDocument) Object.defineProperty(globalThis, "document", previousDocument);
     else Reflect.deleteProperty(globalThis, "document");
@@ -294,7 +302,7 @@ test("SVG line layers split a rear mesh edge independently of face paint", async
   }
 });
 
-test("vector fills and silhouette edges share materialized instance and morph geometry", async () => {
+test("fills and lines share baked instance and morph geometry", async () => {
   const geometry = new BufferGeometry();
   const { vectorMeshes } = fixture;
   geometry.setAttribute("position", new Float32BufferAttribute(vectorMeshes.positions.flat(), 3));
@@ -307,21 +315,12 @@ test("vector fills and silhouette edges share materialized instance and morph ge
   const source = new Mesh(geometry, material);
   source.morphTargetInfluences![0] = 1;
   scene.add(source);
-  const owned = await prepareIconSvgMeshes(scene);
   try {
-    const points: number[][] = [];
-    scene.updateMatrixWorld(true);
-    scene.traverse((object) => {
-      if (object instanceof Mesh) {
-        expect(object).not.toBeInstanceOf(InstancedMesh);
-        points.push(object.getVertexPosition(0, new Vector3()).applyMatrix4(object.matrixWorld).toArray());
-      }
-    });
-    expect(points).toEqual(vectorMeshes.expected);
-    expect(owned).toHaveLength(1);
+    const camera = new OrthographicCamera(-60, 60, 40, -40, 0.1, 10_000);
+    const model = await bakeModel(collectPrimitives(scene, camera), new Slices());
+    expect(Array.from({ length: model.count }, (_, face) => [...model.corners.slice(face * 9, face * 9 + 3)])).toEqual(vectorMeshes.expected);
     expect(new Vector3().fromBufferAttribute(geometry.getAttribute("position"), 0).toArray()).toEqual([...vectorMeshes.positions[0]!]);
   } finally {
-    for (const mesh of owned) mesh.dispose();
     instances.dispose();
     material.dispose();
     geometry.dispose();
@@ -348,14 +347,19 @@ test("BRep trim replaces tessellated boundaries and preserves exact hidden inter
     camera.lookAt(...meshScene.camera.target);
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     const brep = { matrixWorld: () => frame.matrixWorld.elements, payload: decodePayload(new TextEncoder().encode(JSON.stringify(brepScene.source))) };
-    const request = { assetUrl: "brep.glb", format: "svg", width, height, camera: meshScene.camera, drawing: { fill: false, visibleLines: true, hiddenLines: true } } as const;
-    await paintIconDrawing(svg, scene, camera, request, "#000000", undefined, brep);
-    const paths = (layer: string) => svg.querySelector(`#${layer}-lines path`)?.getAttribute("d")?.split(/(?=M)/);
-    expect(paths("visible")).toEqual(brepScene.visible);
-    expect(paths("hidden")).toEqual(brepScene.hidden);
-    await paintIconDrawing(svg, scene, camera, { ...request, drawing: { ...request.drawing, visibleLines: false } }, "#000000", undefined, brep);
+    const lights = { ambientIntensity: 1, ambientColor: "#ffffff", sunAzimuth: 0, sunElevation: 90, sunIntensity: 0, sunColor: "#ffffff" };
+    const request = { assetUrl: "brep.glb", format: "svg", width, height, camera: meshScene.camera, lights, drawing: { fill: false, visibleLines: true, hiddenLines: true } } as const;
+    await drawInto(svg, scene, camera, request, "#000000", undefined, brep);
+    const paths = (layer: string) => {
+      const data = svg.querySelector(`#${layer}-lines path`)?.getAttribute("d");
+      return data ? sorted(chainSegments(data)) : undefined;
+    };
+    const expected = (lines: readonly string[]) => sorted(lines.flatMap(chainSegments));
+    expect(paths("visible")).toEqual(expected(brepScene.visible));
+    expect(paths("hidden")).toEqual(expected(brepScene.hidden));
+    await drawInto(svg, scene, camera, { ...request, drawing: { ...request.drawing, visibleLines: false } }, "#000000", undefined, brep);
     expect(paths("visible")).toBeUndefined();
-    expect(paths("hidden")).toEqual(brepScene.hidden);
+    expect(paths("hidden")).toEqual(expected(brepScene.hidden));
   } finally {
     if (previousDocument) Object.defineProperty(globalThis, "document", previousDocument);
     else Reflect.deleteProperty(globalThis, "document");
@@ -443,9 +447,9 @@ async function paintScene(entry: Fixture["outlineScenes"][number], drawing: obje
     const request = {
       assetUrl: "fixture.glb", format: "svg", width, height, camera: { projection: "orthographic", position: [0, 0, 5], target: [0, 0, 0], up: [0, 1, 0], zoom: 1 },
       lights: { ambientIntensity: 1, ambientColor: "#ffffff", sunAzimuth: 0, sunElevation: 90, sunIntensity: 0, sunColor: "#ffffff" },
-      drawing: { background: false, fill: false, ...drawing },
+      drawing: { background: false, fill: false, creaseAngle: 1, ...drawing },
     } as const;
-    await paintIconDrawing(svg, scene, camera, request, "#000000");
+    await drawInto(svg, scene, camera, request, "#000000");
     return svg;
   } finally {
     if (previousDocument) Object.defineProperty(globalThis, "document", previousDocument);
@@ -456,11 +460,40 @@ async function paintScene(entry: Fixture["outlineScenes"][number], drawing: obje
 
 function segments(svg: SVGSVGElement, layer: OutlineLayer): Segment[] {
   const data = svg.querySelector(`#${layer}-lines path`)?.getAttribute("d") ?? "";
-  return data.split("M").filter(Boolean).map((part) => part.split(/[L,]/).map(Number) as Segment);
+  return chainSegments(data);
+}
+
+/** ✂️ The straight segments of chained `M…L…[Z]` path data, independent of how the lines were joined. */
+function chainSegments(data: string): Segment[] {
+  return data.split("M").filter(Boolean).flatMap((chain) => {
+    const points = chain.replace("Z", "").split("L").map((point) => point.split(",").map(Number));
+    if (chain.endsWith("Z") && points.at(-1)!.join() !== points[0]!.join()) points.push(points[0]!);
+    return points.slice(1).map((end, index) => [...points[index]!, ...end] as Segment);
+  });
+}
+
+/** 🧲️ Joins collinear segments that touch, because a drawing removes collinear vertices. */
+function joined(list: Segment[]): Segment[] {
+  const result = list.map((segment) => [...segment] as Segment);
+  for (let i = 0; i < result.length; i++) {
+    for (let j = i + 1; j < result.length; j++) {
+      const [ax, ay, bx, by] = result[i]!, [cx, cy, dx, dy] = result[j]!;
+      const ux = bx - ax, uy = by - ay, square = ux * ux + uy * uy;
+      const along = (x: number, y: number) => ((x - ax) * ux + (y - ay) * uy) / square;
+      const off = (x: number, y: number) => Math.abs((x - ax) * uy - (y - ay) * ux) / Math.sqrt(square);
+      const [from, to] = [along(cx, cy), along(dx, dy)].sort((x, y) => x - y) as [number, number];
+      if (off(cx, cy) > 1e-3 || off(dx, dy) > 1e-3 || from > 1 + 1e-6 || to < -1e-6) continue;
+      const low = Math.min(0, from), high = Math.max(1, to);
+      result[i] = [ax + low * ux, ay + low * uy, ax + high * ux, ay + high * uy];
+      result.splice(j, 1);
+      j = i;
+    }
+  }
+  return result;
 }
 
 function sorted(list: Segment[]): number[][] {
-  return list.map(([ax, ay, bx, by]) => {
+  return joined(list).map(([ax, ay, bx, by]) => {
     const [a, b] = [[ax, ay], [bx, by]].map((point) => point.map((value) => Math.round(value * 1000) / 1000 + 0));
     return (a![0]! - b![0]! || a![1]! - b![1]!) <= 0 ? [...a!, ...b!] : [...b!, ...a!];
   }).sort((x, y) => x[0]! - y[0]! || x[1]! - y[1]! || x[2]! - y[2]! || x[3]! - y[3]!);
@@ -496,9 +529,71 @@ for (const entry of fixture.outlineScenes) test(`outline drawing: ${entry.id}`, 
 
 test("outline follows merged and eased line assembly with its own paint", async () => {
   const entry = fixture.outlineScenes[0]!;
-  const svg = await paintScene(entry, { outlineLines: true, outlineColor: "#1a2", outlineWidth: 3.5, mergeLines: true, lineEasing: 3 });
+  const svg = await paintScene(entry, { outlineLines: true, outlineColor: "#1a2", outlineWidth: 3.5, lineEasing: 3 });
   const group = svg.querySelector("#outline-lines")!;
   expect([group.getAttribute("stroke"), group.getAttribute("stroke-width")]).toEqual(["#1a2", "3.5"]);
   const data = group.querySelector("path")!.getAttribute("d")!;
   expect([data.match(/M/g)?.length, data.match(/Q/g)?.length, data.endsWith("Z")]).toEqual([1, 4, true]);
+});
+
+const spansOf = (occluders: Occluders, edge: Edge) => {
+  const scan = occluders.classify(edge);
+  let step = scan.next();
+  while (!step.done) step = scan.next();
+  return step.value;
+};
+
+for (const entry of fixture.depthCases) test(`depth tolerance: ${entry.id}`, () => {
+  const occluders = new Occluders(240, 160);
+  for (const face of entry.triangles) occluders.add(face);
+  const spans = spansOf(occluders, entry.line);
+  for (const [hidden, expected] of [[false, entry.visible], [true, entry.hidden]] as const) {
+    const actual = spans.filter((span) => span.hidden === hidden).map((span) => span.range);
+    expect(actual.length).toBe(expected.length);
+    for (const [index, range] of actual.entries()) for (const end of [0, 1] as const) expect(range[end]).toBeCloseTo(expected[index]![end], 5);
+  }
+});
+
+/** 🎲️ The deterministic scene of the shared fixture, with faces and lines inside and beyond the frame. */
+function indexScene({ seed, triangles, lines }: Fixture["indexScene"]) {
+  let state = seed;
+  const random = () => (state = (state * 48_271) % 2_147_483_647) / 2_147_483_647;
+  const faces = Array.from({ length: triangles }, (_, index) => {
+    const size = index % 10 === 0 ? 60 : 6;
+    const center = [random() * 140 - 70, random() * 100 - 50, random()] as const;
+    const corner = (): Point => [center[0] + (random() - 0.5) * size, center[1] + (random() - 0.5) * size, center[2] + (random() - 0.5) * 0.1];
+    return [corner(), corner(), corner()] as const;
+  });
+  const edges = Array.from({ length: lines }, (_, index): Edge => {
+    const from: Point = [random() * 140 - 70, random() * 100 - 50, random()];
+    const to: Point = index % 5 === 0 ? [from[0], random() * 100 - 50, random()]
+      : index % 5 === 1 ? [random() * 140 - 70, from[1], random()]
+      : index % 5 === 2 ? [random() * 140 - 70, random() * 100 - 50, random()]
+      : [from[0] + (random() - 0.5) * 10, from[1] + (random() - 0.5) * 10, random()];
+    return [from, to];
+  });
+  return { faces, edges };
+}
+
+test("the screen grid hides exactly what Three's ray intersection finds behind a face", () => {
+  const { faces, edges } = indexScene(fixture.indexScene);
+  const occluders = new Occluders(fixture.indexScene.width, fixture.indexScene.height);
+  for (const face of faces) occluders.add(face);
+  const solids = faces.map((face) => face.map((point) => new Vector3(...point)) as [Vector3, Vector3, Vector3]);
+  const ray = new Ray(new Vector3(), new Vector3(0, 0, 1)), target = new Vector3(), point = new Vector3();
+  let hidden = 0;
+  for (const [a, b] of edges) {
+    const covered = spansOf(occluders, [a, b]).filter((span) => span.hidden).map((span) => span.range);
+    for (let sample = 0; sample < 64; sample++) {
+      const t = (sample + 0.5) / 64;
+      if (covered.some(([from, to]) => Math.abs(t - from) < 1e-6 || Math.abs(t - to) < 1e-6)) continue;
+      point.set(...a).lerp(ray.origin.set(...b), t);
+      ray.origin.set(point.x, point.y, -3);
+      const behind = solids.some(([p, q, r]) => ray.intersectTriangle(p, q, r, false, target) !== null && target.z < point.z - 1e-9);
+      const classified = covered.some(([from, to]) => from < t && t < to);
+      expect(classified).toBe(behind);
+      hidden += Number(behind);
+    }
+  }
+  expect(hidden).toBeGreaterThan(500);
 });

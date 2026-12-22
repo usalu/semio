@@ -32,9 +32,21 @@ where
     I: IntoIterator<Item = S>,
     S: AsRef<str>,
 {
+    advance_document_snapshot(envelope, None, applied_edit_ids).await
+}
+
+/// ⏩️ Folds `edit_ids` onto `from` (the genesis snapshot when `None`): [`materialize_document_snapshot`] in caller-sized chunks,
+/// so a long replay reports progress and stops between them.
+pub async fn advance_document_snapshot<P, Mutation, I, S>(envelope: &ArtifactEnvelopeOwners<P, Mutation>, from: Option<P>, edit_ids: I) -> Result<P, VcsError>
+where
+    P: Clone,
+    Mutation: self::Mutation<P> + semio_os_spr::ColdMutation<P> + OpBinary,
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
     let supersessions = fold_envelope_history(envelope)?.supersessions;
-    let mut snapshot = ColdReplayProjection::<P, Mutation>::new(envelope.vcs.genesis.facts().snapshot().clone());
-    for edit_id in applied_edit_ids {
+    let mut snapshot = ColdReplayProjection::<P, Mutation>::new(from.unwrap_or_else(|| envelope.vcs.genesis.facts().snapshot().clone()));
+    for edit_id in edit_ids {
         let edit_id = edit_id.as_ref();
         let edit = envelope.vcs.edits.find_near(|entry| entry.id == edit_id).ok_or_else(|| VcsError::UnknownEdit(edit_id.to_string()))?;
         fold_effective_edit(&mut snapshot, edit, &envelope.schema, &supersessions, usize::MAX);

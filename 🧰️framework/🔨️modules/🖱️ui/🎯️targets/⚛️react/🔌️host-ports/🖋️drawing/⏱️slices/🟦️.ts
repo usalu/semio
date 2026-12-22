@@ -1,0 +1,53 @@
+/** ⏱️ Cooperative time slices for drawing work, see https://developer.mozilla.org/en-US/docs/Web/API/MessageChannel. */
+const SLICE_MILLISECONDS = 4;
+const ITEMS_PER_CLOCK = 64;
+
+/** ⌛️ One cancellable run of work that hands the thread back about every four milliseconds. */
+export class Slices {
+  private started = performance.now();
+  private items = 0;
+
+  constructor(private readonly signal?: AbortSignal) {
+    signal?.throwIfAborted();
+  }
+
+  /** 🔔️ Counts one small unit of work and tells whether the slice is used up. */
+  due(): boolean {
+    return ++this.items % ITEMS_PER_CLOCK === 0 && performance.now() - this.started >= SLICE_MILLISECONDS;
+  }
+
+  /** ⏸️ Yields to the host, then rejects if the run was cancelled. */
+  async pause(): Promise<void> {
+    await yieldToHost();
+    this.signal?.throwIfAborted();
+    this.started = performance.now();
+  }
+
+  /** 🥁️ Advances a bounded kernel step and yields if the slice is used up. */
+  async tick(): Promise<void> {
+    if (performance.now() - this.started >= SLICE_MILLISECONDS) await this.pause();
+  }
+
+  /** 🚰️ Runs a yielding scan to its result. */
+  async drain<T>(scan: Generator<void, T>): Promise<T> {
+    let step = scan.next();
+    while (!step.done) {
+      await this.tick();
+      step = scan.next();
+    }
+    return step.value;
+  }
+}
+
+/** 📮️ Queues behind every pending task, so that painting, messages and timers of the host are never starved as by a prioritised continuation. */
+function yieldToHost(): Promise<void> {
+  if (typeof setImmediate === "function") return new Promise((resolve) => setImmediate(resolve));
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      resolve();
+    };
+    channel.port2.postMessage(null);
+  });
+}

@@ -468,7 +468,7 @@ fn kinds_match_the_enum_and_the_catalog() {
 fn independent_shot_drawing_edits_and_undo_preserve_other_controls() {
     use protocol::{OpBinary, OpText};
     use set_shot_drawing::SetShotDrawing;
-    use crate::{ShootingAssigned, ShootingDrawingPatch};
+    use crate::{ShootingAssigned, ShootingDrawingPatch, ShootingLayerMapping};
 
     let base = representative_snapshot();
     let set = |patch| ShootingMutation::SetShotDrawing(SetShotDrawing { id: "s1".into(), patch });
@@ -479,6 +479,11 @@ fn independent_shot_drawing_edits_and_undo_preserve_other_controls() {
         outline_lines: Some(true),
         outline_color: Some("#0b7".into()),
         outline_width: Some(4.0),
+        crease_angle: Some(45.0),
+        intersection_lines: Some(false),
+        fill_style: Some("tones".into()),
+        fill_tones: Some(5),
+        layer_mappings: Some(vec![ShootingLayerMapping { target: Some("Structure".into()), width: Some(0.5), ..ShootingLayerMapping::new("Walls") }]),
         ..Default::default()
     });
     assert_eq!(ShootingMutation::parse_op(&first.print_op()).unwrap(), first);
@@ -492,6 +497,12 @@ fn independent_shot_drawing_edits_and_undo_preserve_other_controls() {
     assert!(drawing.outline_lines);
     assert_eq!(drawing.outline_color, "#0b7");
     assert_eq!(drawing.outline_width, 4.0);
+    assert_eq!((drawing.crease_angle, drawing.intersection_lines, drawing.fill_style.as_str(), drawing.fill_tones), (45.0, false, "tones", 5));
+    assert_eq!(drawing.layer_mappings[0].target.as_deref(), Some("Structure"));
+    assert_eq!(ShootingMutation::parse_op(&other.print_op()).unwrap(), other);
+    assert_eq!(ShootingMutation::decode_op(&other.encode_op().unwrap()).unwrap(), other);
+    let twice = set(ShootingDrawingPatch { layer_mappings: Some(vec![ShootingLayerMapping::new("Walls"), ShootingLayerMapping::new("Walls")]), ..Default::default() });
+    assert!(store::apply_mutation(&base, &twice).is_err());
     assert_eq!(with_both.shots[1], base.shots[1]);
 
     let undo_first = first.inverse(&base).unwrap().pop().unwrap();

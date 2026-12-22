@@ -2,7 +2,7 @@
 grammar MutationsGrid3d;
 
 line : keyword [SP arguments] ;
-keyword : 'change-seed' / 'resize-grid' / 'change-cell-sizes' / 'change-periodicity' / 'create-tile' / 'delete-tile' / 'change-tile-weight' / 'change-tile-media' / 'create-rule' / 'delete-rule' / 'pin-cell' / 'unpin-cell' / 'mask-cell' / 'unmask-cell' / 'change-rule' / 'change-tile-label' / 'rename-tile' ;
+keyword : 'change-seed' / 'resize-grid' / 'change-cell-sizes' / 'change-periodicity' / 'create-tile' / 'delete-tile' / 'change-tile-weight' / 'change-tile-media' / 'create-rule' / 'delete-rule' / 'pin-cell' / 'unpin-cell' / 'mask-cell' / 'unmask-cell' / 'change-rule' / 'change-tile-label' / 'rename-tile' / 'change-solver' / 'restrict-cell' / 'unrestrict-cell' ;
 arguments : OCTET+ ;
 
 SP : ' ' ;

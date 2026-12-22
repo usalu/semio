@@ -1,0 +1,10 @@
+{
+  "readMilliseconds": 200,
+  "patienceMilliseconds": 3000,
+  "cases": [
+    { "origins": 8, "hanging": [], "steps": 1 },
+    { "origins": 23, "hanging": [], "steps": 3 },
+    { "origins": 23, "hanging": [0], "steps": 3 },
+    { "origins": 23, "hanging": [2, 5], "steps": 4 }
+  ]
+}

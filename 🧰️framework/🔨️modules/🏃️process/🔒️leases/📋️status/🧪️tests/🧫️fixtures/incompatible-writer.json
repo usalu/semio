@@ -1,0 +1,12 @@
+{
+  "directory": "/lease/incompatible",
+  "now": 5000000,
+  "cases": [
+    {"name": "a newer registry writer is reported", "version": 2, "standing": 1, "updatedAtMs": 4999000, "alive": true, "entries": 0, "expected": [{"kind": "registry", "writerVersion": 2, "supportedVersion": 1, "count": 1}]},
+    {"name": "a newer standing writer is reported", "version": 1, "standing": 3, "updatedAtMs": 4999000, "alive": true, "entries": 0, "expected": [{"kind": "standing", "writerVersion": 3, "supportedVersion": 1, "count": 1}]},
+    {"name": "an older writer is reported", "version": 0, "standing": 1, "updatedAtMs": 4999000, "alive": true, "entries": 0, "expected": [{"kind": "registry", "writerVersion": 0, "supportedVersion": 1, "count": 1}]},
+    {"name": "a stale record of a newer writer is ignored", "version": 2, "standing": 1, "updatedAtMs": 1000, "alive": true, "entries": 0, "expected": []},
+    {"name": "a dead process of a newer writer is ignored", "version": 2, "standing": 1, "updatedAtMs": 4999000, "alive": false, "entries": 0, "expected": []},
+    {"name": "a current record is read", "version": 1, "standing": 1, "updatedAtMs": 4999000, "alive": true, "entries": 1, "expected": []}
+  ]
+}

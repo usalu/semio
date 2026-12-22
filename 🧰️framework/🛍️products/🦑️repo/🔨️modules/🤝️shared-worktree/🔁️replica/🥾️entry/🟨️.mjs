@@ -27,7 +27,7 @@ const {gateClosureRowsV1,installGateClosureV1,gateClosureFileV1}=closure;
 const statfsFreeBytesSyncV1=reader?.statfsFreeBytesSyncV1??(path=>{const row=statfsSync(path);return Number(row.bavail)*Number(row.bsize);});
 
 /** 🔢️ Version of the installed boot program, which moves forward only after its own self-test. */
-export const bootVersionV1=56;
+export const bootVersionV1=57;
 
 /** 🪵️ The policy of the service log: every line carries its UTC time, and the log file that the service manager writes (`darwin`: `~/Library/Logs/semio-fleet-replica.log`) is cut by copy and truncate once it exceeds `maximumBytes` (the manager keeps its append handle), keeping `keep` older copies as `<file>.1` ... `<file>.<keep>`; checked every `intervalMilliseconds`. Declared in the entry schema (`Log`), pinned by its test.
  * @see ./🧬️schema/🔣️.json */
@@ -436,7 +436,7 @@ export function restoreGateV1({entry,environment=process.env,platform=process.pl
  const verified=readJson(join(source,"verified.json"))?.sha256;
  let parsed;try{parsed=JSON.parse(schema);}catch{return {action:"no-source"};}
  const label={darwin:"macos",win32:"windows"}[platform]??"linux",relative=parsed.definitions?.Policy?.const?.directory?.[label];
- if(typeof relative!=="string"||parsed.definitions.Policy.const.verbs?.shell?.enabled!==false)return {action:"refused",reason:"the sealed mesh schema is not usable"};
+ if(typeof relative!=="string"||!meshVerbsClosedV1(parsed.definitions.Policy.const))return {action:"refused",reason:"the sealed mesh schema is not usable"};
  const directory=environment.SEMIO_FLEET_MESH_DIR??join(environment.HOME??environment.USERPROFILE??homedir(),...relative.split(/[\\/]/u)),installed=join(directory,"mesh.mjs"),installedSchema=join(directory,"mesh-schema.json");
  if(!existsSync(installed))return {action:"absent"};
  const version=text=>{const match=/export const meshGateVersionV1=(\d+);/u.exec(text);return match===null?0:Number(match[1]);};
@@ -448,6 +448,10 @@ export function restoreGateV1({entry,environment=process.env,platform=process.pl
  return refreshGateV1({from:entry,environment,platform,entry,source});
 }
 
+/** 🐚️ Whether a mesh policy has a verb set without a `shell` verb: the gate refuses `shell` as an unknown verb and no policy value can turn it on.
+ * @see ../🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json `Policy.verbs` */
+const meshVerbsClosedV1=policy=>typeof policy?.verbs==="object"&&policy.verbs!==null&&!Object.hasOwn(policy.verbs,"shell");
+
 /** 🧹️ Removes the `.refresh-<12 hex>` candidates of `directory` older than `olderThanMs` (a check that was killed never ran its cleanup); answers the number removed. */
 export function sweepRefreshCandidatesV1(directory,olderThanMs,nowMs=Date.now()){
  let names;try{names=readdirSync(directory);}catch{return 0;}
@@ -455,7 +459,7 @@ export function sweepRefreshCandidatesV1(directory,olderThanMs,nowMs=Date.now())
  return removed;
 }
 
-/** 🚪️ Refreshes the installed copy of the fleet gate of this machine from the mesh module of the source this boot program is installed from (`<from>/../🧷️sidecars/🕸️mesh`): the gate is `mesh.mjs` with its schema `mesh-schema.json` in the mesh directory, and only a running daemon's `provision` ever rewrote them, so a silent machine kept its old gate for ever. The candidate is written to a private directory, must answer a local `status` and must still refuse the `shell` verb (the policy of the repository keeps it disabled), and only then replaces the schema and the program, each by one rename; keys, roster, `authorized_keys`, `known_hosts` and the service definition are never touched. Resolves to `{action:"refreshed"|"current"|"absent"|"no-source"|"refused",reason?}`; never throws.
+/** 🚪️ Refreshes the installed copy of the fleet gate of this machine from the mesh module of the source this boot program is installed from (`<from>/../🧷️sidecars/🕸️mesh`): the gate is `mesh.mjs` with its schema `mesh-schema.json` in the mesh directory, and only a running daemon's `provision` ever rewrote them, so a silent machine kept its old gate for ever. The candidate is written to a private directory, must answer a local `status` and must refuse `shell` as an unknown verb (the mesh schema names no shell verb), and only then replaces the schema and the program, each by one rename; keys, roster, `authorized_keys`, `known_hosts` and the service definition are never touched. Resolves to `{action:"refreshed"|"current"|"absent"|"no-source"|"refused",reason?}`; never throws.
  * @see ../🧷️sidecars/🕸️mesh/🟨️.mjs `meshProvisionV1` */
 export function refreshGateV1({from,environment=process.env,platform=process.platform,entry,source:explicit}){
  const bundled=join(from,"mesh-source"),source=explicit??(existsSync(join(bundled,"🟨️.mjs"))?bundled:join(from,"..","🧷️sidecars","🕸️mesh"));
@@ -464,7 +468,7 @@ export function refreshGateV1({from,environment=process.env,platform=process.pla
  try{program=readFileSync(join(source,"🟨️.mjs"),"utf8");schemaText=readFileSync(join(source,"🧬️schema","🔣️.json"),"utf8");schema=JSON.parse(schemaText);companions=readCompanionsV1(source,program);}catch{return {action:"no-source"};}
  const policy=schema.definitions?.Policy?.const,label={darwin:"macos",win32:"windows"}[platform]??"linux",relative=policy?.directory?.[label];
  if(typeof relative!=="string")return {action:"refused",reason:"the mesh schema names no mesh directory"};
- if(policy.verbs?.shell?.enabled!==false)return {action:"refused",reason:"the shell verb of the mesh schema is not disabled"};
+ if(!meshVerbsClosedV1(policy))return {action:"refused",reason:"the mesh schema names a shell verb"};
  const directory=environment.SEMIO_FLEET_MESH_DIR??join(environment.HOME??environment.USERPROFILE??homedir(),...relative.split(/[\\/]/u)),installed=join(directory,"mesh.mjs"),installedSchema=join(directory,"mesh-schema.json");
  if(!existsSync(installed))return {action:"absent"};
  const gateVersion=text=>{const match=/export const meshGateVersionV1=(\d+);/u.exec(text);return match===null?0:Number(match[1]);};
@@ -479,7 +483,7 @@ export function refreshGateV1({from,environment=process.env,platform=process.pla
   const ask=command=>{const run=spawnSync(process.execPath,[join(candidate,"mesh.mjs"),"gate","local"],{env:{...environment,SEMIO_FLEET_MESH_DIR:candidate,SSH_ORIGINAL_COMMAND:command},encoding:"utf8",timeout:gateCheckMs,windowsHide:true});let answer;try{answer=JSON.parse(run.stdout.trim().split("\n").filter(line=>line.startsWith("{")).pop());}catch{}return {status:run.status,answer,detail:`exit ${run.status??"none"}, signal ${run.signal??"none"}${run.error===undefined?"":`, ${String(run.error.message??run.error).slice(0,120)}`}${run.stderr?`, stderr ${String(run.stderr).trim().split("\n").slice(-2).join(" ").slice(0,200)}`:""}${answer===undefined?", no JSON answer":""}`};};
   const status=ask("status"),shell=ask("shell id");
   if(status.status!==0||status.answer?.ok!==true||status.answer.verb!=="status"||status.answer.result?.version!==1)return {action:"refused",reason:`the new gate does not answer a local status (${status.detail}; limit ${gateCheckMs} ms)`};
-  if(shell.status!==77||shell.answer?.ok!==false)return {action:"refused",reason:`the new gate does not refuse the shell verb (${shell.detail})`};
+  if(shell.status!==77||shell.answer?.ok!==false||shell.answer.reason!=="verb-unknown")return {action:"refused",reason:`the new gate does not refuse shell as an unknown verb (${shell.detail})`};
   putReaderV1(directory);putCompanionsV1(directory,companions);writeAtomic(installedSchema,schemaBody);writeAtomic(installed,body);
   sealGateV1(entry,source,sha(Buffer.from(`${body}\0${schemaBody}`)));
   return {action:"refreshed"};
@@ -974,7 +978,8 @@ function launch(spec,context){
 
 const nativeFileV1=entry=>join(entry,"native",process.platform==="win32"?"repo.exe":"repo");
 const gateFileV1=entry=>join(entry,"native","gate.json");
-const targetV1=()=>`${{darwin:"darwin",win32:"win32"}[process.platform]??"linux"}-${{arm64:"aarch64",x64:"x86_64",ia32:"x86"}[process.arch]??process.arch}`;
+/** 🧭️ The publication target of this machine (`<os>-<arch>`, twin of `target` of the native crate). */
+export const targetV1=()=>`${{darwin:"darwin",win32:"win32"}[process.platform]??"linux"}-${{arm64:"aarch64",x64:"x86_64",ia32:"x86"}[process.arch]??process.arch}`;
 const fileShaV1=file=>{try{return sha(readFileSync(file));}catch{return undefined;}};
 const engineWordV1=entry=>{try{return readFileSync(join(entry,"engine"),"utf8").trim()||"auto";}catch{return "auto";}};
 
@@ -1042,16 +1047,22 @@ export async function stageNativeV1(entry,file,environment,limits,say=()=>{},exp
 }
 
 /** 📤️ Where an install publishes the native binary of a platform for the fleet and how often a worker looks (twin of `Publication` of `🔄️native/🧬️schema/🔣️.json`, read by `🔄️native/📤️publication/🦀️.rs`). */
-export const nativePublicationV1=Object.freeze({directory:Object.freeze(["v1","native"]),record:"native.json",keep:4,maximumRecordBytes:4096,maximumRecords:32,maximumAgeMilliseconds:604_800_000,timeDigits:15,upgradeEveryMilliseconds:300_000,upgradeAfterMilliseconds:120_000,promotion:Object.freeze({file:"promoted.json",maximumBytes:2048,proofPrefix:"promotion/v1"}),takeoverDwellMilliseconds:1_800_000,takeoverQuietMilliseconds:600_000,rebaselineHoldMaximumMilliseconds:1_800_000,promotionDwellMilliseconds:1_800_000,bootstrap:Object.freeze({directory:Object.freeze(["v1","bootstrap","code"]),seal:"sealed.json",files:"files",moduleRoot:"🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"})});
+export const nativePublicationV1=Object.freeze({directory:Object.freeze(["v1","native"]),record:"native.json",keep:4,maximumRecordBytes:4096,maximumRecords:32,maximumAgeMilliseconds:604_800_000,timeDigits:15,upgradeEveryMilliseconds:300_000,upgradeAfterMilliseconds:120_000,promotion:Object.freeze({file:"promoted.json",maximumBytes:2048,proofPrefix:"promotion/v1"}),takeoverDwellMilliseconds:1_800_000,takeoverQuietMilliseconds:600_000,rebaselineHoldMaximumMilliseconds:1_800_000,promotionDwellMilliseconds:1_800_000,bootstrap:Object.freeze({directory:Object.freeze(["v1","bootstrap","code"]),seal:"sealed.json",files:"files",moduleRoot:"🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"}),release:Object.freeze({file:"release.json",receipt:"release-source.json",dispatcher:"repo-dispatch",dispatcherWindows:"repo-dispatch.exe",inputs:"native-inputs.json",maximumReceiptBytes:8192,maximumInputsBytes:8_388_608}),withdrawal:Object.freeze({file:"withdrawn.json",maximumBytes:2048,maximumReasonCharacters:512})});
+
+/** 🗣️ The texts of the verb `withdraw` in both languages (twin of `WithdrawalText` of `🔄️native/🧬️schema/🔣️.json`, rendered with `{sha}`, `{target}` and `{reason}`). */
+export const nativeWithdrawalTextV1=Object.freeze({withdrawn:Object.freeze({en:"The native binary {sha} of {target} is withdrawn: {reason}",de:"Die native Binärdatei {sha} von {target} ist zurückgezogen: {reason}"}),already:Object.freeze({en:"The native binary {sha} of {target} was withdrawn already",de:"Die native Binärdatei {sha} von {target} war schon zurückgezogen"}),missing:Object.freeze({en:"The store holds no published native binary {sha} of {target}",de:"Der Store enthält keine veröffentlichte native Binärdatei {sha} von {target}"}),reason:Object.freeze({en:"A withdrawal names its reason (at most 512 characters) and who withdraws",de:"Ein Zurückziehen nennt seinen Grund (höchstens 512 Zeichen) und wer zurückzieht"}),refusedPromotion:Object.freeze({en:"The native binary {sha} of {target} is withdrawn and is never promoted",de:"Die native Binärdatei {sha} von {target} ist zurückgezogen und wird nie befördert"})});
+
+const withdrawalTextV1=(key,{sha="",target="",reason=""}={})=>["en","de"].map(language=>nativeWithdrawalTextV1[key][language].replace("{sha}",sha.slice(0,12)).replace("{target}",target).replace("{reason}",reason)).join(" / ");
 
 const hex64V1=value=>typeof value==="string"&&/^[a-f0-9]{64}$/u.test(value);
 
-/** 🧮️ The upgrade rule (`Upgrade` of the native schema, `UpgradeCase` of its fixture; twin of `upgrade` of the Rust publication): of the records of `target` not older than the maximum age the newest wins (publication time, then sha256 ascending); the installed binary (`{sha256,mtimeMs,sourceDigest}`) is current when it has that sha256 or that source digest; else the baseline is the publication time of the record that names the installed sha256, else the modification time of the installed file (a binary a human copied is never replaced by an older publication); a newest record not after the baseline is current, otherwise it is staged. Resolves `{action:"none"|"current"|"stage",sha256}`. */
+/** 🧮️ The upgrade rule (`Upgrade` of the native schema, `UpgradeCase` of its fixture; twin of `upgrade` of the Rust publication): of the promoted records of `target` that are not withdrawn and not older than the maximum age the newest wins (publication time, then sha256 ascending); the installed binary (`{sha256,mtimeMs,sourceDigest}`) is current when it has that sha256, a binary a withdrawn record names is staged over, else it is current when it has that source digest; else the baseline is the publication time of the record that names the installed sha256, else the modification time of the installed file (a binary a human copied is never replaced by an older publication); a newest record not after the baseline is current, otherwise it is staged. Resolves `{action:"none"|"current"|"stage",sha256}`. */
 export function nativeUpgradeV1({records,installed,target,nowMs}){
- const own=records.filter(row=>row.target===target),held=own.filter(row=>row.promoted===true&&nowMs-row.publishedAtMs<=nativePublicationV1.maximumAgeMilliseconds).sort((left,right)=>right.publishedAtMs-left.publishedAtMs||(left.sha256<right.sha256?-1:left.sha256>right.sha256?1:0));
+ const own=records.filter(row=>row.target===target),held=own.filter(row=>row.promoted===true&&!row.withdrawn&&nowMs-row.publishedAtMs<=nativePublicationV1.maximumAgeMilliseconds).sort((left,right)=>right.publishedAtMs-left.publishedAtMs||(left.sha256<right.sha256?-1:left.sha256>right.sha256?1:0));
  if(held.length===0)return {action:"none",sha256:null};
  const top=held[0];
  if(installed.sha256===top.sha256)return {action:"current",sha256:null};
+ if(own.some(row=>row.withdrawn&&row.sha256===installed.sha256))return {action:"stage",sha256:top.sha256};
  if(top.sourceDigest!==null&&installed.sourceDigest===top.sourceDigest){
   const own=records.find(row=>row.target===target&&row.sha256===installed.sha256);
   return own!==undefined&&own.publisher===top.publisher&&own.sourceDigest===top.sourceDigest&&top.publishedAtMs>own.publishedAtMs?{action:"stage",sha256:top.sha256}:{action:"current",sha256:null};
@@ -1076,7 +1087,38 @@ export function nativePromotionHoldsV1(record,marker){
  return marker.proof===nativePromotionProofV1(marker);
 }
 
-const nativeMarkerOfV1=directory=>{try{const file=join(directory,nativePublicationV1.promotion.file);return statSync(file).size>nativePublicationV1.promotion.maximumBytes?null:JSON.parse(readFileSync(file,"utf8"));}catch{return null;}};
+const nativeMarkerLimitV1=kind=>nativePublicationV1[kind].maximumBytes??nativePublicationV1.maximumRecordBytes;
+const nativeMarkerOfV1=(directory,kind="promotion")=>{try{const file=join(directory,nativePublicationV1[kind].file);return statSync(file).size>nativeMarkerLimitV1(kind)?null:JSON.parse(readFileSync(file,"utf8"));}catch{return null;}};
+
+/** 🚮️ Whether `marker` withdraws `record` (`Withdrawal` of the native schema, twin of `withdrawal_holds`): exactly its members, version 1, a reason of 1 to `maximumReasonCharacters` characters, who withdrew it, its time, and the target and sha256 of the record.
+ * @see ../🔄️native/🧪️tests/🧫️fixtures/🔣️.json `withdrawal` */
+export function nativeWithdrawalHoldsV1(record,marker){
+ if(marker===null||typeof marker!=="object"||Array.isArray(marker))return false;
+ const members=["version","target","sha256","reason","by","withdrawnAtMs"];
+ if(Object.keys(marker).length!==members.length||!members.every(name=>Object.hasOwn(marker,name))||marker.version!==1)return false;
+ if(typeof marker.reason!=="string"||marker.reason===""||[...marker.reason].length>nativePublicationV1.withdrawal.maximumReasonCharacters||typeof marker.by!=="string"||marker.by===""||marker.by.length>128||!Number.isInteger(marker.withdrawnAtMs)||marker.withdrawnAtMs<1)return false;
+ return typeof marker.target==="string"&&/^[a-z0-9]+-[a-z0-9_]+$/u.test(marker.target)&&marker.target===record.target&&marker.sha256===record.sha256;
+}
+
+const markedRowV1=(row,directory,promotion,withdrawal,release)=>{const withdrawn=nativeWithdrawalHoldsV1(row,withdrawal)?withdrawal.reason:null;return {...row,directory,release:nativeReleaseOfV1(release),withdrawn,promoted:withdrawn===null&&nativePromotionHoldsV1(row,promotion)};};
+
+/** ✂️ The records a publication keeps (`Prune` of the native schema, `PruneCase` of its fixture, twin of `kept`): the newest `keep` (publication time, then sha256 ascending) and the newest promoted record that is not withdrawn, newest first. */
+export function nativeKeptV1(rows,keep=nativePublicationV1.keep){
+ const ordered=[...rows].sort(newestFirstV1),stay=ordered.slice(0,keep),promoted=ordered.find(row=>row.promoted===true&&!row.withdrawn);
+ return promoted===undefined||stay.includes(promoted)?stay:[...stay,promoted];
+}
+
+/** 🚮️ The verb `withdraw` (twin of `withdraw` of the Rust publication): writes the marker `withdrawn.json` of the record `sha256` of `target` with the reason and who withdraws by a rename, so the record is never promoted, staged, adopted or kept as the promoted one. Resolves `{withdrawn,already,target,sha256}`; throws in both languages for a missing reason or record.
+ * @see ../🔄️native/🧬️schema/🔣️.json `Withdrawal` */
+export function withdrawNativeV1(store,{target=targetV1(),sha256,reason,by,nowMs=Date.now()}){
+ if(typeof reason!=="string"||reason.trim()===""||[...reason].length>nativePublicationV1.withdrawal.maximumReasonCharacters||typeof by!=="string"||by===""||by.length>128)throw Error(withdrawalTextV1("reason"));
+ const row=hex64V1(sha256)?nativeRecordsV1(store,target).find(item=>item.sha256===sha256):undefined;
+ if(row===undefined)throw Error(withdrawalTextV1("missing",{sha:String(sha256??""),target}));
+ if(row.withdrawn!==null)return {withdrawn:false,already:true,target,sha256};
+ const file=join(row.directory,nativePublicationV1.withdrawal.file),part=`${file}.${process.pid}.tmp`;
+ try{writeFileSync(part,`${JSON.stringify({version:1,target,sha256,reason,by,withdrawnAtMs:nowMs})}\n`);renameSync(part,file);}catch(error){rmSync(part,{force:true});throw error;}
+ return {withdrawn:true,already:false,target,sha256};
+}
 
 const promotionMarkerV1=(row,flight,nowMs)=>{
  const marker={version:1,target:row.target,sha256:row.sha256,sourceDigest:row.sourceDigest,flight,promotedAtMs:nowMs,proof:""};
@@ -1089,7 +1131,7 @@ const promotionMarkerV1=(row,flight,nowMs)=>{
 export async function promoteVerifiedNativeV1(store,{launched,uptimeMs,rebaselineAgeMs,healthy,flight,milliseconds,nowMs=Date.now(),policy=nativePublicationV1}){
  if(typeof launched!=="string")return false;
  const row=(await nativeRecordsBoundedV1(store,targetV1(),milliseconds)).find(item=>item.sha256===launched);
- if(row===undefined||!nativePromotionDueV1({uptimeMs,running:launched,sha256:row.sha256,healthy,promoted:row.promoted,rebaselineAgeMs},{...nativePublicationV1,...policy}))return false;
+ if(row===undefined||row.withdrawn!==null||!nativePromotionDueV1({uptimeMs,running:launched,sha256:row.sha256,healthy,promoted:row.promoted,rebaselineAgeMs},{...nativePublicationV1,...policy}))return false;
  const file=join(row.directory,nativePublicationV1.promotion.file),part=`${file}.${process.pid}.tmp`;
  try{await timed(fs.writeFile(part,`${JSON.stringify(promotionMarkerV1(row,flight,nowMs))}\n`),milliseconds);await timed(fs.rename(part,file),milliseconds);}catch(error){await fs.rm(part,{force:true}).catch(()=>{});throw error;}
  return true;
@@ -1101,6 +1143,7 @@ export function promoteNativeV1(store,{target=targetV1(),sha256,flight,nowMs=Dat
  if(typeof flight!=="string"||flight===""||flight.length>128)throw Error("a promotion names its flight");
  const held=nativeRecordsV1(store,target),row=sha256===undefined?held[0]:held.find(item=>item.sha256===sha256);
  if(row===undefined)throw Error(`no published native binary${sha256===undefined?"":` ${sha256.slice(0,12)}`} of ${target}`);
+ if(row.withdrawn!==null)throw Error(withdrawalTextV1("refusedPromotion",{sha:row.sha256,target}));
  if(row.promoted)return {promoted:false,already:true,target,sha256:row.sha256};
  const file=join(row.directory,nativePublicationV1.promotion.file),part=`${file}.${process.pid}.tmp`;
  try{writeFileSync(part,`${JSON.stringify(promotionMarkerV1(row,flight,nowMs))}\n`);renameSync(part,file);}catch(error){rmSync(part,{force:true});throw error;}
@@ -1114,12 +1157,14 @@ export function nativeRecordsV1(store,target){
   const file=join(base,name,policy.record);
   if(statSync(file).size>policy.maximumRecordBytes)continue;
   const row=JSON.parse(readFileSync(file,"utf8"));
-  if(nativeRecordValidV1(row,target))found.push({...row,directory:join(base,name),promoted:nativePromotionHoldsV1(row,nativeMarkerOfV1(join(base,name)))});
+  if(nativeRecordValidV1(row,target))found.push(markedRowV1(row,join(base,name),nativeMarkerOfV1(join(base,name)),nativeMarkerOfV1(join(base,name),"withdrawal"),nativeMarkerOfV1(join(base,name),"release")));
  }catch{}
  return found.sort(newestFirstV1);
 }
 
 const nativeRecordValidV1=(row,target)=>row?.version===1&&row.target===target&&hex64V1(row.sha256)&&Number.isInteger(row.bytes)&&row.bytes>0&&(row.sourceDigest===null||hex64V1(row.sourceDigest))&&(row.generation===null||hex64V1(row.generation))&&Number.isInteger(row.publishedAtMs)&&row.publishedAtMs>0&&typeof row.publisher==="string"&&row.publisher!=="";
+/** 📎️ The release members `release.json` of a record directory names (`RecordRelease` of the native schema, twin of `release_of`), `null` without one or for one that is not exactly of the shape. */
+const nativeReleaseOfV1=value=>{const members=["version","receipt","dispatcher","inputs"];return value!==null&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length===members.length&&members.every(name=>Object.hasOwn(value,name))&&value.version===1&&hex64V1(value.receipt)&&(value.dispatcher===null||hex64V1(value.dispatcher))&&hex64V1(value.inputs)?{receipt:value.receipt,dispatcher:value.dispatcher,inputs:value.inputs}:null;};
 const newestFirstV1=(left,right)=>right.publishedAtMs-left.publishedAtMs||(left.sha256<right.sha256?-1:1);
 
 /** 📖️ The records of `target` read without ever blocking the event loop (twin of `nativeRecordsV1` for the boot, which must stay alive while the store does not answer): every read of the store is asynchronous and ends after `milliseconds`; a record that does not answer in time is skipped like a malformed one. */
@@ -1132,8 +1177,8 @@ export async function nativeRecordsBoundedV1(store,target,milliseconds){
    if((await timed(fs.stat(file),milliseconds)).size>policy.maximumRecordBytes)return undefined;
    const row=JSON.parse(await timed(fs.readFile(file,"utf8"),milliseconds));
    if(!nativeRecordValidV1(row,target))return undefined;
-   let marker=null;try{const markerFile=join(base,name,policy.promotion.file);if((await timed(fs.stat(markerFile),milliseconds)).size<=policy.promotion.maximumBytes)marker=JSON.parse(await timed(fs.readFile(markerFile,"utf8"),milliseconds));}catch{}
-   return {...row,directory:join(base,name),promoted:nativePromotionHoldsV1(row,marker)};
+   const marker=async kind=>{try{const markerFile=join(base,name,policy[kind].file);if((await timed(fs.stat(markerFile),milliseconds)).size<=nativeMarkerLimitV1(kind))return JSON.parse(await timed(fs.readFile(markerFile,"utf8"),milliseconds));}catch{}return null;};
+   return markedRowV1(row,join(base,name),await marker("promotion"),await marker("withdrawal"),await marker("release"));
   }catch{return undefined;}
  }));
  return rows.filter(row=>row!==undefined).sort(newestFirstV1);
@@ -1178,9 +1223,11 @@ export function nativeSourceDigestsV1(store,target){
  return targets.flatMap(name=>nativeRecordsV1(store,name).flatMap(row=>row.sourceDigest===null?[]:[row.sourceDigest]));
 }
 
-/** 📤️ Publishes `file` as the native binary of `target` (twin of `publish` of the Rust publication): a directory with the record and the binary appears under its final name in one rename, so a reader never sees half of it; a binary the store already holds changes nothing; the oldest records beyond `keep` are removed. The entry of the shipped updaters (`publishBootstrapV1`) is written after the record, also for a record that exists already (a store published before this layout gains it). Resolves to whether a record was written. */
-export function publishNativeV1(store,file,{target=targetV1(),sourceDigest=null,generation=null,publisher,nowMs=Date.now()}){
- const policy=nativePublicationV1,data=readFileSync(file),digest=sha(data);
+/** 📤️ Publishes `file` as the native binary of `target` (twin of `publish` of the Rust publication): a directory with the record, the binary and, when `release` names them (`{receipt,dispatcher,inputs}` paths), the members of its release under their `Publication.release` names with `release.json` naming each by its sha256, appears under its final name in one rename, so a reader never sees half of it; a binary the store already holds changes nothing; every record that `nativeKeptV1` does not keep is removed. The entry of the shipped updaters (`publishBootstrapV1`) is written after the record, also for a record that exists already (a store published before this layout gains it). Resolves to whether a record was written. */
+export function publishNativeV1(store,file,{target=targetV1(),sourceDigest=null,generation=null,publisher,nowMs=Date.now(),release=undefined}){
+ const policy=nativePublicationV1,data=readFileSync(file),digest=sha(data),windows=target.startsWith("win32");
+ const members=release===undefined?[]:[[policy.release.receipt,release.receipt,policy.release.maximumReceiptBytes],[policy.release.inputs,release.inputs,policy.release.maximumInputsBytes],...release.dispatcher===undefined?[]:[[windows?policy.release.dispatcherWindows:policy.release.dispatcher,release.dispatcher,Number.MAX_SAFE_INTEGER]]].map(([name,path,limit])=>{const bytes=readFileSync(path);if(bytes.length===0||bytes.length>limit)throw Error(`the release member ${name} is empty or larger than ${limit} bytes / der Release-Teil ${name} ist leer oder größer als ${limit} Bytes`);return {name,bytes,digest:sha(bytes)};});
+ const releaseRecord=release===undefined?undefined:{version:1,receipt:members[0].digest,dispatcher:members[2]?.digest??null,inputs:members[1].digest};
  if(data.length===0)throw Error("the binary is empty");
  const known=nativeRecordsV1(store,target).find(row=>row.sha256===digest);
  if(known!==undefined){try{publishBootstrapV1(store,known);}catch(error){throw Error(`bootstrap entry: ${text(error)}`);}return false;}
@@ -1190,12 +1237,14 @@ export function publishNativeV1(store,file,{target=targetV1(),sourceDigest=null,
  mkdirSync(base,{recursive:true});rmSync(temporary,{recursive:true,force:true});
  try{
   mkdirSync(temporary);writeFileSync(join(temporary,binary),data);chmodSync(join(temporary,binary),0o755);
+  for(const member of members){writeFileSync(join(temporary,member.name),member.bytes);if(member.name!==policy.release.receipt&&member.name!==policy.release.inputs)chmodSync(join(temporary,member.name),0o755);}
+  if(releaseRecord!==undefined)writeFileSync(join(temporary,policy.release.file),`${JSON.stringify(releaseRecord)}\n`);
   writeFileSync(join(temporary,policy.record),`${JSON.stringify({version:1,target,sha256:digest,bytes:data.length,sourceDigest,generation,publishedAtMs:nowMs,publisher})}\n`);
   renameSync(temporary,join(base,name));
  }catch(error){rmSync(temporary,{recursive:true,force:true});throw error;}
- const held=nativeRecordsV1(store,target);
- for(const old of held.slice(policy.keep))rmSync(old.directory,{recursive:true,force:true});
- const fresh=held.slice(0,policy.keep).find(row=>row.sha256===digest);
+ const held=nativeRecordsV1(store,target),stay=nativeKeptV1(held,policy.keep);
+ for(const old of held)if(!stay.includes(old))rmSync(old.directory,{recursive:true,force:true});
+ const fresh=stay.find(row=>row.sha256===digest);
  if(fresh!==undefined)try{publishBootstrapV1(store,fresh);}catch(error){throw Error(`bootstrap entry: ${text(error)}`);}
  return true;
 }
@@ -1658,6 +1707,15 @@ async function main(argv){
   const results=targets.map(target=>{try{return promoteNativeV1(store,{target,sha256:digest,flight});}catch(error){return {promoted:false,already:false,target,reason:text(error)};}});
   process.stdout.write(`${JSON.stringify({results})}\n`);
   return results.some(row=>row.reason!==undefined)||results.length===0?3:0;
+ }
+ if(command==="withdraw"){
+  const given=option(argv,"target"),digest=option(argv,"sha256"),reason=option(argv,"reason"),worktree=option(argv,"worktree"),machine=worktree===undefined?undefined:readJson(join(resolve(worktree),".cache","f","machine.json")),by=option(argv,"by")??machine?.originId??"",store=option(argv,"store")??machine?.storeRoot??readJson(join(entry,"entry.json"))?.store;
+  if(digest===undefined||reason===undefined||by===""||typeof store!=="string"||store===""){process.stderr.write(`${withdrawalTextV1("reason")}: withdraw needs --sha256 <sha256>, --reason <text>, a store (--store <path> or the --worktree of a checkout) and --by <origin> unless the worktree names its origin; --target defaults to this machine\n`);return 2;}
+  try{
+   const result=withdrawNativeV1(store,{target:given??targetV1(),sha256:digest,reason,by});
+   process.stdout.write(`${JSON.stringify({...result,message:withdrawalTextV1(result.already?"already":"withdrawn",{sha:digest,target:result.target,reason})})}\n`);
+   return 0;
+  }catch(error){process.stdout.write(`${JSON.stringify({withdrawn:false,already:false,reason:text(error)})}\n`);return 3;}
  }
  if(command==="stage-native"){
   const binary=option(argv,"binary");

@@ -76,6 +76,14 @@
     "result": 1
   },
   {
+    "formula": "YEARFRAC(DATE(2021,1,1),DATE(2021,2,28),0)",
+    "result": 0.15833333333333333
+  },
+  {
+    "formula": "YEARFRAC(DATE(2021,1,1),DATE(2021,4,30),0)",
+    "result": 0.33055555555555555
+  },
+  {
     "formula": "YEARFRAC(45001,45002,5)",
     "result": "#NUM!"
   }

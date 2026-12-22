@@ -196,7 +196,13 @@ fn slot_layers(slot: &crate::schema::snapshot::Wfc2dSlot, tile: Option<&Wfc2dTil
 /// 🖼️ Live fill payload while the run is non-terminal; otherwise `None`.
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct FillWire { source_revision: Vec<u8>, #[serde(deserialize_with = "unique_assignments")] assignments: std::collections::BTreeMap<String, Option<String>>, contradiction: bool, done: bool, #[serde(default)] trace: Vec<FillTraceWire>, #[serde(default)] delta: bool, #[serde(default)] run: u64, #[serde(default)] revision: u64, #[serde(default)] base: u64, #[serde(default)] removed: Vec<String>, #[serde(default)] decided: u32 }
+struct FillWire { source_revision: Vec<u8>, #[serde(deserialize_with = "unique_assignments")] assignments: std::collections::BTreeMap<String, Option<String>>, contradiction: bool, done: bool, #[serde(default)] trace: Vec<FillTraceWire>, #[serde(default)] delta: bool, #[serde(default)] run: u64, #[serde(default)] revision: u64, #[serde(default)] base: u64, #[serde(default)] removed: Vec<String>, #[serde(default)] decided: u32, #[serde(default)] open: std::collections::BTreeMap<String, OpenWire>, #[serde(default)] activity: ActivityWire, #[serde(default)] scope: Vec<String> }
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct OpenWire { count: u32, tiles: Vec<String> }
+#[derive(Default, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ActivityWire { #[serde(default)] active: Option<String>, #[serde(default)] wave: Vec<String>, #[serde(default)] conflict: Option<String>, #[serde(default)] undone: Vec<String> }
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct FillTraceWire { slot_id: String, tile_id: String, discarded: bool }
@@ -217,7 +223,7 @@ fn unique_assignments<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Resu
 }
 pub fn decode_original_fill<R: std::io::Read>(reader: R) -> Option<Wfc2dFillTickPayload> {
     let wire: FillWire = serde_json::from_reader(reader).ok()?;
-    Some(Wfc2dFillTickPayload { source_revision: wire.source_revision, assignments: wire.assignments, contradiction: wire.contradiction, done: wire.done, trace: wire.trace.into_iter().map(|event| fill::Wfc2dFillTraceEvent { slot_id: event.slot_id, tile_id: event.tile_id, discarded: event.discarded }).collect(), delta: wire.delta, run: wire.run, revision: wire.revision, base: wire.base, removed: wire.removed, decided: wire.decided })
+    Some(Wfc2dFillTickPayload { source_revision: wire.source_revision, assignments: wire.assignments, contradiction: wire.contradiction, done: wire.done, trace: wire.trace.into_iter().map(|event| fill::Wfc2dFillTraceEvent { slot_id: event.slot_id, tile_id: event.tile_id, discarded: event.discarded }).collect(), delta: wire.delta, run: wire.run, revision: wire.revision, base: wire.base, removed: wire.removed, decided: wire.decided, open: wire.open.into_iter().map(|(slot, open)| (slot, fill::Wfc2dOpenSlot { count: open.count, tiles: open.tiles })).collect(), activity: fill::Wfc2dFillActivity { active: wire.activity.active, wave: wire.activity.wave, conflict: wire.activity.conflict, undone: wire.activity.undone }, scope: wire.scope })
 }
 pub fn select_fill_payload<R:std::io::Read>(tool_id:&str,state:semio_framework_tool_run::ToolRunState,base_revision:&[u8;32],reader:R)->Option<Wfc2dFillTickPayload> {
     if tool_id!=fill::TOOL_ID || matches!(state,semio_framework_tool_run::ToolRunState::Aborting|semio_framework_tool_run::ToolRunState::Aborted|semio_framework_tool_run::ToolRunState::Faulted){return None;}

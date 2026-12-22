@@ -45,5 +45,6 @@ semio-ui-tui-engine = { path = "../../../../../../../../../🔨️modules/🖱�
 semio-ui-tui-frame = { path = "../../../../../../../../../🔨️modules/🖱️ui/⌨️tui/🏛️frame/📦️packages/🦀️rust" }
 semio-ui-tui-terminal = { path = "../../../../../../../../../🔨️modules/🖱️ui/⌨️tui/📺️terminal/📦️packages/🦀️rust" }
 semio-ui-tui-widgets = { path = "../../../../../../../../../🔨️modules/🖱️ui/⌨️tui/🧩️widgets/📦️packages/🦀️rust" }
+semio-framework-test-fixture-update = { path = "../../../../../../../../../🔨️modules/🧪️test/🧫️fixture-update/📦️packages/🦀️rust" }
 semio-framework-test-fixtures = { path = "../../../../../../../../../🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 serde_json = { workspace = true }

@@ -198,7 +198,7 @@ export function relinkFanOutV1(units: readonly UnitRecordV1[]): readonly Readonl
 }
 
 /** 🗒️ What one build report summarises. */
-export type BuildReportInputV1 = Readonly<{ title: string; startedMs: number; endedMs: number; timeline: readonly TimelineRowV1[]; units: readonly UnitRecordV1[]; runs: readonly BuildScriptRunV1[]; stages: readonly StageRecordV1[]; passes: readonly Readonly<{ id: string; manifest: string; profile: string; target: string; startMs: number; endMs: number; exit: number; failed: readonly string[] }>[]; critical: CriticalPathV1; sections?: readonly Readonly<{ title: string; rows: readonly (readonly [string, string | number])[] }>[] }>;
+export type BuildReportInputV1 = Readonly<{ title: string; startedMs: number; endedMs: number; timeline: readonly TimelineRowV1[]; units: readonly UnitRecordV1[]; runs: readonly BuildScriptRunV1[]; stages: readonly StageRecordV1[]; passes: readonly Readonly<{ id: string; manifest: string; profile: string; target: string; startMs: number; endMs: number; exit: number; failed: readonly string[] }>[]; critical: CriticalPathV1; sections?: readonly (Readonly<{ title: string; rows: readonly (readonly [string, string | number])[] }> | Readonly<{ title: string; text: readonly string[] }>)[] }>;
 
 /** 👷️ Renders `report.md`: wall, CPU-h and utilisation by phase, passes, critical path, top units by CPU and peak, idle windows with cause, relink fan-out and stage overlap. */
 export function renderBuildReportV1(input: BuildReportInputV1): string {
@@ -261,7 +261,7 @@ export function renderBuildReportV1(input: BuildReportInputV1): string {
     "",
     `${input.stages.length} stage(s), ${seconds(stageMs)} s of stage time; ${streamed.length} (${seconds(streamedMs)} s) started while units still compiled, ${input.stages.length - streamed.length} (${seconds(stageMs - streamedMs)} s) after the last unit.`,
     "",
-    ...(input.sections ?? []).flatMap((section) => [`## ${section.title}`, "", table(["Metric", "Value"], section.rows), ""]),
+    ...(input.sections ?? []).flatMap((section) => [`## ${section.title}`, "", "text" in section ? ["~~~~text", ...section.text, "~~~~"].join("\n") : table(["Metric", "Value"], section.rows), ""]),
   ].join("\n");
 }
 

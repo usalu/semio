@@ -23,6 +23,8 @@ use semio_renderer_wgpu_shell_sync::SyncState;
 use semio_renderer_wgpu_shell_window_actions::{AUTO_CHECKIN_EDIT_THRESHOLD, AUTO_CHECKIN_IDLE_MS, WindowActionsCtx, auto_checkin_should_fire, can_check_in, operation_publication_refresh};
 use semio_renderer_wgpu_shell_windows::WindowState;
 use semio_framework::kernel::UiDirtyScope;
+use semio_ui_declaration::layout::ActionDescriptor;
+use semio_renderer_wgpu_shell_windows::PanelAnchor;
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_kernel::os_directory::DirectoryStreamMessage;
 use semio_os_kernel::os_directory::client::DirectoryClientError;
@@ -31,6 +33,8 @@ use semio_os_kernel::os_directory::client::{DirectoryBootstrapTransition, Transp
 
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/🧭️pumps/🦀️.rs"]
 mod staged_frame_pumps__pumps;
+#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/🪞️agent-shell-state/🦀️.rs"]
+mod staged_frame_pumps__agent_shell_state;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/🧺️bundle/🦀️.rs"]
 mod staged_frame_pumps__bundle;
 pub use staged_frame_pumps__bundle::*;

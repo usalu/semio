@@ -117,7 +117,7 @@ pub use semio_plugin_instance_docs::docs_plugin_app_impl::history_changed_event;
 pub use semio_plugin_instance_ladders::ladders_document_replacement::{retire_document_window_registry_demands, retire_document_window_registry_step};
 pub use semio_plugin_instance_ladders::ladders_plugin_app_impl::{MAINTENANCE_CONFIG_LANE_DISPLACED_STAGE, MAINTENANCE_DOCUMENT_DISPLACED_STAGE, MAINTENANCE_STAGES};
 pub use semio_plugin_instance_stores::stores_components::{ConstructorState, InstanceStores, PeerRoster, ActionIngress, LocalInteraction};
-pub use semio_plugin_instance_history::history_components::{CommandHistory, HostEvents, Transactions};
+pub use semio_plugin_instance_history::history_components::{CommandHistory, HostEvents, PastReplay, Transactions};
 pub use semio_plugin_instance_children::children_components::ChildComposition;
 pub use semio_plugin_instance_jobs::jobs_components::{PendingReserved, ToolOperations};
 pub use semio_plugin_instance_docs::docs_components::{MediaTransfers, EnvelopeJobs};

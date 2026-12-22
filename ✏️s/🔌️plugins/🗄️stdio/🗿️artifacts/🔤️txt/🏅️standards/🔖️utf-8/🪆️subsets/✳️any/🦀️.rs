@@ -31,7 +31,7 @@ fn inference_descriptors() -> &'static [::semio_framework_schema_registry::Artif
 pub fn subset() -> SubsetDeclaration<crate::TxtApps> {
     SubsetDeclaration {
         dialect: DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::txt_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::TxtInference, _>(DIALECT.artifact_kind, schema::txt_artifact_schema_descriptor(), inference_descriptors()),
         io: io::io(),
         viewer: viewer_surface::<viewer::TxtViewer, crate::TxtApps>(viewer::create_txt_viewer()),
         editor: editor_surface::<editor::TxtEditor, crate::TxtApps>(editor::create_txt_editor()),

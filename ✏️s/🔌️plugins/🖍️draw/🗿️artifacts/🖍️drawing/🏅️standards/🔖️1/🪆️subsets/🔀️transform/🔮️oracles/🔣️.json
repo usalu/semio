@@ -484,14 +484,14 @@
       "files": [
         {
           "role": "before-svg",
-          "path": "../🧫️fixtures/🚚️update-layer-transform-moves-a-node/⬅️before.svg",
+          "path": "../🧪️tests/🧫️fixtures/🚚️update-layer-transform-moves-a-node/⬅️before.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:02544b3f57ec0149adab8bf5dc04f7630aa93e751b9ffefb98202675ea5b10ff",
           "bytes": 210
         },
         {
           "role": "after-svg",
-          "path": "../🧫️fixtures/🚚️update-layer-transform-moves-a-node/➡️after.svg",
+          "path": "../🧪️tests/🧫️fixtures/🚚️update-layer-transform-moves-a-node/➡️after.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:bed7f6407139a3ebcf7515b5ee32a0d593d9ca73f1b3567004860acae70820ce",
           "bytes": 211

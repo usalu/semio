@@ -9,9 +9,9 @@ pub struct ImportPngFile {
 }
 
 impl ImportPngFile {
-    /// 📦️ Moves only a validated PNG data URL out of the staged file action.
+    /// 📦️ Moves only a validated image data URL out of the staged file action.
     pub fn receive(args: &mut Option<DslValue>) -> Result<Self, Fault> {
-        let refused = || Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("raster.import.png-file"), "The chosen file is missing or exceeds the PNG import limit.");
+        let refused = || Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("raster.import.png-file"), "The chosen file is missing or exceeds the image import limit.");
         let Some(DslValue::Object(fields)) = args else { return Err(refused()) };
         let mut payloads = fields.iter_mut().filter(|(name, _)| name == "payload");
         let Some((_, DslValue::String(payload))) = payloads.next() else { return Err(refused()) };

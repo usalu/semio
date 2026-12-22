@@ -20,9 +20,12 @@ use infinite_world::world::{
     world3d_dynamic_retirement_terminal_is_empty, World3dBuildContext, World3dBuildRejected, World3dMeshAsset, World3dSceneBridgeStep, World3dSnapshotApplyStep, World3dState, WorldCursorWakeAuthority, WorldDrawRebuildStep,
 };
 
-use crate::request::{icon_render_shadow_profile, icon_render_world_component_scene, IconRenderFormat, IconRenderRequestFields};
+use crate::request::{icon_render_shadow_profile, icon_render_world_component_scene, IconRenderFormat, IconRenderLayerMappingFields, IconRenderRequestFields};
+use super::raster::{raster_plan, without_mesh_edges, IconRasterComposite, IconRasterPlan};
+use super::svg::IconSvgExport;
 
 const PREVIEW_GENERATION: u64 = 1;
+const DRAWING_STEPS_PER_ADVANCE: usize = 32;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IconExportFormat {
@@ -39,6 +42,7 @@ pub enum Phase {
     CloseJob,
     Complete,
     Close,
+    Drawing,
 }
 
 pub struct IconExportSceneRejected {
@@ -76,6 +80,7 @@ pub struct IconExportPreparedScene {
     state: Option<World3dState>,
     dimensions: (u32, u32),
     format: IconExportFormat,
+    raster: Option<IconRasterComposite>,
     closing: bool,
 }
 
@@ -93,6 +98,11 @@ impl IconExportPreparedScene {
         (!self.closing).then(|| self.packet.take()).flatten()
     }
 
+    /// 🖍️ Transfers the vector drawing a PNG composites over the accepted packet.
+    pub fn take_raster(&mut self) -> Option<IconRasterComposite> {
+        (!self.closing).then(|| self.raster.take()).flatten()
+    }
+
     pub fn begin_close(&mut self) {
         self.closing = true;
     }
@@ -100,6 +110,13 @@ impl IconExportPreparedScene {
     pub fn close_step(&mut self, context: &mut StepContext<'_>) -> Result<bool,super::IconExportFault> {
         let copy=context.retained_grant().maximum_copy_bytes;
         self.closing = true;
+        if let Some(raster) = self.raster.as_mut() {
+            if !raster.close_step() {
+                return Ok(false);
+            }
+            self.raster = None;
+            return Ok(false);
+        }
         if let Some(packet) = self.packet.as_mut() {
             if !close_prepared(context,packet.next_close_demands(copy),|grant|packet.close_step(grant))? {
                 return Ok(false);
@@ -128,7 +145,7 @@ impl IconExportPreparedScene {
     }
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.packet.is_none() && self.state.is_none()
+        self.packet.is_none() && self.state.is_none() && self.raster.is_none()
     }
 }
 
@@ -151,6 +168,9 @@ pub struct IconExportScenePreparation {
     viewport_mask: ui_scene::math::SceneViewportMask3d,
     shadow_profile: infinite_world::world::World3dShadowProfile,
     scene_revision: u64,
+    vector: Option<IconSvgExport>,
+    plan: Option<IconRasterPlan>,
+    raster: Option<IconRasterComposite>,
     faulted: bool,
     cancelled: bool,
 }
@@ -168,11 +188,19 @@ impl IconExportScenePreparation {
 
     #[expect(clippy::result_large_err, reason = "Refusal returns the exact decoded mesh and appearance owners for bounded retirement.")]
     pub fn new(request_json: String, asset: World3dMeshAsset) -> Result<Self, IconExportSceneRejected> {
-        let ValidatedIconExportRequest { request, dimensions: (width, height), format } = match validate_request(&request_json) {
+        let ValidatedIconExportRequest { mut request, dimensions: (width, height), format } = match validate_request(&request_json) {
             Ok(validated) => validated,
             Err(fault) => return Err(IconExportSceneRejected { fault, asset: Some(asset) }),
         };
         let shadow_profile = icon_render_shadow_profile(&request);
+        let plan = match (format == IconExportFormat::Png).then(|| raster_plan(&request_json)).transpose() {
+            Ok(plan) => plan,
+            Err(fault) => return Err(IconExportSceneRejected { fault, asset: Some(asset) }),
+        };
+        if plan.is_some() {
+            request.background = None;
+            request.shape = None;
+        }
         let viewport_mask = if request.shape.as_deref() == Some("ellipse") { ui_scene::math::SceneViewportMask3d::Ellipse } else { ui_scene::math::SceneViewportMask3d::Rectangle };
         let revision = asset.mesh.revision();
         if revision == 0 || revision == u64::MAX {
@@ -188,13 +216,20 @@ impl IconExportScenePreparation {
         let mesh_id = infinite_world::world::mesh_id_from_url(&asset_url);
         let surface_id = "icon-export-surface".to_string();
         let controller_id = "icon-export-controller".to_string();
+        let vector = match plan.as_ref().map(|plan| IconSvgExport::new(&plan.vector_request, asset.lend())).transpose() {
+            Ok(vector) => vector,
+            Err(rejected) => return Err(IconExportSceneRejected { fault: rejected.fault().to_string(), asset: Some(asset) }),
+        };
         let mut state = World3dState::request_owned(surface_id.clone(), controller_id.clone(), revision);
         if let Err(rejected) = publish_world3d_asset_mesh(&mut state.session, &mut state.interaction, &mut state.scene, &mut state.assets, &asset_url, asset) {
             return Err(IconExportSceneRejected { fault: format!("icon export mesh publication was refused: {:?}", rejected.fault), asset: Some(rejected.value) });
         }
-        let scene = icon_render_world_component_scene(&request, &asset_url, &mesh_id, Some(subject_bounds), 1.0, "icon-export-host".into(), surface_id, controller_id);
+        let mut scene = icon_render_world_component_scene(&request, &asset_url, &mesh_id, Some(subject_bounds), 1.0, "icon-export-host".into(), surface_id, controller_id);
+        if let Some(world) = scene.world_3d.as_mut().filter(|_| plan.is_some()) {
+            world.environment_json = world.environment_json.as_deref().map(without_mesh_edges);
+        }
         Ok(Self {
-            phase: Phase::Paint,
+            phase: if vector.is_some() { Phase::Drawing } else { Phase::Paint },
             scene,
             state: Some(state),
             resources: World3dBuildContext::new(WorldCursorWakeAuthority::new()),
@@ -212,6 +247,9 @@ impl IconExportScenePreparation {
             viewport_mask,
             shadow_profile,
             scene_revision: revision,
+            vector,
+            plan,
+            raster: None,
             faulted: false,
             cancelled: false,
         })
@@ -255,6 +293,7 @@ impl IconExportScenePreparation {
 
     fn advance_one(&mut self, context: &mut StepContext<'_>) -> Result<(), super::IconExportFault> {
         match self.phase {
+            Phase::Drawing => self.drawing_step(context),
             Phase::Paint => self.paint_step(context),
             Phase::Bridge => self.bridge_step(context),
             Phase::Transfer => self.transfer_step(),
@@ -262,6 +301,28 @@ impl IconExportScenePreparation {
             Phase::CloseJob => self.close_job_step(context),
             Phase::Complete | Phase::Close => Ok(()),
         }
+    }
+
+    /// 📐️ Runs the vector exporter over the lent mesh, then retires it before the World pass reads the same asset.
+    fn drawing_step(&mut self, context: &mut StepContext<'_>) -> Result<(), super::IconExportFault> {
+        for _ in 0..DRAWING_STEPS_PER_ADVANCE {
+            let Some(vector) = self.vector.as_mut() else {
+                self.phase = Phase::Paint;
+                break;
+            };
+            if let Some(plan) = self.plan.as_ref() {
+                if vector.advance()? {
+                    let svg = vector.take_svg().ok_or("icon export drawing had no markup")?;
+                    self.raster = Some(IconRasterComposite::new(plan, svg, self.dimensions.0, self.dimensions.1));
+                    self.plan = None;
+                }
+            } else if vector.close_step() {
+                self.vector = None;
+            }
+            if context.should_yield() { break; }
+            context.consume_fuel(1);
+        }
+        Ok(())
     }
 
     fn paint_step(&mut self, context: &mut StepContext<'_>) -> Result<(), super::IconExportFault> {
@@ -452,10 +513,14 @@ impl IconExportScenePreparation {
         let packet = self.packet.take().expect("validated Icon export packet owner");
         let state = self.state.take().expect("validated Icon export World owner");
         self.phase = Phase::Close;
-        Some(IconExportPreparedScene { packet: Some(packet), state: Some(state), dimensions: self.dimensions, format: self.format, closing: false })
+        Some(IconExportPreparedScene { packet: Some(packet), state: Some(state), dimensions: self.dimensions, format: self.format, raster: self.raster.take(), closing: false })
     }
 
     pub fn progress(&self) -> (u8, usize, usize, usize) {
+        if let Some(vector) = self.vector.as_ref().filter(|_| self.phase == Phase::Drawing) {
+            let (_, completed, total) = vector.progress();
+            return (self.phase as u8, completed, total, 0);
+        }
         let detail = self.job.as_ref().map_or(0, |job| job.fault().is_some() as usize);
         (self.phase as u8, usize::from(self.phase == Phase::Complete), 1, detail)
     }
@@ -466,6 +531,20 @@ impl IconExportScenePreparation {
 
     fn close_step(&mut self, context: &mut StepContext<'_>) -> Result<bool,super::IconExportFault> {
         let copy=context.retained_grant().maximum_copy_bytes;
+        if let Some(vector) = self.vector.as_mut() {
+            if !vector.close_step() {
+                return Ok(false);
+            }
+            self.vector = None;
+            return Ok(false);
+        }
+        if let Some(raster) = self.raster.as_mut() {
+            if !raster.close_step() {
+                return Ok(false);
+            }
+            self.raster = None;
+            return Ok(false);
+        }
         if !self.retire_job_origin(context)? {
             return Ok(false);
         }
@@ -539,6 +618,8 @@ impl IconExportScenePreparation {
 
     fn terminal_is_empty(&self) -> bool {
         self.state.is_none()
+            && self.vector.is_none()
+            && self.raster.is_none()
             && self.input.is_none()
             && self.input_rejected.is_none()
             && self.job.is_none()
@@ -552,8 +633,29 @@ impl IconExportScenePreparation {
     }
 }
 
+const MAX_EXPORT_SIDE: u32 = 16_384;
+
 fn exact_dimension(value: f64) -> Option<u32> {
-    (value.is_finite() && value >= 1.0 && value <= f64::from(u32::MAX) && value.fract() == 0.0).then_some(value as u32)
+    (value.is_finite() && value >= 1.0 && value <= f64::from(MAX_EXPORT_SIDE) && value.fract() == 0.0).then_some(value as u32)
+}
+
+fn validate_layer_mappings(mappings: &[IconRenderLayerMappingFields]) -> Result<(), String> {
+    if mappings.len() > 256 {
+        return Err("icon drawing layer mappings exceeded 256 entries".into());
+    }
+    let mut sources = std::collections::HashSet::new();
+    for mapping in mappings {
+        if std::iter::once(&mapping.source).chain(&mapping.target).any(|name| !(1..=256).contains(&name.chars().count())) {
+            return Err("icon drawing layer names must have between one and 256 characters".into());
+        }
+        if mapping.width.is_some_and(|width| !(0.0..=64.0).contains(&width)) {
+            return Err("icon drawing layer widths must be between zero and 64 pixels".into());
+        }
+        if !sources.insert(mapping.source.as_str()) {
+            return Err("icon drawing layer mapping sources must be unique".into());
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn validate_request(request_json: &str) -> Result<ValidatedIconExportRequest, String> {
@@ -583,17 +685,23 @@ pub(super) fn validate_request(request_json: &str) -> Result<ValidatedIconExport
         if !(0.0..=1.0).contains(&drawing.fill_opacity) {
             return Err("icon drawing fill opacity must be between zero and one".into());
         }
-        if drawing.fill_color.iter().chain(&drawing.visible_color).chain(&drawing.hidden_color).chain(&drawing.outline_color).any(|color| {
+        if !(0.0..=180.0).contains(&drawing.crease_angle) {
+            return Err("icon drawing crease angle must be between zero and 180 degrees".into());
+        }
+        if !(2..=16).contains(&drawing.fill_tones) {
+            return Err("icon drawing fill tones must be between two and 16".into());
+        }
+        validate_layer_mappings(&drawing.layer_mappings)?;
+        let mapping_colors = drawing.layer_mappings.iter().flat_map(|mapping| mapping.color.iter().chain(&mapping.fill_color));
+        if drawing.fill_color.iter().chain(&drawing.visible_color).chain(&drawing.hidden_color).chain(&drawing.outline_color).chain(mapping_colors).any(|color| {
             color.strip_prefix('#').is_none_or(|hex| !matches!(hex.len(), 3 | 6) || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
         }) {
             return Err("icon drawing colors must use three- or six-digit hex notation".into());
         }
     }
-    let width = exact_dimension(request.width).ok_or("icon export width exceeded the image budget")?;
-    let height = exact_dimension(request.height).ok_or("icon export height exceeded the image budget")?;
-    if width > 16_384 || height > 16_384 {
-        return Err("icon export dimensions exceeded the image limit".into());
-    }
+    let dimension = |value: f64, axis: &str| exact_dimension(value).ok_or_else(|| format!("icon export {axis} must be a whole number of pixels between 1 and {MAX_EXPORT_SIDE}, not {value}"));
+    let width = dimension(request.width, "width")?;
+    let height = dimension(request.height, "height")?;
     semio_framework_pixels::editing::validate_extent(width, height).map_err(|error| error.to_string())?;
     let format = match request.format {
         IconRenderFormat::Png => IconExportFormat::Png,

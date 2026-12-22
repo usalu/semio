@@ -51,6 +51,14 @@
       "changed": ["root", "a", "b", "c", "d", "f"], "computed": 6, "carried": 0, "confirmed": 0, "gated": false
     }
   ],
+  "demand": [
+    { "wanted": ["d"], "computed": 4, "values": { "root": 1, "a": 3, "b": 4, "d": 12 } },
+    { "wanted": ["e"], "computed": 2, "values": { "root": 1, "a": 3, "b": 4, "c": 7, "d": 12, "e": 25 } }
+  ],
+  "resume": {
+    "first": { "touches": ["weights/c"], "setWeights": { "c": 40 }, "wanted": ["c"] },
+    "then": { "touches": ["weights/b"], "setWeights": { "b": 30 }, "values": { "root": 1, "a": 3, "b": 31, "c": 43, "d": 39, "e": 88 }, "computed": 3, "carried": 2, "confirmed": 1 }
+  },
   "cancel": {
     "touches": ["weights/root"],
     "setWeights": { "root": 3 },

@@ -238,6 +238,7 @@ Everything durable lives under `OS_HUB_DATA`. With the defaults (`fs` store, `sq
 
 ```
 $OS_HUB_DATA/
+├── actor-key                    # 32-byte secret that keys every actor id; owner-only, minted on first start — BACK IT UP
 ├── db/                          # fs document store: WAL + snapshots + compaction
 ├── directory.db                 # sqlite identity/tenancy: principals, spaces, sessions, invites
 ├── extension-modules/           # OS_HUB_EXTENSIONS_DIR, created at boot
@@ -380,6 +381,11 @@ and a process supervisor at `/healthz`.
 
 The backup unit is **the whole `OS_HUB_DATA` tree, with the hub stopped.** There is no `os-hub
 backup`/`restore` verb and no online-snapshot endpoint.
+
+`{OS_HUB_DATA}/actor-key` must be in every backup, whichever store backends are selected. The hub derives
+each author's actor id from it (HMAC over space, account, session kind and device). A hub restored without
+it mints a new one, every author gets a new id, and nobody can undo what they wrote before the restore.
+Keep it as secret as the database: whoever holds it can compute the actor id of a known account.
 
 Stop first, and stop cleanly. The document store is an event-sourced WAL with snapshots and
 background compaction and the directory is a live SQLite database; copying either while the process

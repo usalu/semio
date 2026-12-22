@@ -303,7 +303,7 @@
           0,
           1,
           "layer/0/opacity",
-          "arbitrary!"
+          "luminosity"
         ],
         [
           "layer/1",
@@ -316,7 +316,7 @@
           0,
           1,
           "layer/1/opacity",
-          "arbitrary!"
+          "luminosity"
         ],
         [
           "layer/1/0",
@@ -329,7 +329,7 @@
           0,
           1,
           "layer/1/0/opacity",
-          "arbitrary!"
+          "luminosity"
         ],
         [
           "layer/2",
@@ -342,7 +342,7 @@
           0,
           1,
           "layer/2/opacity",
-          "arbitrary!"
+          "luminosity"
         ]
       ],
       "count": 4

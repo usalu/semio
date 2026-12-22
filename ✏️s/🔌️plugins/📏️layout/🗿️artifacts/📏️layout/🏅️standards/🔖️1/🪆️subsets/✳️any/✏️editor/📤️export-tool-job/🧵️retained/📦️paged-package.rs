@@ -80,7 +80,7 @@ impl OriginalPackage {
             }
             return PackageInput::birth_demand();
         }
-        export.original_package_work_demand(&|output| self.coordinator.demand(output), &|lookup| self.coordinator.lookup_demand(lookup).map(|(demand, _)| demand))
+        export.original_package_work_demand(&|output| self.coordinator.demand_with_source_depth(output, self.provider.read_depth()?), &|lookup| self.coordinator.lookup_demand(lookup).map(|(demand, _)| demand))
     }
 
     pub(super) fn advance(&mut self, parent: &ParentSource, input: &WorkInput<'_>, export: &mut LayoutExportJob, cx: &mut StepContext<'_>) -> Result<LayoutExportWorkTurn, OriginalTurnFailure> {
@@ -212,6 +212,11 @@ impl PackageInput {
 }
 
 impl Provider {
+    fn read_depth(&self) -> Result<usize, ValueError> {
+        let Some(source) = self.input.as_ref().and_then(|input| input.source.as_ref()) else { return Ok(1) };
+        Ok(source.try_borrow()?.get().byte_read_depth(0)?.max(1))
+    }
+
     fn source<'a>(&'a self, request: &PackageAssetRequest<'_>) -> Result<Option<RetainedCloneRef<'a, Bytes>>, ValueError> {
         let Some(input) = self.input.as_ref() else { return Ok(None) };
         if input.index != request.link_index { return Err(invalid("package Original source changed links")); }

@@ -6,6 +6,7 @@ use semio_s_fem_algebra::MatD;
 
 use semio_s_fem_algebra::VecD;
 use semio_framework_dispatch_macros::dyn_enum;
+use semio_framework_value_derive::{FromValue, ToValue};
 use std::fmt;
 
 /// 🪶 Retires one exact string backing from a mounted element's borrowed identity owners.
@@ -24,7 +25,8 @@ pub fn mounted_string_bytes<'a>(owners: impl IntoIterator<Item = &'a String>) ->
 
 // #region 🔖️Dof
 /// 🧭️ Nodal degree of freedom kind, shared by 2D (Tx, Ty, Rz) and 3D (all six) models.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
 pub enum Dof {
     Tx,
     Ty,
@@ -192,14 +194,16 @@ impl Element for AxialSpring {
 
 // #region 🔖️Results
 /// 📐️ Per-node displacement, indexed by `Dof::index()`; inactive DOFs stay `0.0`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
 pub struct NodeDisplacement {
     pub node_id: String,
     pub values: [f64; 6],
 }
 
 /// ⚖️ A support reaction at one restrained, active DOF.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
 pub struct NodeReaction {
     pub node_id: String,
     pub dof: Dof,
@@ -207,7 +211,8 @@ pub struct NodeReaction {
 }
 
 /// 📊️ A station along a beam's length: internal axial/shear/moment at `x` from the start node.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
 pub struct BeamStation {
     pub x: f64,
     pub n: f64,
@@ -216,7 +221,8 @@ pub struct BeamStation {
 }
 
 /// 🧮️ In-plane stress state at one Gauss point of a plane-stress/plane-strain continuum element.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
 pub struct PlaneStress {
     pub sxx: f64,
     pub syy: f64,
@@ -225,7 +231,8 @@ pub struct PlaneStress {
 }
 
 /// 🧊️ Full 3D stress state at one Gauss point of a solid element.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
 pub struct SolidStress {
     pub sxx: f64,
     pub syy: f64,
@@ -237,7 +244,8 @@ pub struct SolidStress {
 }
 
 /// 🧊️ Bending moments per unit width at one Gauss point of a plate element.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
 pub struct PlateMoments {
     pub mx: f64,
     pub my: f64,
@@ -245,7 +253,8 @@ pub struct PlateMoments {
 }
 
 /// 🐚️ Membrane forces + bending moments per unit width at one Gauss point of a facet shell element.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
 pub struct ShellState {
     pub nxx: f64,
     pub nyy: f64,
@@ -260,7 +269,8 @@ pub struct ShellState {
 /// 📤️ Element-kind-specific internal-force recovery. Only Gauss-point values live here — nodal
 /// extrapolation/averaging across elements (for contour rendering) is a mesh-wide post-processing
 /// step owned by `analyses`, not by any single element.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+#[value(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ElementResult {
     Bar { n: f64 },
     Beam { stations: Vec<BeamStation> },
@@ -284,6 +294,80 @@ pub struct StaticResult {
     pub reactions: Vec<NodeReaction>,
     pub elements: Vec<(String, ElementResult)>,
     pub checks: SolutionChecks,
+}
+
+/// 🧮️ The result of one element of a solved load case.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
+pub struct ElementReport {
+    pub element_id: String,
+    pub result: ElementResult,
+}
+
+/// 🎵️ One natural vibration mode: its frequency and mode shape per node.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
+pub struct VibrationMode {
+    pub frequency_hz: f64,
+    pub displacements: Vec<NodeDisplacement>,
+}
+
+/// 🏛️ One linear buckling mode: its load factor and mode shape per node.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
+pub struct BucklingMode {
+    pub factor: f64,
+    pub displacements: Vec<NodeDisplacement>,
+}
+
+/// 🗂️ The buckling modes of one load case; `error` says why a case has none.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
+pub struct BucklingCaseModes {
+    pub source_id: String,
+    pub modes: Vec<BucklingMode>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+impl NodeDisplacement {
+    /// 📚️ The values of one mode shape, ordered by node identity so equal documents give equal values.
+    pub fn ordered(values: impl IntoIterator<Item = (String, [f64; 6])>) -> Vec<Self> {
+        let mut displacements: Vec<Self> = values.into_iter().map(|(node_id, values)| Self { node_id, values }).collect();
+        displacements.sort_by(|left, right| left.node_id.cmp(&right.node_id));
+        displacements
+    }
+}
+
+/// 🗂️ One solved load case or combination under its encoded source identity.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
+pub struct StaticCaseReport {
+    pub source_id: String,
+    pub displacements: Vec<NodeDisplacement>,
+    pub reactions: Vec<NodeReaction>,
+    pub elements: Vec<ElementReport>,
+    pub residual_norm: f64,
+    pub reaction_sum: [f64; 6],
+}
+
+impl StaticCaseReport {
+    /// 📚️ The reports of all solved sources, ordered by source identity so equal documents give equal values.
+    pub fn ordered(results: impl IntoIterator<Item = (String, StaticResult)>) -> Vec<Self> {
+        let mut reports: Vec<Self> = results
+            .into_iter()
+            .map(|(source_id, result)| Self {
+                source_id,
+                displacements: result.displacements,
+                reactions: result.reactions,
+                elements: result.elements.into_iter().map(|(element_id, result)| ElementReport { element_id, result }).collect(),
+                residual_norm: result.checks.residual_norm,
+                reaction_sum: result.checks.reaction_sum,
+            })
+            .collect();
+        reports.sort_by(|left, right| left.source_id.cmp(&right.source_id));
+        reports
+    }
 }
 // #endregion 🔖️Results
 

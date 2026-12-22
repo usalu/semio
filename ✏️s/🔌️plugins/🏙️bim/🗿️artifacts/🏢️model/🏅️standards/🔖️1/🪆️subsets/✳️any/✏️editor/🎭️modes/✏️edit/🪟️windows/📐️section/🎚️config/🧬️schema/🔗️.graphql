@@ -2,4 +2,16 @@ type BimSectionWindowConfig {
   view: String!
   framed: Boolean!
   viewport: Viewport2d!
+  isolatedElements: [String!]!
+  hiddenElements: [String!]!
+  selectedOptions: [OptionSelection!]!
+  worksetVisibility: [WorksetVisibility!]!
+}
+type OptionSelection {
+  group: String!
+  option: String!
+}
+type WorksetVisibility {
+  workset: String!
+  visible: Boolean!
 }

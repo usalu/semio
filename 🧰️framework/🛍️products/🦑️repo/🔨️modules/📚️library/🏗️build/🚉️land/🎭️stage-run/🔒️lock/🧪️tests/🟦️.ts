@@ -4,7 +4,7 @@ import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeF
 import {tmpdir} from "node:os";
 import {dirname,join,relative} from "node:path";
 import {STAGE_RUN_PROTOCOL_V1} from "../../🟦️.ts";
-import {runStageCliV1} from "../../⌨️command/🟦️.ts";
+import {runStageCliV1,stageArgumentsV1} from "../../⌨️command/🟦️.ts";
 import {stageRunTextV1} from "../../📖️texts/🟦️.ts";
 import {landChangesetV1,landCheckoutV1,landDeleteV1,readLandPolicyV1} from "../../../🟦️.ts";
 import {lockCheckV1} from "../../../../🚧️limits/🔒️lock/🟦️.ts";
@@ -75,6 +75,33 @@ test("without the staged locks the renamed manifests do not resolve against the 
  const findings=lockCheckV1(tree,["✏️s/ws/util/Cargo.toml","✏️s/ws/app/Cargo.toml","✏️s/other/Cargo.toml"]);
  expect(findings.length).toBeGreaterThan(0);
 }));
+
+test("with stale every lock that fails the lock check is regenerated as cargo resolves it, without a staged manifest, and the live tree stays (fixture, language-agnostic)",scratch(async directory=>{
+ const row=fixture.stale[0]!,{live,stage,lines,run,request}=world(directory,rows[2]!);
+ for(const [path,text] of Object.entries(row.locks))put(live,path,text);
+ expect((await stageLockV1(request,run)).lines).toEqual([stageRunTextV1("en","none.lock")]);
+ const result=await stageLockV1({...request,stale:true},run);
+ expect(result.status,result.lines.join("\n")).toBe("passed");
+ expect(Object.keys(entries(stage)).filter(path=>path.endsWith("Cargo.lock")).sort()).toEqual(row.workspaces.map(workspace=>workspace+"/Cargo.lock").sort());
+ for(const [path,list] of Object.entries(expected(row as never)))expect(packages(readFileSync(join(stage,"tree",path),"utf8"))).toEqual(list);
+ expect(lines).toContain(stageRunTextV1("en","progress.lock.failing",{count:2,total:3}));
+ for(const [path,text] of Object.entries(row.locks))expect(readFileSync(join(live,path),"utf8")).toBe(text);
+}));
+
+test("with stale a tree of resolving locks regenerates nothing, a cancelled check stops before cargo, and only lock takes the flag",scratch(async directory=>{
+ let calls=0;
+ const {stage,live,request,run}=world(directory,rows[2]!,{cargo:async()=>{calls++;return {status:0,output:""};}}),errors:string[]=[];
+ expect((await stageLockV1({...request,stale:true},run)).lines).toEqual([stageRunTextV1("en","none.stale")]);
+ const stop=new AbortController();
+ expect((await stageLockV1({...request,stale:true,signal:stop.signal,notice:line=>{if(line===stageRunTextV1("en","progress.lock.check",{total:3}))stop.abort();}},run)).status).toBe("cancelled");
+ expect(calls).toBe(0);
+ expect(await runStageCliV1(live,["typecheck",stage,"--stale","--language","de"],{},()=>{},{notice:line=>errors.push(line),run})).toBe(2);
+ expect(errors[errors.length-1]).toContain("--stale");
+}));
+
+test("an inline and a separate language option read the same",()=>{
+ for(const language of ["en","de"])for(const args of [["--language="+language],["--language",language]])expect(stageArgumentsV1(["lock","s",...args]).language).toBe(language);
+});
 
 test("a cancelled run stops during the calls, names cancelled and stages nothing",scratch(async directory=>{
  const stop=new AbortController();let calls=0;

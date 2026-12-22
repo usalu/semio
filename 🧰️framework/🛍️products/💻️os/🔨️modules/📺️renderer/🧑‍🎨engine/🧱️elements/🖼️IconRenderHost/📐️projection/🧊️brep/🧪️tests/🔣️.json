@@ -133,5 +133,222 @@
       0,
       1
     ]
-  }
+  },
+  "layers": [
+    {
+      "edge": {
+        "id": "e",
+        "curve": {
+          "kind": "line",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "range": [
+            0,
+            1
+          ]
+        }
+      },
+      "valid": true
+    },
+    {
+      "edge": {
+        "id": "e",
+        "curve": {
+          "kind": "line",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "range": [
+            0,
+            1
+          ]
+        },
+        "layer": "Walls"
+      },
+      "valid": true
+    },
+    {
+      "edge": {
+        "id": "e",
+        "curve": {
+          "kind": "line",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "range": [
+            0,
+            1
+          ]
+        },
+        "layer": "Wände 🧱"
+      },
+      "valid": true
+    },
+    {
+      "edge": {
+        "id": "e",
+        "curve": {
+          "kind": "line",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "range": [
+            0,
+            1
+          ]
+        },
+        "layer": "🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱"
+      },
+      "valid": true
+    },
+    {
+      "edge": {
+        "id": "e",
+        "curve": {
+          "kind": "line",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "range": [
+            0,
+            1
+          ]
+        },
+        "layer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "valid": false
+    },
+    {
+      "edge": {
+        "id": "e",
+        "curve": {
+          "kind": "line",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "range": [
+            0,
+            1
+          ]
+        },
+        "layer": ""
+      },
+      "valid": false
+    },
+    {
+      "edge": {
+        "id": "e",
+        "curve": {
+          "kind": "line",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "range": [
+            0,
+            1
+          ]
+        },
+        "layer": 7
+      },
+      "valid": false
+    },
+    {
+      "edge": {
+        "id": "e",
+        "curve": {
+          "kind": "line",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "range": [
+            0,
+            1
+          ]
+        },
+        "layer": "null"
+      },
+      "valid": true
+    },
+    {
+      "edge": {
+        "id": "e",
+        "curve": {
+          "kind": "line",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "range": [
+            0,
+            1
+          ]
+        },
+        "layer": null
+      },
+      "valid": false
+    }
+  ]
 }

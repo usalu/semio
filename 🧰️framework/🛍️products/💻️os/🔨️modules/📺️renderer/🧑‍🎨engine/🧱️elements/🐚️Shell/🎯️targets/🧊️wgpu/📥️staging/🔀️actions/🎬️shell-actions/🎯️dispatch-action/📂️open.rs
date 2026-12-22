@@ -49,7 +49,7 @@ impl<'ctx> ActionsCtx<'ctx> {
             backbone_uri: Some(format!("folder://{}", folder.display())),
             seed: None, plugin: imported.program.clone(), session,
         };
-        if let Err(error) = self.finish_document_open(prepared).await {
+        if let Err(error) = self.finish_document_open(prepared, None).await {
             self.docs.session = Some(previous.clone());
             self.windows.active_window_id = previous_window;
             self.settle.owe_refresh(UiDirtyScope::Full);
@@ -59,7 +59,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                     bindings: vec![PersistenceBinding::Folder { path }], backbone_uri: Some(uri),
                     seed: None, plugin: previous_program.clone(), session: previous,
                 };
-                if let Err(restore) = self.finish_document_open(restored).await {
+            if let Err(restore) = self.finish_document_open(restored, None).await {
                     return Err(format!("{error} ({restore})"));
                 }
             }

@@ -89,24 +89,13 @@ fn gather(doc: &Doc<'_>, item: &Part21Value, chain: &[Rigid], points: &mut Vec<[
             points.push(lift(chain, [base[0] + along[0] * length, base[1] + along[1] * length, base[2] + along[2] * length]));
         }
     } else if let Some(args) = doc.follow_args(item, "IFCFACETEDBREP") {
-        let faces = doc.follow_args(&args[0], "IFCCLOSEDSHELL").and_then(|shell| shell[0].as_list()).unwrap_or_default();
-        for face in faces.iter().filter_map(|face| doc.follow_args(face, "IFCFACE")) {
-            for bound in face[0].as_list().unwrap_or_default() {
-                let Some(bound) = doc.follow(bound).and_then(|instance| instance.primary()).map(|(_, args)| args) else { continue };
-                if let Some(loop_args) = doc.follow_args(&bound[0], "IFCPOLYLOOP") {
-                    points.extend(loop_args[0].as_list().unwrap_or_default().iter().map(|point| lift(chain, doc.point(point))));
-                }
+        for face in args[0].as_ref_id().map(|shell| doc.members(shell)).unwrap_or_default() {
+            for cycle in doc.members(face).into_iter().flat_map(|bound| doc.members(bound)) {
+                points.extend(doc.members(cycle).into_iter().filter_map(|point| doc.location(point)).map(|point| lift(chain, point)));
             }
         }
     } else if let Some(args) = doc.follow_args(item, "IFCTRIANGULATEDFACESET") {
-        if let Some(list) = doc.follow_args(&args[0], "IFCCARTESIANPOINTLIST3D") {
-            for row in list[0].as_list().unwrap_or_default() {
-                let values: Vec<f64> = row.as_list().unwrap_or_default().iter().filter_map(Part21Value::as_real).collect();
-                if values.len() == 3 {
-                    points.push(lift(chain, [values[0], values[1], values[2]]));
-                }
-            }
-        }
+        points.extend(doc.coordinates(&args[0]).into_iter().map(|point| lift(chain, point)));
     } else if let Some(args) = doc.follow_args(item, "IFCMAPPEDITEM") {
         let Some(map) = doc.follow_args(&args[0], "IFCREPRESENTATIONMAP") else { return };
         let origin = doc.axis_placement(&map[0]);

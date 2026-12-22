@@ -256,7 +256,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(crate::schema::las_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::schema::inferences::las_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::schema::inferences::LasInference, _>(crate::schema::inferences::las_artifact_inference_descriptor())
         .composers(crate::engine::io_registry::entries())
         .languages(pilot_languages())
         .document_codec_bare::<LasSnapshot, LasMutation>(STDIO_LAS_DOCUMENT_SCHEMA, semio_framework_artifact_reference::Dialect { artifact_kind: "s.stdio.las", standard: semio_framework_artifact_reference::StandardId("1.0"), subset: semio_framework_artifact_reference::SubsetId("*") })

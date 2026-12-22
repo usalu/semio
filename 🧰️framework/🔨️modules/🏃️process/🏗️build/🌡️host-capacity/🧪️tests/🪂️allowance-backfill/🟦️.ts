@@ -1,4 +1,4 @@
-/** 🪂️ Contract: the backfill allowance. When no shadow vouches for it (the grants that hold the memory carry no learned duration), a request that fits the room now runs ahead of a head of the line that cannot fit if it is expected to end within `wait.backfillAllowanceMilliseconds` (its learned duration, else `wait.backfillAssumedMilliseconds`, stretched by the margin) and the head waited less than `wait.backfillFreezeMilliseconds`; from the freeze on nothing runs ahead and the memory drains toward the head, so a head waits at most the freeze plus one allowance. The queue of 2026-12-09 is a vector: 2364 MB spare, a 4096 MB head that waited 567 s, three 1549 MB cargo requests that waited about 460 s.
+/** 🪂️ Contract: the backfill allowance. When no shadow vouches for it (the grants that hold the memory carry no learned duration), a request that fits the room now runs ahead of a head of the line that cannot fit if it is expected to end within `wait.backfillAllowanceMilliseconds` (its learned duration, else `wait.backfillAssumedMilliseconds`, stretched by the margin) and the head waited less than `wait.backfillFreezeMilliseconds`; from the freeze on the allowance admits nothing and the memory drains toward the head. The one exception is a far head (the room now below `wait.farHeadBasisPoints` of its need) past its batch deadline: at most `wait.maximumBypasses` requests that fit the room now run ahead of it, whatever they are expected to take. The queue of 2026-12-09 is a vector: 2364 MB spare, a 4096 MB head that waited 567 s, three 1549 MB cargo requests that waited about 460 s.
  * @see ./🐍️.py
  * @see ./🧫️fixtures/🔣️.json
  * @see ../../📏️decision/🟦️.ts (`hostBackfillAllowanceV1`) */
@@ -56,16 +56,22 @@ test("the live queue admits exactly one cargo request now and none once the head
  expect(play(frozen).answer).toEqual({ahead:[],head:false});
 });
 
-test("the head is delayed by at most the freeze plus one allowance: past the freeze no request runs ahead whatever it is expected to take",()=>{
- const freeze=wait.backfillFreezeMilliseconds!;
- for(const [seconds,expectation] of [[freeze/1000-1,true],[freeze/1000,false],[freeze/1000+300,false]] as const){
-  const row={...cases[0]!,headWaitedSeconds:seconds,stream:[{megabytes:1549,expectedSeconds:30}]};
-  expect(play(row).answer.ahead.length>0,`${seconds} s`).toBe(expectation);
+test("past the freeze nothing runs ahead except, for a far head past its batch deadline, at most maximumBypasses requests that fit the room now",()=>{
+ const freeze=wait.backfillFreezeMilliseconds!/1000,limit=pinned.hostCapacity.wait.maximumBypasses;
+ for(const seconds of [freeze-1,freeze,freeze+300]){
+  const stream=[{megabytes:1549,expectedSeconds:30}];
+  expect(play({...cases[0]!,headWaitedSeconds:seconds,stream}).answer.ahead,`far, ${seconds} s`).toEqual([0]);
+  expect(play({...cases[1]!,headWaitedSeconds:seconds,stream}).answer.ahead,`near, ${seconds} s`).toEqual(seconds<freeze?[0]:[]);
  }
+ const small=(expectedSeconds:number)=>Array.from({length:limit+4},()=>({megabytes:100,expectedSeconds}));
+ expect(play({...cases[0]!,headWaitedSeconds:freeze-1,stream:small(700)}).answer.ahead.length,"at most maximumBypasses run ahead of a far head").toBe(limit);
+ for(const seconds of [freeze,freeze+300]) expect(play({...cases[0]!,headWaitedSeconds:seconds,stream:small(30)}).answer.ahead.length,`the grants admitted since the head arrived count against maximumBypasses, ${seconds} s`).toBe(limit-fixture.grants.length);
 });
 
-test("without the allowance fields the decision is the classic one: the live queue admits nothing ahead of the head",()=>{
- expect(play(cases[0]!,classic).answer).toEqual({ahead:[],head:false});
+test("without the allowance fields the classic decision lets only the far-head bypass run ahead of the live queue head",()=>{
+ expect(play(cases[0]!,classic).answer).toEqual({ahead:[0],head:false});
+ expect(play(cases[0]!,classic).answer.ahead.length,"at most maximumBypasses run ahead of a far head").toBeLessThanOrEqual(pinned.hostCapacity.wait.maximumBypasses);
+ expect(play(cases[1]!,classic).answer,"a near head keeps the line").toEqual({ahead:[],head:false});
 });
 
 test("the allowance rule alone: the stretched duration against the allowance and the head's wait against the freeze",()=>{

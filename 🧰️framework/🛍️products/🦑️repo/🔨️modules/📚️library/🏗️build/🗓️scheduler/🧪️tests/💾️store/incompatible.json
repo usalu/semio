@@ -1,0 +1,7 @@
+[
+  {"name": "a checkpoint of a newer writer is reported with its version", "checkpoint": "{\"n\":0,\"state\":{\"version\":2,\"seq\":0,\"virtualTime\":0,\"jobs\":{},\"ticketJob\":{},\"keyJob\":{},\"agents\":{},\"finished\":[]}}", "journal": "", "loads": false, "writer": "version 2"},
+  {"name": "a checkpoint of an older writer is reported with its version", "checkpoint": "{\"n\":0,\"state\":{\"version\":0,\"seq\":0,\"virtualTime\":0,\"jobs\":{},\"ticketJob\":{},\"keyJob\":{},\"agents\":{},\"finished\":[]}}", "journal": "", "loads": false, "writer": "version 0"},
+  {"name": "an event kind of a newer writer is reported with its kind", "checkpoint": null, "journal": "{\"n\":1,\"e\":{\"type\":\"hologram\",\"at\":1,\"jobId\":\"x\"}}\n", "loads": false, "writer": "event hologram"},
+  {"name": "a corrupt complete row is not attributed to any writer", "checkpoint": null, "journal": "{broken}\n", "loads": false, "writer": null},
+  {"name": "a current checkpoint without journal is read", "checkpoint": "{\"n\":0,\"state\":{\"version\":1,\"seq\":0,\"virtualTime\":0,\"jobs\":{},\"ticketJob\":{},\"keyJob\":{},\"agents\":{},\"finished\":[]}}", "journal": "", "loads": true, "writer": null}
+]

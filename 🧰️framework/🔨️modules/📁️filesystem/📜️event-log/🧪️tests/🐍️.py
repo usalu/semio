@@ -2,6 +2,7 @@
 
 Usage: python3 -I 🐍️.py [--write] — verifies (or rewrites) the `frames` and `crc` sections of 🔣️vectors.json.
 """
+import importlib.util
 import json
 import struct
 import sys
@@ -9,6 +10,10 @@ import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 LAYOUT = json.loads((HERE.parent / "🧬️schema" / "🔣️.json").read_text())["definitions"]["Layout"]["const"]
 OPS = LAYOUT["operations"]
 
@@ -39,11 +44,7 @@ def main():
         row["frameHex"] = frame(row["events"]).hex()
     for row in vectors["headers"]:
         row["headerHex"] = header(row["generation"]).hex()
-    text = json.dumps(vectors, indent=2, ensure_ascii=False) + "\n"
-    if "--write" in sys.argv:
-        path.write_text(text)
-    elif text != path.read_text():
-        sys.exit("vectors differ from the zlib oracle")
+    fixture_update.expect_fixture(path, json.dumps(vectors, indent=2, ensure_ascii=False) + "\n")
 
 
 main()

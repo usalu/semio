@@ -1,0 +1,166 @@
+//! 🕰️ History and state tool schemas of the os.mcp registry: the `artifact_state`, `history_get`, `history_apply` and
+//! `conflict_resolve` input and output shapes. See [`super`].
+
+use super::*;
+
+/// 🧩️ The facets `artifact_state` can answer.
+pub const ARTIFACT_STATE_FACETS: [&str; 7] = ["document", "config", "windowConfigs", "interaction", "children", "conflicts", "presence"];
+
+/// 🎛️ The verbs `history_apply` accepts.
+pub const HISTORY_APPLY_VERBS: [&str; 9] = ["undo", "redo", "commitCheckpoint", "createAlternative", "switchAlternative", "checkoutCheckpoint", "revertToCommand", "setHistoryCommandFilter", "restore"];
+
+fn closed_object(properties: serde_json::Value, required: &[&str]) -> serde_json::Value {
+    serde_json::json!({ "type": "object", "properties": properties, "required": required, "additionalProperties": false })
+}
+
+fn revision_stamp_shape() -> serde_json::Value {
+    closed_object(serde_json::json!({ "artifactId": { "type": "string" }, "headEditId": { "type": "string" }, "cursor": { "type": "string" } }), &["artifactId", "headEditId", "cursor"])
+}
+
+fn page_cursor_shape() -> serde_json::Value {
+    serde_json::json!({ "type": "string", "pattern": "^[0-9]+$" })
+}
+
+fn next_cursor_shape() -> serde_json::Value {
+    serde_json::json!({ "type": ["string", "null"] })
+}
+
+fn history_head_properties() -> serde_json::Value {
+    serde_json::json!({
+        "cursor": { "type": "integer", "minimum": 0 },
+        "canUndo": { "type": "boolean" },
+        "canRedo": { "type": "boolean" },
+        "commandFilter": { "type": "string" },
+        "activeAlternativeId": { "type": ["string", "null"] },
+        "currentCheckpointId": { "type": ["string", "null"] },
+    })
+}
+
+fn typed_reason_shape() -> serde_json::Value {
+    closed_object(serde_json::json!({ "code": { "type": "string" }, "message": closed_object(serde_json::json!({ "en": { "type": "string" }, "de": { "type": "string" } }), &["en", "de"]) }), &["code", "message"])
+}
+
+pub fn artifact_state_input_shape() -> serde_json::Value {
+    closed_object(serde_json::json!({
+        "artifactRef": artifact_id_shape(),
+        "facets": { "type": "array", "items": { "enum": ARTIFACT_STATE_FACETS }, "uniqueItems": true },
+        "at": { "oneOf": [closed_object(serde_json::json!({ "checkpointId": { "type": "string", "minLength": 1 } }), &["checkpointId"]), closed_object(serde_json::json!({ "editOrdinal": { "type": "integer", "minimum": 0 } }), &["editOrdinal"])] },
+        "cursor": page_cursor_shape(),
+        "limit": { "type": "integer", "minimum": 1, "maximum": ARTIFACT_STATE_FACETS.len() },
+    }), &["artifactRef"])
+}
+
+pub fn artifact_state_output_shape() -> serde_json::Value {
+    let facet = serde_json::json!({ "oneOf": [
+        closed_object(serde_json::json!({ "available": { "const": true }, "value": {} }), &["available", "value"]),
+        closed_object(serde_json::json!({ "available": { "const": false }, "reason": typed_reason_shape() }), &["available", "reason"]),
+    ] });
+    closed_object(serde_json::json!({
+        "artifactRef": artifact_id_shape(),
+        "contentStamp": snapshot_content_stamp_shape(),
+        "nextCursor": next_cursor_shape(),
+        "untrusted": untrusted_content_shape_with(closed_object(serde_json::json!({ "facets": { "type": "object", "propertyNames": { "enum": ARTIFACT_STATE_FACETS }, "additionalProperties": facet } }), &["facets"])),
+    }), &["artifactRef", "contentStamp", "nextCursor", "untrusted"])
+}
+
+pub fn history_get_input_shape() -> serde_json::Value {
+    closed_object(serde_json::json!({ "artifactRef": artifact_id_shape(), "cursor": page_cursor_shape(), "limit": { "type": "integer", "minimum": 1, "maximum": 1000 } }), &["artifactRef"])
+}
+
+pub fn history_get_output_shape() -> serde_json::Value {
+    let mut properties = serde_json::json!({
+        "artifactRef": artifact_id_shape(),
+        "contentStamp": snapshot_content_stamp_shape(),
+        "revision": revision_stamp_shape(),
+        "totalEntries": { "type": "integer", "minimum": 0 },
+        "nextCursor": next_cursor_shape(),
+        "untrusted": untrusted_content_shape_with(closed_object(serde_json::json!({
+            "entries": { "type": "array", "items": { "type": "object" } },
+            "checkpoints": { "type": "array", "items": { "type": "object" } },
+            "alternatives": { "type": "array", "items": { "type": "object" } },
+            "transitions": { "type": "array", "items": closed_object(serde_json::json!({ "id": { "type": "string" }, "kind": { "type": "string" }, "author": { "type": "string" }, "timestamp": { "type": "integer" } }), &["id", "kind", "author", "timestamp"]) },
+        }), &["entries", "checkpoints", "alternatives", "transitions"])),
+    });
+    let head = history_head_properties();
+    properties.as_object_mut().expect("object literal").extend(head.as_object().expect("object literal").clone());
+    closed_object(properties, &["artifactRef", "contentStamp", "revision", "totalEntries", "nextCursor", "cursor", "canUndo", "canRedo", "commandFilter", "untrusted"])
+}
+
+pub fn history_apply_input_shape() -> serde_json::Value {
+    closed_object(serde_json::json!({
+        "artifactRef": artifact_id_shape(),
+        "verb": { "enum": HISTORY_APPLY_VERBS },
+        "message": { "type": "string" },
+        "name": { "type": "string", "minLength": 1 },
+        "alternativeId": { "type": "string", "minLength": 1 },
+        "checkpointId": { "type": "string", "minLength": 1 },
+        "entrySeq": { "type": "integer", "minimum": 0 },
+        "editId": { "type": "string", "minLength": 1 },
+        "value": { "enum": ["all", "withoutMutations", "onlyMutations"] },
+        "expectedRevision": revision_stamp_shape(),
+    }), &["artifactRef", "verb"])
+}
+
+pub fn history_apply_output_shape() -> serde_json::Value {
+    closed_object(serde_json::json!({
+        "artifactRef": artifact_id_shape(),
+        "verb": { "enum": HISTORY_APPLY_VERBS },
+        "changed": { "type": "boolean" },
+        "reason": { "oneOf": [typed_reason_shape(), { "type": "null" }] },
+        "before": revision_stamp_shape(),
+        "after": revision_stamp_shape(),
+        "contentStamp": snapshot_content_stamp_shape(),
+        "head": closed_object(history_head_properties(), &["cursor", "canUndo", "canRedo", "commandFilter"]),
+    }), &["artifactRef", "verb", "changed", "reason", "before", "after", "contentStamp", "head"])
+}
+
+pub fn conflict_resolve_input_shape() -> serde_json::Value {
+    closed_object(serde_json::json!({
+        "artifactRef": artifact_id_shape(),
+        "conflictId": { "type": "string", "minLength": 1 },
+        "resolution": { "enum": ["accept", "discard"] },
+        "mergePolicy": { "enum": ["laissezFaire", "normal", "vigilant"] },
+        "approvalHandle": { "type": "string" },
+    }), &["artifactRef"])
+}
+
+pub fn conflict_resolve_output_shape() -> serde_json::Value {
+    closed_object(serde_json::json!({
+        "artifactRef": artifact_id_shape(),
+        "contentStamp": snapshot_content_stamp_shape(),
+        "revision": revision_stamp_shape(),
+        "untrusted": untrusted_content_shape_with(closed_object(serde_json::json!({ "conflicts": {} }), &["conflicts"])),
+    }), &["artifactRef", "contentStamp", "revision", "untrusted"])
+}
+
+pub fn artifact_state_input_schema() -> serde_json::Value {
+    wire("artifact.state", "input", artifact_state_input_shape())
+}
+
+pub fn artifact_state_output_schema() -> serde_json::Value {
+    wire("artifact.state", "output", artifact_state_output_shape())
+}
+
+pub fn history_get_input_schema() -> serde_json::Value {
+    wire("history.get", "input", history_get_input_shape())
+}
+
+pub fn history_get_output_schema() -> serde_json::Value {
+    wire("history.get", "output", history_get_output_shape())
+}
+
+pub fn history_apply_input_schema() -> serde_json::Value {
+    wire("history.apply", "input", history_apply_input_shape())
+}
+
+pub fn history_apply_output_schema() -> serde_json::Value {
+    wire("history.apply", "output", history_apply_output_shape())
+}
+
+pub fn conflict_resolve_input_schema() -> serde_json::Value {
+    wire("conflict.resolve", "input", conflict_resolve_input_shape())
+}
+
+pub fn conflict_resolve_output_schema() -> serde_json::Value {
+    wire("conflict.resolve", "output", conflict_resolve_output_shape())
+}

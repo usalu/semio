@@ -1,0 +1,28 @@
+{
+ "entry": "a.ts",
+ "files": [
+  {
+   "path": "a.ts",
+   "content": "export const a=1;\n",
+   "imports": {
+    "./z.ts": "z.ts",
+    "b-pkg": "installed:b-pkg@1.0.0"
+   }
+  },
+  {
+   "path": "z.ts",
+   "content": "export const z=\"é\";\n",
+   "imports": {}
+  },
+  {
+   "path": "🧰️u.ts",
+   "content": "export {};\n",
+   "imports": {
+    "️": "z.ts",
+    "😀": "a.ts",
+    "a": "a.ts"
+   }
+  }
+ ],
+ "expected": "{\"version\":1,\"root\":\"@ROOT@\",\"entry\":\"a.ts\",\"files\":[{\"path\":\"a.ts\",\"sha256\":\"2771f7d184ef7d2d6e23c17b1f44fa2f86fbf9dd75921df5648b9f2b7e4b24e1\",\"size\":18,\"imports\":{\"./z.ts\":\"z.ts\",\"b-pkg\":\"installed:b-pkg@1.0.0\"}},{\"path\":\"z.ts\",\"sha256\":\"cd05c225d9658cd541485cd240e67c5d3616439b756f1286bedf05e27a63aec1\",\"size\":21,\"imports\":{}},{\"path\":\"🧰️u.ts\",\"sha256\":\"8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881\",\"size\":11,\"imports\":{\"a\":\"a.ts\",\"️\":\"z.ts\",\"😀\":\"a.ts\"}}]}"
+}

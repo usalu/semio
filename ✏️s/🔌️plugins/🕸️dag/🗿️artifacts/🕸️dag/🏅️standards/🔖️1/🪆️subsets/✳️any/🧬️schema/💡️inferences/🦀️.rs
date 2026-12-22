@@ -47,6 +47,12 @@ impl protocol::InferenceSpec<DagSnapshot> for DagInference {
     fn fields() -> &'static [protocol::InferenceFieldSpec] {
         &[protocol::InferenceFieldSpec { id: "s.dag.dag.inference.topology", reads: &["content"] }]
     }
+    fn infer_composed(snapshot: &DagSnapshot, children: &dyn protocol::InferenceChildren, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        let content: semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphSnapshot = protocol::inference_child(children, "content", &snapshot.content.child_id)?;
+        checkpoint()?;
+        let scene = crate::dag_scene_of_content(&content);
+        Ok(Self { topology: compute_dag_topology(&scene.nodes, &scene.edges) })
+    }
 }
 //#endregion 🔖️Inference
 

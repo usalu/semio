@@ -1,8 +1,13 @@
 """🌱️ Independent Python oracle of the growth of a running grant admitted with fewer jobs than it asked for: the decision of its grow request is the port of the host capacity decision in the upgrade oracle (grow requests come after every other request, wait `queue-order` while anything else waits or a barrier holds, `ramp` while the grant ramps, take the most jobs that fit with the protocol's spare jobs left free), and the time hysteresis is ported here (a grant grows after `growSettleAttempts` consecutive admitted attempts, to the fewest jobs they admitted). Run `python3 🐍️.py` to regenerate `../🧫️fixtures/🔣️.json`, `python3 🐍️.py --check` to prove the stored vectors are what the oracle produces."""
+from pathlib import Path
 import importlib.util,json,os,random,sys
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 TARGET=os.path.join(HERE,"..","🧫️fixtures","🔣️.json")
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 spec=importlib.util.spec_from_file_location("upgrade_oracle",os.path.join(HERE,"..","..","🔼️upgrade","🐍️oracle","🐍️.py"))
 upgrade=importlib.util.module_from_spec(spec);spec.loader.exec_module(upgrade)
 
@@ -53,8 +58,4 @@ def generate():
 
 if __name__=="__main__":
     value=generate();text=json.dumps(value,separators=(",",":"),ensure_ascii=False)+"\n"
-    if sys.argv[1:]==["--check"]:
-        stored=open(TARGET,encoding="utf8").read()
-        print("vectors equal the oracle" if stored==text else "STALE vectors");sys.exit(0 if stored==text else 1)
-    with open(TARGET,"w",encoding="utf8") as handle:handle.write(text)
-    print("wrote",len(value["worlds"]),"worlds,",len(value["settle"]),"settle sequences",value["coverage"])
+    print(fixture_update.expect_fixture(TARGET,text),len(value["worlds"]),"worlds,",len(value["settle"]),"settle sequences",value["coverage"])

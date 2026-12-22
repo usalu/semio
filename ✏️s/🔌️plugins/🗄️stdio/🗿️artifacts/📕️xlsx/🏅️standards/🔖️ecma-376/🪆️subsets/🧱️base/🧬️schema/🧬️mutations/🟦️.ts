@@ -22,6 +22,19 @@ type InsertCellPayload = { address: XlsxCellVacancyAddress; value: XlsxCellValue
 type SharedFormulaMember = { row: number; column: number };
 type SharedFormulaAnchor = { setAnchor: Required<SetCellPayload>; insertAnchor?: never } | { setAnchor?: never; insertAnchor: Required<InsertCellPayload> };
 
+/** 🧬️ Records the dynamic-array metadata one anchor creation added. */
+export interface XlsxDynamicMetadataReceipt {
+  partPath: string;
+  relationshipId: string;
+  cmIndex: number;
+  partIndex: number | null;
+  relationshipIndex: number | null;
+  overrideIndex: number | null;
+  typeIndex: number | null;
+  futureIndex: number | null;
+  cellIndex: number | null;
+}
+
 /** 🧬️ Canonical XLSX mutation union. */
 export type XlsxMutation =
   | { mutation: 'insertSheet'; sheet: XlsxSheet; index?: number; slot?: XlsxSheetSlot }
@@ -42,5 +55,5 @@ export type XlsxMutation =
   | { mutation: 'replaceArrayCells'; worksheet: XlsxWorksheetAddress; firstRow: number; firstCol: number; lastRow: number; lastCol: number; cells: readonly { row: number; column: number; value: XlsxCellValue }[]; restore?: XmlNode }
   | { mutation: 'updateArrayFormula'; address: XlsxCellAddress; formula?: string; cache?: readonly XlsxCellValue[]; restore?: readonly { path: readonly number[]; node: XmlNode }[] }
   | { mutation: 'createArrayFormula'; worksheet: XlsxWorksheetAddress; firstRow: number; firstCol: number; lastRow: number; lastCol: number; formula: string }
-  | { mutation: 'setArrayAnchor'; worksheet: XlsxWorksheetAddress; firstRow: number; firstCol: number; lastRow: number; lastCol: number; rowIndex?: number; childIndex: number; resultRevision: string; formula?: string }
+  | { mutation: 'setArrayAnchor'; worksheet: XlsxWorksheetAddress; firstRow: number; firstCol: number; lastRow: number; lastCol: number; rowIndex?: number; childIndex: number; resultRevision: string; formula?: string; metadataCell?: number; metadataEdit?: XlsxDynamicMetadataReceipt }
   | ({ mutation: 'restoreSharedFormula'; followers: readonly [Required<SetCellPayload>, ...Required<SetCellPayload>[]]; members: readonly [SharedFormulaMember, ...SharedFormulaMember[]] } & SharedFormulaAnchor);

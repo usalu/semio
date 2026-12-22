@@ -10,17 +10,18 @@ import {refuseStageRunV1,stageRunTextV1} from "../📖️texts/🟦️.ts";
 /** 🔌️ What the command touches besides the checkout; tests replace them. */
 export type StageCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)=>void;run?:StageCargoPortsV1}>;
 
-/** 🧮️ Reads `stage test|typecheck|lock|cargo <stage> [--store=<store>] [--configuration=<configuration>] [--resync] [--json] [--language en|de] [--] [<file>...]`. */
-export function stageArgumentsV1(args:readonly string[]):Readonly<{command:StageRunCommandV1;stage:string;files:readonly string[];json:boolean;resync:boolean;store?:string;configuration?:string;language?:StageRunLanguageV1}>{
- const words:string[]=[],files:string[]=[];let json=false,resync=false,language:string|undefined,store:string|undefined,configuration:string|undefined,tail=false;
+/** 🧮️ Reads `stage test|typecheck|lock|cargo <stage> [--store=<store>] [--configuration=<configuration>] [--resync] [--json] [--language en|de] [--] [<file>...]`; `--stale` belongs to `lock` alone. */
+export function stageArgumentsV1(args:readonly string[]):Readonly<{command:StageRunCommandV1;stage:string;files:readonly string[];json:boolean;resync:boolean;stale?:true;store?:string;configuration?:string;language?:StageRunLanguageV1}>{
+ const words:string[]=[],files:string[]=[];let json=false,resync=false,stale=false,language:string|undefined,store:string|undefined,configuration:string|undefined,tail=false;
  for(let index=0;index<args.length;index++){
   let argument=args[index]!;
   if(tail){files.push(argument);continue;}
   if(argument==="--"){tail=true;continue;}
   if(argument==="--json"){json=true;continue;}
   if(argument==="--resync"){resync=true;continue;}
+  if(argument==="--stale"){stale=true;continue;}
   if(argument==="--language"||argument.startsWith("--language=")){
-   const value=argument==="--language"?args[++index]:argument.slice(7);
+   const value=argument==="--language"?args[++index]:argument.slice(11);
    if(value===undefined)throw refuseStageRunV1("usage","option.value",{option:"--language"});
    language=value;continue;
   }
@@ -37,7 +38,8 @@ export function stageArgumentsV1(args:readonly string[]):Readonly<{command:Stage
  if(language!==undefined&&language!=="en"&&language!=="de")throw refuseStageRunV1("usage","language.unknown",{value:language});
  const command=words[0] as StageRunCommandV1;
  if(words.length<2||!(STAGE_RUN_PROTOCOL_V1.commands as readonly string[]).includes(command))throw refuseStageRunV1("usage","usage");
- return {command,stage:words[1]!,files,json,resync,...store===undefined?{}:{store},...configuration===undefined?{}:{configuration},...language===undefined?{}:{language:language as StageRunLanguageV1}};
+ if(stale&&command!=="lock")throw refuseStageRunV1("usage","option.unknown",{option:"--stale"});
+ return {command,stage:words[1]!,files,json,resync,...stale?{stale}:{},...store===undefined?{}:{store},...configuration===undefined?{}:{configuration},...language===undefined?{}:{language:language as StageRunLanguageV1}};
 }
 
 /** 🖨️ Renders a result: the lines of the gate and the verdict. */
@@ -51,7 +53,7 @@ export async function runStageCliV1(root:string,args:readonly string[],environme
   process.once("SIGINT",abort);process.once("SIGTERM",abort);
   let result:StageRunResultV1;
   try{
-   const request={root,directory:resolve(ports.directory??process.cwd(),options.stage),files:options.files,language:shown,environment,cwd:ports.directory??process.cwd(),notice,signal:controller.signal,resync:options.resync,...options.store===undefined?{}:{store:options.store},...options.configuration===undefined?{}:{configuration:options.configuration}};
+   const request={root,directory:resolve(ports.directory??process.cwd(),options.stage),files:options.files,language:shown,environment,cwd:ports.directory??process.cwd(),notice,signal:controller.signal,resync:options.resync,...options.stale?{stale:options.stale}:{},...options.store===undefined?{}:{store:options.store},...options.configuration===undefined?{}:{configuration:options.configuration}};
    result=await ({test:stageTestV1,typecheck:stageTypecheckV1,lock:stageLockV1,cargo:stageCargoV1})[options.command](request,ports.run);
   }finally{process.off("SIGINT",abort);process.off("SIGTERM",abort);}
   write(options.json?JSON.stringify(result,null,2):renderStageResultV1(result,shown));

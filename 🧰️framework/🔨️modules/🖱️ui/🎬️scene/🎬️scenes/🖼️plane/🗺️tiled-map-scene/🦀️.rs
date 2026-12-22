@@ -38,8 +38,8 @@ pub struct TiledMapScene {
 impl SceneDoc for TiledMapScene {
     const SCHEMA: &'static str = "tiled-map@1";
 
-    fn split_lanes(&self) -> (Self, Vec<SceneLanePayload>) {
-        let mut spine = self.clone();
+    fn into_lanes(self) -> (Self, Vec<SceneLanePayload>) {
+        let mut spine = self;
         let mut lanes = Vec::new();
         let mut refs = Vec::new();
         for lane in TiledMapSceneLane::ALL {

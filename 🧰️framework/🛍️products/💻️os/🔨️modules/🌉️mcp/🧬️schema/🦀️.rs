@@ -33,6 +33,14 @@ pub use ui_and_catalog_tool_schemas::*;
 mod inference_tool_schemas;
 pub use inference_tool_schemas::*;
 
+#[path = "🎥️view-tool-schemas/🦀️.rs"]
+mod view_tool_schemas;
+pub use view_tool_schemas::*;
+
+#[path = "🕰️history-tool-schemas/🦀️.rs"]
+mod history_tool_schemas;
+pub use history_tool_schemas::*;
+
 #[path = "📡️artifact-inference-wire/🦀️.rs"]
 mod artifact_inference_wire;
 pub use artifact_inference_wire::*;

@@ -142,6 +142,8 @@ record set-roof-footprint tag=606
 field payload bytes
 record set-roof-shape tag=607
 field payload bytes
+record set-roof-type-of tag=608
+field payload bytes
 record create-opening tag=700
 field payload bytes
 record delete-opening tag=701

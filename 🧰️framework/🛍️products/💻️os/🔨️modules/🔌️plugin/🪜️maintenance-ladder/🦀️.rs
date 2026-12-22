@@ -773,7 +773,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
     }
 }
 
-pub use ladders_archive_stall_policy::{FIXED_PRIORITY_POSITIONS, ladder_visits_position, ArchiveGate, ArchiveStallObservation, ArchiveStallTracker, ArchiveWaitOwner, DOCUMENT_ARCHIVE_STEP_MINIMUM_ITEMS, DOCUMENT_ARCHIVE_WAIT_CEILING_US, archive_gate, archive_starved_cause, archive_wait_cause, archive_wait_expired, archive_wait_owner};
+pub use ladders_archive_stall_policy::{FIXED_PRIORITY_POSITIONS, ladder_visits_position, ArchiveGate, ArchiveStallObservation, ArchiveStallTracker, ArchiveWaitOwner, DOCUMENT_ARCHIVE_STEP_MINIMUM_ITEMS, DOCUMENT_ARCHIVE_WAIT_CEILING_US, MAINTENANCE_PASS_SLICE_US, maintenance_pass_open, archive_gate, archive_starved_cause, archive_wait_cause, archive_wait_expired, archive_wait_owner};
 
 impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X: InstanceExtension> LadderRef<'v, A, M, X> {
     /// 🌡️ Pressure beats fairness: a displaced-owner or child retirement queue a quarter full, or an eighth of an issuer table of returned snapshot reads, is drained out of turn, so the live cleanup repeats its step within the reactor turn instead of retiring one item per turn.

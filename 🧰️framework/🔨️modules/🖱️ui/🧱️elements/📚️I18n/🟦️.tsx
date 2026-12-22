@@ -543,6 +543,7 @@ export type UiTranslationSchema = {
       readonly diffBudgetExhausted: UiLabelValue;
       readonly diffInvalidText: UiLabelValue;
       readonly viewport3d: UiLabelValue;
+      readonly canvas2d: UiLabelValue;
       readonly inputDraftConflict: UiLabelValue;
       readonly inputDraftDiscard: UiLabelValue;
       readonly sourceTextTooLong: UiLabelValue;
@@ -889,6 +890,11 @@ export type UiTranslationSchema = {
       readonly useSelection: UiLabelValue;
       readonly remove: UiLabelValue;
       readonly empty: UiLabelValue;
+      readonly search: UiLabelValue;
+      readonly choose: UiLabelValue;
+      readonly loading: UiLabelValue;
+      readonly unavailable: UiLabelValue;
+      readonly unnamed: UiLabelValue;
     };
     /** 🎨️ A staged colour input (W1-E `color_input` recipe semantics): the hex field and the alpha slider beside the swatch. */
     readonly colorInput: {

@@ -20,7 +20,7 @@ fn raster_mutation_for_field(layer_id: &str, field: &str, value: &Value, prior: 
         "locked"=>Some(RasterMutation::ChangeLayerLocked(semio_s_artifact_raster_raster_mutations_layer_props::change_layer_locked::ChangeLayerLocked {layer_id:layer_id.into(),expected:semio_s_artifact_raster_raster_model::layer_locked(prior),locked:value.as_bool()?})),
         "visible" => Some(RasterMutation::ChangeLayerVisible(change_layer_visible::mutation::ChangeLayerVisible { layer_id: layer_id.into(), new_visible: value.as_bool().unwrap_or_else(|| !layer_visible(prior)) })),
         "opacity" => Some(RasterMutation::ChangeLayerOpacity(change_layer_opacity::mutation::ChangeLayerOpacity { layer_id: layer_id.into(), new_opacity: value.as_f64().unwrap_or(layer_opacity(prior) as f64) as f32 })),
-        "blendMode" => Some(RasterMutation::ChangeLayerBlendMode(change_layer_blend_mode::mutation::ChangeLayerBlendMode { layer_id: layer_id.into(), new_blend_mode: value.as_str().unwrap_or("normal").into() })),
+        "blendMode" => Some(RasterMutation::ChangeLayerBlendMode(change_layer_blend_mode::mutation::ChangeLayerBlendMode { layer_id: layer_id.into(), new_blend_mode: value.as_str()?.parse().ok()? })),
         "transformX" => {
             let transform = layer_transform(prior);
             Some(RasterMutation::MoveLayer(spatial_move_layer::mutation::MoveLayer { layer_id: layer_id.into(), new_x: value.as_f64().unwrap_or(transform.x), new_y: transform.y }))
@@ -94,7 +94,8 @@ fn pixel_extent(layer: &RasterLayerNode) -> (u32, u32) {
 /// both payloads below (the only two consumers).
 pub fn raster_patch_layer_operations(document: &RasterSnapshot, layer_ids: &[String], field: &str, value: &Value) -> Result<Vec<RasterMutation>, Fault> {
     let valid = match field {
-        "name" | "blendMode" | "adjustmentKind" => value.as_str().is_some(),
+        "name" | "adjustmentKind" => value.as_str().is_some(),
+        "blendMode" => value.as_str().is_some_and(|v| v.parse::<semio_s_artifact_raster_raster_model::RasterBlendMode>().is_ok()),
         "visible" | "locked" | "maskPresent" | "maskEnabled" | "maskInvert" | "maskLinked" => value.as_bool().is_some(),
         "brightness" | "contrast" => value.is_null() || value.as_f64().is_some_and(|v|v.is_finite()&&(-1.0..=1.0).contains(&v)),
         "opacity" => value.as_f64().is_some_and(|v| v.is_finite() && (0.0..=1.0).contains(&v)),
@@ -103,7 +104,7 @@ pub fn raster_patch_layer_operations(document: &RasterSnapshot, layer_ids: &[Str
         "width" | "height" | "maskWidth" | "maskHeight" => value.as_f64().is_some_and(|v| v.fract() == 0.0 && (1.0..=16384.0).contains(&v)),
         _ => false,
     };
-    if !valid { return Err(Fault::from("raster-layer-property-invalid")); }
+    if !valid { return Err(Fault::from(if field == "blendMode" { "raster.blend.mode-unknown" } else { "raster-layer-property-invalid" })); }
     layer_ids.iter().map(|id| {
         let layer = find_layer(&document.layers, id).ok_or_else(|| Fault::from("raster-layer-not-found"))?;
         let protection=semio_s_artifact_raster_raster_model::layer_protection(&document.layers,id).unwrap();

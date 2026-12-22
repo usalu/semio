@@ -1,9 +1,9 @@
 semio wfc.wfc3d.dsl v1
 schema=s.wfc.wfc3d seed=7
-slots [id:TEXT x:NUM y:NUM z:NUM width:NUM height:NUM depth:NUM pinned:TEXT] {
-  corridor 1 0 0 1 1 1 _
-  room-a 0 0 0 1 1 1 _
-  room-b 2 0 0 1 1 1 _
+slots [id:TEXT x:NUM y:NUM z:NUM width:NUM height:NUM depth:NUM pinned:TEXT restricted:LIST] {
+  corridor 1 0 0 1 1 1 _ _
+  room-a 0 0 0 1 1 1 _ _
+  room-b 2 0 0 1 1 1 _ _
 }
 edges [id:TEXT from-slot-id:TEXT to-slot-id:TEXT relation:TEXT] {
   edge-a-corridor room-a corridor beside

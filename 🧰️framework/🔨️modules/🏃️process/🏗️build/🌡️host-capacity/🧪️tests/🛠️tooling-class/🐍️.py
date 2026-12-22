@@ -3,6 +3,8 @@
     python3 🐍️.py            rewrites 🔣️.json
     python3 🐍️.py --check    exits non-zero when 🔣️.json is stale
 """
+import importlib.util
+from pathlib import Path
 import json
 import os
 import sys
@@ -10,6 +12,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCHEMA = os.path.join(HERE, "..", "..", "🧬️schema", "🔣️.json")
 TARGET = os.path.join(HERE, "🔣️.json")
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 PROTOCOL = json.load(open(SCHEMA, encoding="utf-8"))["definitions"]["Protocol"]["const"]
 POLICY = {"floorBasisPoints": 2000, "floorMinimumMegabytes": 1536, "floorMaximumMegabytes": 4096, "budgetBasisPoints": 10000, "interactiveReserveBasisPoints": 2500, "interactiveReserveMinimumMegabytes": 2048, "interactiveReserveMaximumMegabytes": 8192}
 
@@ -52,9 +58,4 @@ def build():
 
 
 if __name__ == "__main__":
-    text = json.dumps(build(), ensure_ascii=False, indent=1) + "\n"
-    if "--check" in sys.argv:
-        if open(TARGET, encoding="utf-8").read() != text:
-            sys.exit("stale vectors")
-    else:
-        open(TARGET, "w", encoding="utf-8").write(text)
+    fixture_update.expect_fixture(TARGET, json.dumps(build(), ensure_ascii=False, indent=1) + "\n")

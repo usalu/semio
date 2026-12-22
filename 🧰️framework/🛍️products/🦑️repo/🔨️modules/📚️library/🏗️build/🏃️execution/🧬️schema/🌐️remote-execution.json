@@ -1966,6 +1966,18 @@
         }
       }
     },
+    "GateWhy": {
+      "description": "Why a machine that still takes the smallest unit cannot take the smallest gate job (`class`, `needMegabytes`) now: the megabytes its capacity books leave (`spareMegabytes`) and the reason in English and German. Published beside `worker`, never instead of it: no placement, cool-down or state reads it; only `repo fleet why-not-ready` and the fleet list do.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "needMegabytes", "spareMegabytes", "why"],
+      "properties": {
+        "class": {"type": "string", "pattern": "^[a-z][a-z-]{0,31}$"},
+        "needMegabytes": {"type": "integer", "minimum": 1},
+        "spareMegabytes": {"type": "integer", "minimum": 0},
+        "why": {"$ref": "#/definitions/WorkerWhy"}
+      }
+    },
     "LoadReport": {
       "description": "What every machine sends to the scheduler every few seconds: who it is, its platform key, capacity, running and queued work, the pressure level of the host capacity sample, free memory, load, its own admission verdict (`headroom`) and its wall clock.",
       "type": "object",
@@ -2049,6 +2061,9 @@
         "need": {
           "$ref": "#/definitions/NeedReport"
         },
+        "gateWhy": {
+          "$ref": "#/definitions/GateWhy"
+        },
         "wallMs": {
           "type": "integer",
           "minimum": 0,
@@ -2091,6 +2106,12 @@
             },
             {"type": "null"}
           ]
+        },
+        "ledger": {
+          "type": "object", "additionalProperties": false,
+          "required": ["roomMegabytes", "limit"],
+          "description": "What the host capacity ledger of this machine would admit for one lent job at this moment (the largest request, in steps of 64 MB up to 8192, that its own lease decision accepts) and what limits it (`none` at the cap, else the reason of the first refused size). Optional: an older machine sends none and is judged by the physical need alone. Not derived from `freeMegabytes`: the ledger books reservations the physical memory does not show. The scheduler skips a machine whose ledger room is below the request; the worker's own check stays the last word.",
+          "properties": {"roomMegabytes": {"type": "integer", "minimum": 0, "maximum": 8192}, "limit": {"type": "string", "minLength": 1, "maxLength": 32}}
         },
         "background": {
           "type": "array",
@@ -2197,6 +2218,9 @@
         },
         "worker": {
           "$ref": "#/definitions/WorkerState"
+        },
+        "gateWhy": {
+          "$ref": "#/definitions/GateWhy"
         },
         "offloadedIn": {
           "type": "integer",

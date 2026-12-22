@@ -9,6 +9,9 @@ pub use semio_renderer_wgpu_host_base::mesh_assets;
 pub mod request;
 #[path = "📷️png/🦀️.rs"]
 mod png;
+#[path = "🖍️raster/🦀️.rs"]
+mod raster;
+pub use raster::IconRasterComposite;
 #[path = "🧊️gpu/🦀️.rs"]
 mod gpu;
 #[path = "🎬️scene/📦️asset-source/🦀️.rs"]
@@ -24,7 +27,7 @@ pub mod preview;
 pub use gpu::{IconGpuPngExport, IconGpuPngRejected};
 pub use scene::{IconExportFormat, IconExportPreparedScene, IconExportScenePreparation, IconExportSceneRejected};
 pub use scene::close_prepared;
-pub use svg::{IconSvgExport, IconSvgRejected};
+pub use svg::{IconSvgExport, IconSvgModel, IconSvgParts, IconSvgRejected};
 pub use semio_renderer_wgpu_asset_authority::icon_export_asset as asset;
 
 #[derive(Debug)]

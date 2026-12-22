@@ -24,8 +24,13 @@ message BimMark {
 message BimPreview {
   repeated BimMark marks = 1;
 }
+message BimGestureStage {
+  string utility = 1;
+  uint32 stage = 2;
+}
 message BimWindowTransient {
   string engagement_input = 1;
   uint64 pointer_generation = 2;
   BimPreview preview = 3;
+  BimGestureStage gesture = 4;
 }

@@ -4,13 +4,18 @@ use semio_framework_value_persistent::list::{PagedList, PagedListError, PagedLis
 use std::mem::size_of;
 
 pub trait SequenceStorage<T: RetireOwned>: RetireOwned + Sized {
+    const BYTES: bool = false;
+    fn bytes(&mut self) -> Option<&mut Vec<u8>> { None }
     fn birth_demand(length: usize) -> Result<RetirementDemand, ValueError>;
     fn birth(length: usize, actual: &mut Option<usize>) -> Result<(Self, usize), ValueError>;
     fn append_quote(&self, length: usize) -> Result<(RetirementDemand, u64), ValueError>;
     fn append(&mut self, input: &mut Option<T>, length: usize, effect: &mut RetainedAllocationEffect<'_>) -> OwnedPoll;
 }
 
-impl<T: RetireOwned> SequenceStorage<T> for Vec<T> {
+impl<T: DslOwnedReceivingField> SequenceStorage<T> for Vec<T> {
+    const BYTES: bool = T::BYTE_ELEMENT;
+    fn bytes(&mut self) -> Option<&mut Vec<u8>> { T::byte_storage(self) }
+
     fn birth_demand(length: usize) -> Result<RetirementDemand, ValueError> {
         Ok(RetirementDemand { copy_bytes: size_of::<Self>(), capacity_bytes: length.checked_mul(size_of::<T>()).ok_or_else(invariant)?, depth: 1, ..Default::default() })
     }

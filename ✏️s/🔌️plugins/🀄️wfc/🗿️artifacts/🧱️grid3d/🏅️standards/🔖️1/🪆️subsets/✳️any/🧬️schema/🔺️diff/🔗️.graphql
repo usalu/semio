@@ -143,6 +143,38 @@ type Grid3dMaskedDelta {
   modified: [Grid3dMaskedModification!]!
 }
 
+type Grid3dRestrictedPatch {
+  tileIds: [String!]
+}
+
+type Grid3dRestrictedRemoval {
+  id: String!
+  index: Int!
+}
+
+type Grid3dRestrictedInsertion {
+  index: Int!
+  row: Grid3dRestrictedCell!
+}
+
+type Grid3dRestrictedRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+
+type Grid3dRestrictedModification {
+  id: String!
+  patch: Grid3dRestrictedPatch!
+}
+
+type Grid3dRestrictedDelta {
+  removed: [Grid3dRestrictedRemoval!]!
+  inserted: [Grid3dRestrictedInsertion!]!
+  moved: [Grid3dRestrictedRelocation!]!
+  modified: [Grid3dRestrictedModification!]!
+}
+
 type Grid3dDiff {
   schema: String @state(class: ARTIFACT)
   seed: Float @state(class: ARTIFACT)
@@ -159,5 +191,6 @@ type Grid3dDiff {
   rules: Grid3dRulesDelta! @state(class: ARTIFACT)
   pinned: Grid3dPinnedDelta! @state(class: ARTIFACT)
   masked: Grid3dMaskedDelta! @state(class: ARTIFACT)
+  restricted: Grid3dRestrictedDelta! @state(class: ARTIFACT)
   solver: Grid3dSolver @state(class: ARTIFACT)
 }

@@ -7,7 +7,7 @@ extern crate semio_framework_schema as schema;
 extern crate semio_framework_value_derive as value_derive;
 
 pub use crate::standards::v1::subsets::any::schema::snapshot::ShootingSnapshot;
-pub use semio_s_artifact_shooting_shooting_inferences::{SHOOTING_DOCUMENT_SCHEMA, ShootingAsset, ShootingCamera, ShootingDrawing, ShootingEmblemChild, ShootingSavedCamera, ShootingSceneLighting, ShootingShot};
+pub use semio_s_artifact_shooting_shooting_inferences::{SHOOTING_DOCUMENT_SCHEMA, ShootingAsset, ShootingCamera, ShootingDrawing, ShootingLayerMapping, ShootingEmblemChild, ShootingSavedCamera, ShootingSceneLighting, ShootingShot};
 pub use crate::standards::v1::subsets::any::schema::artifact_items_8::{ShootingAssetPatch, ShootingAssigned, ShootingDrawingPatch, ShootingSavedCameraPatch, ShootingScenePatch, ShootingShotPatch};
 
 #[path = "."]

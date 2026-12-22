@@ -1,0 +1,4 @@
+{
+  "viewer": ["revision", "camera", "projection", "hiddenStoreys", "hiddenElements", "isolatedElements", "framed", "selection", "hover"],
+  "pageRequests": 5
+}

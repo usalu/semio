@@ -286,7 +286,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(crate::standards::energyplus::subsets::any::schema::epw_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::standards::energyplus::subsets::any::schema::inferences::epw_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::standards::energyplus::subsets::any::schema::inferences::EpwInference, _>(crate::standards::energyplus::subsets::any::schema::inferences::epw_artifact_inference_descriptor())
         .composers(crate::standards::energyplus::subsets::any::io::io_registry::entries())
         .document_codec_bare::<EpwSnapshot, EpwMutation>(
             STDIO_EPW_DOCUMENT_SCHEMA,

@@ -6,6 +6,7 @@ type Wfc2dSlotPatch {
   width: Float
   height: Float
   pinnedTileId: String
+  allowedTileIds: [String!]
 }
 
 type Wfc2dSlotsRemoval {

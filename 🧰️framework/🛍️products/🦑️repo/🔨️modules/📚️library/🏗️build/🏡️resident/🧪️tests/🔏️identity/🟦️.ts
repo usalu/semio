@@ -116,11 +116,11 @@ describe("stable code identity: tools",()=>{
 });
 
 describe("consent fault under the host",()=>{
- test("the one step names the host app and the single grant, in both languages; a repo binary keeps the generic step",()=>{
+ test("the one step names the host app and its narrow Files & Folders grant, never Full Disk Access, in both languages; a repo binary keeps the generic step",()=>{
   const verdict={state:"denied" as const,folder:"Documents",cause:"denied" as const,step:"read" as const,place:"/r/package.json",error:"EPERM"},options={root:"/r",door:"cli" as const};
   const hosted=consentBlockedFaultV1(verdict,{...options,binary:hostPathsV1("/Users/x").executable,signature:"stable"}),plain=consentBlockedFaultV1(verdict,{...options,binary:"/b/repo",signature:"stable"});
-  expect(hosted.userStep.en).toContain("Full Disk Access");expect(hosted.userStep.en).toContain("SemioFleetHost.app");expect(hosted.userStep.en).toContain("once");
-  expect(hosted.userStep.de).toContain("Voller Festplattenzugriff");expect(hosted.userStep.de).toContain("SemioFleetHost.app");expect(hosted.userStep.de).toContain("einmal");
+  expect(hosted.userStep.en).toContain("Files & Folders");expect(hosted.userStep.en).toContain("Documents Folder");expect(hosted.userStep.en).toContain("Network Volumes");expect(hosted.userStep.en).toContain("Full Disk Access is not needed");expect(hosted.userStep.en).toContain("SemioFleetHost.app");expect(hosted.userStep.en).toContain("once");
+  expect(hosted.userStep.de).toContain("Dateien & Ordner");expect(hosted.userStep.de).toContain("Ordner Documents");expect(hosted.userStep.de).toContain("Netzwerkvolumes");expect(hosted.userStep.de).toContain("Voller Festplattenzugriff ist nicht nötig");expect(hosted.userStep.de).toContain("SemioFleetHost.app");expect(hosted.userStep.de).toContain("einmal");
   expect(plain.userStep.en).not.toContain("SemioFleetHost");
   const hash=consentBlockedFaultV1(verdict,{...options,binary:"/b/repo",signature:"cdhash"});
   expect(hash.userStep.en).toContain("sign");expect(hash.userStep.de).toContain("sign");

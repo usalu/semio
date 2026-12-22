@@ -225,7 +225,7 @@ console.error = (...args) => {
   }
   const drawingCanvases = async (windowIds: readonly string[]) => {
     await Promise.all(windowIds.map(async id => {
-      const selector = `[data-surface-id="window:${id}"]`;
+      const selector = `[data-surface-id^="window:"][data-surface-id$='"${id}"]']`;
       const canvas = page.locator(selector).first().locator("canvas").first().waitFor({ timeout: 180000 });
       if (id.endsWith("-world")) {
         const [geometry] = await Promise.all([page.waitForFunction(({ selector, worldMesh }) => {
@@ -297,7 +297,7 @@ console.error = (...args) => {
   await editor.waitFor({ timeout: 180000 });
   await Promise.all([
     drawingCanvases(["bim-edit-world", "bim-edit-plan", "bim-edit-section"]),
-    page.locator('[data-surface-id="window:bim-edit-schedule"]').first().waitFor({ timeout: 180000 }),
+    page.locator(`[data-surface-id^="window:"][data-surface-id$='"bim-edit-schedule"]']`).first().waitFor({ timeout: 180000 }),
   ]);
   await checkResourceProgress("edit");
   if (example === "office") {

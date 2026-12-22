@@ -32,11 +32,8 @@ completed command was never going to publish). A caller that needs a real frame 
 
 ### 🦀️.rs:104
 
-🪟️ What a HEADLESS agent's transaction carries of one previewed verb: its document operations and owned children, never
-its config or draft lanes — those are the view state (a selection, a viewport, a mode) of a shell the agent does not
-have, and the real wire `TransactionPrepare` has no lane for them (coordinator decision, ticket 26/09/23 session 14c: a
-headless agent edits DOCUMENTS). Beside a document change they are omitted and the preview says so
-([`VIEW_STATE_OMITTED_WARNING`]); a verb whose whole effect is view state is refused
-[`crate::actions::AGENT_LANE_UNCARRIED_FAULT_CODE`] at prepare — it runs only from the shell — instead of failing at
-invoke with "no wire representation" (live hub coverage on 7800/p33: procedural's add/rename/removeGeneration publish
-`SetSelectedGeneration` beside their document op).
+🪟️ A headless agent keeps every lane of a previewed verb. Document operations and owned children go to the guest's
+transaction; config and draft operations are held by the channel and applied with `AppCommand::ApplyViewOps` after the
+commit (a refused apply undoes the commit). A verb with config or draft operations only runs statefully in the headless
+view session. A verb with document operations and a lane no transaction carries (a follow-up, an extension call, window
+configuration) stays refused `interactive-job.agent-lane-uncarried`.

@@ -27,9 +27,9 @@ fn exhausted_work_preserves_image_handoff_owners(){
  let rows=rows();let source=input(&rows[0]["input"]);
  for phase in ["source-handoff","decoder","image-handoff"]{
   let mut job=ImageDecodeJob::new(source).unwrap();while job.progress().phase!=phase{let grant=funded(&job);job.advance_with(source.data,grant).unwrap();}
-  let pointer=match phase{"source-handoff"=>job.source.result().unwrap().as_ptr(),"decoder"=>job.bytes.as_ptr(),_=>job.png.as_ref().unwrap().result().unwrap().pixels.as_ptr()};let before=job.progress();let grant=funded(&job);
+  let pointer=match phase{"source-handoff"=>job.source.result().unwrap().as_ptr(),"decoder"=>job.bytes.as_ptr(),_=>job.test_png().unwrap().result().unwrap().pixels.as_ptr()};let before=job.progress();let grant=funded(&job);
   let result=effect::with_effect(grant,1,&mut None,|effect|{assert!(effect.performed(1).unwrap());job.advance(source.data,effect)}).unwrap();
-  assert_eq!(result,(before,RetainedCloneProgress::default()));let after=match phase{"source-handoff"=>job.source.result().unwrap().as_ptr(),"decoder"=>job.bytes.as_ptr(),_=>job.png.as_ref().unwrap().result().unwrap().pixels.as_ptr()};assert_eq!(after,pointer);drain(job);
+  assert_eq!(result,(before,RetainedCloneProgress::default()));let after=match phase{"source-handoff"=>job.source.result().unwrap().as_ptr(),"decoder"=>job.bytes.as_ptr(),_=>job.test_png().unwrap().result().unwrap().pixels.as_ptr()};assert_eq!(after,pointer);drain(job);
  }
 }
 #[test]
@@ -40,7 +40,7 @@ fn encoded_source_failure_receipt_survives_image_owner(){
 #[test]
 fn png_failure_receipt_survives_image_owner(){
  let rows=rows();let mut input=input(&rows[0]["input"]);let body=input.data.split_once(',').map_or(input.data,|(_,body)|body);let mut encoded=base64::engine::general_purpose::STANDARD.decode(body).unwrap();let last=encoded.len()-1;encoded[last]^=1;let source=format!("data:image/png;base64,{}",base64::engine::general_purpose::STANDARD.encode(encoded));input.data=&source;input.max_source_bytes=input.max_source_bytes.max(source.len());let mut job=ImageDecodeJob::new(input).unwrap();
- loop{let grant=funded(&job);match job.advance_with(&source,grant){Ok(_)=>{},Err(_)=>{let png=job.png.as_ref().expect("failure reaches PNG child");assert_eq!(job.last_turn_progress(),png.last_turn_progress());assert!(job.last_turn_progress().copied_items>0);break}}}drain(job);
+ loop{let grant=funded(&job);match job.advance_with(&source,grant){Ok(_)=>{},Err(_)=>{let png=job.test_png().expect("failure reaches PNG child");assert_eq!(job.last_turn_progress(),png.last_turn_progress());assert!(job.last_turn_progress().copied_items>0);break}}}drain(job);
 }
 #[test]
 fn image_sources_decode_shared_rfc_transport_and_all_png_forms(){

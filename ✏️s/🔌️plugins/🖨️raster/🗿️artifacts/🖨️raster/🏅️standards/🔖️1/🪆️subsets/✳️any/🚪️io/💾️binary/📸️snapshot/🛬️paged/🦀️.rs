@@ -114,79 +114,113 @@ impl PagedSnapshotReceiver<RasterSnapshot> for RasterPagedSnapshotReceiver {
     fn terminal_is_empty(&self) -> bool { self.record.terminal_is_empty() && self.document.terminal_is_empty() && self.transform.is_none() }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::io::text::snapshot::record::paged_transform::structural_wire;
     use semio_framework_test_original_snapshot_owners::{original_grant, with_decoding};
-    use semio_framework_value::{RetainedCloneGrant, RetainedWorkPoll};
-    use store::os_store::serialization::PagedSnapshotAction;
+
+    struct Run {
+        output: Option<RasterSnapshot>,
+        refused: bool,
+        steps: usize,
+    }
+
+    fn image() -> crate::SemioImageSnapshot {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧬️schema/🔑️content-hash/🧪️tests/🔣️.json")).unwrap();
+        semio_framework_pack_json::from_json_str(&fixture["image"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()
+    }
+
+    fn drive(input: &[u8], cancel_at: Option<usize>) -> Run {
+        const BODY: usize = 4096;
+        const WORK: u64 = 1 << 20;
+        let source = semio_framework_value::paged::PagedBytes::<{isize::MAX as usize}>::try_from_slice(input).unwrap();
+        let mut run = Run { output: None, refused: false, steps: 0 };
+        with_decoding(|owner| {
+            let grant = original_grant();
+            let denied = RetainedCloneGrant { maximum_capacity_bytes: 0, ..grant };
+            let denied = owner.native().with_effect(denied, 1, |native, effect| RasterPagedSnapshotReceiver::admit(&source, store::PackLimits::default(), native, effect)).unwrap().unwrap();
+            assert!(denied.result.unwrap().is_none());
+            let turn = owner.native().with_effect(grant, 1, |native, effect| RasterPagedSnapshotReceiver::admit(&source, store::PackLimits::default(), native, effect)).unwrap().unwrap();
+            let (mut receiver, progress) = turn.result.unwrap().unwrap();
+            owner.record_progress(progress).unwrap();
+            while !receiver.is_ready() && cancel_at != Some(run.steps) {
+                assert!(run.steps < 1_000_000, "Raster receiver stopped advancing");
+                run.steps += 1;
+                let poll = match receiver.select_advance(&source, BODY, WORK).unwrap() {
+                    PagedSnapshotAction::Local { work } => owner.native().with_effect(grant, work, |native, effect| receiver.step_local(&source, native, BODY, effect)).unwrap().unwrap(),
+                    PagedSnapshotAction::Nested { work, .. } => receiver.step_nested(&source, owner.native(), BODY, work, grant),
+                };
+                if let RetainedWorkPoll::Complete(turn) = poll {
+                    match turn.result {
+                        Ok(progress) => owner.record_progress(progress).unwrap(),
+                        Err(_) => { run.refused = true; break; }
+                    }
+                }
+            }
+            if receiver.is_ready() { owner.record_progress(receiver.take_into(&mut run.output, grant).unwrap()).unwrap(); }
+            for _ in 0..1_000_000 {
+                if receiver.terminal_is_empty() { break; }
+                let poll = owner.native().with_effect(grant, WORK, |_, effect| receiver.close_step(effect)).unwrap().unwrap();
+                if let RetainedWorkPoll::Complete(turn) = poll { owner.record_progress(turn.result.unwrap().progress()).unwrap(); }
+            }
+            assert!(receiver.terminal_is_empty());
+            let released_bytes = std::mem::size_of_val(receiver.as_ref());
+            let progress = owner.native().with_effect(grant, 1, |_, effect| {
+                assert!(effect.performed(1).unwrap());
+                drop(receiver);
+                RetainedCloneProgress { copied_items: 1, released_bytes, ..Default::default() }
+            }).unwrap().unwrap();
+            owner.record_progress(progress).unwrap();
+        });
+        run
+    }
 
     /// 🖼️ The actual paged receiver keeps an authored image and closes valid, refused and cancelled owners.
     #[test]
     fn raster_paged_snapshot_preserves_image_and_retires_each_frontier() {
-        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧬️schema/🔑️content-hash/🧪️tests/🔣️.json")).unwrap();
-        let image: crate::SemioImageSnapshot = semio_framework_pack_json::from_json_str(
-            &fixture["image"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject,
-        ).unwrap();
+        let image = image();
         let mut snapshot = crate::io::text::snapshot::snapshot_wire_codec::empty_raster_document();
         snapshot.assets.insert("asset-1".into(), crate::mint_raster_image_child("asset-1", &image)).unwrap();
         let bytes = super::super::encode(&snapshot);
-        for case in 0..3 {
-            let mut input = bytes.clone();
-            if case == 1 { input[0] ^= 1; }
-            let source = semio_framework_value::paged::PagedBytes::<{isize::MAX as usize}>::try_from_slice(&input).unwrap();
-            with_decoding(|owner| {
-                const BODY: usize = 4096;
-                const WORK: u64 = 1 << 20;
-                let grant = original_grant();
-                let denied = RetainedCloneGrant { maximum_capacity_bytes: 0, ..grant };
-                let denied = owner.native().with_effect(denied, 1, |native, effect| RasterPagedSnapshotReceiver::admit(&source, store::PackLimits::default(), native, effect)).unwrap().unwrap();
-                assert!(denied.result.unwrap().is_none());
-                let turn = owner.native().with_effect(grant, 1, |native, effect| RasterPagedSnapshotReceiver::admit(&source, store::PackLimits::default(), native, effect)).unwrap().unwrap();
-                let (mut receiver, progress) = turn.result.unwrap().unwrap();
-                owner.record_progress(progress).unwrap();
-                let mut refused = false;
-                for index in 0..1_000_000 {
-                    if receiver.is_ready() || (case == 2 && index == 40) { break; }
-                    let action = receiver.select_advance(&source, BODY, WORK).unwrap();
-                    let poll = match action {
-                        PagedSnapshotAction::Local { work } => owner.native().with_effect(grant, work, |native, effect| receiver.step_local(&source, native, BODY, effect)).unwrap().unwrap(),
-                        PagedSnapshotAction::Nested { work, .. } => receiver.step_nested(&source, owner.native(), BODY, work, grant),
-                    };
-                    if let RetainedWorkPoll::Complete(turn) = poll {
-                        match turn.result {
-                            Ok(progress) => owner.record_progress(progress).unwrap(),
-                            Err(_) => { refused = true; break; }
-                        }
-                    }
-                }
-                assert_eq!(refused, case == 1);
-                assert_eq!(receiver.is_ready(), case == 0);
-                if case == 0 {
-                    let mut output = None;
-                    owner.record_progress(receiver.take_into(&mut output, grant).unwrap()).unwrap();
-                    let decoded = output.expect("the Raster snapshot is transferred");
-                    assert_eq!(crate::raster_image(&decoded.assets, "asset-1").as_ref(), Some(&image));
-                    assert_eq!(decoded, snapshot);
-                    crate::snapshot::retire_raster_snapshot(decoded);
-                }
-                for _ in 0..1_000_000 {
-                    if receiver.terminal_is_empty() { break; }
-                    let poll = owner.native().with_effect(grant, WORK, |_, effect| receiver.close_step(effect)).unwrap().unwrap();
-                    if let RetainedWorkPoll::Complete(turn) = poll { owner.record_progress(turn.result.unwrap().progress()).unwrap(); }
-                }
-                assert!(receiver.terminal_is_empty());
-                let released_bytes = std::mem::size_of_val(receiver.as_ref());
-                let progress = owner.native().with_effect(grant, 1, |_, effect| {
-                    assert!(effect.performed(1).unwrap());
-                    drop(receiver);
-                    RetainedCloneProgress { copied_items: 1, released_bytes, ..Default::default() }
-                }).unwrap().unwrap();
-                owner.record_progress(progress).unwrap();
-            });
+        let mut malformed = bytes.clone();
+        malformed[0] ^= 1;
+        let refused = drive(&malformed, None);
+        assert!(refused.refused && refused.output.is_none());
+        let complete = drive(&bytes, None);
+        assert!(!complete.refused);
+        let decoded = complete.output.expect("the Raster snapshot is transferred");
+        assert_eq!(crate::raster_image(&decoded.assets, "asset-1").as_ref(), Some(&image));
+        assert_eq!(decoded, snapshot);
+        crate::snapshot::retire_raster_snapshot(decoded);
+        for cancel_at in 0..complete.steps {
+            assert!(drive(&bytes, Some(cancel_at)).output.is_none());
         }
         crate::snapshot::retire_raster_snapshot(snapshot);
     }
-}
 
+    /// 🌲️ Every authored structural vector keeps its SQLite verdict through the paged receiver.
+    #[test]
+    fn raster_paged_snapshot_agrees_with_structural_vectors() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔣️.json")).unwrap();
+        let image = image();
+        for case in fixture["cases"].as_array().unwrap() {
+            let mut base = fixture["base"].clone();
+            for change in case["changes"].as_array().unwrap() {
+                let (value, path) = change.as_array().unwrap().split_last().unwrap();
+                let pointer: String = path.iter().map(|part| part.as_str().map_or_else(|| format!("/{part}"), |name| format!("/{name}"))).collect();
+                *base.pointer_mut(&pointer).expect("structural change target") = value.clone();
+            }
+            let run = drive(&structural_wire::pack(&base, &image), None);
+            let id = case["id"].as_str().unwrap();
+            assert_eq!(run.refused, !case["valid"].as_bool().unwrap(), "{id}");
+            assert_eq!(run.output.is_some(), !run.refused, "{id}");
+            if let Some(output) = run.output {
+                let expected = structural_wire::document(&base, &image).ordinary_snapshot().unwrap();
+                assert_eq!(output, expected, "{id}");
+                crate::snapshot::retire_raster_snapshot(output);
+                crate::snapshot::retire_raster_snapshot(expected);
+            }
+        }
+    }
+}

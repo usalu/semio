@@ -30,7 +30,7 @@ impl Grid2dMutation {
             UnpinCell(operation) => Some(Segment::Cell(operation.x, operation.y)),
             MaskCell(operation) => Some(Segment::Cell(operation.x, operation.y)),
             UnmaskCell(operation) => Some(Segment::Cell(operation.x, operation.y)),
-            ChangeSeed(_) | ChangeSolver(_) | ResizeGrid(_) | ChangeCellSize(_) | ChangePeriodicity(_) => None,
+            ChangeSeed(_) | ChangeSolver(_) | AssignCells(_) | ResizeGrid(_) | ChangeCellSize(_) | ChangePeriodicity(_) => None,
         }
     }
 

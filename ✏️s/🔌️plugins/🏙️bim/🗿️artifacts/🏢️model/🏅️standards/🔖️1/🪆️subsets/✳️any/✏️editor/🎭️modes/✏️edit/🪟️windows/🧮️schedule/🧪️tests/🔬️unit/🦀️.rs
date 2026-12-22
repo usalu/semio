@@ -56,7 +56,7 @@ fn config(schedule: &str, editing: bool) -> BimScheduleWindowConfig {
 #[semio_framework_async_macros::async_test]
 async fn the_list_has_a_row_per_schedule_with_show_export_and_delete_and_a_row_per_preset() {
     let (snapshot, inference) = house();
-    let rows = list_rows(&snapshot, &inference, &BimLabels::NATIVE_EN);
+    let rows = list_rows(&snapshot, &inference, &BimLabels::NATIVE_EN, false);
     assert_eq!(rows.len(), snapshot.schedules.len() + PRESETS.len());
     let door = rows.iter().map(json).find(|row| row.contains("\"sch-door\"")).expect("the door schedule row");
     for action in ["\"setView\"", "\"exportScheduleCsv\"", "\"deleteSelection\""] {
@@ -86,22 +86,22 @@ async fn every_preset_is_named_in_both_languages_and_the_names_differ() {
 #[semio_framework_async_macros::async_test]
 async fn the_table_keys_item_rows_by_element_group_rows_by_position_and_labels_the_total() {
     let (snapshot, inference) = house();
-    let (columns, rows) = table_parts(&snapshot.schedules["sch-wall"], &inference, "sch-wall", &BimLabels::NATIVE_EN);
+    let (columns, rows) = table_parts(&snapshot, &snapshot.schedules["sch-wall"], &inference, "sch-wall", &BimLabels::NATIVE_EN, false);
     assert_eq!(columns.len(), snapshot.schedules["sch-wall"].columns.len());
     let ids: Vec<String> = rows.iter().map(|row| json(row)).collect();
     assert!(ids.iter().any(|row| row.contains("\"id\":\"w-south\"")), "an item row is selected by its element id");
     assert!(ids.iter().any(|row| row.contains("\"id\":\"group:")), "a group row is keyed by its position");
     let total = ids.last().expect("rows");
     assert!(total.contains("\"id\":\"total\"") && total.contains("Total"), "the grand total row is labelled in the locale: {total}");
-    let (_, german) = table_parts(&snapshot.schedules["sch-wall"], &inference, "sch-wall", &BimLabels::NATIVE_DE);
+    let (_, german) = table_parts(&snapshot, &snapshot.schedules["sch-wall"], &inference, "sch-wall", &BimLabels::NATIVE_DE, false);
     assert!(json(german.last().expect("rows")).contains("Summe"));
 }
 
 #[semio_framework_async_macros::async_test]
 async fn headings_and_enumerated_cells_follow_the_locale() {
     let (snapshot, inference) = house();
-    let (english, _) = table_parts(&snapshot.schedules["sch-door"], &inference, "sch-door", &BimLabels::NATIVE_EN);
-    let (german, rows) = table_parts(&snapshot.schedules["sch-door"], &inference, "sch-door", &BimLabels::NATIVE_DE);
+    let (english, _) = table_parts(&snapshot, &snapshot.schedules["sch-door"], &inference, "sch-door", &BimLabels::NATIVE_EN, false);
+    let (german, rows) = table_parts(&snapshot, &snapshot.schedules["sch-door"], &inference, "sch-door", &BimLabels::NATIVE_DE, false);
     assert_ne!(english.iter().map(json).collect::<Vec<_>>(), german.iter().map(json).collect::<Vec<_>>());
     assert!(german.iter().map(json).any(|column| column.contains("Anschlag")), "the swing column speaks German");
     assert!(rows.iter().map(json).any(|row| row.contains("Rechts") || row.contains("Links")), "a swing token shows as a word");
@@ -110,7 +110,7 @@ async fn headings_and_enumerated_cells_follow_the_locale() {
 #[semio_framework_async_macros::async_test]
 async fn the_finish_schedule_shows_the_surface_and_the_material_name_of_every_finished_room() {
     let (snapshot, inference) = house();
-    let (columns, rows) = table_parts(&snapshot.schedules["sch-finish"], &inference, "sch-finish", &BimLabels::NATIVE_DE);
+    let (columns, rows) = table_parts(&snapshot, &snapshot.schedules["sch-finish"], &inference, "sch-finish", &BimLabels::NATIVE_DE, false);
     assert!(columns.iter().map(json).any(|column| column.contains("Bauteilseite")) && columns.iter().map(json).any(|column| column.contains("Belagsfläche")));
     let text: String = rows.iter().map(json).collect();
     assert!(text.contains("Boden") && text.contains("Decke") && text.contains("Wände"), "the surfaces are words of the locale: {text}");
@@ -120,14 +120,14 @@ async fn the_finish_schedule_shows_the_surface_and_the_material_name_of_every_fi
 #[semio_framework_async_macros::async_test]
 async fn the_window_renders_the_list_the_table_and_the_editor_in_both_languages() {
     let (snapshot, inference) = house();
-    for (labels, locale) in [(&BimLabels::NATIVE_EN, semio_plugin::Locale::En), (&BimLabels::NATIVE_DE, semio_plugin::Locale::De)] {
-        assert!(render(&snapshot, &inference, &config("", false), labels, locale).is_ok(), "the list");
-        assert!(render(&snapshot, &inference, &config("sch-room", false), labels, locale).is_ok(), "the table");
-        assert!(render(&snapshot, &inference, &config("sch-finish", true), labels, locale).is_ok(), "the definition editor");
-        assert!(render(&snapshot, &inference, &config("sch-vanished", false), labels, locale).is_ok(), "an unknown schedule falls back to the list");
+    for (labels, locale) in [(&BimLabels::NATIVE_EN, semio_plugin::Locale::En, false), (&BimLabels::NATIVE_DE, semio_plugin::Locale::De)] {
+        assert!(render(&snapshot, &inference, &config("", false), labels, locale, false).is_ok(), "the list");
+        assert!(render(&snapshot, &inference, &config("sch-room", false), labels, locale, false).is_ok(), "the table");
+        assert!(render(&snapshot, &inference, &config("sch-finish", true), labels, locale, false).is_ok(), "the definition editor");
+        assert!(render(&snapshot, &inference, &config("sch-vanished", false), labels, locale, false).is_ok(), "an unknown schedule falls back to the list");
     }
     assert!(matches!(definition().surface_kind, SurfaceKind::Table));
-    assert!(render(&ModelSnapshot::default(), &ModelInference::default(), &BimScheduleWindowConfig::default(), &BimLabels::NATIVE_EN, semio_plugin::Locale::En).is_ok());
+    assert!(render(&ModelSnapshot::default(), &ModelInference::default(), &BimScheduleWindowConfig::default(), &BimLabels::NATIVE_EN, semio_plugin::Locale::En, false).is_ok());
 }
 
 #[semio_framework_async_macros::async_test]
@@ -148,6 +148,27 @@ async fn a_row_is_picked_under_the_kind_of_the_elements_it_stands_for_and_never_
     assert_eq!(kind("material"), None, "a material take-off stands for library entries, which the elements domain does not hold");
     assert_eq!(row_kind(&snapshot, &inference, "sch-nothing"), None);
     for key in ["wall", "room", "material"] {
-        assert!(render(&snapshot, &inference, &config(&format!("sch-{key}"), false), &BimLabels::NATIVE_EN, semio_plugin::Locale::En).is_ok(), "{key} renders with or without a pick kind");
+        assert!(render(&snapshot, &inference, &config(&format!("sch-{key}"), false), &BimLabels::NATIVE_EN, semio_plugin::Locale::En, false).is_ok(), "{key} renders with or without a pick kind");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_cell_of_a_settable_field_is_an_input_and_every_other_cell_is_text() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🔣️.json")).expect("the fixture is JSON");
+    let (mut snapshot, _) = house();
+    let fields = [("name", ScheduleField::Name), ("number", ScheduleField::Number), ("usage", ScheduleField::Usage), ("type", ScheduleField::Type), ("width", ScheduleField::Width), ("level", ScheduleField::Level), ("length", ScheduleField::Length)];
+    for case in fixture["cells"].as_array().expect("cases") {
+        let key = case["preset"].as_str().expect("preset");
+        let wanted = fields.iter().find(|(name, _)| *name == case["field"].as_str().expect("field")).expect("a known field").1;
+        let mut schedule = preset(key, key).expect("the preset exists");
+        schedule.columns.truncate(1);
+        schedule.columns[0].key = ScheduleKey::field(wanted);
+        schedule.group = Vec::new();
+        schedule.filter = Vec::new();
+        snapshot.schedules.cold_insert("sch-cells".into(), schedule);
+        let inference = ModelInference::infer(&snapshot).expect("infers");
+        let (_, rows) = table_parts(&snapshot, &snapshot.schedules["sch-cells"], &inference, "sch-cells", &BimLabels::NATIVE_EN, false);
+        let first = json(rows.first().expect("an item row"));
+        assert_eq!(first.contains(case["action"].as_str().unwrap_or("setField")), case["action"].is_string(), "{case}: {first}");
     }
 }

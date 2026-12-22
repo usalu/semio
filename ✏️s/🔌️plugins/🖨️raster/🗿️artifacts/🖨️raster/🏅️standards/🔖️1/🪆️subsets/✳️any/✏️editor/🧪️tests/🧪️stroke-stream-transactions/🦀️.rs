@@ -5,10 +5,12 @@
 
 use semio_s_artifact_raster_raster_editor::config::RasterConfig;
 use crate::fill_tool_transactions::{blank_layer, document_rows, retire};
-use crate::unit_tests::context::{app, dispatch, raster_view_state, RasterAppFixture};
+use crate::unit_tests::context::{app, dispatch, history, raster_view_state, RasterAppFixture};
 use semio_s_artifact_raster_raster_editor::*;
 use semio_s_artifact_raster_raster_editor::commands::paint_stroke::{paint_stroke_leaf, PaintStroke, RASTER_PAINT_TOOL_ID};
 use semio_s_artifact_raster_raster_mutations::text::apply_raster_mutation;
+use semio_s_artifact_raster_raster_mutations::RasterMutation;
+use semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterStrokePoint;
 use semio_plugin::PluginApp;
 
 fn press(layer: &str, phase: Option<&str>, gesture: &str, xs: &[f64], ys: &[f64]) -> RasterCommand {
@@ -88,4 +90,74 @@ async fn a_base_move_without_a_composite_window_leaves_no_stroke_or_fault() {
     assert_eq!(document_rows(&mut app).await.len(), rows);
     retire(base);
     retire(head);
+}
+
+/// 🐍️ Sample `index` of the shared long-stroke serpentine, 64 pixels wide.
+fn serpentine(index: usize) -> (f64, f64) {
+    let (row, column) = (index / 64, index % 64);
+    ((if row % 2 == 0 { column } else { 63 - column }) as f64 + 0.5, row as f64 + 0.5)
+}
+
+/// 🌊️ Streams the serpentine samples `range` of the press `gesture` as one tick of `phase`.
+async fn serpentine_tick(app: &mut RasterAppFixture, layer: &str, phase: &str, gesture: &str, range: std::ops::Range<usize>) {
+    let (xs, ys): (Vec<f64>, Vec<f64>) = range.map(serpentine).unzip();
+    dispatch(app, press(layer, Some(phase), gesture, &xs, &ys)).await;
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_stroke_past_the_chunk_size_is_one_leaf_holding_every_sample() {
+    let mut app = app().await;
+    let layer = blank_layer(&mut app).await;
+    let base = app.snapshot().expect("the base");
+    let rows_before = document_rows(&mut app).await.len();
+    serpentine_tick(&mut app, &layer, "stream", "press-long", 0..1000).await;
+    serpentine_tick(&mut app, &layer, "stream", "press-long", 1000..2090).await;
+    serpentine_tick(&mut app, &layer, "commit", "press-long", 2090..2100).await;
+    let rows = document_rows(&mut app).await;
+    assert_eq!(rows.len(), rows_before + 1, "the long stroke is ONE row");
+    assert_eq!(rows.last().expect("the stroke row").mutations.len(), 1, "one leaf");
+    let (xs, ys): (Vec<f64>, Vec<f64>) = (0..2048).map(serpentine).unzip();
+    let mut whole = paint_stroke_leaf(&PaintStroke { layer_id: layer.clone(), tool: "brush".into(), xs, ys, phase: None, reason: None, gesture: None }, &base, &RasterConfig::default()).expect("a leaf paints");
+    let RasterMutation::PaintStroke(leaf) = &mut whole else { unreachable!() };
+    leaf.points.extend((2048..2100).map(|index| { let (x, y) = serpentine(index); RasterStrokePoint { x, y } }));
+    let expected = apply_raster_mutation(&base, &whole).expect("the leaf applies");
+    let head = app.snapshot().expect("the committed head");
+    assert_eq!(head, expected, "every sample is painted");
+    history(&mut app, "undo").await;
+    let undone = app.snapshot().expect("the undone head");
+    assert_eq!(undone, base, "one undo takes the whole stroke back");
+    for snapshot in [base, expected, head, undone] {
+        retire(snapshot);
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_cancel_of_a_long_stroke_leaves_zero_trace() {
+    let mut app = app().await;
+    let layer = blank_layer(&mut app).await;
+    let base = app.snapshot().expect("the base");
+    let rows_before = document_rows(&mut app).await.len();
+    serpentine_tick(&mut app, &layer, "stream", "press-long", 0..1000).await;
+    serpentine_tick(&mut app, &layer, "stream", "press-long", 1000..2090).await;
+    host_event(&mut app, "blur").await;
+    let head = app.snapshot().expect("the head");
+    assert_eq!(head, base);
+    assert_eq!(document_rows(&mut app).await.len(), rows_before);
+    for snapshot in [base, head] {
+        retire(snapshot);
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_document_takes_other_edits_and_a_keyboard_stamp_while_a_long_stroke_is_open() {
+    let mut app = app().await;
+    let layer = blank_layer(&mut app).await;
+    serpentine_tick(&mut app, &layer, "stream", "press-long", 0..1000).await;
+    serpentine_tick(&mut app, &layer, "stream", "press-long", 1000..2090).await;
+    let rows_before = document_rows(&mut app).await.len();
+    let other = blank_layer(&mut app).await;
+    let after_edit = document_rows(&mut app).await.len();
+    assert!(after_edit > rows_before, "another edit is not held back by the open stroke");
+    dispatch(&mut app, RasterCommand::PaintStroke(PaintStroke { layer_id: other.clone(), tool: "brush".into(), xs: vec![0.5], ys: vec![0.5], phase: None, reason: None, gesture: None })).await;
+    assert_eq!(document_rows(&mut app).await.len(), after_edit + 1, "a keyboard stamp commits mid-stroke");
 }

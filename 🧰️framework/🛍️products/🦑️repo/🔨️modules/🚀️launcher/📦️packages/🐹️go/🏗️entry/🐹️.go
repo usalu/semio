@@ -9,6 +9,7 @@
 package launcher
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -88,6 +89,101 @@ func NamedOperation(operations map[string]bool, args []string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// 🗺️FleetEntryPath is the declaration of the fleet entry directory. It lies outside the runtime registry, which every installed launcher decodes strictly.
+const FleetEntryPath = "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🥾️fleet-entry/🔣️.json"
+
+// 🛖️UserDirectory is one per-account directory of an operating system: below the directory the environment variable names, or else below the fallback in the home directory.
+type UserDirectory struct {
+	Environment string   `json:"environment"`
+	Fallback    []string `json:"fallback"`
+	Path        []string `json:"path"`
+}
+
+// 🥾️FleetEntry declares the directory whose scripts need nothing from the dependency namespace; the environment variable replaces the whole directory. See [boot program](../../../../🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs).
+type FleetEntry struct {
+	Schema      string                   `json:"$schema"`
+	Version     int                      `json:"version"`
+	Name        Text                     `json:"name"`
+	Description Text                     `json:"description"`
+	Environment string                   `json:"environment"`
+	Directories map[string]UserDirectory `json:"directories"`
+}
+
+// 🎒️LoadFleetEntry reads the declaration of the checkout strictly; any deviation is an error, so that nothing passes the namespace gate on a doubtful declaration.
+func LoadFleetEntry(root string, languages []string) (FleetEntry, error) {
+	var entry FleetEntry
+	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(FleetEntryPath)))
+	if err != nil {
+		return entry, err
+	}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&entry); err != nil {
+		return FleetEntry{}, err
+	}
+	if !entry.complete(languages) {
+		return FleetEntry{}, errors.New("incomplete fleet entry declaration / unvollständige Deklaration des Flotteneinstiegs")
+	}
+	return entry, nil
+}
+
+func (f FleetEntry) complete(languages []string) bool {
+	for _, language := range languages {
+		if f.Name[language] == "" || f.Description[language] == "" {
+			return false
+		}
+	}
+	for _, platform := range []string{"darwin", "linux", "win32"} {
+		directory := f.Directories[platform]
+		if len(directory.Fallback) == 0 || len(directory.Path) == 0 {
+			return false
+		}
+		for _, name := range slices.Concat(directory.Fallback, directory.Path) {
+			if name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\`) {
+				return false
+			}
+		}
+	}
+	return f.Version == 1 && f.Environment != ""
+}
+
+// 📂️Directory answers where the declared directory lies for the platform and environment, or false when neither names an absolute one.
+func (f FleetEntry) Directory(platform string, env Environment) (string, bool) {
+	directory := env(f.Environment)
+	if directory == "" {
+		declared, known := f.Directories[platform]
+		if !known {
+			declared = f.Directories["linux"]
+		}
+		base := ""
+		if declared.Environment != "" {
+			base = env(declared.Environment)
+		}
+		if base == "" {
+			home := env("HOME")
+			if platform == "win32" {
+				home = env("USERPROFILE")
+			}
+			if home == "" {
+				return "", false
+			}
+			base = filepath.Join(append([]string{home}, declared.Fallback...)...)
+		}
+		directory = filepath.Join(append([]string{base}, declared.Path...)...)
+	}
+	if !filepath.IsAbs(directory) {
+		return "", false
+	}
+	return filepath.Clean(directory), true
+}
+
+// 🔒️Holds answers whether the script is a plain file lying directly in the declared directory. Only an absolute path that is already clean counts, because the operating system resolves `..` after a link differently than the text does, and a link in the directory may lead anywhere.
+func (f FleetEntry) Holds(platform string, env Environment, script string) bool {
+	directory, known := f.Directory(platform, env)
+	spelled := filepath.FromSlash(script)
+	return known && filepath.IsAbs(spelled) && filepath.Clean(spelled) == spelled && filepath.Dir(spelled) == directory && isPlainFile(spelled)
 }
 
 var (
@@ -644,15 +740,26 @@ func (h Host) Execute(ctx context.Context, root, kind string, args []string) (co
 				return talk.fail(err)
 			}
 			values := map[string]string{"reason": err.Error(), "command": RepairCommand}
-			operation, free := NamedOperation(OperationsWithoutDependencies(root, registry), args)
-			if kind != "build" || !free {
+			operation, free, boot := "", false, FleetEntry{}
+			if kind == "build" {
+				operation, free = NamedOperation(OperationsWithoutDependencies(root, registry), args)
+			}
+			if kind == "script" && !foreign {
+				if declared, err := LoadFleetEntry(root, registry.Languages); err == nil && declared.Holds(platform, h.Env, script) {
+					boot, free = declared, true
+				}
+			}
+			if !free {
 				if foreign {
 					return talk.fail(err)
 				}
 				return talk.failWith("namespaceUnusable", values)
 			}
-			values["operation"] = operation
 			if talk.choose() {
+				if boot.Name != nil {
+					operation = boot.Name[talk.language]
+				}
+				values["operation"] = operation
 				if foreign {
 					h.Stderr(talk.text(failure.ID, failure.Values))
 				} else {

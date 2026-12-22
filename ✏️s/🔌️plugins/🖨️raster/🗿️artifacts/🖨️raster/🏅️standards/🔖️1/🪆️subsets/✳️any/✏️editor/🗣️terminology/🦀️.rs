@@ -32,6 +32,11 @@ semio_ui_locale::app_labels! {
         select_all: native_en "Select All", native_de "Alles auswählen", reuse_en "Select All", reuse_de "Alles auswählen";
         select_none: native_en "Deselect", native_de "Auswahl aufheben", reuse_en "Deselect", reuse_de "Auswahl aufheben";
         select_invert: native_en "Invert Selection", native_de "Auswahl umkehren", reuse_en "Invert Selection", reuse_de "Auswahl umkehren";
+        selection_grow: native_en "Grow Selection", native_de "Auswahl erweitern", reuse_en "Grow Selection", reuse_de "Auswahl erweitern";
+        selection_shrink: native_en "Shrink Selection", native_de "Auswahl verkleinern", reuse_en "Shrink Selection", reuse_de "Auswahl verkleinern";
+        selection_feather: native_en "Feather Selection", native_de "Weiche Auswahlkante", reuse_en "Feather Selection", reuse_de "Weiche Auswahlkante";
+        selection_color_range: native_en "Select Color Range", native_de "Farbbereich auswählen", reuse_en "Select Color Range", reuse_de "Farbbereich auswählen";
+        selection_radius: native_en "Selection radius", native_de "Auswahlradius", reuse_en "Selection radius", reuse_de "Auswahlradius";
         mask_from_selection: native_en "Mask From Selection", native_de "Maske aus Auswahl", reuse_en "Mask From Selection", reuse_de "Maske aus Auswahl";
         rotate_clockwise: native_en "Rotate 90° Clockwise", native_de "90° im Uhrzeigersinn drehen", reuse_en "Rotate 90° Clockwise", reuse_de "90° im Uhrzeigersinn drehen";
         rotate_counterclockwise: native_en "Rotate 90° Counterclockwise", native_de "90° gegen den Uhrzeigersinn drehen", reuse_en "Rotate 90° Counterclockwise", reuse_de "90° gegen den Uhrzeigersinn drehen";

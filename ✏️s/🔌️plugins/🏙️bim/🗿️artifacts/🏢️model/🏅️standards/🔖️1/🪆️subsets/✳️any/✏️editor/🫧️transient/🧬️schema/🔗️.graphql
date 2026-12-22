@@ -10,8 +10,13 @@ type BimMark {
 type BimPreview {
   marks: [BimMark!]!
 }
+type BimGestureStage {
+  utility: String!
+  stage: Int!
+}
 type BimWindowTransient {
   engagementInput: String!
   pointerGeneration: Long!
   preview: BimPreview!
+  gesture: BimGestureStage!
 }

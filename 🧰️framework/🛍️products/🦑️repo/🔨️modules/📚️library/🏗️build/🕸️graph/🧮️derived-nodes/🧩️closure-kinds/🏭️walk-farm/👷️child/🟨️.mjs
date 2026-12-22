@@ -3,18 +3,17 @@ process.env.SEMIO_GRAPH_WALK_FARM="off";
 process.stdout.write=(...items)=>process.stderr.write(...items);
 console.log=(...items)=>console.error(...items);
 import{createInterface}from"node:readline";
-import{Worker}from"node:worker_threads";
 import{pathToFileURL}from"node:url";
 import{WALK_FARM_V1,partIdOfV1}from"../🟨️.mjs";
 import{WALK_FARM_CHILD_MODULES_V1,WALK_FARM_CHILD_VARIABLE_V1}from"../🪆️captured/🟨️.mjs";
-import{WATCHDOG_SOURCE_V1}from"../../../../📥️inference/📦️project-nodes/🏊️project-farm/🐕️watchdog/🟨️.mjs";
+import{startParentWatchdogV1}from"../../../../📥️inference/📦️project-nodes/🏊️project-farm/🐕️watchdog/🟨️.mjs";
 
 const captured=process.env[WALK_FARM_CHILD_VARIABLE_V1]===undefined?undefined:JSON.parse(process.env[WALK_FARM_CHILD_VARIABLE_V1]),P=WALK_FARM_V1,[,,fileRoot,module]=process.argv,root=captured?.root??fileRoot,recycleBytes=Number(process.env.SEMIO_WALK_FARM_RECYCLE_BYTES)>0?Number(process.env.SEMIO_WALK_FARM_RECYCLE_BYTES):P.recycleBytes;
 const send=message=>wire(P.marker+JSON.stringify(message)+"\n");
 
 /** 🐕️ The parent-gone watchdog of the farm worker (its own thread, so a walk that holds this loop for minutes still ends with the read).
  * @see ../../../../📥️inference/📦️project-nodes/🏊️project-farm/🐕️watchdog/🟨️.mjs */
-try{new Worker(URL.createObjectURL(new Blob([WATCHDOG_SOURCE_V1],{type:"text/javascript"})),{workerData:{parentPid:process.ppid}}).unref();}catch{}
+startParentWatchdogV1();
 
 /** 🏭️ Opens the deriver of the inference exactly as the generation host opens it (`deriveAgain`): the implementation booted, its source analyses registered, the owner registry of the workspace.
  * @see ../../../../../🕰️host/🟦️.ts */

@@ -1,13 +1,13 @@
 //! 🧩️ App-command and app-frame helpers plus the `ArtifactChannel` implementation of the plugin channel.
 
 #[cfg(not(target_arch = "wasm32"))]
-use crate::plugin_artifact_channel::{PluginArtifactChannel, checked_archive_carrier, headless_agent_ops};
+use crate::plugin_artifact_channel::{PREVIEWED_TICKETS_MAXIMUM, PluginArtifactChannel, ViewLanes, checked_archive_carrier, headless_agent_ops};
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_mcp_foundation::base64_codec::encode_base64;
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_mcp_foundation::reports::RevisionStamp;
 #[cfg(not(target_arch = "wasm32"))]
-use semio_os_mcp_port::channel_port::{ACTIVATION_CANCELLED_FAULT_CODE, ActivationPhase, ActivationScope, AppCommand, AppFrame, ArtifactChannel, Fault, InferCommand, PreparedOps, action_input_arguments};
+use semio_os_mcp_port::channel_port::{NOTICE_WARNING_PREFIX, VIEW_SESSION_WARNING, ViewReply, ViewRequest, AGENT_LANE_VIEW_ONLY_FAULT_CODE, COMMAND_NO_EFFECT_FAULT_CODE, ACTIVATION_CANCELLED_FAULT_CODE, ActivationPhase, ActivationScope, AppCommand, AppFrame, ArtifactChannel, DocumentReplacement, Fault, InferCommand, PreparedOps, REPLACEMENT_NOTICE, action_input_arguments};
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use semio_os_mcp_frame_projection::{app_command_seq_mut, app_frame_reply_seq, app_frame_is_transaction_terminal, app_frame_tag, ingress_fault_text, shell_app_frame_payload, shell_lane_fault, effect_shape, named_shapes, decode_guest_fault, document_backbone_payload};
@@ -50,6 +50,20 @@ mod framework_history_wire_tests {
 pub(crate) enum CommandTurn {
     Settled(store::AppFrame),
     MoreWork,
+}
+
+/// 📤️ Splits the replacement a preview reports inside its output from what the caller reads.
+#[cfg(not(target_arch = "wasm32"))]
+fn take_replacement(output: &mut semio_framework_value::DslValue) -> Result<Option<DocumentReplacement>, String> {
+    use semio_framework_value::DslValue;
+    let DslValue::Object(fields) = output else { return Ok(None) };
+    let Some(index) = fields.iter().position(|(key, _)| key == "replacement") else { return Ok(None) };
+    let DslValue::Object(parts) = fields.remove(index).1 else { return Err("the previewed replacement is no record".to_string()) };
+    let bytes = |name: &str| match parts.iter().find(|(key, _)| key == name) {
+        Some((_, DslValue::Bytes(bytes))) => Ok(bytes.clone()),
+        _ => Err(format!("the previewed replacement has no {name} bytes")),
+    };
+    Ok(Some(DocumentReplacement { pack: bytes("pack")?, spr: bytes("spr")? }))
 }
 
 /// 🛂️ Whether this process may submit a command envelope into a guest's paged ingress at all — the [Design notes](README.md#source-notes-302).
@@ -199,7 +213,95 @@ impl PluginArtifactChannel {
     }
 }
 
+/// 🚨️ The fault a guest answered, or a named refusal for a frame this command never expects.
 #[cfg(not(target_arch = "wasm32"))]
+fn unexpected_frame(command: &str, frame: store::AppFrame) -> Fault {
+    match frame {
+        store::AppFrame::Error { fault, .. } => decode_guest_fault(&fault),
+        other => PluginArtifactChannel::not_wired(command, format!("unexpected real AppFrame variant {other:?}")),
+    }
+}
+
+/// ⏳️ The packed `ArtifactCommand` of one document history verb.
+#[cfg(not(target_arch = "wasm32"))]
+fn history_verb_wire(verb: &str, args: &serde_json::Value) -> Vec<u8> {
+    use semio_framework_value::DslValue;
+    let args = action_input_arguments(args).unwrap_or_default();
+    store::pack_rt::encode_wire_value(&DslValue::Object(vec![
+        ("action".into(), DslValue::String(verb.into())),
+        ("args".into(), DslValue::Object(args.into_iter().collect())),
+    ]))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl PluginArtifactChannel {
+    fn read_history_patch(&mut self, instance: u32, scope: &ActivationScope) -> Result<serde_json::Value, Fault> {
+        match self.exchange_one_real_scoped(instance, store::AppCommand::ReadHistory { seq: 0 }, scope)? {
+            store::AppFrame::HistorySnapshot { history_patch, .. } => store::pack_rt::decode_wire_value(&history_patch).map(serde_json::Value::from).map_err(|error| Self::not_wired("decoding HistoryPatch", error)),
+            other => Err(unexpected_frame("ReadHistory", other)),
+        }
+    }
+
+    fn run_history_verb(&mut self, instance: u32, verb: &str, args: &serde_json::Value, scope: &ActivationScope) -> Result<(), Fault> {
+        let command = if matches!(verb, "revertToCommand" | "setHistoryCommandFilter") {
+            let arguments = action_input_arguments(args).map_err(|detail| Self::not_wired("HistoryVerb", detail))?;
+            let invocation = self.addressed_action_invocation(&format!("framework.{verb}"), || Ok(arguments))?;
+            let view_state = semio_os_mcp_port::channel_port::ViewModel::new(semio_framework::Locale::En, semio_framework::Terminology::Native);
+            store::AppCommand::Command { seq: 0, command: store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&invocation)), view_state: store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&view_state)) }
+        } else {
+            store::AppCommand::ArtifactCommand { seq: 0, command: history_verb_wire(verb, args) }
+        };
+        match self.exchange_one_real_scoped(instance, command, scope)? {
+            store::AppFrame::Invocation { .. } => Ok(()),
+            other => Err(unexpected_frame("HistoryVerb", other)),
+        }
+    }
+
+    fn hold_view_lanes(&mut self, instance: u32, txn_id: &str, lanes: ViewLanes) {
+        if !lanes.config.is_empty() || !lanes.draft.is_empty() || lanes.held != 0 {
+            self.held_view_lanes.insert((instance, txn_id.to_string()), lanes);
+        }
+    }
+
+    /// 🪟️ Applies the view lanes of a committed verb; a refused apply undoes the document commit, so a verb
+    /// takes effect whole or not at all.
+    fn apply_held_view_lanes(&mut self, instance: u32, txn_id: &str, scope: &ActivationScope) -> Result<(), Fault> {
+        let Some(ViewLanes { config, draft, held }) = self.held_view_lanes.remove(&(instance, txn_id.to_string())) else { return Ok(()) };
+        let command = store::AppCommand::ApplyViewOps { seq: 0, held, config_ops: store::os_spr::io::binary::causal::encode_ops_vec(&config), draft_ops: store::os_spr::io::binary::causal::encode_ops_vec(&draft) };
+        let fault = match self.exchange_one_real_scoped(instance, command, scope) {
+            Ok(store::AppFrame::Done { .. }) => return Ok(()),
+            Ok(other) => unexpected_frame("ApplyViewOps", other),
+            Err(fault) => fault,
+        };
+        self.exchange_one_real_scoped(instance, store::AppCommand::TransactionUndo { seq: 0, group_id: txn_id.to_string() }, scope)?;
+        Err(fault)
+    }
+
+    fn conflict_state(&mut self, instance: u32, command: store::AppCommand, scope: &ActivationScope) -> Result<AppFrame, Fault> {
+        match self.exchange_one_real_scoped(instance, command, scope)? {
+            store::AppFrame::Conflicts { conflicts, .. } => store::pack_rt::decode_wire_value(&conflicts).map(|value| AppFrame::State(value.into())).map_err(|error| Self::not_wired("decoding conflicts", error)),
+            other => Err(unexpected_frame("ReadConflicts", other)),
+        }
+    }
+
+    /// 🗳️ Tells a fresh guest a merge choice (`SetMergePolicy` or `ResolveConflict`) its session already made.
+    pub fn replay_merge_choice(&mut self, instance: u32, choice: AppCommand, scope: &ActivationScope) -> Result<(), Fault> {
+        let command = match choice {
+            AppCommand::SetMergePolicy { policy } => store::AppCommand::SetMergePolicy { seq: 0, policy },
+            AppCommand::ResolveConflict { conflict_id, resolution } => store::AppCommand::ResolveConflict { seq: 0, conflict_id, resolution },
+            _ => return Err(Self::not_wired("merge choice replay", "the command makes no merge choice")),
+        };
+        self.conflict_write(instance, command, scope)
+    }
+
+    fn conflict_write(&mut self, instance: u32, command: store::AppCommand, scope: &ActivationScope) -> Result<(), Fault> {
+        match self.exchange_one_real_scoped(instance, command, scope)? {
+            store::AppFrame::Error { fault, .. } => Err(decode_guest_fault(&fault)),
+            _ => Ok(()),
+        }
+    }
+}
+
 impl ArtifactChannel for PluginArtifactChannel {
     /// 💡️ `Infer` never touches the retained command-page lane, so it must not be gated on the [Design notes](README.md#source-notes-456).
     async fn exchange(&mut self, instance: u32, commands: Vec<AppCommand>) -> Result<Vec<AppFrame>, Fault> {
@@ -217,6 +319,8 @@ impl ArtifactChannel for PluginArtifactChannel {
         let mut frames = Vec::with_capacity(commands.len());
         for command in commands {
             let frame = match command {
+                AppCommand::View(ViewRequest::Run { capability_id, input, view_state }) => AppFrame::View(self.run_view_verb(instance, &capability_id, &input, view_state, scope)?),
+                AppCommand::View(ViewRequest::ReadSelection) => AppFrame::View(ViewReply::Selection(self.read_view_selection(instance, scope)?)),
                 AppCommand::ReadHistory => match self.exchange_one_real_scoped(instance, store::AppCommand::ReadHistory { seq: 0 }, scope)? {
                     store::AppFrame::HistorySnapshot { history_patch, .. } => {
                         let value = store::pack_rt::decode_wire_value(&history_patch).map_err(|error| Self::not_wired("decoding HistoryPatch", error))?;
@@ -266,41 +370,78 @@ impl ArtifactChannel for PluginArtifactChannel {
                         scope,
                     )? {
                         store::AppFrame::Emit { document_ops, config_ops, draft_ops, child_ops, output, .. } => {
-                            let (ops, warnings) = headless_agent_ops(&capability_id, PreparedOps { document: ops_pack_lane(document_ops)?, config: ops_pack_lane(config_ops)?, draft: ops_pack_lane(draft_ops)?, children: child_ops })?;
+                            let (ops, warnings) = headless_agent_ops(PreparedOps { document: ops_pack_lane(document_ops)?, config: ops_pack_lane(config_ops)?, draft: ops_pack_lane(draft_ops)?, children: child_ops });
+                            let mut replacement = None;
                             let output = if output.is_empty() {
                                 None
                             } else {
-                                let value = store::pack_rt::decode_wire_value(&output).map_err(|error| Self::not_wired("decoding command output", error))?;
+                                let mut value = store::pack_rt::decode_wire_value(&output).map_err(|error| Self::not_wired("decoding command output", error))?;
+                                replacement = take_replacement(&mut value).map_err(|detail| Self::not_wired("PureCommand", detail))?;
                                 Some(value.into())
                             };
-                            AppFrame::Emit { ops, warnings, output }
+                            let mut warnings = warnings;
+                            if let Some(output) = &output {
+                                warnings.extend(output["notices"].as_array().into_iter().flatten().filter_map(serde_json::Value::as_str).map(|notice| format!("{NOTICE_WARNING_PREFIX}{notice}")));
+                                if let Some(ticket) = output["heldViewLanes"].as_str().and_then(|ticket| ticket.parse::<u64>().ok()).filter(|ticket| *ticket != 0) {
+                                    self.previewed_tickets.push_back((instance, ops.clone(), ticket));
+                                    while self.previewed_tickets.len() > PREVIEWED_TICKETS_MAXIMUM {
+                                        self.previewed_tickets.pop_front();
+                                    }
+                                }
+                            }
+                            match replacement {
+                                Some(replacement) => {
+                                    warnings.push(REPLACEMENT_NOTICE.to_string());
+                                    AppFrame::Replacement { ops, replacement, warnings, output }
+                                }
+                                None => AppFrame::Emit { ops, warnings, output },
+                            }
                         }
-                        store::AppFrame::Error { fault, .. } => return Err(decode_guest_fault(&fault)),
+                        store::AppFrame::Error { fault, .. } => {
+                            let fault = decode_guest_fault(&fault);
+                            if fault.code != AGENT_LANE_VIEW_ONLY_FAULT_CODE && fault.code != COMMAND_NO_EFFECT_FAULT_CODE {
+                                return Err(fault);
+                            }
+                            AppFrame::Emit { ops: PreparedOps::default(), warnings: vec![VIEW_SESSION_WARNING.to_string()], output: None }
+                        }
                         other => return Err(Self::not_wired("PureCommand", format!("unexpected real AppFrame variant {other:?}"))),
                     }
                 }
+                AppCommand::ReplaceDocument { pack, spr } => {
+                    self.replace_document(instance, &pack, &spr, scope)?;
+                    AppFrame::DocumentReplaced
+                }
+                AppCommand::ApproveReplacement { .. } => return Err(Self::not_wired("ApproveReplacement", "a headless replacement is loaded with ReplaceDocument".to_string())),
                 AppCommand::TransactionPrepare { txn_id, ops, origin: _origin } => {
-                    if !ops.config.is_empty() || !ops.draft.is_empty() {
-                        return Err(Self::not_wired("TransactionPrepare", "a headless agent's transaction carries document operations only; its preview (`headless_agent_ops`) already kept config/draft view state in the shell"));
-                    }
+                    let held = self.previewed_tickets.iter().rposition(|(previewed, previewed_ops, _)| *previewed == instance && *previewed_ops == ops).and_then(|index| self.previewed_tickets.remove(index)).map_or(0, |(_, _, ticket)| ticket);
+                    let view_lanes = ViewLanes { config: ops.config, draft: ops.draft, held };
                     match self.exchange_one_real_scoped(
                         instance,
                         store::AppCommand::TransactionPrepare { seq: 0, txn_id: txn_id.clone(), mutation_id: String::new(), payload: Vec::new(), prepared_ops: ops.document, origin: Vec::new(), prepared_child_ops: ops.children },
                         scope,
                     )? {
-                        store::AppFrame::TransactionPrepared { txn_id, rejection, .. } if rejection.is_empty() => AppFrame::TransactionPrepared { txn_id },
+                        store::AppFrame::TransactionPrepared { txn_id, rejection, .. } if rejection.is_empty() => {
+                            self.hold_view_lanes(instance, &txn_id, view_lanes);
+                            AppFrame::TransactionPrepared { txn_id }
+                        }
                         store::AppFrame::TransactionPrepared { rejection, .. } => return Err(decode_guest_fault(&rejection)),
                         store::AppFrame::Error { fault, .. } => return Err(decode_guest_fault(&fault)),
                         other => return Err(Self::not_wired("TransactionPrepare", format!("unexpected real AppFrame variant {other:?}"))),
                     }
                 }
                 AppCommand::TransactionCommit { txn_id } => match self.exchange_one_real_scoped(instance, store::AppCommand::TransactionCommit { seq: 0, txn_id: txn_id.clone() }, scope)? {
-                    store::AppFrame::TransactionCommitted { txn_id, edit_id } => AppFrame::TransactionCommitted { txn_id, edit_id, relay: None, output: None },
+                    store::AppFrame::TransactionCommitted { txn_id, edit_id } => {
+                        self.apply_held_view_lanes(instance, &txn_id, scope)?;
+                        AppFrame::TransactionCommitted { txn_id, edit_id, relay: None, output: None }
+                    }
                     store::AppFrame::Error { fault, .. } => return Err(decode_guest_fault(&fault)),
                     other => return Err(Self::not_wired("TransactionCommit", format!("unexpected real AppFrame variant {other:?}"))),
                 },
                 AppCommand::TransactionRollback { txn_id } => match self.exchange_one_real_scoped(instance, store::AppCommand::TransactionRollback { seq: 0, txn_id: txn_id.clone() }, scope)? {
-                    store::AppFrame::TransactionRolledBack { txn_id } => AppFrame::TransactionRolledBack { txn_id },
+                    store::AppFrame::TransactionRolledBack { txn_id } => {
+                        self.held_view_lanes.remove(&(instance, txn_id.clone()));
+                        AppFrame::TransactionRolledBack { txn_id }
+                    }
                     store::AppFrame::Error { fault, .. } => return Err(decode_guest_fault(&fault)),
                     other => return Err(Self::not_wired("TransactionRollback", format!("unexpected real AppFrame variant {other:?}"))),
                 },
@@ -310,8 +451,8 @@ impl ArtifactChannel for PluginArtifactChannel {
                     other => return Err(Self::not_wired("TransactionUndo", format!("unexpected real AppFrame variant {other:?}"))),
                 },
                 AppCommand::Infer(command) => {
-                    let result = Box::pin(self.infer_real(&command)).await?;
-                    AppFrame::Inferred { inference_schema: result.inference_schema, complete: result.complete, payload: result.canonical_payload }
+                    let (result, payload) = Box::pin(self.infer_real(&command)).await?;
+                    AppFrame::Inferred { inference_schema: result.inference_schema, complete: result.complete, payload }
                 }
                 AppCommand::TransactionRedo { group_id } => match self.exchange_one_real_scoped(instance, store::AppCommand::TransactionRedo { seq: 0, group_id: group_id.clone() }, scope)? {
                     store::AppFrame::Done { .. } => AppFrame::TransactionRedone { group_id },
@@ -322,6 +463,38 @@ impl ArtifactChannel for PluginArtifactChannel {
                 AppCommand::ReadArtifact => {
                     let (pack, spr) = self.read_artifact_pair(instance)?;
                     AppFrame::Artifact { pack, spr }
+                }
+                AppCommand::ReadChildHeads => AppFrame::ChildHeads(self.read_child_heads(instance, scope)?),
+                AppCommand::ReadHistoryPatch => AppFrame::State(self.read_history_patch(instance, scope)?),
+                AppCommand::HistoryVerb { verb, args } => {
+                    self.run_history_verb(instance, &verb, &args, scope)?;
+                    AppFrame::State(self.read_history_patch(instance, scope)?)
+                }
+                AppCommand::ReadConfigState => match self.exchange_one_real_scoped(instance, store::AppCommand::ReadConfig { seq: 0 }, scope)? {
+                    store::AppFrame::Config { pack, spr, ops, .. } => AppFrame::State(serde_json::json!({ "ops": ops, "pack": encode_base64(&pack), "spr": encode_base64(&spr) })),
+                    other => return Err(unexpected_frame("ReadConfig", other)),
+                },
+                AppCommand::ReadDraftState => match self.exchange_one_real_scoped(instance, store::AppCommand::ReadDraft { seq: 0 }, scope)? {
+                    store::AppFrame::Draft { pack, spr, ops, .. } => AppFrame::State(serde_json::json!({ "ops": ops, "pack": encode_base64(&pack), "spr": encode_base64(&spr) })),
+                    other => return Err(unexpected_frame("ReadDraft", other)),
+                },
+                AppCommand::ReadWindowConfigState => match self.exchange_one_real_scoped(instance, store::AppCommand::ReadWindowConfigs { seq: 0 }, scope)? {
+                    store::AppFrame::WindowConfigs { entries, .. } => AppFrame::State(entries.iter().map(|entry| serde_json::json!({ "windowId": entry.window_id, "windowKindId": entry.window_kind_id, "envelope": encode_base64(&entry.envelope_pack) })).collect()),
+                    other => return Err(unexpected_frame("ReadWindowConfigs", other)),
+                },
+                AppCommand::ReadDecodedState { query } => match self.exchange_one_real_scoped(instance, store::AppCommand::ReadState { seq: 0, query: query.to_string().into_bytes() }, scope)? {
+                    store::AppFrame::State { state, .. } => AppFrame::State(serde_json::from_slice(&state).map_err(|error| Self::not_wired("decoding the app state", error))?),
+                    store::AppFrame::Error { fault, .. } => return Err(decode_guest_fault(&fault)),
+                    other => return Err(unexpected_frame("ReadState", other)),
+                },
+                AppCommand::ReadConflictState => self.conflict_state(instance, store::AppCommand::ReadConflicts { seq: 0 }, scope)?,
+                AppCommand::ResolveConflict { conflict_id, resolution } => {
+                    self.conflict_write(instance, store::AppCommand::ResolveConflict { seq: 0, conflict_id, resolution }, scope)?;
+                    self.conflict_state(instance, store::AppCommand::ReadConflicts { seq: 0 }, scope)?
+                }
+                AppCommand::SetMergePolicy { policy } => {
+                    self.conflict_write(instance, store::AppCommand::SetMergePolicy { seq: 0, policy }, scope)?;
+                    self.conflict_state(instance, store::AppCommand::ReadConflicts { seq: 0 }, scope)?
                 }
             };
             frames.push(frame);

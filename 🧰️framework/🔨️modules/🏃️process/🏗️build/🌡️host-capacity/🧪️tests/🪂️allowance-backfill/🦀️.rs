@@ -61,11 +61,14 @@ fn the_rust_evaluator_runs_the_allowed_requests_ahead_exactly_like_the_python_or
 }
 
 #[test]
-fn without_the_allowance_fields_nothing_runs_ahead_of_the_live_queue_head() {
+fn without_the_allowance_fields_only_the_far_head_bypass_runs_ahead_of_the_live_queue_head() {
     let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
     let mut policy = shipped_policy();
     for name in ["backfillAllowanceMilliseconds", "backfillAssumedMilliseconds", "backfillFreezeMilliseconds"] { policy["wait"].as_object_mut().unwrap().remove(name); }
-    assert_eq!(admitted(&policy, &fixture, &fixture["cases"][0]), (vec![], false));
+    let (ahead, head) = admitted(&policy, &fixture, &fixture["cases"][0]);
+    assert!(ahead.len() as u64 <= policy["wait"]["maximumBypasses"].as_u64().unwrap(), "at most maximumBypasses run ahead of a far head");
+    assert_eq!((ahead, head), (vec![0], false));
+    assert_eq!(admitted(&policy, &fixture, &fixture["cases"][1]), (vec![], false), "a near head keeps the line");
 }
 
 #[test]

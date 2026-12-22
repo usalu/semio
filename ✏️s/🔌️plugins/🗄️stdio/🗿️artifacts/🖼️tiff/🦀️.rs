@@ -80,7 +80,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(standards::v6_0::subsets::document::schema::tiff_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([standards::v6_0::subsets::document::schema::inferences::tiff_artifact_inference_descriptor()])
+        .snapshot_inference::<standards::v6_0::subsets::document::schema::inferences::TiffInference, _>(standards::v6_0::subsets::document::schema::inferences::tiff_artifact_inference_descriptor())
         .composers(standards::v6_0::subsets::baseline::io::io_registry::entries())
         .subset_validators(declared_subset_validators())
         .languages(pilot_languages())

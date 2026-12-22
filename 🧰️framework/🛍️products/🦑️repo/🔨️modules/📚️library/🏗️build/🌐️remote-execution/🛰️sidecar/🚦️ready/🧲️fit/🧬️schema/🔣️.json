@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.repo.ready-cli-fit/v1",
+  "title": "Readiness CLI Fit",
+  "description": "EN: A fleet worker (never the server of its group) keeps its installed repo command while the contracts that binary was built with fit the checkout, takes a CLI release of its group server when they do not and one fits, keeps the installed command and reports awaiting-release when none fits, and compiles only when it has no repo command at all or an agent asks for an install explicitly. A CLI release is a green receipt of the group server with a signature the fleet registry proves and a passed smoke; the promotion marker of the replica daemon is neither needed nor touched. The same contract is necessary but not sufficient: live TypeScript that calls a native verb or argument the released command lacks must change one of the contract files in the same change. DE: Ein Arbeiter einer Flotte (nie der Server seiner Gruppe) behält seinen installierten repo-Befehl, solange die Verträge, mit denen er gebaut wurde, zum Checkout passen, übernimmt andernfalls eine passende CLI-Freigabe seines Gruppenservers, behält ohne passende Freigabe den installierten Befehl und meldet awaiting-release, und kompiliert nur, wenn er gar keinen repo-Befehl hat oder ein Agent eine Installation ausdrücklich verlangt. Eine CLI-Freigabe ist ein grüner Beleg des Gruppenservers mit einer durch die Flottenregistratur bewiesenen Signatur und bestandener Rauchprobe; die Beförderungsmarkierung des Replica-Dienstes wird weder gebraucht noch berührt. Der gleiche Vertrag ist notwendig, aber nicht hinreichend: aktuelles TypeScript, das ein natives Verb oder Argument aufruft, das dem freigegebenen Befehl fehlt, muss im selben Zug eine Vertragsdatei ändern.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "automaticSources": ["green", "heal", "green-only", "adopt"],
+        "downgradedSources": ["green", "heal"],
+        "refusingSource": "green-only",
+        "maximumAdoptionAttempts": 3,
+        "maximumReleaseAgeMilliseconds": 604800000,
+        "release": { "record": "green-receipt", "publisher": "group-server", "requires": ["signature", "smoke", "release-receipt", "every-contract"], "notRequired": ["native-inputs", "native-record"], "refusedBy": ["withdrawn"], "daemonPromotion": "not-required" },
+        "adoptedLogKey": "cli-release.adopted",
+        "failureWaits": ["adoption", "stale-launcher", "unknown-verb"],
+        "unpublished": "background-self-reinstall",
+        "verbs": ["build", "cargo", "dashboard", "dependencies ensure", "dependencies sync", "dev", "fleet status", "host", "mcp", "run", "run-many", "show project", "test-file", "tools exec", "tools setup", "typecheck"]
+      }
+    },
+    "Sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "Contracts": { "type": "object", "additionalProperties": { "type": "string" } },
+    "Installed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["binary", "contracts"],
+      "properties": { "binary": { "type": "string" }, "contracts": { "anyOf": [{ "type": "null" }, { "$ref": "#/definitions/Contracts" }] } }
+    },
+    "Release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["binary", "publisher", "verified", "smoke", "withdrawn", "publishedAtMs", "contracts"],
+      "properties": { "binary": { "type": "string" }, "publisher": { "type": "string" }, "verified": { "type": "boolean" }, "smoke": { "type": "boolean" }, "withdrawn": { "type": "boolean" }, "publishedAtMs": { "type": "integer" }, "contracts": { "$ref": "#/definitions/Contracts" } }
+    },
+    "Input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["installed", "live", "accepts", "server", "releases", "nowMs", "attempts"],
+      "properties": {
+        "installed": { "anyOf": [{ "type": "null" }, { "$ref": "#/definitions/Installed" }] },
+        "live": { "$ref": "#/definitions/Contracts" },
+        "accepts": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
+        "server": { "type": "string" },
+        "releases": { "type": "array", "items": { "$ref": "#/definitions/Release" } },
+        "nowMs": { "type": "integer" },
+        "attempts": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "Verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verdict", "release", "differs"],
+      "properties": { "verdict": { "enum": ["fits", "adopt", "wait", "first-install"] }, "release": { "type": ["string", "null"] }, "differs": { "type": "array", "items": { "type": "string" } } }
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "keep": "[cli-release.kept] verdict {verdict}: the installed repo command stays, nothing is compiled or installed",
+          "adopted": "[cli-release.adopted] adopted release {release}, re-signed as own generation {generation}",
+          "failed": "[cli-release.failed] no release adopted ({reason}): the installed repo command stays",
+          "background": "[cli-release.unpublished] a background self-reinstall publishes no CLI release"
+        },
+        "de": {
+          "keep": "[cli-release.kept] Befund {verdict}: der installierte repo-Befehl bleibt, nichts wird kompiliert oder installiert",
+          "adopted": "[cli-release.adopted] Release {release} übernommen, als eigene Generation {generation} neu signiert",
+          "failed": "[cli-release.failed] keine Freigabe übernommen ({reason}): der installierte repo-Befehl bleibt",
+          "background": "[cli-release.unpublished] eine Selbstneuinstallation im Hintergrund veröffentlicht keine CLI-Freigabe"
+        }
+      }
+    }
+  }
+}

@@ -1,14 +1,12 @@
 import {cutCodePoints} from "../../../../../../../🚧️blockers/✂️text/🟦️.ts";
-/** 🔌️ The real ports of the heal watcher: the observation of the fleet's green receipts against the contract files of the checkout, the heal install as a child process with line streaming, a time bound and graceful cancellation of its whole process tree, the check that the live tree is promotable, and the blocker report into the blockers of the worktree.
+/** 🔌️ The real ports of the heal watcher: the observation of the fleet's green receipts against the contract files of the checkout, the flight record of the heal run on this machine, the check that the live tree is promotable, and the blocker report into the blockers of the worktree. The heal run itself is the installing stage of the readiness loop, never a process of the watcher.
  * @see ../🟦️.ts */
-import {spawn} from "node:child_process";
-import {appendFileSync,mkdirSync,rmSync,statSync} from "node:fs";
+import {mkdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {hostname} from "node:os";
+import {nativeReleaseOriginV1} from "../../../../../../../💻️client/🔌️mcp/📥️installation/🟦️.ts";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {StringDecoder} from "node:string_decoder";
 import {machinePathV1} from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import {terminateOwnedProcessTreeGracefullyV1} from "../../../../../../../../../../🔨️modules/🏃️process/🪓️termination/🟦️.ts";
 import {storeGateV1} from "../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {greenReceiptsV1,greenSelectV1,greenTripleV1,greenVerifiedV1} from "../../../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
 import {greenContractsV1} from "../../../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts";
@@ -18,7 +16,7 @@ import {readFleetMachineV1} from "../../../../../🌐️remote-cache/🛰️flee
 import {readSealedBlockedV1,sealedEntryOfV1,sealedPolicyV1,sealedTreeDriftV1} from "../../../../../🏛️sealed/🟦️.ts";
 import {repositoryCommandKernelKeyV1,repositoryCommandKernelV1} from "../../../../../⌨️command/🧭️selection/🟦️.ts";
 import {Blockers} from "../../../../../../../🚧️blockers/🟦️.ts";
-import {GREEN_HEAL_POLICY_V1 as P,awaitGreenHealV1,createGreenHealV1,greenHealNeedSinceV1,greenHealDirectoryV1,greenHealSetV1,readGreenHealV1,type GreenHealAwaitResultV1,type GreenHealBuildV1,type GreenHealObservationV1,type GreenHealPortsV1} from "../🟦️.ts";
+import {GREEN_HEAL_POLICY_V1 as P,awaitGreenHealV1,createGreenHealV1,greenHealNeedSinceV1,greenHealDirectoryV1,greenHealSetV1,readGreenHealV1,type GreenHealAwaitResultV1,type GreenHealFlightV1,type GreenHealObservationV1,type GreenHealPortsV1} from "../🟦️.ts";
 
 /** 👀️ Compares the contract files of the checkout `root` with the verified receipts of the fleet store: `fleet` is false for a machine of no fleet class or without store or contracts, `compatible` whether the selection rule finds a receipt that fits. The signatures of a set of receipts are verified once. */
 export function createGreenHealObserverV1(input:Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;gate?:Pick<typeof storeGateV1,"open">;verify?:Parameters<typeof greenVerifiedV1>[0];nowMs?:()=>number}>):()=>Promise<GreenHealObservationV1>{
@@ -34,26 +32,13 @@ export function createGreenHealObserverV1(input:Readonly<{root:string;environmen
  };
 }
 
-/** 🛠️ Runs `command` as a child process of its own group in `cwd`, streams its lines to `onLine` and to the log file, and stops its whole tree gracefully when `signal` aborts or `timeoutMilliseconds` pass. `code` is null for a stopped or unstartable child.
- * @see ../🧪️tests/🟦️.ts */
-export function runGreenHealBuildV1(input:Readonly<{command:string;args:readonly string[];env:Readonly<Record<string,string|undefined>>;cwd:string;log?:string;signal:AbortSignal;timeoutMilliseconds:number;onLine(line:string):void}>):Promise<GreenHealBuildV1>{
- return new Promise(done=>{
-  const lines:string[]=[];
-  let child:ReturnType<typeof spawn>;
-  if(input.log!==undefined){try{mkdirSync(dirname(input.log),{recursive:true});rmSync(input.log,{force:true});}catch{}}
-  try{child=spawn(input.command,[...input.args],{cwd:input.cwd,env:input.env as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe"],detached:process.platform!=="win32",windowsHide:true});}
-  catch(error){done({code:null,lines:[String((error as Error).message)],timedOut:false,spawnFailed:true});return;}
-  let timedOut=false,ended=false;
-  const stop=():void=>{if(!ended&&child.pid!==undefined)void terminateOwnedProcessTreeGracefullyV1(child.pid);};
-  const timer=setTimeout(()=>{timedOut=true;stop();},input.timeoutMilliseconds);
-  timer.unref?.();
-  input.signal.addEventListener("abort",stop,{once:true});
-  if(input.signal.aborted)stop();
-  const take=(text:string):void=>{for(const row of text.split(/\r?\n/u)){if(row==="")continue;lines.push(row);if(lines.length>P.tailLines)lines.shift();if(input.log!==undefined)try{appendFileSync(input.log,row+"\n");}catch{}try{input.onLine(row);}catch{}}};
-  for(const stream of[child.stdout,child.stderr]){if(stream===null)continue;const decoder=new StringDecoder("utf8");let rest="";stream.on("data",(chunk:Buffer)=>{const text=rest+decoder.write(chunk),cut=text.lastIndexOf("\n");if(cut<0){rest=text;return;}take(text.slice(0,cut));rest=text.slice(cut+1);});stream.on("end",()=>{take(rest+decoder.end());rest="";});}
-  const finish=(code:number|null,spawnFailed=false):void=>{if(ended)return;ended=true;clearTimeout(timer);input.signal.removeEventListener("abort",stop);done({code,lines,timedOut,...spawnFailed?{spawnFailed:true}:{}});};
-  child.on("error",error=>{lines.push(String(error.message));finish(null,true);});
-  child.on("close",code=>finish(code));
+/** ✈️ The flight record of the heal run in `.cache/f/green-heal/flight.json` (schema `Flight`): written atomically when this host wins a claim, read by the next role of the host, removed when the claim ends; a record of another shape is no flight. */
+export function greenHealFlightFileV1(file:string):GreenHealPortsV1["flight"]{
+ const text=(value:unknown):value is string=>typeof value==="string"&&value!=="",whole=(value:unknown):value is number=>Number.isSafeInteger(value)&&(value as number)>=0;
+ return Object.freeze({
+  read(){try{const row=JSON.parse(readFileSync(file,"utf8")) as Partial<GreenHealFlightV1>;return row.version===1&&whole(row.number)&&row.number>=1&&text(row.origin)&&text(row.set)&&text(row.triple)&&text(row.directory)&&whole(row.claimedMs)?{version:1,number:row.number,origin:row.origin,set:row.set,triple:row.triple,directory:row.directory,claimedMs:row.claimedMs}:undefined;}catch{return undefined;}},
+  write(flight){mkdirSync(dirname(file),{recursive:true});const temporary=`${file}.${process.pid}.tmp`;try{writeFileSync(temporary,JSON.stringify(flight));renameSync(temporary,file);}finally{rmSync(temporary,{force:true});}},
+  clear(){rmSync(file,{force:true});},
  });
 }
 
@@ -71,20 +56,16 @@ export function greenHealPromotableV1(root:string,environment:Readonly<Record<st
  return{ok:true};
 }
 
-/** 🏭️ The watcher of a running readiness role: `command` yields the heal install's command line (the installing stage of the readiness plan) or `undefined` without a repo binary, `ready` whether the host is healthy enough to build now (the readiness record, no stage in flight, no memory shedding). The install runs with the source `heal`; its blocker reports go to the worktree's blockers. */
-export function createRealGreenHealV1(input:Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;origin?:string;say(line:string):void;signal:AbortSignal;tree():string|null|Promise<string|null>;ready():Readonly<{ok:boolean;reason?:string}>;command():Readonly<{command:string;args:readonly string[];env:Readonly<Record<string,string|undefined>>}>|undefined;home?:string}>):ReturnType<typeof createGreenHealV1>{
- const origin=input.origin??input.environment.SEMIO_FLEET_ORIGIN??readFleetMachineV1(input.root)?.originId??hostname(),store=input.environment.SEMIO_FLEET_STORE_ROOT,log=machinePathV1(input.root,...P.logDirectory,P.logName);
+/** 🏭️ The watcher of a running readiness role: `ready` whether the host is healthy enough to start the heal now (the readiness record, no stage in flight, no memory shedding). The readiness loop runs the heal (`claim`, `line`, `ended` of the watcher); its blocker reports go to the worktree's blockers. */
+export function createRealGreenHealV1(input:Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;origin?:string;say(line:string):void;signal:AbortSignal;tree():string|null|Promise<string|null>;ready():Readonly<{ok:boolean;reason?:string}>}>):ReturnType<typeof createGreenHealV1>{
+ const origin=input.origin??input.environment.SEMIO_FLEET_ORIGIN??readFleetMachineV1(input.root)?.originId??hostname(),store=input.environment.SEMIO_FLEET_STORE_ROOT;
  const ports:GreenHealPortsV1={
   origin,signal:input.signal,now:Date.now,tree:input.tree,say:input.say,
   needSince:contracts=>greenHealNeedSinceV1({nowMs:Date.now(),modifiedMs:Object.keys(contracts).flatMap(path=>{try{return[statSync(join(input.root,...path.split("/"))).mtimeMs];}catch{return[];}})}),
   store:()=>store!==undefined&&store!==""&&storeGateV1.open(store)?store:undefined,
   observe:createGreenHealObserverV1({root:input.root,environment:input.environment}),
-  eligible:()=>{const ready=input.ready();if(!ready.ok)return ready;const tree=greenHealPromotableV1(input.root,input.environment);return tree.ok?{ok:true}:{ok:false,reason:tree.reason??"promotion"};},
-  build:request=>{
-   const launch=input.command();
-   if(launch===undefined)return Promise.resolve({code:null,lines:[],timedOut:false,spawnFailed:true});
-   return runGreenHealBuildV1({command:launch.command,args:launch.args,env:{...launch.env,SEMIO_REPO_INSTALL_SOURCE:P.source},cwd:input.root,log,signal:request.signal,timeoutMilliseconds:request.timeoutMilliseconds,onLine:request.onLine});
-  },
+  eligible:()=>{const machine=readFleetMachineV1(input.root);if(!nativeReleaseOriginV1(machine))return{ok:false,reason:"a worker takes the CLI releases of its group server and never heals / ein Arbeiter übernimmt die CLI-Freigaben seines Gruppenservers und heilt nie"};const ready=input.ready();if(!ready.ok)return ready;const tree=greenHealPromotableV1(input.root,input.environment);return tree.ok?{ok:true}:{ok:false,reason:tree.reason??"promotion"};},
+  flight:greenHealFlightFileV1(machinePathV1(input.root,...P.localDirectory,P.flightName)),
   report:request=>new Blockers(input.root,origin).report({...request,evidence:[...request.evidence]}),
  };
  return createGreenHealV1(ports);

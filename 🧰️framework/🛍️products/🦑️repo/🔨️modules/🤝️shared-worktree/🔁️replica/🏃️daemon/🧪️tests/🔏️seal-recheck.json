@@ -1,0 +1,9 @@
+[
+ {"name": "an unsealed daemon asks the store again once the recheck is due", "sealedOnly": true, "unsealed": true, "reachable": true, "nowMs": 60000, "dueMs": 60000, "due": true},
+ {"name": "an unsealed daemon asks again long after the due time", "sealedOnly": true, "unsealed": true, "reachable": true, "nowMs": 9000000, "dueMs": 60000, "due": true},
+ {"name": "an unsealed daemon waits for the recheck period", "sealedOnly": true, "unsealed": true, "reachable": true, "nowMs": 59999, "dueMs": 60000, "due": false},
+ {"name": "a store that does not answer is not asked", "sealedOnly": true, "unsealed": true, "reachable": false, "nowMs": 60000, "dueMs": 60000, "due": false},
+ {"name": "a sealed daemon never asks again", "sealedOnly": true, "unsealed": false, "reachable": true, "nowMs": 60000, "dueMs": 0, "due": false},
+ {"name": "a daemon started without the seal rule never asks", "sealedOnly": false, "unsealed": false, "reachable": true, "nowMs": 60000, "dueMs": 0, "due": false},
+ {"name": "the seal rule alone decides even with a stale unsealed flag", "sealedOnly": false, "unsealed": true, "reachable": true, "nowMs": 60000, "dueMs": 0, "due": false}
+]

@@ -6,4 +6,5 @@
 export { Component, createContext, createElement, Fragment, memo, Profiler, Suspense, useCallback, useContext, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 export type { ClipboardEvent, ComponentProps, ComponentPropsWithoutRef, ComponentType, CSSProperties, Dispatch, DragEvent, ErrorInfo, FC, FormEvent, HTMLAttributes, KeyboardEvent, MouseEvent, MutableRefObject, PointerEvent, ReactElement, ReactNode, RefObject, SetStateAction, WheelEvent } from "react";
 export { createRoot } from "react-dom/client";
+export { flushSync } from "react-dom";
 export type { Root } from "react-dom/client";

@@ -40,7 +40,7 @@ fn bound_inference_command(document: Option<ArtifactDocumentBinding>, payload: &
 #[test]
 fn a_named_artifact_is_bound_under_the_field_the_contract_declares() {
     let declared = bound_inference_row(true, semio_framework::INFERENCE_ARTIFACT_PACK_BASE64);
-    let command = bound_inference_command(Some(ArtifactDocumentBinding { pack: b"PACK-BYTES".to_vec(), spr: b"SPR".to_vec() }), b"{}");
+    let command = bound_inference_command(Some(ArtifactDocumentBinding { pack: b"PACK-BYTES".to_vec(), spr: b"SPR".to_vec(), children: Vec::new() }), b"{}");
     let bound: serde_json::Value = serde_json::from_slice(&bind_inference_document(&declared, &command).expect("a named artifact binds")).expect("the bound body is JSON");
     assert_eq!(bound["document"]["pack"], serde_json::Value::String(encode_base64(b"PACK-BYTES")));
     assert_eq!(bound["document"]["spr"], serde_json::Value::String(encode_base64(b"SPR")));
@@ -52,7 +52,7 @@ fn a_named_artifact_is_bound_under_the_field_the_contract_declares() {
 #[test]
 fn a_caller_authored_binding_field_is_never_overwritten() {
     let declared = bound_inference_row(true, semio_framework::INFERENCE_ARTIFACT_PACK_BASE64);
-    let command = bound_inference_command(Some(ArtifactDocumentBinding { pack: b"HOST".to_vec(), spr: b"HOST".to_vec() }), br#"{"document":{"pack":"mine","spr":"mine"}}"#);
+    let command = bound_inference_command(Some(ArtifactDocumentBinding { pack: b"HOST".to_vec(), spr: b"HOST".to_vec(), children: Vec::new() }), br#"{"document":{"pack":"mine","spr":"mine"}}"#);
     let bound: serde_json::Value = serde_json::from_slice(&bind_inference_document(&declared, &command).expect("the caller's body survives")).expect("JSON");
     assert_eq!(bound["document"]["pack"], serde_json::Value::String("mine".to_string()));
 }
@@ -113,7 +113,7 @@ fn a_body_that_is_not_a_json_object_is_refused_by_name() {
 fn the_owned_codec_speaks_the_inference_wire_like_the_reference_codec() {
     use semio_os_mcp_schema::schema::{ArtifactInferenceBudgetV1, ArtifactInferenceCacheModeV1, ArtifactInferenceRequestV1, ArtifactInferenceResultV1};
     let request = ArtifactInferenceRequestV1 {
-        wire_version: 2,
+        wire_version: 3,
         owner: "wfc".into(),
         artifact_kind: "s.wfc.bitmap".into(),
         artifact_schema: "s.wfc.bitmap".into(),
@@ -125,21 +125,21 @@ fn the_owned_codec_speaks_the_inference_wire_like_the_reference_codec() {
         revision: 9,
         generation: 3,
         source_dialect: "s.wfc.bitmap".into(),
-        policy: vec![1, 2, 3],
+        policy: 3,
         budgets: ArtifactInferenceBudgetV1 { allocation_bytes: 1 << 20, work_units: 77, recursion_depth: 4 },
         retained: semio_framework_value::RetainedCloneGrant { maximum_items: 8, maximum_copy_bytes: 64, maximum_capacity_bytes: 128, maximum_release_bytes: 256, maximum_depth: 5 },
         cancellation_id: "cancel-1".into(),
         previous_state: None,
         requested_cache_mode: ArtifactInferenceCacheModeV1::Cold,
-        canonical_payload: br#"{"seed":7}"#.to_vec(),
-        dependencies: vec![("s.wfc.bitmap.prepare".into(), vec![9, 8])],
+        canonical_payload: 10,
+        dependencies: vec![("s.wfc.bitmap.prepare".into(), 2)],
     };
     let ours: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&request)).expect("the owned codec writes JSON");
     assert_eq!(ours, serde_json::to_value(&request).expect("the reference codec writes JSON"));
     let rows = vec![bound_inference_row(true, semio_framework::INFERENCE_ARTIFACT_PACK_BASE64), { let mut plain = bound_inference_row(false, "artifact-pack-base64"); plain.payload = None; plain.depends_on = vec!["s.wfc.bitmap.prepare".into()]; plain }];
     let roster: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&rows)).expect("the owned codec writes the roster");
     assert_eq!(roster, serde_json::to_value(&rows).expect("the reference codec writes the roster"));
-    let result_text = r#"{"wireVersion":2,"owner":"wfc","artifactKind":"s.wfc.bitmap","inferenceSchema":"s.wfc.bitmap.solve","revision":9,"generation":3,"complete":true,"actualCacheMode":"incremental","canonicalPayload":[1,2],"diagnostics":["ignored"]}"#;
+    let result_text = r#"{"wireVersion":2,"owner":"wfc","artifactKind":"s.wfc.bitmap","inferenceSchema":"s.wfc.bitmap.solve","revision":9,"generation":3,"complete":true,"actualCacheMode":"incremental","canonicalPayload":2,"diagnostics":["ignored"]}"#;
     let decoded: ArtifactInferenceResultV1 = semio_framework_pack_json::from_json_str(result_text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the owned codec reads the result");
     assert_eq!(decoded, serde_json::from_str::<ArtifactInferenceResultV1>(result_text).expect("the reference codec reads the result"));
     let absent: ArtifactInferenceResultV1 = semio_framework_pack_json::from_json_str(r#"{"wireVersion":2,"owner":"o","artifactKind":"k","inferenceSchema":"i","revision":1,"generation":1,"complete":false,"actualCacheMode":"cold"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("an absent payload reads as none");

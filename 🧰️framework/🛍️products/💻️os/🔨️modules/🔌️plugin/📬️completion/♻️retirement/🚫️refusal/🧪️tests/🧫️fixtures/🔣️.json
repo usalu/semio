@@ -7,6 +7,7 @@
   ],
   "emitFields": [
     "artifact_mutations",
+    "artifact_mutation_pages",
     "config_mutations",
     "window_config_mutations",
     "draft_mutations",
@@ -20,6 +21,7 @@
     "owned_child_emits",
     "child_preparations",
     "interaction_writes",
+    "ephemeral_writes",
     "tasks"
   ],
   "ephemeralFields": [
@@ -49,6 +51,7 @@
     "labels"
   ],
   "ownedChildFields": [
+    "authority",
     "metadata",
     "mutations"
   ],
@@ -60,6 +63,7 @@
     "RequestSync",
     "Navigate",
     "LoadDocument",
+    "LoadOperationDocument",
     "OpenExternalUrl",
     "SetPanel",
     "DownloadMediaExport",
@@ -83,6 +87,17 @@
     "DocumentRead",
     "DocumentWrite",
     "LinkResolve",
+    "HostRequestCompletionAck",
+    "DocumentOriginalOpen",
+    "DocumentOriginalPoll",
+    "DocumentOriginalRead",
+    "DocumentOriginalClose",
+    "DocumentOriginalAbandon",
+    "DocumentOriginalUploadOpen",
+    "DocumentOriginalUploadPoll",
+    "DocumentOriginalUploadPage",
+    "DocumentOriginalUploadCommit",
+    "DocumentOriginalUploadCancel",
     "RegistryQuery",
     "IoCompose",
     "CacheDerive",
@@ -112,7 +127,9 @@
   ],
   "terminalDropBytes": 0,
   "preparationFields": [
-    "owner"
+    "authority",
+    "owner",
+    "last_work"
   ],
   "preparationRetirementFields": [
     "original",
@@ -171,7 +188,12 @@
     "emit",
     "pending_completion_rejection",
     "retirement",
+    "pending_snapshot",
+    "pack_export",
+    "pending_genesis",
+    "publication_work",
     "pending_bytes",
+    "pending_paged",
     "pending_media_value",
     "pending_media_text",
     "pending_port",

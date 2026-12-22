@@ -1,0 +1,62 @@
+[
+  {
+    "homeDevice": "a",
+    "hostBytes": 100,
+    "neededBytes": 60,
+    "mounts": [
+      {
+        "device": "a",
+        "available": 40
+      }
+    ],
+    "stageActive": false,
+    "effectsStarted": false,
+    "expected": "a"
+  },
+  {
+    "homeDevice": "a",
+    "hostBytes": 100,
+    "neededBytes": 60,
+    "mounts": [
+      {
+        "device": "a",
+        "available": 40
+      }
+    ],
+    "stageActive": true,
+    "effectsStarted": false,
+    "expected": null
+  },
+  {
+    "homeDevice": "a",
+    "hostBytes": 100,
+    "neededBytes": 60,
+    "mounts": [
+      {
+        "device": "a",
+        "available": 40
+      }
+    ],
+    "stageActive": false,
+    "effectsStarted": true,
+    "expected": null
+  },
+  {
+    "homeDevice": "a",
+    "hostBytes": 100,
+    "neededBytes": 60,
+    "mounts": [
+      {
+        "device": "a",
+        "available": 40
+      },
+      {
+        "device": "b",
+        "available": 30
+      }
+    ],
+    "stageActive": false,
+    "effectsStarted": false,
+    "expected": null
+  }
+]

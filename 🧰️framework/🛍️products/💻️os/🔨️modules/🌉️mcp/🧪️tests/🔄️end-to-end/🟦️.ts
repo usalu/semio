@@ -41,6 +41,12 @@ const GATEWAY_TOOL_NAMES = [
   "artifact_validate",
   "artifact_snapshot",
   "artifact_export",
+  "view_get",
+  "view_apply",
+  "artifact_state",
+  "history_get",
+  "history_apply",
+  "conflict_resolve",
   "inference_list",
   "inference_get",
   "inference_run",
@@ -51,6 +57,8 @@ const GATEWAY_TOOL_NAMES = [
   "ui_focus",
   "ui_reveal",
   "ui_dialog_open",
+  "ui_state",
+  "ui_command",
   "conversation_reply",
   "job_get",
   "job_cancel",
@@ -64,7 +72,7 @@ const WORKSPACE_BACKED_TOOLS = ["artifact_open", "artifact_validate", "artifact_
 /** 🖥️ The tools that need an attached shell, which stdio never has. */
 const SHELL_BACKED_TOOLS = [
   { name: "ui_focus", arguments: { windowId: "w1" } },
-  { name: "ui_reveal", arguments: { anchor: "left", path: [] } },
+  { name: "ui_reveal", arguments: { anchor: "top-left", path: [] } },
 ] as const;
 
 type ToolListResult = { tools: Array<{ name: string; description?: string; inputSchema: Record<string, unknown>; outputSchema?: Record<string, unknown> }> };
@@ -159,7 +167,7 @@ describe("semio-os-mcp — end to end", () => {
     const history = await proc.request("resources/read", { uri: `semio://artifact/${workflow.artifactId}/history` });
     expect(history.error).toBeUndefined();
     const timeline = ReadResourceResultSchema.parse(history.result).contents[0] as { text: string };
-    expect(Array.isArray(JSON.parse(timeline.text).appliedEditIds)).toBe(true);
+    expect((JSON.parse(timeline.text).untrusted.content.entries as unknown[]).length).toBe(JSON.parse(timeline.text).totalEntries);
     const duplicate = await proc.request("tools/call", { name: "artifact_create", arguments: { artifactId: workflow.artifactId, kind: workflow.kind } });
     expect(duplicate.error).toBeUndefined();
     expect(CallToolResultSchema.parse(duplicate.result).isError).toBe(true);

@@ -1,0 +1,43 @@
+{
+  "app": {
+    "defaultModeId": "model",
+    "modes": [{ "id": "model", "tools": ["select", "move"] }, { "id": "review", "tools": [] }],
+    "windowKinds": [
+      { "id": "plan", "utilities": ["pan", "measure"], "initialUtilityId": "pan" },
+      { "id": "tree", "utilities": [] }
+    ]
+  },
+  "defaultView": {
+    "activeModeId": "model",
+    "locale": "de",
+    "terminology": "native",
+    "windowInstances": [{ "id": "plan", "windowKindId": "plan" }, { "id": "tree", "windowKindId": "tree" }],
+    "activeUtilityByWindowId": { "plan": "pan" },
+    "windowId": "plan",
+    "focusedWindowId": "plan",
+    "activeWindowKindId": "plan",
+    "activeUtilityId": "pan"
+  },
+  "changes": [
+    { "id": "tool of the active mode", "change": { "tool": "move" }, "changed": ["tool"], "expect": { "activeToolId": "move" } },
+    { "id": "tool of another mode", "change": { "mode": "review", "tool": "move" }, "error": "move" },
+    { "id": "mode switch", "change": { "mode": "review" }, "changed": ["mode"], "expect": { "activeModeId": "review", "activeToolId": null } },
+    { "id": "utility of the focused window", "change": { "utility": "measure" }, "changed": ["utility"], "expect": { "activeUtilityId": "measure", "activeUtilityByWindowId": { "plan": "measure" } } },
+    { "id": "utility cleared", "change": { "utility": null }, "changed": ["utility"], "expect": { "activeUtilityId": null, "activeUtilityByWindowId": { "plan": null } } },
+    { "id": "window without utilities", "change": { "window": "tree" }, "changed": ["window"], "expect": { "windowId": "tree", "activeWindowKindId": "tree", "activeUtilityId": null } },
+    { "id": "utility of another window", "change": { "window": "tree", "utility": "pan" }, "error": "pan" },
+    { "id": "unknown window", "change": { "window": "gone" }, "error": "gone" },
+    { "id": "unknown mode", "change": { "mode": "gone" }, "error": "gone" }
+  ],
+  "verbs": [
+    { "verbId": "a.rename", "title": "Rename" },
+    { "verbId": "a.zoom", "title": "Vergrößern" },
+    { "verbId": "framework.selectAll", "title": "Select All" }
+  ],
+  "pages": [
+    { "id": "first", "query": null, "cursor": null, "limit": 2, "items": ["a.rename", "a.zoom"], "total": 3, "nextCursor": "2" },
+    { "id": "rest", "query": null, "cursor": "2", "limit": 2, "items": ["framework.selectAll"], "total": 3, "nextCursor": null },
+    { "id": "title query ignores case", "query": "VERGRÖ", "cursor": null, "limit": 10, "items": ["a.zoom"], "total": 1, "nextCursor": null },
+    { "id": "past the end", "query": null, "cursor": "9", "limit": 2, "items": [], "total": 3, "nextCursor": null }
+  ]
+}

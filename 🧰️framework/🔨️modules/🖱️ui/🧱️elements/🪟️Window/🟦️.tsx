@@ -50,6 +50,8 @@ export interface WindowConfig {
   controls?: React.ReactNode;
   measures?: React.ReactNode;
   utilityBar?: React.ReactNode;
+  /** 🧰️ Names what the Utilities rail has to show (the armed utility with options); the rail unfolds each time it changes to a new name, and stays foldable. Ignored on mobile, where the rail would cover the surface. */
+  revealUtilityBar?: string;
   /** 🎛️ Controlled fold state for the Window Options (measures) rail (default true); externally settable so the introduction walkthrough can force-unfold a step's measure target into view. */
   measuresFolded?: boolean;
   /** 📏️ Fires when the user or a redirect toggles the Window Options rail fold state. */
@@ -149,6 +151,7 @@ const Window: React.FC<WindowProps> = ({
   measuresFolded: measuresFoldedProp,
   onMeasuresFoldedChange,
   utilityBar,
+  revealUtilityBar,
   utilityBarFolded: utilityBarFoldedProp,
   onUtilityBarFoldedChange,
   actionPane,
@@ -259,6 +262,13 @@ const Window: React.FC<WindowProps> = ({
     if (pane !== "measures" && rawOpen.measures) setMeasuresFolded(true);
     if (pane !== "utility" && rawOpen.utility) setUtilityBarFolded(true);
   };
+
+  reactHostPort.useLayoutEffect(() => {
+    if (revealUtilityBar && !mobile) togglePane("utility", false, setUtilityBarFolded);
+  }, [revealUtilityBar]);
+  const toolStep = engagement?.sessionActive ? engagement.status?.find((row) => row.id === "engagement-step") : undefined;
+
+  const checkResult = engagement?.status?.find((row) => row.id === "engagement-result");
 
   reactHostPort.useLayoutEffect(() => {
     const body = windowBodyRef.current;
@@ -500,6 +510,17 @@ const Window: React.FC<WindowProps> = ({
           >
             {utilityBar}
           </Pane>
+          {toolStep && !engagementExpanded && !searchExpanded ? (
+            <div data-slot="window-tool-step" aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-single", getLevelZClass("pane"))} style={{ top: "var(--chip-row-height)" }}>
+              <span className="max-w-full truncate bg-active-base px-single text-xs text-foreground">{toolStep.content}</span>
+            </div>
+          ) : null}
+          <div data-slot="window-tool-announcement" role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+            {toolStep?.content}
+          </div>
+          <div data-slot="window-result-announcement" role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+            {checkResult?.content}
+          </div>
         </div>
       </GhostRegionShell>
     </SurfaceScope>

@@ -4,13 +4,16 @@ use semio_framework_job::{OriginalTurnFailure,StepContext};
 use semio_framework_value::{RetainedCloneProgress,ValueError,ValueRefusalKind};
 use semio_plugin_host_wake::GuestRelayAdmissionFailure;
 use std::mem::{ManuallyDrop,size_of};
+#[path="🔐️query-lease.rs"]
+mod query_lease;
+pub use query_lease::retire_query_registration_failure;
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum GuestRelayOperationStatus{Pending,Complete,Failed}
 /// 🧳️ The embedding owner keeps this value until the same finite Source has physically closed.
 struct NextJob{admission:PluginInstanceHandleAdmission,handle:Option<PluginInstanceHandle>,result:Option<GuestRelayResult>,previous:semio_framework_job::OriginalNativeRecipientIdentity,retired:bool}
-pub struct GuestRelayOperation{driver:GuestRelayWakeDriver,admission:PluginInstanceHandleAdmission,handle:Option<PluginInstanceHandle>,result:Option<GuestRelayResult>,next:Option<NextJob>,failure:ManuallyDrop<Option<GuestRelayAdmissionFailure>>,cleanup_failure:ManuallyDrop<Option<GuestRelayAdmissionFailure>>,closed:bool}
+pub struct GuestRelayOperation{driver:GuestRelayWakeDriver,admission:PluginInstanceHandleAdmission,handle:Option<PluginInstanceHandle>,result:Option<GuestRelayResult>,next:Option<NextJob>,failure:ManuallyDrop<Option<GuestRelayAdmissionFailure>>,cleanup_failure:ManuallyDrop<Option<GuestRelayAdmissionFailure>>,origin_retired:bool,closed:bool}
 impl GuestRelayOperation{
- pub(super) fn from_reserved(driver:GuestRelayWakeDriver,actor:RuntimeActorId,origin:GuestRelayNativeOrigin)->Self{Self{driver,admission:PluginInstanceHandleAdmission::new(actor,origin),handle:None,result:None,next:None,failure:ManuallyDrop::new(None),cleanup_failure:ManuallyDrop::new(None),closed:false}}
+ pub(super) fn from_reserved(driver:GuestRelayWakeDriver,actor:RuntimeActorId,origin:GuestRelayNativeOrigin)->Self{Self{driver,admission:PluginInstanceHandleAdmission::new(actor,origin),handle:None,result:None,next:None,failure:ManuallyDrop::new(None),cleanup_failure:ManuallyDrop::new(None),origin_retired:false,closed:false}}
  pub fn result_parts(&mut self)->(&GuestRelayWakeDriver,&mut Option<GuestRelayResult>){(&self.driver,&mut self.result)}
  /// 🔤️ Drives a JSON job while its source and all output slots stay in caller custody.
  pub async fn run_from(&mut self,kind:&'static str,input:&mut dyn GuestRelayJsonSource)->GuestRelayOperationStatus{if self.failure.is_some(){return GuestRelayOperationStatus::Failed}match self.run_json_inner(kind,input).await{Ok(())=>GuestRelayOperationStatus::Complete,Err(error)=>{*self.failure=Some(error);GuestRelayOperationStatus::Failed}}}
@@ -64,12 +67,14 @@ impl GuestRelayOperation{
  /// 👁️ Borrows the next hop's retained result without moving it out of its parent.
  pub fn next_result_parts(&mut self)->Option<(&GuestRelayWakeDriver,&mut Option<GuestRelayResult>)>{let next=self.next.as_mut()?;Some((&self.driver,&mut next.result))}
  /// ♻️ Retires the complete original Source after its caller-owned recipients have returned.
- pub async fn close(&mut self)->GuestRelayOperationStatus{if self.failure.is_some()||self.cleanup_failure.is_some(){return GuestRelayOperationStatus::Failed}match self.close_inner().await{Ok(())=>GuestRelayOperationStatus::Complete,Err(error)=>{*self.cleanup_failure=Some(error);GuestRelayOperationStatus::Failed}}}
- async fn close_inner(&mut self)->Result<(),GuestRelayAdmissionFailure>{
+ pub async fn close(&mut self)->GuestRelayOperationStatus{self.close_with_origin(&mut |_|Ok(true)).await}
+ /// ♻️ Returns the caller's original registration after native homes and before Source closure.
+ pub async fn close_with_origin(&mut self,retire:&mut (dyn FnMut(&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>+Send))->GuestRelayOperationStatus{if self.closed{return GuestRelayOperationStatus::Complete}if self.failure.is_some()||self.cleanup_failure.is_some(){return GuestRelayOperationStatus::Failed}match self.close_inner(retire).await{Ok(())=>GuestRelayOperationStatus::Complete,Err(error)=>{*self.cleanup_failure=Some(error);GuestRelayOperationStatus::Failed}}}
+ async fn close_inner(&mut self,retire:&mut (dyn FnMut(&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>+Send))->Result<(),GuestRelayAdmissionFailure>{
   while !self.close_contents_step_inner()?{
    semio_framework_async::yield_once().await
   }
-  self.driver.close_operation().await?;self.closed=true;Ok(())
+   super::operation_admission::retire_origin(&self.driver,&mut self.origin_retired,retire).await?;self.driver.close_operation().await?;self.closed=true;Ok(())
  }
  /// 🧯️ A failed operation is captured, read and retired under its own driver before the owner closes.
  pub async fn retire_refusal(&mut self,read:&mut dyn FnMut(&GuestRelayAdmissionFailure,&mut StepContext<'_>)->Result<(),OriginalTurnFailure>)->Result<(),GuestRelayAdmissionFailure>{

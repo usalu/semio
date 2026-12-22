@@ -447,3 +447,31 @@ for(const row of fixture.maskSampleCases)test("mask Sample Color reads "+row.nam
   await waitFor(()=>expect(dispatch).toHaveBeenCalledWith("setMaskValue",{value:row.coverage}));
   expect(dispatch).not.toHaveBeenCalledWith("setBrushColor",expect.anything());
 });
+
+test("a brush stroke keeps its canvas size, draws once per frame and only the new segment",async()=>{
+  vi.stubGlobal("ResizeObserver",class {observe(){}unobserve(){} disconnect(){}});
+  const frames:FrameRequestCallback[]=[];
+  vi.stubGlobal("requestAnimationFrame",(callback:FrameRequestCallback)=>frames.push(callback));
+  vi.stubGlobal("cancelAnimationFrame",()=>{});
+  const paint=()=>{for(const frame of frames.splice(0))frame(0);};
+  const context={setTransform:vi.fn(),clearRect:vi.fn(),translate:vi.fn(),scale:vi.fn(),transform:vi.fn(),setLineDash:vi.fn(),beginPath:vi.fn(),moveTo:vi.fn(),lineTo:vi.fn(),stroke:vi.fn(),strokeRect:vi.fn(),drawImage:vi.fn()};
+  const canvas=strokeCanvas(vi.fn());
+  vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
+  const resized=vi.spyOn(HTMLCanvasElement.prototype,"width","set");
+  paint();
+  const sized=resized.mock.calls.length;
+  act(()=>{canvas.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:1,button:0,clientX:20,clientY:50}));});
+  act(paint);
+  for(const count of [3,2]) {
+    context.lineTo.mockClear();context.stroke.mockClear();context.clearRect.mockClear();
+    const from=count===3?0:3;
+    act(()=>{for(let step=from+1;step<=from+count;step++)canvas.dispatchEvent(new PointerEvent("pointermove",{bubbles:true,pointerId:1,button:0,clientX:20+step,clientY:50}));});
+    expect(context.stroke).not.toHaveBeenCalled();
+    act(paint);
+    expect(context.stroke).toHaveBeenCalledTimes(1);
+    expect(context.lineTo).toHaveBeenCalledTimes(count+1);
+    expect(context.clearRect).not.toHaveBeenCalled();
+  }
+  expect(resized.mock.calls.length).toBe(sized);
+});
+

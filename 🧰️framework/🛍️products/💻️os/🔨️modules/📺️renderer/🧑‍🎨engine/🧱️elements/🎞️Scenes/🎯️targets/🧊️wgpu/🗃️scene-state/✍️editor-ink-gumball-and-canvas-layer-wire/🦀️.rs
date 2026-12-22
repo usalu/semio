@@ -257,9 +257,19 @@ pub fn request_cancel(mut matches: impl FnMut(&str, &str, u64) -> bool) {
 //#endregion 📐️GumballState
 
 //#region 🖌️CanvasLayerWire
+/// 🖋️ A semantic ink of the active theme; the painter resolves its `role` against the canvas surface.
+#[derive(Deserialize, Clone, Default)]
+pub struct CanvasInkJson {
+    pub role: String,
+    #[serde(default)]
+    pub alpha: Option<f64>,
+}
+
 #[derive(Deserialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct CanvasFillJson {
+    #[serde(default)]
+    pub ink: Option<CanvasInkJson>,
     #[serde(default)]
     pub kind: Option<String>,
     #[serde(default)]
@@ -294,6 +304,8 @@ pub struct CanvasGradientStopJson {
 #[derive(Deserialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct CanvasStrokeJson {
+    #[serde(default)]
+    pub ink: Option<CanvasInkJson>,
     #[serde(default)]
     pub color: Option<Vec<f64>>,
     #[serde(default)]

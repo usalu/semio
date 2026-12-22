@@ -1,8 +1,9 @@
 import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import {snapshotPreparationMegabytesV1,snapshotPreparationRemoteOperationV1} from "../../../../📸️snapshot/🪶️preparation/🟦️.ts";
 import catalogue from "../../../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import {CHECKOUT_TEST_POLICY_V1,checkoutTestNeedV1,checkoutTestPathIsV1,checkoutTestWorkspaceIsV1,type CheckoutTestCutV1,type CheckoutTestOverlayEntryV1} from "../../🔬️checkout-test/📐️policy/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import {snapshotPreparationMegabytesV1,snapshotPreparationRemoteOperationV1} from "../../../../📸️snapshot/🪶️preparation/🟦️.ts";
+import processMatrix from "../🧾️process-matrix/🔣️.json" with {type:"json"};
 import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 📐️ The authored remote operation policy.
@@ -45,11 +46,8 @@ export type RemoteArtifactV1=Readonly<{path:string;sha256:string;bytes:number}>;
 /** 🧬️ The head of a sealed generation a worker published and the requester adopts by its manifest digest. */
 export type RemoteAdoptionV1=Readonly<{manifest:string;origin:string;generation:number;scope:string;identity:string;platform:string;implementation:string;owners?:number}>;
 
-/** 📦️ A bounded content-addressed build output. */
-export type RemoteArtifactV1=Readonly<{path:string;sha256:string;bytes:number}>;
-
 /** 📬️ What the worker answers on the standard output of the action. */
-export type RemoteOperationResultV1=Readonly<{version:1;kind:"operation";origin:string;operation:string;status:"done"|"failed";exitCode:number;seconds:number;tail:Readonly<{stdout:string;stderr:string}>;cause?:import("../🩻️cause/🟦️.ts").RemoteCauseV1;capture?:import("../🩻️cause/🟦️.ts").RemoteCaptureV1;result?:Readonly<Record<string,unknown>>;artifacts?:readonly RemoteArtifactV1[];nativeSource?:import("../🧾️native-source/🟦️.ts").RemoteNativeSourceEvidenceV1;nativeSignature?:string;adoption?:RemoteAdoptionV1;fault?:RemoteFaultV1}>;
+export type RemoteOperationResultV1=Readonly<{version:1;kind:"operation";origin:string;operation:string;status:"done"|"failed";exitCode:number;seconds:number;tail:Readonly<{stdout:string;stderr:string}>;result?:Readonly<Record<string,unknown>>;nativeSource?:import("../🧾️native-source/🟦️.ts").RemoteNativeSourceEvidenceV1;nativeSignature?:string;adoption?:RemoteAdoptionV1;artifacts?:readonly RemoteArtifactV1[];fault?:RemoteFaultV1}>;
 
 /** 📈️ How far a running operation is: counts, rate per minute and seconds left (both `null` while unknown). */
 export type RemoteProgressV1=Readonly<{done:number;total:number|null;ratePerMinute:number|null;etaSeconds:number|null}>;
@@ -101,20 +99,18 @@ export type RemoteOperationRowV1=Readonly<{id:string;prefix:readonly string[];sp
 
 type CatalogueOperationV1=Readonly<{name:string;remote?:RemoteSpecV1;subcommands?:readonly Readonly<{name:string;remote?:RemoteSpecV1}>[]}>;
 
-const usesDedicatedTransportV1=(prefix:readonly string[]):boolean=>prefix.some(token=>REMOTE_OPERATION_POLICY_V1.dedicatedCommandTokens.includes(token));
+const dedicatedCommandTokenV1=(name:string|undefined):boolean=>name!==undefined&&REMOTE_OPERATION_POLICY_V1.dedicatedCommandTokens.includes(name);
 
-/** 🗂️ Reads catalogue operations allowed by the generic command transport. */
+/** 🗂️ The operations a catalogue marks `remote: allowed`, by id, plus the one fixed retained Process matrix registration its own schema owns; an operation without the record is never in it.
+ * @see ../🧾️process-matrix/🔣️.json */
 export function remoteOperationTableV1(source:Readonly<{operations:readonly CatalogueOperationV1[]}>=catalogue as never):ReadonlyMap<string,RemoteOperationRowV1>{
  const rows=new Map<string,RemoteOperationRowV1>();
- const add=(prefix:readonly string[],spec:RemoteSpecV1):void=>{
-  if(usesDedicatedTransportV1(prefix))return;
-  const id=prefix.join(" ");
-  rows.set(id,{id,prefix,spec});
- };
  for(const operation of source.operations){
-  if(operation.remote?.mode==="allowed")add([operation.name,...operation.remote.verb===undefined?[]:[operation.remote.verb]],operation.remote);
-  for(const sub of operation.subcommands??[])if(sub.remote?.mode==="allowed")add([operation.name,sub.name],sub.remote);
+  if(dedicatedCommandTokenV1(operation.name))continue;
+  if(operation.remote?.mode==="allowed"){const prefix=[operation.name,...operation.remote.verb===undefined?[]:[operation.remote.verb]];rows.set(prefix.join(" "),{id:prefix.join(" "),prefix,spec:operation.remote});}
+  for(const sub of operation.subcommands??[])if(sub.remote?.mode==="allowed"){const prefix=[operation.name,sub.name];rows.set(prefix.join(" "),{id:prefix.join(" "),prefix,spec:sub.remote});}
  }
+ const registration=processMatrix.registration;rows.set(registration.id,{id:registration.id,prefix:registration.prefix,spec:registration.spec as RemoteSpecV1});
  return rows;
 }
 
@@ -126,13 +122,14 @@ export type RemoteResolutionV1=Readonly<{ok:true;row:RemoteOperationRowV1;argv:r
 /** 🛡️ Authorises and builds one operation: refused unless the table marks the id allowed, every argument must be declared and typed as declared (flag true, choice from its values, token matching its pattern, words, checkout-relative paths or names within their counts), nothing else is accepted. */
 export function resolveRemoteOperationV1(table:ReadonlyMap<string,RemoteOperationRowV1>,id:string,args:Readonly<Record<string,RemoteArgumentValueV1>>):RemoteResolutionV1{
  const row=table.get(id),limits=REMOTE_OPERATION_POLICY_V1.limits;
- if(row===undefined||usesDedicatedTransportV1(row.prefix)||usesDedicatedTransportV1(id.split(" ")))return{ok:false,fault:remoteFaultV1("refused-operation",{operation:id})};
+ const command=row?.prefix[0]==="build"?row.prefix[1]:row?.prefix[0];
+ if(row===undefined||dedicatedCommandTokenV1(id.split(" ",1)[0])||dedicatedCommandTokenV1(command))return{ok:false,fault:remoteFaultV1("refused-operation",{operation:id})};
  const refuse=(detail:string):RemoteResolutionV1=>({ok:false,fault:remoteFaultV1("refused-argument",{operation:id,detail})}),declared=new Map(row.spec.arguments.map(item=>[item.name,item]));
  for(const name of Object.keys(args))if(!declared.has(name))return refuse(name);
  const flags:string[]=[],positional:string[]=[];let paths=false;
  for(const item of row.spec.arguments){
   const value=args[item.name],list=value===undefined?[]:Array.isArray(value)?[...value as readonly string[]]:typeof value==="string"?[value]:[];
-  if(item.kind==="output"){if(value===undefined)continue;if(typeof value!=="string"||value.length===0||value.length>limits.maximumArgumentCharacters||/[\u0000-\u001f\u007f]/u.test(value))return refuse(item.name);continue;}
+  if(item.kind==="output"){if(value!==undefined&&(typeof value!=="string"||value===""||value.length>limits.maximumArgumentCharacters))return refuse(item.name);continue;}
   if(item.kind==="flag"){if(value===undefined||value===false)continue;if(value!==true)return refuse(item.name);flags.push(item.flag!);continue;}
   if(item.kind==="choice"||item.kind==="token"){
    if(value===undefined)continue;
@@ -142,6 +139,7 @@ export function resolveRemoteOperationV1(table:ReadonlyMap<string,RemoteOperatio
   }
   if(value!==undefined&&typeof value!=="string"&&!Array.isArray(value))return refuse(item.name);
   const minimum=item.min??0,maximum=Math.min(item.max??limits.maximumWords,item.kind==="paths"?limits.maximumPaths:limits.maximumWords);
+  if(value===undefined&&minimum>0){const variables={operation:id,detail:item.name};return {ok:false,fault:{code:"refused-argument",en:remoteOperationTextV1("en","fault.required-argument",variables),de:remoteOperationTextV1("de","fault.required-argument",variables)}};}
   if(list.length<minimum||list.length>maximum||list.some(entry=>typeof entry!=="string"))return refuse(item.name);
   const pattern=new RegExp(REMOTE_OPERATION_POLICY_V1.clean.namePattern,"u");
   const fine=item.kind==="paths"?(item.name==="workspace"&&(id==="cargo build"||id==="cargo check")?checkoutTestWorkspaceIsV1:checkoutTestPathIsV1):item.kind==="names"?(entry:string)=>pattern.test(entry):(entry:string)=>WORD.test(entry);
@@ -155,57 +153,49 @@ export function resolveRemoteOperationV1(table:ReadonlyMap<string,RemoteOperatio
  return{ok:true,row:funded,argv:[...row.prefix,...flags,...paths?["--"]:[],...positional],words:positional};
 }
 
-/** 📏️ Resolves the largest per-file memory need, using the catalogue default for any file with no measurement. */
-export function remoteMeasuredMemoryMegabytesV1(row:RemoteOperationRowV1,paths:readonly string[],peak:(path:string)=>number|undefined):number{
- const fallback=row.spec.memoryMegabytes;
- if(row.spec.measuredBy!=="paths"||paths.length===0)return fallback;
- return Math.max(...paths.map(path=>checkoutTestNeedV1(fallback,peak(path))??fallback));
-}
-
-/** 🪜️ The least memory a worker needs to run the operation at all: the measured-operation minimum (or the declared memory when the operation is not measured) and, for an operation that captures a root snapshot first, the reservation of that preparation. Both run one after the other in the same grant, so the larger one counts.
- * @see ../../../../📸️snapshot/🪶️preparation/🟦️.ts */
+/** 🔻️ The memory an operation is budgeted with at least: its declared default, or for an operation measured by its paths the lower bound of a measured need (a measurement may be smaller than the default, never smaller than that). */
 export function remoteMemoryFloorMegabytesV1(row:RemoteOperationRowV1):number{
- const execution=row.spec.measuredBy==="paths"?Math.min(row.spec.memoryMegabytes,CHECKOUT_TEST_POLICY_V1.measured.minimumMegabytes):row.spec.memoryMegabytes;
+ const execution=row.spec.measuredBy===undefined?row.spec.memoryMegabytes:Math.min(row.spec.memoryMegabytes,CHECKOUT_TEST_POLICY_V1.measured.minimumMegabytes);
  return snapshotPreparationRemoteOperationV1(row.id)?Math.max(execution,snapshotPreparationMegabytesV1):execution;
 }
 
-/** ⏱️ Caps the declared time and memory, never below what the operation needs to run at all ({@link remoteMemoryFloorMegabytesV1}). */
+/** 📏️ The memory an operation asks a worker for: the declared default, or for an operation measured by its paths the largest need among them, each path with a measured peak by that peak (margin and bounds of the checkout test policy) and each one without by the declared default. The one number placement, ranking and the worker's headroom check share. Pure.
+ * @see ../🧬️schema/🔣️.json */
+export function remoteMeasuredMemoryMegabytesV1(row:RemoteOperationRowV1,paths:readonly string[],learned:(path:string)=>number|undefined):number{
+ if(row.spec.measuredBy!=="paths"||paths.length===0)return row.spec.memoryMegabytes;
+ return Math.max(...paths.map(path=>checkoutTestNeedV1(undefined,learned(path))??row.spec.memoryMegabytes));
+}
+
+/** ⏱️ The budget a request runs under: the declared time (at most the policy maximum) and the larger of the declared and the floor memory of the operation. */
 export function remoteBudgetV1(row:RemoteOperationRowV1,declared:Readonly<{seconds:number;memoryMegabytes:number}>):Readonly<{seconds:number;memoryMegabytes:number}>{
  const budget=REMOTE_OPERATION_POLICY_V1.budget;
- const floor=remoteMemoryFloorMegabytesV1(row);
- return{seconds:Math.min(declared.seconds,budget.maximumSeconds,Math.max(row.spec.seconds,1)),memoryMegabytes:Math.min(Math.max(declared.memoryMegabytes,floor),budget.maximumMemoryMegabytes)};
+ return{seconds:Math.min(declared.seconds,budget.maximumSeconds,Math.max(row.spec.seconds,1)),memoryMegabytes:Math.min(Math.max(declared.memoryMegabytes,remoteMemoryFloorMegabytesV1(row)),budget.maximumMemoryMegabytes)};
 }
 
 /** 🧮️ Usable operation memory above the physical reserve shared by concurrent actions. */
 export const remoteOperationUsableMegabytesV1=(available:number):number=>Math.max(0,available-REMOTE_OPERATION_POLICY_V1.headroom.reserveMegabytes);
 
-/** 📈️ Follows completed text lines, excluding byte totals and resetting rates across distinct counts. */
+/** 📈️ A follower of the progress an operation prints: the last `<done> of|von|/ <total>` of the text it was given, with the rate per minute and the seconds left derived from the clock of the first and the last sample. Pure apart from the injected clock. */
 export function createRemoteProgressV1(now:()=>number):Readonly<{push(text:string):RemoteProgressV1|undefined;current():RemoteProgressV1|undefined}>{
- let first:{done:number;total:number;at:number}|undefined,last:RemoteProgressV1|undefined,pending="";
- const pattern=/(\d[\d.]*)[ \t]*(?:of|von|\/)[ \t]*(\d[\d.]*)/gu;
+ let first:{done:number;at:number}|undefined,last:RemoteProgressV1|undefined;
+ const pattern=/(\d[\d.]*)\s*(?:of|von|\/)\s*(\d[\d.]*)/gu;
  return Object.freeze({
   push(text:string):RemoteProgressV1|undefined{
-   const lines=(pending+text).split(/[\r\n]/u);pending=lines.pop()!.slice(-REMOTE_OPERATION_POLICY_V1.limits.maximumProgressLineCharacters);
-   for(const line of lines){
-    let found:RegExpExecArray|undefined;
-    for(const match of line.matchAll(pattern)){
-     if(/^[ \t]*(?:bytes?|bytes|ki?b|mi?b|gi?b)\b/iu.test(line.slice(match.index!+match[0].length)))continue;
-     found=match;
-    }
-    if(found===undefined)continue;
-    const done=Number(found[1]!.replace(/\./gu,"")),total=Number(found[2]!.replace(/\./gu,"")),at=now();
-    if(!Number.isSafeInteger(done)||!Number.isSafeInteger(total)||done>total)continue;
-    if(first===undefined||first.total!==total||done<(last?.done??0)||at<first.at)first={done,total,at};
-    const minutes=(at-first.at)/60000,rate=minutes>0&&done>first.done?Math.round((done-first.done)/minutes*10)/10:null;
-    last={done,total,ratePerMinute:rate,etaSeconds:rate===null||rate===0?null:Math.ceil((total-done)/rate*60)};
-   }
+   let found:RegExpExecArray|null=null;
+   for(const match of text.matchAll(pattern))found=match;
+   if(found===null)return last;
+   const done=Number(found[1]!.replace(/\./gu,"")),total=Number(found[2]!.replace(/\./gu,"")),at=now();
+   if(!Number.isSafeInteger(done)||!Number.isSafeInteger(total)||done>total)return last;
+   first??={done,at};
+   const minutes=(at-first.at)/60000,rate=minutes>0&&done>first.done?Math.round((done-first.done)/minutes*10)/10:null;
+   last={done,total,ratePerMinute:rate,etaSeconds:rate===null||rate===0?null:Math.ceil((total-done)/rate*60)};
    return last;
   },
   current:()=>last,
  });
 }
 
-/** ⏱️ The time left in the unit that reads best: hours with one decimal, whole minutes rounded up, else seconds. */
+/** ⏳️ The remaining time of an operation as hours, minutes or seconds. */
 export const remoteEtaTextV1=(seconds:number):string=>seconds>=3600?`${Math.round(seconds/360)/10} h`:seconds>=60?`${Math.ceil(seconds/60)} min`:`${seconds} s`;
 
 /** 💬️ The progress line of an operation in one language. */
@@ -217,7 +207,7 @@ export function remoteProgressLineV1(language:"en"|"de",operation:string,worker:
 /** 🔎️ The part of a failed worker's output that tells why it failed: without the run footer (`Run <id> ended with exit code N: ...`), the bracketed capacity and implementation notices and the compiler command lines (`process didn't exit successfully: `rustc ...``, with the `Caused by:` line above). When compiler diagnostics (`error:` or `error[E....]:` blocks, each up to its blank line, with their `-->` location lines) other than the closing summaries (`could not compile`, `aborting due to`) are present, the tail is those blocks followed by the summaries, bounded to the FIRST `characters` (the first error is the cause, the rest cascades); otherwise the remaining lines, bounded to the last `characters`.
  * @see ../🧪️tests/failure-tail.json the vectors, ../🧪️tests/failure-tail.py the independent oracle */
 export function remoteFailureTailV1(text:string,characters:number):string{
- const noise=/^(Run \S+ ended with exit code|Run \S+: output and log are kept|\[(capacity|implementation)\]|Reading the project graph slice|\[repo\] still working)/u,command=/process didn't exit successfully:/u,all=text.split("\n"),lines:string[]=[];
+ const noise=/^(Run \S+ ended with exit code|\[(capacity|implementation)\]|Reading the project graph slice|\[repo\] still working)/u,command=/process didn't exit successfully:/u,all=text.split("\n"),lines:string[]=[];
  for(const [at,line] of all.entries())if(!noise.test(line)&&!command.test(line)&&!(/^Caused by:\s*$/u.test(line)&&command.test(all[at+1]??"")))lines.push(line);
  const starts=/^error(\[E\d+\])?:/u,summary=/^error: (could not compile|aborting due to)/u,blocks:string[][]=[];
  for(let at=0;at<lines.length;at++)if(starts.test(lines[at]!)){const block=[lines[at]!];while(++at<lines.length&&lines[at]!.trim()!=="")block.push(lines[at]!);blocks.push(block);}

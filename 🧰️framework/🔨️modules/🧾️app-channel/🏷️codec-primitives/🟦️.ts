@@ -92,13 +92,14 @@ export const APP_COMMAND_TAGS = {
   PollDocumentArchiveLoad: 34, CancelDocumentArchiveLoad: 35, AcknowledgeDocumentArchiveLoad: 36,
   SubmitMediaExport: 37, PollMediaExport: 38, CancelMediaExport: 39, TakeMediaExportChunk: 40, ReadDocumentIdentity: 41, ReadChildHeads: 42, MergeDocumentArchive: 43,
   BeginProjectionCapture: 44, PollProjectionCapture: 45, ReadProjectionCapturePage: 46, CancelProjectionCapture: 47, AcknowledgeProjectionCapture: 48,
+  ReadDraft: 49, ApplyViewOps: 50, ReadState: 51,
 } as const;
 export const APP_FRAME_TAGS = {
   Done: 0, Invocation: 1, DocumentChanged: 2, Document: 3,
   Config: 4, ConfigChanged: 5, ContextMenu: 6, Media: 7, MediaFingerprint: 8, Error: 9, Emit: 10, Draft: 11, Children: 12, Ephemeral: 13, HistorySnapshot: 14,
   transactionProposal: 15, transactionPrepared: 16, transactionCommitted: 17, transactionRolledBack: 18,
   MergeReport: 19, Conflicts: 20, UiPatch: 21, UiSnapshotEnd: 22, LocalInteractionQuery: 23, WindowConfigs: 24, OperationCompleted: 25, DocumentArchive: 26, DocumentArchiveLoad: 27,
-  MediaExportSubmitted: 28, MediaExportStatus: 29, MediaExportChunk: 30, DocumentIdentity: 31, ChildHeads: 32, ProjectionCaptureStatus: 33, ProjectionCapturePage: 34,
+  MediaExportSubmitted: 28, MediaExportStatus: 29, MediaExportChunk: 30, DocumentIdentity: 31, ChildHeads: 32, ProjectionCaptureStatus: 33, ProjectionCapturePage: 34, State: 35,
 } as const;
 //#endregion 🔖️Codec
 //#endregion 🔖️AppChannelCodec

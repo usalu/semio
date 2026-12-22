@@ -331,9 +331,63 @@ pub fn blind_put_policy(key: &str) -> u64 { serde_json::from_str::<Value>(includ
 /// 🧱️ The policy row of a clash between a kept local edit that is older than the head and that head (schema `KeptClashPolicy`): `on-top` or `head-stays`.
 pub fn kept_clash_older_policy() -> String { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["KeptClashPolicy"]["const"]["olderLocalEdit"].as_str().expect("kept clash policy").to_owned() }
 
-/// 🧱️ The verdict on a kept local edit whose applied base is older than the head of another origin (schema `KeptClashCase`, twin of `keptClashVerdictV1`): `merge`, `on-top` or `head-stays`.
-pub fn kept_clash_verdict(merge: &str, older: bool, older_policy: &str) -> &'static str {
-    if merge == "clean" { "merge" } else if older && older_policy == "head-stays" { "head-stays" } else { "on-top" }
+/// 🧱️ The verdict on a kept local edit whose applied base is older than the head of another origin (schema `KeptClashCase`, twin of `keptClashVerdictV1`): `applied` is `none`, `same` or `differs` (evidence is content, not a stamp), `known` (`unknown`, `behind`: a person's undo or revert wins, `ahead`: a version never applied here, a replay) where known content stands against the applied digest; the verdict is `unchanged`, `replay`, `merge`, `on-top` or `head-stays`.
+pub fn kept_clash_verdict(merge: &str, applied: &str, known: &str, burst: bool, older: bool, older_policy: &str) -> &'static str {
+    if applied == "same" { "unchanged" }
+    else if applied == "differs" && known == "ahead" { "replay" }
+    else if applied == "differs" && known == "behind" { if burst { "burst" } else { "on-top" } }
+    else if merge == "clean" { "merge" }
+    else if applied == "none" && older && older_policy == "head-stays" { "head-stays" }
+    else { "on-top" }
+}
+
+/// 🧱️ The burst policy row (schema `KeptClashPolicy`): how many files within how many seconds are a burst.
+pub fn kept_burst_policy() -> (u64, u64) {
+    let row = &serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["KeptClashPolicy"]["const"];
+    (row["burstFiles"].as_u64().expect("burst files"), row["burstWindowSeconds"].as_u64().expect("burst window"))
+}
+
+/// 🛡️ The invariant of every publish path (schema `PutBaseCase`, twin of `putBaseVerdictV1`): `keep`, `head`, `deleted` or `hold`.
+pub fn put_base_verdict(head: &str, base_given: bool, same_content: bool, head_own: bool, kept_row: bool, saw_delete: bool) -> &'static str {
+    if head == "none" || base_given || same_content { "keep" }
+    else if head == "put" { if kept_row || head_own { "head" } else { "hold" } }
+    else if saw_delete { "deleted" } else { "hold" }
+}
+
+/// 🏃️ Whether the replica has run continuously since the apply of a file (schema `RunContinuityCase`, twin of `appliedRunContinuousV1`): the register row was last seen during this run and after the last snapshot jump.
+pub fn applied_run_continuous(seen_ms: Option<u64>, watching_since_ms: u64, jump_ms: Option<u64>) -> bool { seen_ms.is_some_and(|seen| seen >= watching_since_ms && jump_ms.is_none_or(|jump| seen >= jump)) }
+
+/// 🔁️ Whether a file put back to known older content is a re-apply (schema `KeptReapplyCase`, twin of `keptReapplyV1`): `journal` are the rows `(hlc, content of a put or None)` of its path; the content is the own last published content of `origin` (`mode` `own-only`, the policy) or, under `own-or-previous`, also the content the current head replaced.
+pub fn kept_reapply(journal: &[(String, Option<String>)], origin: &str, sha256: &str, mode: &str) -> bool {
+    let mut puts: Vec<(&str, &str)> = journal.iter().filter_map(|(hlc, sha)| sha.as_deref().map(|sha| (hlc.as_str(), sha))).collect();
+    puts.sort();
+    let Some(head) = puts.last().map(|row| row.1) else { return false };
+    if puts.iter().rev().find(|(hlc, _)| hlc.splitn(3, '-').nth(2) == Some(origin)).is_some_and(|(_, sha)| *sha == sha256) { return true; }
+    mode == "own-or-previous" && puts.iter().rev().find(|(_, sha)| *sha != head).is_some_and(|(_, sha)| *sha == sha256)
+}
+
+/// 🧱️ The re-apply reading of the policy row (schema `KeptClashPolicy`): `own-only` or `own-or-previous`.
+pub fn kept_reapply_mode() -> String { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["KeptClashPolicy"]["const"]["reapplyMode"].as_str().expect("reapply mode").to_owned() }
+
+/// 🧱️ Which stamps of one publish pass are held as part of a burst (schema `KeptBurstCase`, twin of `keptBurstV1`): eligible stamps (some window of `window_seconds` seconds holds at least `files` stamps and contains it) form chains whose neighbours are at most the window apart; a chain is held unless every file in it is `reapplied`; a file whose head this writer authored (`own`) counts for the burst but is never held.
+pub fn kept_burst(stamps_ms: &[u64], reapplied: &[bool], own: &[bool], files: u64, window_seconds: u64) -> Vec<bool> {
+    let mut order: Vec<(u64, usize)> = stamps_ms.iter().copied().enumerate().map(|(index, stamp)| (stamp, index)).collect();
+    order.sort();
+    let (mut eligible, mut held) = (vec![false; stamps_ms.len()], vec![false; stamps_ms.len()]);
+    for start in 0..order.len() {
+        let mut end = start;
+        while end + 1 < order.len() && order[end + 1].0 - order[start].0 <= window_seconds * 1000 { end += 1; }
+        if (end - start + 1) as u64 >= files { for at in start..=end { eligible[order[at].1] = true; } }
+    }
+    let mut chain: Vec<usize> = Vec::new();
+    let close = |chain: &mut Vec<usize>, held: &mut Vec<bool>| { if !chain.is_empty() && !chain.iter().all(|index| reapplied.get(*index).copied().unwrap_or(false)) { for index in chain.iter() { held[*index] = true; } } chain.clear(); };
+    for (stamp, index) in order {
+        if !eligible[index] { close(&mut chain, &mut held); continue; }
+        if chain.last().is_some_and(|last| stamp - stamps_ms[*last] > window_seconds * 1000) { close(&mut chain, &mut held); }
+        chain.push(index);
+    }
+    close(&mut chain, &mut held);
+    held.iter().enumerate().map(|(index, flag)| *flag && !own.get(index).copied().unwrap_or(false)).collect()
 }
 
 /// 🧱️ The verdict on a put without a base against the committed history of its path (schema `ReplayCase`, twin of `replayVerdictV1`): `replay`, `retry` or `publish`; `head` is `foreign`, `other` or `unreadable`, `git` is `known`, `unknown`, `error` or `no-git`.

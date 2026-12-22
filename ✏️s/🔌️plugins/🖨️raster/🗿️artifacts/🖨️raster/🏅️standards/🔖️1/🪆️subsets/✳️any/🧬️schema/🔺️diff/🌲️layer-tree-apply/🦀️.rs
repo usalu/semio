@@ -77,9 +77,9 @@ fn apply_layer_patch(node: &mut RasterLayerNode, patch: &RasterLayerPatch) -> Ra
                 inverse.opacity = Some(*opacity);
                 *opacity = value;
             }
-            if let Some(value) = &patch.blend_mode {
-                inverse.blend_mode = Some(blend_mode.clone());
-                *blend_mode = value.clone();
+            if let Some(value) = patch.blend_mode {
+                inverse.blend_mode = Some(*blend_mode);
+                *blend_mode = value;
             }
             if let Some(value) = patch.transform_x {
                 inverse.transform_x = Some(transform.x);
@@ -111,9 +111,9 @@ fn apply_layer_patch(node: &mut RasterLayerNode, patch: &RasterLayerPatch) -> Ra
                 inverse.opacity = Some(*opacity);
                 *opacity = value;
             }
-            if let Some(value) = &patch.blend_mode {
-                inverse.blend_mode = Some(blend_mode.clone());
-                *blend_mode = value.clone();
+            if let Some(value) = patch.blend_mode {
+                inverse.blend_mode = Some(*blend_mode);
+                *blend_mode = value;
             }
             if let Some(value) = patch.transform_x {
                 inverse.transform_x = Some(transform.x);
@@ -146,9 +146,9 @@ fn apply_layer_patch(node: &mut RasterLayerNode, patch: &RasterLayerPatch) -> Ra
                 inverse.opacity = Some(*opacity);
                 *opacity = value;
             }
-            if let Some(value) = &patch.blend_mode {
-                inverse.blend_mode = Some(blend_mode.clone());
-                *blend_mode = value.clone();
+            if let Some(value) = patch.blend_mode {
+                inverse.blend_mode = Some(*blend_mode);
+                *blend_mode = value;
             }
             if let Some(value) = &patch.adjustment_kind {
                 inverse.adjustment_kind = Some(adjustment_kind.clone());

@@ -12,6 +12,7 @@ import { appendFileSync, mkdtempSync, readFileSync, truncateSync, writeFileSync 
 import { join, resolve } from "node:path";
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import localHistory from "./🧫️fixtures/local-history.json" with { type: "json" };
+import historyStream from "./🧫️fixtures/history-stream.json" with { type: "json" };
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import learnedPeaks from "../📒️learned-peaks/🧬️schema/🔣️.json" with { type: "json" };
 import { stretchedBudgetMillisecondsV1 } from "../../../../📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
@@ -142,6 +143,19 @@ test("a refined observation replaces the incrementally recorded one of the same 
   expect(journalView(compactUnitHistoryV1(rows))).toEqual(fixture.journal.refined);
   const last = rollup(rows, (group) => group[group.length - 1]!.remainingMs, (row) => row.key, (row) => row.atMs);
   for (const [key, observed] of compactUnitHistoryV1(rows)) for (const row of observed) expect(row.remainingMs).toBe(last.get(key)!.get(row.atMs)!);
+});
+
+test("streamed history preserves key order after the earliest row was evicted and applies late refinements", async () => {
+  const path = join(mkdtempSync(join(artifacts, "j-order-")), "units.jsonl");
+  const rows = historyStream.orderedRows.map(([key, atMs, remainingMs]) =>
+    ({ ...historyStream.record, key: key as string, atMs: atMs as number, remainingMs: remainingMs as number })) as UnitObservationV1[];
+  writeFileSync(path, rows.map(row => `${JSON.stringify(row)}\n`).join(""));
+  const observed = await readUnitHistoryV1(path);
+  expect([...observed.keys()]).toEqual(historyStream.expectedTiedKeys);
+  expect(observed.get("north")?.map(row => row.atMs)).toEqual([7, 8, 9, 10, 11, 12, 13, 20]);
+  expect(observed.get("north")?.at(-1)?.remainingMs).toBe(99);
+  expect(observed.get("east")?.[0]?.remainingMs).toBe(77);
+  expect(observed.get("south")?.[0]?.remainingMs).toBe(5);
 });
 
 test("appended rows are durable and concurrent writers never interleave", () => withBuildTestInvocationV1(async (original) => {

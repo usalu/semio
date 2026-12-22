@@ -18,12 +18,16 @@ export interface RasterConfig {
   brushOpacity: number;
   /** 🎨️ Session foreground in hexadecimal RGB. */
   brushColor: string;
+  /** 🎨️ Session background in hexadecimal RGB. */
+  secondaryColor: string;
   /** 🖌️ Solid fraction of the brush radius. */
   brushHardness: number;
   paintTarget:"pixels"|"mask";
   maskValue:number;
   /** 🪣️ The bucket's colour tolerance (0..255). */
   fillTolerance:number;
+  /** 🪄️ Radius of grow, shrink and feather (1..256). */
+  selectionRadius:number;
   /** 🌈️ @state config */
   filterKind:RasterFilter;
   /** 🎚️ @state config */
@@ -87,7 +91,7 @@ export const rasterRasterConfigGuardConstant = <T extends string | number | bool
 //#endregion 🚪️Parsers
 
 export function parseRasterConfig(value: unknown, at = "$"): RasterConfig {
-  const row = rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value, at), at, ["brushSize", "brushOpacity", "brushColor", "brushHardness", "paintTarget", "maskValue", "fillTolerance", "filterKind", "filterAmount", "imageGrid", "pixelSelection"]);
+  const row = rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value, at), at, ["brushSize", "brushOpacity", "brushColor", "secondaryColor", "brushHardness", "paintTarget", "maskValue", "fillTolerance", "selectionRadius", "filterKind", "filterAmount", "imageGrid", "pixelSelection"]);
   parseApplyFilter({layerId:"config",filter:row.filterKind,amount:row.filterAmount,selection:null});
   const pixelSelection=row.pixelSelection===undefined?undefined:parsePixelLayerSelectionV1(row.pixelSelection,`${at}.pixelSelection`);
   if(pixelSelection&&pixelSelection.target!==row.paintTarget)rasterRasterConfigGuardReject(`${at}.pixelSelection.target`,"selection target differs from paint target");
@@ -96,10 +100,12 @@ export function parseRasterConfig(value: unknown, at = "$"): RasterConfig {
     brushSize: rasterRasterConfigGuardNumber(row["brushSize"], `${at}.brushSize`),
     brushOpacity: rasterRasterConfigGuardNumber(row["brushOpacity"], `${at}.brushOpacity`),
     brushColor: rasterRasterConfigGuardString(row["brushColor"], `${at}.brushColor`, {pattern:"^#[0-9a-fA-F]{6}$"}),
+    secondaryColor: rasterRasterConfigGuardString(row["secondaryColor"], `${at}.secondaryColor`, {pattern:"^#[0-9a-fA-F]{6}$"}),
     brushHardness: rasterRasterConfigGuardNumber(row["brushHardness"], `${at}.brushHardness`, {minimum:0,maximum:1}),
     paintTarget:rasterRasterConfigGuardMember(row["paintTarget"],`${at}.paintTarget`,["pixels","mask"]),
     maskValue:rasterRasterConfigGuardInteger(row["maskValue"],`${at}.maskValue`,{minimum:0,maximum:255}),
     fillTolerance:rasterRasterConfigGuardInteger(row["fillTolerance"],`${at}.fillTolerance`,{minimum:0,maximum:255}),
+    selectionRadius:rasterRasterConfigGuardInteger(row["selectionRadius"],`${at}.selectionRadius`,{minimum:1,maximum:256}),
     filterKind:rasterRasterConfigGuardMember(row["filterKind"],`${at}.filterKind`,Object.keys(RASTER_FILTERS) as RasterFilter[]),
     filterAmount:rasterRasterConfigGuardNumber(row["filterAmount"],`${at}.filterAmount`,{minimum:-1,maximum:256}),
     imageGrid:parseRasterImageGrid(row.imageGrid,`${at}.imageGrid`),

@@ -6,7 +6,8 @@
     "root",
     "entry",
     "files",
-    "output"
+    "output",
+    "contents"
   ],
   "properties": {
     "version": {
@@ -56,6 +57,11 @@
       }
     },
     "output": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "contents": {
       "type": "string",
       "minLength": 1,
       "maxLength": 256

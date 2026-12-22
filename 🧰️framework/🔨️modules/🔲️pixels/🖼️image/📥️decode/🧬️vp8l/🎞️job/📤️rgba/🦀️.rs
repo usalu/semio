@@ -1,4 +1,7 @@
 //! 📤️ Funded transfer from owned RGBA pixels to the common byte-raster representation.
+#[path = "📄️paged-output.rs"]
+pub mod paged_output;
+pub use paged_output::PagedRasterOutput;
 use std::mem::size_of;
 use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,ValueError};
 
@@ -33,8 +36,8 @@ impl RgbaTransfer{
         Ok(Ok(Some((self.destination.take().unwrap(),RetainedCloneProgress{copied_items:2,copied_bytes:bytes,..Default::default()}))))
     }
     pub(crate) fn retirement_empty(&self)->bool{self.source.is_none()&&self.destination.is_none()}
-    pub(crate) fn retirement_demand(&self)->crate::job::retire_one::Quote{if self.source.is_some(){crate::job::retire_one::option_vector(&self.source)}else{crate::job::retire_one::option_vector(&self.destination)}}
-    pub(crate) fn retire_one(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,ValueError>{if self.source.is_some(){crate::job::retire_one::release_option_vec(&mut self.source,effect)}else{crate::job::retire_one::release_option_vec(&mut self.destination,effect)}}
+    pub(crate) fn retirement_demand(&self)->crate::retire_one::Quote{if self.source.is_some(){crate::retire_one::option_vector(&self.source)}else{crate::retire_one::option_vector(&self.destination)}}
+    pub(crate) fn retire_one(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,ValueError>{if self.source.is_some(){crate::retire_one::release_option_vec(&mut self.source,effect)}else{crate::retire_one::release_option_vec(&mut self.destination,effect)}}
     /// 🛑️ Returns both owned buffers for caller-funded cleanup of an abandoned transfer.
     pub fn abandon(input:&mut Option<Self>,cancelled:bool,effect:&mut RetainedAllocationEffect<'_>)->Result<Result<Option<((Option<Vec<[u8;4]>>,Option<Vec<u8>>),RetainedCloneProgress)>,RgbaTransferError>,ValueError>{
         if cancelled{return Ok(Err(RgbaTransferError::Cancelled));}if input.is_none(){return Ok(Err(RgbaTransferError::NotReady));}let bytes=size_of::<Option<Self>>()+size_of::<Option<Vec<[u8;4]>>>()+size_of::<Option<Vec<u8>>>();let grant=effect.grant();if grant.maximum_items<3||grant.maximum_copy_bytes<bytes||grant.maximum_depth<1||effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(Ok(None));}

@@ -50,6 +50,7 @@ type Wfc2dSlot {
   width: Float!
   height: Float!
   pinnedTileId: String
+  allowedTileIds: [String!]
 }
 
 """🔗 One adjacency edge between two slots."""

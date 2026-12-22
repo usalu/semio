@@ -156,6 +156,8 @@ impl HeadlessWorkspace {
             match event {
                 store::sync::ArtifactEvent::DocumentArchiveReplaced { archive } => relay.deliver(HubInbound::Archive(archive)),
                 store::sync::ArtifactEvent::DocumentBackbone { message } => relay.deliver(HubInbound::Backbone(message)),
+                store::sync::ArtifactEvent::Session { actor, .. } => relay.record_actor(actor.to_string()),
+                store::sync::ArtifactEvent::Presence { peers } => relay.record_peers(peers),
                 store::sync::ArtifactEvent::Status(status) => relay.record(Some(status), None),
                 store::sync::ArtifactEvent::Conflict(message) if document_link_terminal_code(&message.code.0) => relay.record_terminal(&message.code.0, &message.message),
                 store::sync::ArtifactEvent::Conflict(message) => relay.record(None, Some(format!("{}: {}", message.code.0, message.message))),

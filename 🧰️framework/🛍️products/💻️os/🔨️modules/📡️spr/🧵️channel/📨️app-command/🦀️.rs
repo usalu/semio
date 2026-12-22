@@ -282,5 +282,19 @@ pub enum AppCommand {
         seq: u64,
         operation: u64,
     },
+    /// 📝️ Reads the draft lane's pack, spr and ops text. Reply `AppFrame::Draft`. CHANNEL_VERSION 26 wire addition.
+    ReadDraft { seq: u64 },
+    /// 🪟️ Applies the previewed view lanes of an agent's verb, after its document transaction committed: the config and
+    /// draft operations (each one `encode_ops_vec` list, as `AppFrame::Emit` answered it) and, when `held` is not zero, the
+    /// lanes the previewing instance kept under that ticket (selection, window configuration, presence and transient
+    /// state). Reply `AppFrame::Done`. CHANNEL_VERSION 26 wire addition.
+    ApplyViewOps {
+        seq: u64,
+        held: u64,
+        config_ops: Vec<u8>,
+        draft_ops: Vec<u8>,
+    },
+    /// 🔎️ Reads decoded app state: `query` is UTF-8 JSON `{part, at?, warm?}`, part being `document`, `config`, `draft`, `windowConfigs` or `children`. Reply `AppFrame::State`. CHANNEL_VERSION 26 wire addition.
+    ReadState { seq: u64, query: Vec<u8> },
 }
 //#endregion 🔖️AppCommand

@@ -16,6 +16,12 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-pack-json = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-schema-registry = { path = "../../../../../../../🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-derive = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-s-artifact-procedural-2d-io-text = { workspace = true }
 semio-plugin = { workspace = true }
 semio-s-artifact-procedural-2d-editor = { workspace = true }
 semio-s-artifact-procedural-2d-io = { workspace = true }

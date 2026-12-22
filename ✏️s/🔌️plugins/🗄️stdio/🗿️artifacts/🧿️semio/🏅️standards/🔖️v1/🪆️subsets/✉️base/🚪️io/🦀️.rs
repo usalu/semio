@@ -145,10 +145,10 @@ pub mod derived_composition {
         builder
             .document_codec_bare::<SemioSnapshot, crate::schema::mutations::SemioMutation>(crate::schema::snapshot::STDIO_SEMIO_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.semio", standard: StandardId("v1"), subset: SubsetId("*") })
             .subset_validators(std::slice::from_ref(validator_entry()))
-            .inferences([crate::schema::inferences::semio_artifact_inference_descriptor()])
+            .snapshot_inference::<crate::schema::inferences::SemioInference, _>(crate::schema::inferences::semio_artifact_inference_descriptor())
     }
 
-    /// 💡️ Registers `stdio.semio.inference`'s facet leaves into the OS-wide inference catalog —
+    /// 💡️ Registers `s.stdio.semio.inference`'s facet leaves into the OS-wide inference catalog —
     /// sibling to `register_artifact_schema_descriptor` above (separate registry, ticket
     /// 26/08/12/INTRODUCE-INFERENCE-SCHEMA-FAMILY-WITH-DEPENDENCY-AWARE-CACHING).
     // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9

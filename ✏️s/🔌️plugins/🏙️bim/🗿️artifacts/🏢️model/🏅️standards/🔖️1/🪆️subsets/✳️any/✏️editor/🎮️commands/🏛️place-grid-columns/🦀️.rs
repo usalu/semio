@@ -10,7 +10,8 @@ use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Column, GridLine, ModelSnapshot};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Phase, Point2, TopConstraint};
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use value_derive::{FromValue, ToValue};
 
 /// 📏️ How close an existing column may stand to a crossing before the crossing counts as taken, in metres.
@@ -56,12 +57,13 @@ fn storey_of(snapshot: &ModelSnapshot, payload: &PlaceGridColumns, ctx: &BimDisp
     Some(payload.storey.clone()).filter(holds).or_else(|| semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::active_storey(snapshot, &ctx.plan)).filter(holds).or_else(|| snapshot.buildings.keys().find_map(|building| ordered_storeys(snapshot, building).into_iter().next()))
 }
 
-pub fn handle(payload: &PlaceGridColumns, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &PlaceGridColumns, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let snapshot = doc.snapshot;
     let storey = storey_of(snapshot, payload, ctx).ok_or_else(|| fault("bim.grid-columns.storey-missing", "the model has no storey to place columns on"))?;
     let building = snapshot.storeys.get(&storey).map(|row| row.building.clone()).unwrap_or_default();
     let column_type = ctx.library_selected.iter().find(|id| snapshot.column_types.contains_key(*id)).or_else(|| snapshot.column_types.keys().next()).cloned().ok_or_else(|| fault("bim.grid-columns.type-missing", "the library holds no column type"))?;
-    let wanted = if payload.ids.is_empty() { &ctx.selected } else { &payload.ids };
+    let listed = ctx.named(&payload.ids);
+    let wanted = if listed.is_empty() { &ctx.selected } else { &listed };
     let chosen: Vec<&GridLine> = snapshot.grids.iter().filter(|(id, grid)| grid.building == building && (wanted.iter().all(|id| !snapshot.grids.contains_key(id)) || wanted.contains(id))).map(|(_, grid)| grid).collect();
     let free: Vec<(Point2, String)> = crossings(&chosen).into_iter().filter(|(at, _)| !snapshot.columns.values().any(|column| column.storey == storey && (column.position.x - at.x).hypot(column.position.y - at.y) < TAKEN_REACH)).collect();
     if free.is_empty() {

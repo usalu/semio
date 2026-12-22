@@ -70,8 +70,8 @@ async fn document_open_plan_authority_for_session(state: &HubState, fixture: &Do
     authority.revalidation.membership_generation = directory_revision;
     authority.revalidation.session_generation = Some(session.authorization_generation);
     authority.revalidation.share_generation = None;
+    authority.server_actor_id = session_actor_id(&state.actor_key, &authority.scope.space_id, session.principal());
     authority.subject = SocketSubjectV1::Session { session_id: session.id, user_id: session.user_id, authorization_generation: session.authorization_generation, role: Some(role), expires_at_ms: session.expires_at, session_kind: session.session_kind, device_instance_id: session.device_instance_id };
-    authority.server_actor_id = socket_actor_id(&session.secret_digest, true);
     authority.validate().expect("authenticated route authority");
     authority
 }

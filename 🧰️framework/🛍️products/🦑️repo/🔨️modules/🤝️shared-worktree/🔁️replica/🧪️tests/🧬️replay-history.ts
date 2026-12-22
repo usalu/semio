@@ -13,7 +13,7 @@ import {dropBlindJournalV1} from "../🕳️blind-journal/🟦️.ts";
 const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-replay-${label}-`));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const sha=(text:string):string=>createHash("sha256").update(text).digest("hex"),path="🎣️tiers/x.ts",old="an old committed version\n",head="newer fleet work\n";
-const git=(cwd:string,...args:string[]):void=>{const run=spawnSync("git",["-c","user.name=t","-c","user.email=t@t","-c","commit.gpgsign=false","-c","tag.gpgsign=false",...args],{cwd,windowsHide:true});if(run.status!==0)throw Error(String(run.stderr));};
+const git=(cwd:string,...args:string[]):void=>{const run=spawnSync("git",["-c","core.fsmonitor=false","-c","user.name=t","-c","user.email=t@t","-c","commit.gpgsign=false","-c","tag.gpgsign=false",...args],{cwd,windowsHide:true});if(run.status!==0)throw Error(String(run.stderr));};
 
 type State="applied"|"queued"|"missing"|"reset";
 type Row={events:number;bases:(string|null)[];disk:string;lost:boolean;conflict:boolean;blocked:boolean};
@@ -57,14 +57,14 @@ test("applied head, fresh stamp: a deliberate restore publishes and names the he
  expect(row.events).toBe(1);expect(row.bases).toEqual([sha(head)]);
 },120_000);
 
-test("bytes that committed history does not hold are new work and publish as today",async()=>{
+test("bytes that committed history does not hold are new work, but over a head this replica never applied they are held, not published",async()=>{
  const row=await replay("queued",{stamp:"fresh",committed:false});
- expect(row.events).toBe(1);
+ expect(row.events).toBe(0);
 },120_000);
 
-test("without a .git folder the check cannot decide and publishes as today",async()=>{
+test("without a .git folder the check cannot decide, and the file over a head this replica never applied is held, not published",async()=>{
  const row=await replay("queued",{stamp:"fresh",repository:false});
- expect(row.events).toBe(1);
+ expect(row.events).toBe(0);
 },120_000);
 
 test("git that cannot answer holds and repeats the check, nothing is published",async()=>{

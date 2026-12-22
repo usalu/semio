@@ -22,6 +22,8 @@ pub mod editor {
             pub mod sweep;
             #[path = "../../../../../🧵️gestures/🚚️transform/🦀️.rs"]
             pub mod transform;
+            #[path = "../../../../../🧵️gestures/🔭️views/🦀️.rs"]
+            pub mod views;
             #[path = "../../../../../🧵️gestures/⌨️typed/🦀️.rs"]
             pub mod typed;
             #[path = "../../../../../🧵️gestures/🖼️viewports/🦀️.rs"]
@@ -81,6 +83,12 @@ pub mod editor {
             #[path = "."]
             pub mod set_view {
                 #[path = "../../../../../🎮️commands/🪟️set-view/🦀️.rs"]
+                mod component;
+                pub use component::*;
+            }
+            #[path = "."]
+            pub mod set_tool_option {
+                #[path = "../../../../../🎮️commands/🧰️set-tool-option/🦀️.rs"]
                 mod component;
                 pub use component::*;
             }

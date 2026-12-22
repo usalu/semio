@@ -87,6 +87,41 @@ export function localFolderReconnectOfferV1(bindings: LocalFolderBindings, ident
   return offer !== null && attachedDocumentIds.has(offer.documentId) ? null : offer;
 }
 
+/** 💾️ What the shell does by itself so a reload never loses committed edits (local-first: a document is persisted local-only from its first edit, without a gesture): reattach the folder this device remembers for the program, adopting its identity, or attach the program's own folder under `<dataDir>/os/autosave`. */
+export type LocalFolderAutoPersistenceV1 = Readonly<{ kind: "reconnect"; binding: LocalFolderBinding }> | Readonly<{ kind: "attach"; path: string }>;
+
+const autosaveSegmentV1 = (value: string): string => value.replace(/[^A-Za-z0-9._-]+/gu, "_");
+
+/** 🏡️ The program's own folder under `<dataDir>/os/autosave`. */
+export function localFolderAutosavePathV1(dataDir: string, program: Readonly<{ pluginId: string; appId: string }>): string {
+  return `${dataDir.replace(/[\\/]+$/u, "")}/os/autosave/${autosaveSegmentV1(program.pluginId)}-${autosaveSegmentV1(program.appId)}`;
+}
+
+/** 🪪️ The identity a read answered, only for the very program instance it was read from: a session switch replaces the
+ * program before the next read, and the previous program's document is never attributed to its successor. */
+export function localFolderProgramIdentityV1(read: Readonly<{ program: string; identity: LocalFolderIdentityV1 }> | null, program: string | null): LocalFolderIdentityV1 | null {
+  return read !== null && read.program === program ? read.identity : null;
+}
+
+/** 🗑️ The documents whose remembered autosave folder the one just attached there supersedes: a program's own folder is
+ * offered back for its newest attachment only, so an imported or replaced document is the one a reload restores. Folders the
+ * person chose are kept, and superseded documents stay stored in the folder. */
+export function localFolderSupersededBindingsV1(bindings: LocalFolderBindings, attached: LocalFolderBinding, dataDir: string | undefined): readonly string[] {
+  if (!dataDir || attached.folder.path !== localFolderAutosavePathV1(dataDir, attached)) return [];
+  return bindings.bindings.filter((binding) => binding.documentId !== attached.documentId && binding.pluginId === attached.pluginId && binding.appId === attached.appId && binding.folder.path === attached.folder.path).map((binding) => binding.documentId);
+}
+
+/** 💽️ The autosave decision of one program document: `null` without a data folder, without a document identity, or once the program's document is attached (its own, or the remembered one). A program that holds content of its own (`holdsDocument`: an imported archive, a copied surface) is only ever attached under its own identity, never under another remembered document whose archive would replace it.
+ * @see localFolderReconnectOfferV1 */
+export function localFolderAutoPersistenceV1(dataDir: string | undefined, bindings: LocalFolderBindings, identity: LocalFolderIdentityV1 | null, attachedDocumentIds: ReadonlySet<string>, holdsDocument = false): LocalFolderAutoPersistenceV1 | null {
+  if (!dataDir || identity === null || attachedDocumentIds.has(identity.documentId)) return null;
+  const ofProgram = bindings.bindings.filter((binding) => binding.pluginId === identity.pluginId && binding.appId === identity.appId);
+  if (ofProgram.some((binding) => attachedDocumentIds.has(binding.documentId))) return null;
+  const offer = localFolderReconnectOfferV1(bindings, identity, attachedDocumentIds);
+  if (offer !== null && (!holdsDocument || offer.documentId === identity.documentId)) return { kind: "reconnect", binding: offer };
+  return { kind: "attach", path: localFolderAutosavePathV1(dataDir, identity) };
+}
+
 /** 🏷️ The name a person knows a folder by: its last path segment. */
 export function localFolderNameV1(path: string): string {
   const segments = path.split(/[\\/]+/u).filter((segment) => segment.length > 0);

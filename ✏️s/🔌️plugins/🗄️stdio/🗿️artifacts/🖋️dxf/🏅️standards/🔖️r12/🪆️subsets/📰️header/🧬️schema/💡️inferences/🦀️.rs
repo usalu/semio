@@ -9,7 +9,7 @@
 use crate::DxfSnapshot;
 use framework_schema::ArtifactSchema;
 
-use super::bounds::compute_dxf_bounds;
+use super::bounds::{compute_dxf_bounds, compute_dxf_bounds_checkpointed};
 //#region 🔖️Inference
 /// 💡️ Everything inferable from a dxf snapshot. One field per named inference under
 /// `💡️inferences/` (currently: `bounds`, backed by the `📦bounds/` slug dir).
@@ -23,10 +23,11 @@ pub struct DxfInference {
 
 impl protocol::Inference<DxfSnapshot> for DxfInference {
     fn infer(snapshot: &DxfSnapshot) -> Result<Self, semio_framework_value::ValueError> {
-        Ok({
-        Self { bounds: compute_dxf_bounds(snapshot) }
-    
-        })
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &DxfSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        Ok(Self { bounds: compute_dxf_bounds_checkpointed(snapshot, checkpoint)? })
     }
 }
 

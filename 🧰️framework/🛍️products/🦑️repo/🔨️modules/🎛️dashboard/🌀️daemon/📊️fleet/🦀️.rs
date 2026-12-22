@@ -369,7 +369,7 @@ mod tests {
         let poller = super::super::transport::Poller::new().unwrap();
         let root = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, std::path::PathBuf::from);
         feed.pump(&mut clients, &root, &poller.waker());
-        let observed: Vec<_> = clients.iter().filter(|(_, client)| client.fleet.as_ref().unwrap().sent.is_some()).map(|(id, _)| id).collect();
+        let observed: Vec<_> = clients.iter().filter(|(_, client)| client.fleet.as_ref().unwrap().sent.is_some()).map(|(id, _)| *id).collect();
         assert_eq!(serde_json::to_value(&observed).unwrap(), sharing["receives"]);
         let first = &clients[&1].fleet.as_ref().unwrap().sent.as_ref().unwrap().1;
         let second = &clients[&2].fleet.as_ref().unwrap().sent.as_ref().unwrap().1;

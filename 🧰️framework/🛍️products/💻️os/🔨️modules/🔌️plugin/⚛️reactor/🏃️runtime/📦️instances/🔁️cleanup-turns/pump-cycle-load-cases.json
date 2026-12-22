@@ -1,0 +1,41 @@
+{
+  "$comment": "Turn bounds of one document load under the pump cycle gate, no wall time. 10 244 units is the one-block note load measured 2026-12-22; 64 units a step is the mounted maintenance item grant. A gateway poll is one turn.",
+  "rows": [
+    {
+      "id": "an interpreted step that outlasts the slice still completes its cycle every turn",
+      "units": 10244,
+      "unitsPerStep": 64,
+      "stepUs": 400000,
+      "eventUs": 1000,
+      "sliceUs": 312500,
+      "turns": 161
+    },
+    {
+      "id": "an interpreted step inside the slice",
+      "units": 10244,
+      "unitsPerStep": 64,
+      "stepUs": 200000,
+      "eventUs": 1000,
+      "sliceUs": 312500,
+      "turns": 81
+    },
+    {
+      "id": "cheap steps fill the slice",
+      "units": 10244,
+      "unitsPerStep": 64,
+      "stepUs": 10000,
+      "eventUs": 100,
+      "sliceUs": 312500,
+      "turns": 6
+    },
+    {
+      "id": "a step that moves few units still takes one cycle per turn",
+      "units": 10244,
+      "unitsPerStep": 8,
+      "stepUs": 400000,
+      "eventUs": 1000,
+      "sliceUs": 312500,
+      "turns": 1281
+    }
+  ]
+}

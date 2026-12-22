@@ -143,3 +143,7 @@ Confirmed in files, not run:
 ## Correction 2026-12-22
 
 Section 4 says nothing in production sets `data-shell-ready`. That is wrong: `ShellHost/🖼️canvas-footer/🟠️footer-items/🟦️.tsx:87` sets it through `shellRoot.dataset.shellReady`, which a literal attribute grep misses. The same may hold for the other `data-*` names listed there.
+
+## Correction: no selector is missing
+- `data-gis-probe-touch` and `data-gis-probe-key` are written by the acceptance script itself (`📜️devices.mjs:428` and `:438`), then read back. The app does not need to provide them.
+- The dialog `Delete Space?` is defined in the Home editor (`✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/…/✏️editor/🦀️.rs:684`).

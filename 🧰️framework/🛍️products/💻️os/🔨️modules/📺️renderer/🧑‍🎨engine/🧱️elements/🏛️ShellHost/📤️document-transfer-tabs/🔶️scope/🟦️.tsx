@@ -4,15 +4,18 @@ import { NATURAL_FILE_PORT_ID, parseSurfaceAppId, type AppDefinition, type Sever
 import { decodePackValue } from "@semio-tech/framework/packs";
 import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+import { NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES } from "../../../🔌️PluginRuntime/📚️natural-source/🟦️.ts";
 import { saveNewestRevisionV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
-import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, type DocumentTransferNoticeV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, type DocumentTransferNoticeV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { naturalFileMediaInputV1, withOpenSecretV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import { NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1, readBlobBytesBoundedV1, requestFileSelectionV1, downloadMediaExportBytes, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { liveChromeTargetV1 } from "../../🖱️shell-actions/🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
 import { buildSpacePanelState, parsePanelState, studioPanelFocusingSpawned } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { documentTransferTasksV1, type TaskManagerDocumentTransferV1, type TaskManagerArchiveLoadV1 } from "../../../🧵️TaskManager/🟦️.tsx";
-import { openPickedFileV1, pickedFileRefusalCodeV1, pickedFileRefusalTextV1, readPickedFileHeadV1, readPickedFileRangeV1, routePickedFileV1 } from "../../📂️picked-file-opening/🟦️.ts";
+import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+import { openWithCandidatesV1, openWithOwnerIdV1 } from "../../🧭️open-with/🟦️.ts";
+import { openPickedFileV1, pickedFileRefusalCodeV1, pickedFileRefusalTextV1, readPickedFileHeadV1, readPickedFileRangeV1, routePickedFileV1, PickedFileRefusedV1 } from "../../📂️picked-file-opening/🟦️.ts";
 import { spacePanelOwnerLeafIdV1 } from "../../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterThemeDriverSettings } from "../../🎨️theme-driver-settings/🟦️.tsx";
 import { admitLocalDocument, retireLocalDocument, type LocalDocument } from "@semio-tech/framework/config/mutations";
@@ -381,7 +384,8 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
     const format = naturalFileFormatV1(owned.target.app);
     const exportMedia = owned.handle.exportAppMedia;
     const keptName = core.localCatalogRef.current.documents.find((document) => [...core.openDocumentSessionsRef.current.values()].some((entry) => entry.plugin === owned.handle && entry.session.instanceId === owned.target.instanceId && entry.session.app.id === owned.target.app.id && entry.documentId === document.documentId))?.name;
-    const file = format === null ? "" : naturalFileSaveNameV1(keptName, owned.target.app.id, format.extension, new Date());
+    const converts = format !== null && naturalFileConvertsV1(owned.target.app, format);
+    const file = format === null ? "" : naturalFileSaveNameV1(keptName, owned.target.app.id, format.extension, new Date(), converts);
     const blocked = saveBlock();
     if (blocked !== undefined) return notifyDocumentTransfer(blocked, file, "info");
     const declaration = format === null ? null : declaredNaturalMediaFileExportV1(owned.target.app, format, file);
@@ -447,7 +451,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       }, { signal: task.signal, onRetry: () => task.progress(0, 1) });
       if (settled !== undefined) return notifyDocumentTransfer(settled, file, "info");
       task.progress(1, 1);
-      notifyDocumentTransfer("file-saved", file, "info");
+      notifyDocumentTransfer(converts ? "file-saved-converted" : "file-saved", file, "info");
     } catch (error) {
       const blocked = saveBlock();
       if (blocked !== undefined) return notifyDocumentTransfer(blocked, file, "info");
@@ -544,6 +548,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
     if (session === null) return Promise.resolve(notifyDocumentTransfer("no-document", "", "info"));
     const hostSession = core.sessionRef.current;
     let pickedName = "";
+    let converted = false;
     return openPickedFileV1<{ readonly handle: PluginWasmHandle; readonly app: AppDefinition }, File>({
       select: async () => {
         const picked = dropped ?? (await requestFileSelectionV1(acceptedExtensions))[0];
@@ -554,19 +559,52 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       release: () => { transferInFlightRef.current = false; },
       track: (name) => trackDocumentTransfer(name, "open-file"),
       route: (picked, signal) => routePickedFileV1(catalog, picked, (bytes) => readPickedFileHeadV1(picked, bytes, signal), { source: { size: picked.size, read: (start, end) => readPickedFileRangeV1(picked, start, end, signal) }, signal }),
-      resolveOwner: async (route) => {
-        const opening = await core.resolveArtifactOpeningWithActivationRef.current("os.open-artifact", { artifactRef: route.artifactRef, role: "editor" });
-        const owner = opening === null ? undefined : core.loadedPluginsRef.current.find((entry) => entry.handle.pluginId === opening.app.pluginId);
-        const app = opening === null ? undefined : owner?.manifest.apps.find((candidate) => candidate.id === opening.app.appId);
-        return owner === undefined || app === undefined || core.pluginOpInFlightRef.current.has(owner.handle.pluginId) ? null : { handle: owner.handle, app };
+      resolveOwner: async (route, picked, task) => {
+        const host = hostSession === null ? null : { pluginId: hostSession.pluginId, appId: hostSession.app.id };
+        const offered = (routed: { readonly handle: PluginWasmHandle; readonly app: AppDefinition } | null) => openWithCandidatesV1({ programs: core.loadedPluginsRef.current, extensions: route.resolution.format.extensions, routed, host }).filter((owner) => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId));
+        let routed: { readonly handle: PluginWasmHandle; readonly app: AppDefinition } | null = null;
+        try {
+          const opening = await core.resolveArtifactOpeningWithActivationRef.current("os.open-artifact", { artifactRef: route.artifactRef, role: "editor" });
+          const owner = opening === null ? undefined : core.loadedPluginsRef.current.find((entry) => entry.handle.pluginId === opening.app.pluginId);
+          const app = opening === null ? undefined : owner?.manifest.apps.find((candidate) => candidate.id === opening.app.appId);
+          routed = owner === undefined || app === undefined ? null : { handle: owner.handle, app };
+        } catch (error) {
+          if (offered(null).length === 0) throw error;
+        }
+        const candidates = offered(routed);
+        if (candidates.length < 2) return candidates[0] ?? null;
+        const chosen = await core.openWithPrompts.request({
+          name: picked.name,
+          signal: task.signal,
+          options: candidates.map((owner) => ({ id: openWithOwnerIdV1(owner), label: resolveManifestLabel(core.loadedPluginsRef.current.find((entry) => entry.handle === owner.handle)!.manifest.label, uiTerminology, uiLocaleRef.current) + " · " + resolveManifestLabel(owner.app.label, uiTerminology, uiLocaleRef.current) })),
+        });
+        if (chosen === null) task.cancel();
+        task.signal.throwIfAborted();
+        return candidates.find((owner) => openWithOwnerIdV1(owner) === chosen) ?? null;
+      },
+      admit: (owner, picked) => {
+        const format = naturalFileFormatV1(owner.app);
+        const paged = owner.handle.openNaturalSource !== undefined && picked.size <= NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES;
+        return format !== null && !paged && picked.size > naturalFileMediaInputV1(format.formatKind).maximumBytes ? "file-too-large" : null;
       },
       importInto: async (owner, picked, task) => {
         pickedName = picked.name;
         const format = naturalFileFormatV1(owner.app);
         const importMedia = owner.handle.importAppMedia;
         if (format === null || importMedia === undefined) throw new Error("natural-file.importer-unavailable");
+        converted = naturalFileConvertsV1(owner.app, format);
         task.signal.throwIfAborted();
         const input = naturalFileMediaInputV1(format.formatKind);
+        if (picked.size > input.maximumBytes) {
+          window.addEventListener("pagehide", task.cancel, { once: true });
+          try {
+            const opened = await owner.handle.openNaturalSource!(owner.app.id, format, picked, { signal: task.signal, progress: task.progress });
+            if (opened === null) throw new PickedFileRefusedV1("file-too-large");
+            return opened;
+          } finally {
+            window.removeEventListener("pagehide", task.cancel);
+          }
+        }
         const bytes = await readBlobBytesBoundedV1(picked, {
           signal: task.signal, maximumBytes: input.maximumBytes, chunkBytes: NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1, progress: task.progress,
         });
@@ -589,7 +627,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       report: (message, error) => console.warn(`[os-shell] ${documentTransferNoticeCodeV1("file-open-failed")} ${message}`, error),
       notify: (outcome) => {
         if (outcome.kind === "refused") return showTransientNoticeRef.current(pickedFileRefusalTextV1(outcome.reason, outcome.name, uiLocaleRef.current), "warning", pickedFileRefusalCodeV1(outcome.reason));
-        const notice: DocumentTransferNoticeV1 = outcome.kind === "opened" ? "file-opened" : outcome.kind === "cancelled" ? "open-cancelled" : outcome.kind === "busy" ? "transfer-busy" : "file-open-failed";
+        const notice: DocumentTransferNoticeV1 = outcome.kind === "opened" ? (converted ? "file-opened-converted" : "file-opened") : outcome.kind === "cancelled" ? "open-cancelled" : outcome.kind === "busy" ? "transfer-busy" : "file-open-failed";
         notifyDocumentTransfer(notice, outcome.name, outcome.kind === "failed" ? "error" : "info");
       },
     });

@@ -6,6 +6,7 @@ use semio_plugin::app::{DocumentOriginalPagedRead, DocumentOriginalReadAuthority
 use semio_s_artifact_layout_layout_engine_export::PagedRasterFormat;
 use std::mem::size_of;
 
+const SIGNATURE_BYTES: usize = 12;
 const MAXIMUM_SOURCE_BYTES: usize = 64 * 1024 * 1024;
 type Reader = DocumentOriginalPagedRead<MAXIMUM_SOURCE_BYTES>;
 type Pages = ControlledRetirement<PagedBytes<MAXIMUM_SOURCE_BYTES>>;
@@ -20,8 +21,16 @@ pub(super) struct OriginalImage {
 impl OriginalImage {
     fn paged_format(pages:&Pages)->Result<PagedRasterFormat,ValueError>{
         let source=pages.original().ok_or_else(||invalid("export Original pages are absent"))?;
-        let mut signature=[0;8];let count=source.read_bytes(0,&mut signature);
+        let mut signature=[0;SIGNATURE_BYTES];let count=source.read_bytes(0,&mut signature);
         PagedRasterFormat::from_signature(&signature[..count]).ok_or_else(||invalid("export Original image signature is unsupported"))
+    }
+    fn format_demand(pages: &Pages) -> Result<RetirementDemand, ValueError> {
+        let source = pages.original().filter(|source| !source.is_empty()).ok_or_else(|| invalid("export Original pages are absent"))?;
+        let length = source.len().min(SIGNATURE_BYTES);
+        let mut demand = Self::move_demand::<Option<PagedRasterFormat>>();
+        demand.copy_bytes += length;
+        demand.depth = source.byte_read_depth(0)?.max(source.byte_read_depth(length - 1)?);
+        Ok(demand)
     }
     fn authority<'a>(input: &WorkInput<'a>) -> Result<&'a DocumentOriginalReadAuthority, ValueError> {
         input.context.and_then(|context| context.document_original_read(input.operation))
@@ -52,8 +61,8 @@ impl OriginalImage {
 
     pub(super) fn demand(&self, index: usize, kind: LayoutExportKind, parent: &ParentSource, input: &WorkInput<'_>, export: &LayoutExportJob, body: usize) -> Result<RetirementDemand, ValueError> {
         if self.index != index { return Err(invalid("export Original link changed during collection")); }
-        if self.pages.is_some() {
-            return if kind == LayoutExportKind::Svg { export.original_paged_svg_admission_demand() } else if let Some(format) = self.format { export.original_paged_raster_admission_demand(format) } else { Ok(Self::move_demand::<Option<PagedRasterFormat>>()) };
+        if let Some(pages) = self.pages.as_ref() {
+            return if kind == LayoutExportKind::Svg { export.original_paged_svg_admission_demand(pages) } else if let Some(format) = self.format { export.original_paged_raster_admission_demand(format, pages) } else { Self::format_demand(pages) };
         }
         if self.reader.is_ready() { return sum(Reader::take_demand(), Self::move_demand::<Option<Pages>>()); }
         self.reader.demand(Self::authority(input)?, self.link(parent, input)?, body)
@@ -63,7 +72,11 @@ impl OriginalImage {
         if let Some(pages) = self.pages.as_mut() {
             if kind == LayoutExportKind::Svg { export.admit_original_paged_svg(self.index, pages, cx)?; }
             else if let Some(format) = self.format { export.admit_original_paged_raster(self.index, format, pages, cx)?; }
-            else { let demand=Self::move_demand::<Option<PagedRasterFormat>>();if !LayoutOriginalExportWork::enter(cx,demand,1)||cx.fuel_remaining()<9{return Ok(());}cx.consume_fuel(8);let format=Self::paged_format(pages)?;LayoutOriginalExportWork::consume(cx,demand,0)?;self.format=Some(format); }
+            else { let demand=Self::format_demand(pages)?;
+                if !LayoutOriginalExportWork::enter(cx,demand,1)||cx.fuel_remaining()<(SIGNATURE_BYTES as u64 + 1){return Ok(());}
+                cx.consume_fuel(SIGNATURE_BYTES as u64);
+                LayoutOriginalExportWork::consume(cx,demand,0)?;
+                self.format=Some(Self::paged_format(pages)?); }
         } else if self.reader.is_ready() {
             if cx.fuel_remaining() < 2 { return Ok(()); }
             if let Some(source) = self.reader.take(cx)? {

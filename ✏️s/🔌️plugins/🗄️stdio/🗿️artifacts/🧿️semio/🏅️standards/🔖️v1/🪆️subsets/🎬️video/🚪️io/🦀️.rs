@@ -132,7 +132,7 @@ pub mod derived_composition {
             .schemas([semio_s_artifact_stdio_semio_video_descriptor::schema::descriptor::semio_video_artifact_schema_descriptor()])
             .document_codec_bare::<SemioVideoSnapshot, semio_s_artifact_stdio_semio_video_mutations::schema::mutations::SemioVideoMutation>(semio_s_artifact_stdio_semio_video_model::schema::snapshot::STDIO_SEMIOVIDEO_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.semio", standard: StandardId("v1"), subset: SubsetId("video") })
             .subset_validators(std::slice::from_ref(validator_entry()))
-            .inferences([semio_s_artifact_stdio_semio_video_inferences::schema::inferences::semio_video_artifact_inference_descriptor()]);
+            .snapshot_inference::<semio_s_artifact_stdio_semio_video_inferences::schema::inferences::SemioVideoInference, _>(semio_s_artifact_stdio_semio_video_inferences::schema::inferences::semio_video_artifact_inference_descriptor());
         builder
     }
 

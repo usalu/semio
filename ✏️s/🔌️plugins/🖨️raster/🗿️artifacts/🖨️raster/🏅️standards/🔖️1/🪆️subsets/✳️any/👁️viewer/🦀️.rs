@@ -51,6 +51,11 @@ impl ArtifactViewer for RasterViewer {
     const DIALECT: Dialect = RASTER_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = RASTER_DOCUMENT_SCHEMA;
 
+    /// 📢️ The localized notices of the raster refusals (design §20.12).
+    fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+        semio_s_artifact_raster_raster_fault_notices::raster_refusal_fault_notices()
+    }
+
     /// 🧬️ The loaded-parent child projection, read off the snapshot's own derived composition fields.
     /// Without it every live envelope load faults with `viewer did not declare a loaded-parent child
     /// projection` before the decoded document can replace the store. `assets` declares no child slot

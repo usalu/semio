@@ -23,6 +23,8 @@ import { BrowserActorActionMailboxV1 } from "@semio-tech/framework/browser-bundl
  * after each real declaration, read only from inside a later callback body, never from a deps array. */
 export type OpenDocumentSessionTarget = DocumentOpeningTarget<ActiveSession, PluginWasmHandle> & {
   readonly background?: boolean;
+  /** 📥️ The program already holds this document's content, so a folder's archive merges into it instead of replacing it. */
+  readonly programHoldsDocument?: boolean;
   readonly expectedCatalogGenerationId?: string;
   readonly current?: () => boolean;
   /** 🪪 A client ID requires that exact predecessor. Null reserves an unowned document. */
@@ -32,6 +34,8 @@ export type OpenDocumentSessionTarget = DocumentOpeningTarget<ActiveSession, Plu
 export type PreparedArtifactOpeningTarget = OpenDocumentSessionTarget & Readonly<{ dialect: ArtifactDialect; role: AppRole }>;
 
 export type OpenDocumentSession = {
+  /** 🪪️ The actor the hub assigned this principal for this document's space, once its socket reported it. */
+  hubActor?: string;
   readonly openingReference: DocumentOpeningReference;
   readonly persistenceBindings: readonly PersistenceBinding[];
   session: ActiveSession;

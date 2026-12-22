@@ -3,12 +3,13 @@
 use super::*;
 
 //#region 💡️InferenceJobTools
-/// 💡️ Registers the four inference job tools plus `inference_run`. Like every other tool in this
+/// 💡️ Registers the computing inference tools: `inference_get`, the four job tools and `inference_run`. Like every other tool in this
 /// crate they are ALWAYS present in `tools/list`; only a call's result varies by whether a
 /// workspace (and, for a hub-executed service, a hub binding) exists, and every call is first gated
 /// by the connection's own granted MCP scopes.
 pub fn register_inference_job_tools(registry: &mut InMemoryToolRegistry, catalog: Arc<Catalog>, workspace: Option<Arc<HeadlessWorkspace>>, actions: Arc<ActionAdapter>, principal: AgentPrincipal, session: SessionHandle) {
-    let definitions: [(CapabilityDefinition, &str, fn(&InferenceToolContext<'_>, serde_json::Value) -> CallToolResult); 5] = [
+    let definitions: [(CapabilityDefinition, &str, fn(&InferenceToolContext<'_>, serde_json::Value) -> CallToolResult); 6] = [
+        (inference_get_capability(), "inference_get", inference_get_handler),
         (inference_submit_capability(), "inference_submit", inference_submit_handler),
         (inference_events_capability(), "inference_events", inference_events_handler),
         (inference_cancel_capability(), "inference_cancel", inference_cancel_handler),
@@ -38,10 +39,9 @@ pub fn deterministic_inference_request_id(subject: &HubInferenceSubjectV1, docum
     framework_hash::hash_bytes(seed.as_bytes())[..INFERENCE_REQUEST_ID_HEX_LENGTH].to_string()
 }
 
-/// 💡️ A READ of a hub-executed service's field: submits (or reconciles to) the one job this subject
+/// 💡️ A read of a hub-executed service's field: submits (or reconciles to) the one job this subject
 /// owns for the document under a deterministic request id and returns its owner-private receipt. A
-/// guest service answers `None` — a read never spends guest time — so the caller falls through to
-/// the discovery path, which tells the reader to run it with `inference_run` or `inference_submit`.
+/// guest service answers `None`, so the caller computes it itself.
 pub fn hub_inference_read(workspace: &Arc<HeadlessWorkspace>, artifact_id: &str, inference_schema: &str, plugin_id: Option<&str>) -> Option<Result<serde_json::Value, GatewayError>> {
     let service = match resolve_document_inference_service(workspace, artifact_id, Some(inference_schema), plugin_id) {
         Ok(service) if service.site == InferenceExecutionSiteV1::Hub => service,

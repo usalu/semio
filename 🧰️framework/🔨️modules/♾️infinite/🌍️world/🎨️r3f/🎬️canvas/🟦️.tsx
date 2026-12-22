@@ -119,7 +119,11 @@ export function useWorldOrbitRightMouseBindings(controls: WorldOrbitControlsBind
     const dragThresholdPx = options?.dragThresholdPx ?? 4;
     let rightPointer: { readonly pointerId: number; readonly x: number; readonly y: number } | null = null;
     let rightDragged = false;
+    let claimedTouch: { readonly one: number | undefined } | null = null;
+    const touches = (controls as { readonly touches?: { ONE?: number } }).touches;
     const resetButtons = () => {
+      if (claimedTouch && touches) touches.ONE = claimedTouch.one;
+      claimedTouch = null;
       const idle = resolveWorldOrbitMouseButtonsIdle(optionsRef.current?.projection ?? "perspective", optionsRef.current?.rotateEnabled ?? true);
       controls.mouseButtons.LEFT = idle.LEFT;
       controls.mouseButtons.RIGHT = idle.RIGHT;
@@ -129,6 +133,10 @@ export function useWorldOrbitRightMouseBindings(controls: WorldOrbitControlsBind
       if (event.button === 0) {
         if (optionsRef.current?.onLeftPointerDown?.(event) === false) {
           controls.mouseButtons.LEFT = null;
+          if (event.pointerType === "touch" && touches) {
+            claimedTouch ??= { one: touches.ONE };
+            delete touches.ONE;
+          }
           controls.update?.();
         }
         return;
@@ -180,6 +188,7 @@ export function useWorldOrbitRightMouseBindings(controls: WorldOrbitControlsBind
     bindings.listen(domElement, "pointerdown", onPointerDown as EventListener, true);
     bindings.listen(window, "pointermove", onPointerMove as EventListener);
     bindings.listen(window, "pointerup", onPointerUp as EventListener, true);
+    bindings.listen(window, "pointercancel", (() => claimedTouch && resetButtons()) as EventListener, true);
     bindings.listen(window, "contextmenu", onContextMenu as EventListener, true);
     return () => bindings.dispose();
   }, [controls, domElement, options?.dragThresholdPx, projection]);

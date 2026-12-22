@@ -2,6 +2,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { OrthographicCamera } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { useActiveUtilityState } from "../../👆️pointer-and-drop/🔶️active-utility/🟦️.ts";
+import gestures from "../🧫️fixtures/engagement-gesture.json";
 import fixture from "../🧫️fixtures/engagement-pointer-order.json";
 
 afterEach(() => {
@@ -27,6 +28,9 @@ for (const row of fixture) it(row.id, async () => {
     hostRef: { current: { getBoundingClientRect: () => new DOMRect(0, 0, 100, 100) } },
     node: { surfaceId: "process/workpiece" },
     selection: { engagementSessionActive: true },
+    wasMarqueeDragRef: { current: false },
+    instancesRef: { current: [] },
+    meshesRef: { current: [] },
     gestureRecognizer: { down: pass, move: pass },
     beginHandleDrag: idle,
     beginRelocateDrag: idle,
@@ -51,6 +55,61 @@ for (const row of fixture) it(row.id, async () => {
         case "select": hook.rerender({ next: { ...core, activeUtility: "select", interaction: { activeUtility: "select" }, selection: { engagementSessionActive: false } } }); break;
         case "arm": hook.rerender({ next: core }); break;
       }
+    });
+  }
+  expect(events).toEqual(row.events);
+});
+
+for (const row of gestures) it(row.id, async () => {
+  const events: unknown[] = [];
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+  camera.position.z = 2;
+  camera.updateMatrixWorld();
+  const record = (action: string, args: { position: number[]; unitsPerPixel: number; shiftKey: boolean; altKey: boolean }) => {
+    expect(args.unitsPerPixel).toBeCloseTo(0.02, 6);
+    events.push([action, Number(args.position[0]!.toFixed(6)), Number(args.position[2]!.toFixed(6)), [args.shiftKey && "shiftKey", args.altKey && "altKey"].filter(Boolean).join()]);
+  };
+  const idle = () => false;
+  const pass = () => ({ kind: "single" });
+  const core = {
+    activeUtility: "cut",
+    interaction: { activeUtility: "cut" },
+    cameraRef: { current: camera },
+    cameraState: { position: [0, 0, 2], target: [0, 0, 0] },
+    hostRef: { current: { getBoundingClientRect: () => new DOMRect(0, 0, 100, 100) } },
+    node: { surfaceId: "process/workpiece" },
+    selection: { engagementSessionActive: true, ...row.selection },
+    marqueeStartRef: { current: null },
+    marqueeFinalizeOnceRef: { current: true },
+    wasMarqueeDragRef: { current: false },
+    instancesRef: { current: "instance" in row ? [{ id: row.instance, meshId: "cube", position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] }] : [] },
+    meshesRef: { current: [{ id: "cube", kind: "box" }] },
+    interactionDomainId: undefined,
+    toLocalPoint: (event: { clientX: number; clientY: number }) => ({ x: event.clientX, y: event.clientY }),
+    setMarqueeModifiers: idle,
+    setMarqueePath: idle,
+    gestureRecognizer: { down: pass, move: pass },
+    beginHandleDrag: idle,
+    beginRelocateDrag: idle,
+    updateHandleDrag: idle,
+    updateRelocateDrag: idle,
+    publishWorldPresenceView: idle,
+    dispatch: record,
+    dispatchSettled: (action: string, args: Parameters<typeof record>[1]) => {
+      record(action, args);
+      return Promise.resolve();
+    },
+  };
+  const frames: FrameRequestCallback[] = [];
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
+  const hook = renderHook(() => useActiveUtilityState({ core: core as unknown as Parameters<typeof useActiveUtilityState>[0]["core"] }));
+  for (const [step, x, extra] of row.steps as [string, number, Record<string, unknown>][]) {
+    await act(async () => {
+      const pointer = { pointerId: 1, type: "pointerup", currentTarget: {}, clientX: x, clientY: 50, button: 0, ...extra } as unknown as Parameters<typeof hook.result.current.handlePointerMove>[0];
+      if (step === "move") hook.result.current.handlePointerMove(pointer);
+      else if (step === "down") hook.result.current.handlePointerDown(pointer);
+      else if (step === "up") hook.result.current.releaseEngagement(pointer);
+      else frames.shift()?.(0);
     });
   }
   expect(events).toEqual(row.events);

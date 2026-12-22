@@ -19,7 +19,7 @@ pub fn png_input_length(value: &DslValue) -> Option<usize> {
 }
 
 pub fn validate(fragment: &DslValue, maximum: usize) -> Result<&DslValue, ValueError> {
-    let invalid = || ValueError::literal(ValueRefusalKind::InvalidValue, "the system PNG clipboard envelope is invalid");
+    let invalid = || ValueError::literal(ValueRefusalKind::InvalidValue, "raster.clipboard.item-invalid");
     if fragment.get("schema").and_then(DslValue::as_str) != Some(CLIPBOARD_PNG_SCHEMA)
         || fragment.get("mediaType").and_then(|value| value.get("class")).and_then(DslValue::as_str) != Some("twoD")
         || fragment.get("mediaType").and_then(|value| value.get("form")).and_then(DslValue::as_str) != Some("raster")

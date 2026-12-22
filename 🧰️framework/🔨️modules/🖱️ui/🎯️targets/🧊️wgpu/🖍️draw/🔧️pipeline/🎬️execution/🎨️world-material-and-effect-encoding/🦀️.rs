@@ -23,7 +23,7 @@ impl UiPipelines {
     ) -> Result<bool, &'static str> {
         let Some(mesh) = mesh_store.get_versioned(&draw_owner.mesh_key, draw_owner.mesh_version) else { return Ok(false) };
         let (Some(vertex_buffer), Some(index_buffer)) = (&mesh.vertex_buffer, &mesh.index_buffer) else { return Ok(true) };
-        let globals = World3dGlobals::from_pass(pass_owner);
+        let globals = self.world_globals(pass_owner);
         self.resources.world_globals_ring.ensure_slots(device, &self.resources.world_bind_group_layout, 1);
         self.resources.world_globals_ring.write_passes(queue, std::slice::from_ref(&globals));
         let painted_bind_group;
@@ -185,7 +185,7 @@ impl UiPipelines {
         scissor: ScissorRect,
     ) -> Result<(), &'static str> {
         let Some(raster) = raster_store.get(&instance.texture_key) else { return Ok(()) };
-        let globals = World3dGlobals::from_pass(pass_owner);
+        let globals = self.world_globals(pass_owner);
         self.resources.world_globals_ring.ensure_slots(device, &self.resources.world_bind_group_layout, 1);
         self.resources.world_globals_ring.write_passes(queue, std::slice::from_ref(&globals));
         let gpu_instance = World3dTexturedGpuInstance::from_instance(instance.model.to_cols_array_m(), instance.background, instance.appearance);
@@ -233,7 +233,7 @@ impl UiPipelines {
         scissor: ScissorRect,
     ) -> Result<(), &'static str> {
         let grid = pass_owner.procedural_grid.as_ref().ok_or("prepared world grid cursor was stale")?;
-        let globals = World3dGlobals::from_pass(pass_owner);
+        let globals = self.world_globals(pass_owner);
         self.resources.world_globals_ring.ensure_slots(device, &self.resources.world_bind_group_layout, 1);
         self.resources.world_globals_ring.write_passes(queue, std::slice::from_ref(&globals));
         queue.write_buffer(&self.resources.world_grid_uniform_buffer, 0, bytemuck::bytes_of(&World3dGridUniforms::from_grid(grid)));
@@ -277,7 +277,7 @@ impl UiPipelines {
         if vertices.len() != 2 {
             return Err("prepared world line scalar was not one segment");
         }
-        let globals = World3dGlobals::from_pass(pass_owner);
+        let globals = self.world_globals(pass_owner);
         self.resources.world_globals_ring.ensure_slots(device, &self.resources.world_bind_group_layout, 1);
         self.resources.world_globals_ring.write_passes(queue, std::slice::from_ref(&globals));
         let gpu_vertices = [WorldLineGpuVertex { position: vertices[0].position, color: vertices[0].color }, WorldLineGpuVertex { position: vertices[1].position, color: vertices[1].color }];
@@ -328,7 +328,7 @@ impl UiPipelines {
         let scale = self.resources.surface_scale;
         let viewport = pass_owner.viewport;
         let extent = world3d_point_extent(point_owner.size, point_owner.size_attenuation, viewport[2] * scale, viewport[3] * scale);
-        let globals = World3dGlobals::from_pass(pass_owner);
+        let globals = self.world_globals(pass_owner);
         self.resources.world_globals_ring.ensure_slots(device, &self.resources.world_bind_group_layout, 1);
         self.resources.world_globals_ring.write_passes(queue, std::slice::from_ref(&globals));
         let instances: Vec<WorldPointGpuInstance> = vertices.iter().map(|vertex| WorldPointGpuInstance { position: vertex.position, color: vertex.color, extent }).collect();

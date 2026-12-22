@@ -77,6 +77,13 @@ message Grid3dPinnedCell {
   string tile_id = 4;
 }
 
+message Grid3dRestrictedCell {
+  uint32 x = 1;
+  uint32 y = 2;
+  uint32 z = 3;
+  repeated string tile_ids = 4;
+}
+
 message Grid3dCell {
   uint32 x = 1;
   uint32 y = 2;
@@ -126,4 +133,5 @@ message Grid3dSnapshot {
   repeated Grid3dPinnedCell pinned = 14;
   repeated Grid3dCell masked = 15;
   Grid3dSolver solver = 16;
+  repeated Grid3dRestrictedCell restricted = 17;
 }

@@ -6,6 +6,7 @@ import { type Anchor, Icon, type IconName, findPanelTabNode, navbarFillItem, typ
 import { resolveBootExampleId } from "../../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
 import { appBreadcrumb, resolveAppBreadcrumb } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { toolCategoryOpenPath, toolLeafInactiveRepress, toolPanelTreeContentRevision } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
+import { duePanelBodiesV1, shownPanelTabIdsV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { shellLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { activeModeChip, surfaceRoleChipText, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import type { ShellCoreAfterDockAssembly } from "../../🏗️dock-assembly/🟦️.ts";
@@ -28,8 +29,23 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
     currentDocumentRuntimeKey, currentLocalDocumentOwner, currentBrowserActorUi, selectedSpaceArtifactKinds,
     focusedPluginManifest, exampleOptions, dispatchActiveExample, exampleSelectElement, modeSwitcherElement,
     roleSwitcherElement, resolvedCommands, onCommand, toolTabs, dock, mobilePanelTabs, introductionUtilityId,
-    introductionActionWindowSegment, introductionUtilityWindowId, introductionMeasureWindowId, panelActivePaths
+    introductionActionWindowSegment, introductionUtilityWindowId, introductionMeasureWindowId, panelActivePaths, shownPanelTabIdsRef, heldPanelBodiesRef
   } = core;
+  const shownPanelTabIds = shownPanelTabIdsV1(
+    mobile
+      ? [{ visible: mobilePanelVisible, tabs: mobilePanelTabs, path: mobilePanelPath }]
+      : (Object.keys(dock.anchors) as Anchor[]).map((anchor) => ({ visible: panels[anchor].visible, tabs: dock.anchors[anchor], path: panelActivePaths[anchor] })),
+  );
+  shownPanelTabIdsRef.current = shownPanelTabIds;
+  const shownPanelKey = [...shownPanelTabIds].sort().join("|");
+  useEffect(() => {
+    const live = sessionRef.current;
+    const due = duePanelBodiesV1(shownPanelTabIdsRef.current ?? new Set<string>(), heldPanelBodiesRef.current);
+    if (!live || due.length === 0) return;
+    void refreshUi(live, { kind: "partial", panelBodies: [...due] }).catch((error) => {
+      if (!dropForRetiredInstance(live, "panel reveal refresh", error)) console.error("[os-shell] panel reveal refresh failed", error);
+    });
+  }, [shownPanelKey, refreshUi, dropForRetiredInstance]);
   const mobilePanel = useMemo(() => {
     if (mobilePanelTabs.length === 0) return undefined;
     return {

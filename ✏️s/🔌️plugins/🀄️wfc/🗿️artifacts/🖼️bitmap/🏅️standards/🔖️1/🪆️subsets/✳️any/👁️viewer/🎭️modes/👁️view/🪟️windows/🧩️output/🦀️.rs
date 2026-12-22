@@ -70,7 +70,7 @@ pub fn render_with_resources(document: &BitmapSnapshot, locale: semio_ui_locale:
         None => {
             let layers = crate::bitmap_layers_json("out", document.output.width, document.output.height, &document.input.palette, &[], &document.pinned);
             let scene = Canvas2dScene::base(0.0, 0.0, VIEW_ZOOM, layers);
-            let pages = std::rc::Rc::new(semio_plugin::prepare_scene_pages(SURFACE_ID, &scene, requests.window_id)?);
+            let pages = std::rc::Rc::new(semio_plugin::prepare_scene_pages(SURFACE_ID, scene, requests.window_id)?);
             let memo = (pages.payload_bytes() >= 512 * 1024).then(|| PagedViewerOutput { document: document.clone(), pages: pages.clone() });
             PAGED_VIEWER_OUTPUT.with(|slot| *slot.borrow_mut() = memo);
             pages

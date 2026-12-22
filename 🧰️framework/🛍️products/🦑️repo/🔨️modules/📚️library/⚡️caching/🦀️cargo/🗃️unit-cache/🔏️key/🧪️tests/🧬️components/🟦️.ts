@@ -25,6 +25,12 @@ test("exactly the changed input moves exactly its component, and the key moves w
  for(const digest of Object.values(base))expect(digest).toMatch(/^[0-9a-f]{16}$/u);
 });
 
+test("an extern named twice (its metadata and its library) is explained by both artifacts",()=>{
+ const twice=(metadata:string,library:string)=>({...input,externs:[{name:"dep",sha256:metadata},{name:"dep",sha256:library}]}),[a,b]=["0123456789abcdef0123","1123456789abcdef0123"];
+ const base=named(twice(a!,a!),fixture.extra);
+ for(const changed of[twice(b!,a!),twice(a!,b!)])expect(differingComponentsV1([base,named(changed,fixture.extra)])).toEqual(["extern:dep"]);
+});
+
 test("local lookup components distinguish only the real path scope applied to a relocated key",()=>{
  const {views,normalizedSource,token,changes}=fixture.localScope;
  const rows=views.map(view=>{
@@ -58,8 +64,8 @@ test("the component record is a valid Lookup of the closed schema",()=>{
 
 test("Python computes the same component digests",()=>{
  expect(python,"an independent Python is required").toBeTruthy();
- const directory=mkdtempSync(join(tmpdir(),"rf-components-")),file=join(directory,"fixture.json");writeFileSync(file,JSON.stringify({...fixture,determinism:UNIT_CACHE_POLICY_V1.key.outputDeterminism.version}));
+ const directory=mkdtempSync(join(tmpdir(),"rf-components-")),file=join(directory,"fixture.json");writeFileSync(file,JSON.stringify({...fixture,variants:[...fixture.variants,{name:"two artifacts of one extern",set:{externs:[...fixture.input.externs,{name:"dep",sha256:"1123456789abcdef0123"}]}}],determinism:UNIT_CACHE_POLICY_V1.key.outputDeterminism.version}));
  const out=spawnSync(python!,["-I",join(import.meta.dir,"🐍️.py"),file],{encoding:"utf8"});rmSync(directory,{recursive:true,force:true});
  expect(out.status,out.stderr).toBe(0);
- expect(JSON.parse(out.stdout)).toEqual({base:named(input,fixture.extra),variants:fixture.variants.map(row=>named(variantOf(row),("extra"in row?row.extra:fixture.extra) as Record<string,string>)),rootDigests:fixture.localScope.views.map(view=>localUnitKeyComponentsV1(input,[],view.realPaths).components.roots)});
+ expect(JSON.parse(out.stdout)).toEqual({base:named(input,fixture.extra),variants:[...fixture.variants.map(row=>named(variantOf(row),("extra"in row?row.extra:fixture.extra) as Record<string,string>)),named({...input,externs:[...input.externs,{name:"dep",sha256:"1123456789abcdef0123"}]},fixture.extra)],rootDigests:fixture.localScope.views.map(view=>localUnitKeyComponentsV1(input,[],view.realPaths).components.roots)});
 });

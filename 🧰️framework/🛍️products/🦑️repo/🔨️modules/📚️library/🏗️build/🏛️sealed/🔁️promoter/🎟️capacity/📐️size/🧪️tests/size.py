@@ -1,11 +1,18 @@
 """📐️ Independent Python oracle (standard library only) of the size of a tooling publication and of the rung it degrades to while it waits. It reads the rules from `promotion.verify.publication` of the sealed policy and writes the vectors `size.json`: the learned peak plus a bounded margin, a stopped run taught as a lower bound without margin, the cap of a fraction of the physical memory, the segmented size, and the rung after a wait.
 
     python3 size.py            rewrites size.json
-    python3 size.py --check    exits non-zero when size.json is stale
+    python3 size.py    exits non-zero with the diff when size.json is stale (`SEMIO_FIXTURES_UPDATE=1` rewrites it)
 """
 import json
 import os
 import sys
+import importlib.util
+import pathlib
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixtures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixtures)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEALED = os.path.join(HERE, "..", "..", "..", "..", "🔣️.json")
@@ -114,8 +121,7 @@ def build():
 
 if __name__ == "__main__":
     text = json.dumps(build(), ensure_ascii=False, indent=1) + "\n"
-    if "--check" in sys.argv:
-        if open(TARGET, encoding="utf-8").read() != text:
-            sys.exit("stale vectors")
-    else:
-        open(TARGET, "w", encoding="utf-8").write(text)
+    try:
+        fixtures.expect_fixture(TARGET, text)
+    except fixtures.FixtureMismatch as mismatch:
+        sys.exit(str(mismatch))

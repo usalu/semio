@@ -50,35 +50,58 @@ impl<'s, 't, 'a> Vp8lLiteralCursor<'s, 't, 'a> {
     pub fn failure(&self) -> Option<LiteralError> { self.failure }
     /// 🔗️ Names the consumed length symbol and source frontier for a separately funded backreference owner.
     pub fn backreference(&self) -> Option<(u16, usize, usize)> { self.backref_symbol.map(|symbol| (symbol, self.position, self.emitted)) }
-    fn accept_symbol(&mut self, symbol: u16) {
-        self.code = 0; self.depth = 0;
-        if self.channel == 0 && symbol >= 280 { self.cache_slot = Some(usize::from(symbol - 280)); self.failure = Some(LiteralError::ColorCache); return; }
-        if self.channel == 0 && symbol >= 256 { self.backref_symbol = Some(symbol); self.failure = Some(LiteralError::BackReference); return; }
-        let index = [1usize,0,2,3][usize::from(self.channel)];
-        self.pixel[index] = symbol as u8; self.channel += 1;
-    }
     /// ▶️ Pays one source bit, singleton symbol, or pixel transfer before advancing state.
     pub fn advance(&mut self, cancelled: bool, effect: &mut RetainedAllocationEffect<'_>) -> Result<Result<Option<LiteralTurn>, LiteralError>, ValueError> {
         if cancelled { return Ok(Err(LiteralError::Cancelled)); }
         if self.complete || self.failure.is_some() { return Ok(Ok(None)); }
         let bytes = size_of::<Self>() + 64; let grant = effect.grant();
         if grant.maximum_items < 1 || grant.maximum_copy_bytes < bytes || grant.maximum_depth < 1 || effect.remaining_work_units()? < 4 || !effect.performed(4)? { return Ok(Ok(None)); }
-        let mut output = None;
-        if self.channel == 4 {
-            output = Some(self.pixel); self.emitted += 1; self.channel = 0; self.pixel = [0;4];
-            if self.emitted == self.total { self.complete = true; }
-        } else {
-            let tree = self.trees[usize::from(self.channel)];
-            if let Some(symbol) = tree.single_symbol() { self.accept_symbol(symbol); }
-            else if self.position == self.end { self.failure = Some(LiteralError::Truncated); }
-            else {
-                let bit = super::source_bit(self.source, self.position).expect("admitted entropy source");
-                self.position += 1; self.code = (self.code << 1) | u32::from(bit); self.depth += 1;
-                if let Some(symbol) = tree.prefix_symbol(self.code, self.depth) { self.accept_symbol(symbol); }
-                else if self.depth == 15 { self.failure = Some(LiteralError::InvalidCode); }
-            }
-        }
+        let mut state = owned::LiteralState::capture(self);
+        let bit = if state.needs_bit(self.trees) { super::source_bit(self.source, state.position()) } else { None };
+        let output = state.step(bit, self.trees); state.apply(self);
         Ok(Ok(Some(LiteralTurn { progress:RetainedCloneProgress { copied_items:1, copied_bytes:bytes, ..Default::default() }, pixel:output, complete:self.complete, failure:self.failure })))
+    }
+}
+
+/// 🧵️ Decodes literal pixels directly from one immutable paged VP8L source.
+pub struct PagedVp8lLiteralCursor<'s, 't, 'a, const N: usize> { source: &'s semio_framework_value::paged::PagedBytes<N>, trees: [&'t Vp8lHuffman<'a>; 5], state: owned::LiteralState }
+impl<'s, 't, 'a, const N: usize> PagedVp8lLiteralCursor<'s, 't, 'a, N> {
+    /// 🎟️ Binds verified tables and source without copying their owners.
+    pub fn admit(source: &'s semio_framework_value::paged::PagedBytes<N>, start: usize, end: usize, trees: [&'t Vp8lHuffman<'a>; 5], width: u32, height: u32, maximum_pixels: usize, features: LiteralFeatures, cancelled: bool, effect: &mut RetainedAllocationEffect<'_>) -> Result<Result<Option<(Self, RetainedCloneProgress)>, LiteralError>, ValueError> {
+        if cancelled { return Ok(Err(LiteralError::Cancelled)); }
+        if features.transforms { return Ok(Err(LiteralError::Transforms)); }
+        if features.cache_bits > 11 { return Ok(Err(LiteralError::ColorCache)); }
+        if features.meta_groups != 1 { return Ok(Err(LiteralError::MetaGroups)); }
+        let total = usize::try_from(u64::from(width) * u64::from(height)).ok();
+        if width == 0 || height == 0 || width > 16384 || height > 16384 || total.is_none_or(|value| value > maximum_pixels) || start > end || source.len().checked_mul(8).is_none_or(|length| end > length) { return Ok(Err(LiteralError::Bounds)); }
+        let alphabets = [280 + if features.cache_bits == 0 { 0 } else { 1usize << features.cache_bits }, 256, 256, 256, 40];
+        if trees.iter().zip(alphabets).enumerate().any(|(i, (tree, alphabet))| !tree.ready() || tree.alphabet_size() != alphabet || (i < 4 && tree.active_symbols() == 0)) { return Ok(Err(LiteralError::Trees)); }
+        let bytes = size_of::<Self>(); let grant = effect.grant();
+        if grant.maximum_items < 1 || grant.maximum_copy_bytes < bytes || grant.maximum_depth < 1 || effect.remaining_work_units()? < 1 || !effect.performed(1)? { return Ok(Ok(None)); }
+        let state = owned::LiteralState::initial(start, end, width, total.unwrap(), features.cache_bits);
+        Ok(Ok(Some((Self { source, trees, state }, RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() }))))
+    }
+    pub fn position_bits(&self) -> usize { self.state.position() }
+    pub fn complete(&self) -> bool { self.state.complete() }
+    pub fn failure(&self) -> Option<LiteralError> { self.state.failure() }
+    /// 🔗️ Names a separately funded backreference without consuming it.
+    pub fn backreference(&self) -> Option<(u16, usize, usize)> { self.state.backreference() }
+    /// 📏️ Quotes the actual source path only when the next turn reads a bit.
+    pub fn demand(&self) -> Result<semio_framework_value::RetirementDemand, ValueError> {
+        if self.complete() || self.failure().is_some() { return Ok(Default::default()); }
+        let depth = if self.state.needs_bit(self.trees) { self.source.byte_read_depth(self.state.position() / 8)?.max(1) } else { 1 };
+        Ok(semio_framework_value::RetirementDemand { copy_bytes: size_of::<Self>() + 64, depth, ..Default::default() })
+    }
+    /// ▶️ Pays a page lookup, singleton symbol or pixel transition under the original grant.
+    pub fn advance(&mut self, cancelled: bool, effect: &mut RetainedAllocationEffect<'_>) -> Result<Result<Option<LiteralTurn>, LiteralError>, ValueError> {
+        use semio_framework_value::ByteReadSource;
+        if cancelled { return Ok(Err(LiteralError::Cancelled)); }
+        if self.complete() || self.failure().is_some() { return Ok(Ok(None)); }
+        let demand = self.demand()?; let grant = effect.grant();
+        if grant.maximum_items < 1 || grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_depth < demand.depth || effect.remaining_work_units()? < 4 || !effect.performed(4)? { return Ok(Ok(None)); }
+        let bit = if self.state.needs_bit(self.trees) { let position = self.state.position(); let byte = self.source.byte_at(position / 8).ok_or_else(|| ValueError::invariant("paged VP8L literal source changed"))?; Some(((byte >> (position % 8)) & 1) != 0) } else { None };
+        let pixel = self.state.step(bit, self.trees);
+        Ok(Ok(Some(LiteralTurn { progress: RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }, pixel, complete: self.complete(), failure: self.failure() })))
     }
 }
 

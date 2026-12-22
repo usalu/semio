@@ -1,5 +1,6 @@
 import { test, expect } from "bun:test";
 import sharp from "sharp";
+import originalSvg from "../🧫️fixtures/🖼️original-svg/🔣️.json";
 import { DOMMatrix } from "@napi-rs/canvas";
 import { PNG } from "pngjs";
 import { readFileSync } from "node:fs";
@@ -54,4 +55,23 @@ test("portable text frame transforms agree with independent affine matrix compos
         expect(Math.abs(result.x - probe.expected[0])).toBeLessThanOrEqual(1e-10);
         expect(Math.abs(result.y - probe.expected[1])).toBeLessThanOrEqual(1e-10);
     }
+});
+
+test("original SVG image bytes cross an asset page and match the independent GIF and base64 oracles", async () => {
+    const { offset, blockLength, blocks } = originalSvg.comment;
+    const block = Buffer.from([blockLength, ...Array.from({ length: blockLength }, (_, index) => index)]);
+    const gif = Buffer.concat([
+        Buffer.from(originalSvg.original.slice(0, offset)), Buffer.from([0x21, 0xfe]),
+        ...Array.from({ length: blocks }, () => block),
+        Buffer.from([0]), Buffer.from(originalSvg.original.slice(offset)),
+    ]);
+    const { width, height, format } = await sharp(gif).metadata();
+    expect([width, height]).toEqual(originalSvg.dimensions);
+    expect("image/" + format).toBe(originalSvg.mime);
+    expect(gif.length).toBe(originalSvg.byteLength);
+    const encoded = gif.toString("base64");
+    expect(encoded.length).toBe(originalSvg.base64Length);
+    let digest = 0xcbf29ce484222325n;
+    for (const byte of Buffer.from(encoded, "ascii")) digest = BigInt.asUintN(64, (digest ^ BigInt(byte)) * 0x100000001b3n);
+    expect(digest.toString(16)).toBe(originalSvg.base64Fnv64);
 });

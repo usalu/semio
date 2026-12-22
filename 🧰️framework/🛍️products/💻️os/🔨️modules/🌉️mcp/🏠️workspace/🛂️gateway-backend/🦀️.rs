@@ -41,7 +41,9 @@ use semio_os_mcp_plugin_runtime::artifact_app_frames::app_media_out_ports;
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_mcp_plugin_runtime::compiled_components::{activation_fault, shared_plugin_runtime};
 #[cfg(not(target_arch = "wasm32"))]
-use semio_os_mcp_plugin_runtime::guest_document_codec::{agent_presence_moment, agent_presence_peer, hub_socket_reactor, register_guest_document_codec};
+use semio_os_mcp_plugin_runtime::guest_document_codec::register_guest_document_codec;
+#[cfg(not(target_arch = "wasm32"))]
+use semio_os_mcp_plugin_runtime::hub_agent_session::{agent_presence_moment, agent_presence_peer, hub_socket_reactor};
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_mcp_plugin_runtime::plugin_artifact_channel::PluginArtifactChannel;
 #[cfg(not(target_arch = "wasm32"))]

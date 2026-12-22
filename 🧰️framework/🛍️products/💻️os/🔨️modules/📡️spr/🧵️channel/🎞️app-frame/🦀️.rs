@@ -84,6 +84,11 @@ pub enum AppFrame {
         /// `AppCommand::TransactionPrepare.prepared_child_ops`; empty when the gesture touches no owned child.
         child_ops: Vec<u8>,
     },
+    /// 🔎️ The reply to `ReadState`: `state` is UTF-8 JSON.
+    State {
+        in_reply_to: u64,
+        state: Vec<u8>,
+    },
     /// 📝️ Draft-lane pack snapshot (volatile; never enters a Change/Checkpoint).
     Draft {
         in_reply_to: u64,

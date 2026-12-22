@@ -4,15 +4,18 @@ import {appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileS
 import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
 import {readTopologyV1} from "../🗺️topology/🟦️.ts";
-import {drainWorkerStatusV1, installWorkerStatusV1, pickWorkerStatusProgramV1, renderWorkerStatusAgentV1, rollbackWorkerStatusV1, startWorkerStatusV1, stopWorkerStatusV1, withWorkerStatusProgramV1, workerStatusClientDigestV1, workerStatusHostReadyV1, workerStatusProgramsV1, workerStatusStateV1, type WorkerStatusPortsV1} from "./🍎️macos/🟦️.ts";
-import {workerStatusImplementationV1} from "./🟨️status.mjs";
+import {drainWorkerStatusV1, installWorkerStatusV1, pickWorkerStatusProgramV1, renderWorkerStatusAgentV1, rollbackWorkerStatusV1, startWorkerStatusV1, stopWorkerStatusV1, withWorkerStatusProgramV1, workerStatusClientDigestV1, workerStatusHostFileV1, workerStatusHostPreflightV1, workerStatusProgramsV1, workerStatusStateV1, type WorkerStatusHostFileV1, type WorkerStatusPortsV1} from "./🍎️macos/🟦️.ts";
+import {runWorkerStatusScriptV1} from "./📜️script.ts";
+import {workerStatusImplementationV1, workerStatusLifecycleV1} from "./🟨️status.mjs";
 import hostCases from "./🧪️host-preflight.json" with {type: "json"};
 import cancellations from "./🧪️install-cancellation.json" with {type: "json"};
 
-type Fake = {ports: WorkerStatusPortsV1; calls: string[]; launchd: {loaded: boolean; running: boolean; startedAtMs: number}; options: {buildFails?: boolean; selfTestFails?: boolean; neverAnswers?: boolean; staleAnswers?: boolean; refused?: string[]; agentLog?: string; hostReady?: boolean}; dispose: () => void};
+type Fake = {ports: WorkerStatusPortsV1; calls: string[]; progress: string[]; launchd: {loaded: boolean; running: boolean; startedAtMs: number}; life: {loaded: boolean; running: boolean; exit: number | null; marker: string | null}; options: {buildFails?: boolean; selfTestFails?: boolean; neverAnswers?: boolean; staleAnswers?: boolean; refused?: string[]; agentLog?: string; hostFile?: WorkerStatusHostFileV1; lifeHangs?: boolean; lifeExits?: boolean}; dispose: () => void};
+
+const unescape = (text: string): string => text.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 
 const fake = (options: Fake["options"] = {}): Fake => {
-  const root = mkdtempSync(join(tmpdir(), "worker-status-lifecycle-")), calls: string[] = [], launchd = {loaded: false, running: false, startedAtMs: 0};
+  const root = mkdtempSync(join(tmpdir(), "worker-status-lifecycle-")), calls: string[] = [], progress: string[] = [], launchd = {loaded: false, running: false, startedAtMs: 0}, life: Fake["life"] = {loaded: false, running: false, exit: null, marker: null};
   const run: WorkerStatusPortsV1["run"] = (command, args) => {
     calls.push(`${command} ${args[0] ?? ""}`);
     if (args[0] === "--version" && command.endsWith("/repo")) return options.refused?.includes(command) ? {status: 2, stdout: "", stderr: "Repository installation unavailable: Managed repository installation required\n"} : {status: 0, stdout: "repo launcher\n", stderr: ""};
@@ -26,6 +29,18 @@ const fake = (options: Fake["options"] = {}): Fake => {
     }
     if (command === "codesign") return {status: 0, stdout: "", stderr: ""};
     if (command === "ditto") {const out = spawnSync("cp", ["-R", args[0]!, args[1]!], {encoding: "utf8"}); return {status: out.status ?? 1, stdout: "", stderr: out.stderr};}
+    if (command === "launchctl" && (args[1]?.endsWith(".life") || args[2]?.endsWith(join("life", "agent.plist")))) {
+      calls[calls.length - 1] = `launchctl ${args[0]}.life`;
+      if (args[0] === "print") return life.loaded ? {status: 0, stdout: `\tstate = ${life.running ? "running" : "not running"}\n${life.exit === null ? "\tlast exit code = (never exited)\n" : `\tlast exit code = ${life.exit}\n`}`, stderr: ""} : {status: 113, stdout: "", stderr: "Could not find service"};
+      if (args[0] === "bootout") {Object.assign(life, {loaded: false, running: false, exit: null, marker: null}); return {status: 0, stdout: "", stderr: ""};}
+      if (args[0] === "bootstrap") {
+        const marker = unescape(/<string>life<\/string><string>([^<]*)<\/string>/u.exec(readFileSync(args[2]!, "utf8"))![1]!);
+        Object.assign(life, {loaded: true, marker, running: !options.lifeExits, exit: null});
+        if (options.lifeExits) life.exit = 1;
+        else if (!options.lifeHangs) {writeFileSync(marker, "{}"); Object.assign(life, {running: false, exit: 0});}
+        return {status: 0, stdout: "", stderr: ""};
+      }
+    }
     if (command === "launchctl") {
       if (args[0] === "print") return launchd.loaded ? {status: 0, stdout: launchd.running ? `\tstate = running\n\tpid = 4242\n${options.agentLog === undefined ? "" : "\truns = 7\n\tlast exit code = 2\n"}` : "\tstate = not running\n", stderr: ""} : {status: 113, stdout: "", stderr: "Could not find service"};
       if (args[0] === "bootstrap") {if (options.agentLog !== undefined) {mkdirSync(join(ports.home, "Library", "Logs"), {recursive: true}); appendFileSync(join(ports.home, "Library", "Logs", "semio-fleet-worker-status.log"), `${options.agentLog}\n`);} launchd.loaded = true; launchd.running = true; launchd.startedAtMs = Date.now(); return {status: 0, stdout: "", stderr: ""};}
@@ -35,19 +50,19 @@ const fake = (options: Fake["options"] = {}): Fake => {
     const out = spawnSync(command, [...args], {encoding: "utf8"});
     return {status: out.status ?? 1, stdout: out.stdout ?? "", stderr: out.stderr ?? ""};
   };
-  const ports: WorkerStatusPortsV1 = {uid: 501, user: "worker", home: join(root, "home"), directory: join(root, "home", "status"), run, hostExecutable: () => options.hostReady !== false,
+  const ports: WorkerStatusPortsV1 = {uid: 501, user: "worker", home: join(root, "home"), directory: join(root, "home", "status"), run, hostFile: () => options.hostFile ?? "executable", progress: text => {progress.push(`${text.en} / ${text.de}`);},
     identity: async () => launchd.running && !options.neverAnswers ? {pid: 4242, startedAtMs: options.staleAnswers ? 0 : launchd.startedAtMs, implementation: workerStatusImplementationV1(), client: {state: "running", pid: 4343, restarts: 0}, draining: false} : undefined,
-    drain: async () => {if (!launchd.running) return false; launchd.running = false; return true;},
+    drain: async () => {calls.push("drain"); if (!launchd.running) return false; launchd.running = false; return true;},
     probe: async () => `${join(root, "home", "status", "status.sock")} probe failed: ENOENT`,
     sleep: async () => {}};
-  return {ports, calls, launchd, options, dispose: () => rmSync(root, {recursive: true, force: true})};
+  return {ports, calls, progress, launchd, life, options, dispose: () => rmSync(root, {recursive: true, force: true})};
 };
 
 const plist = (language: "en" | "de", home = "/Users/worker & co") => renderWorkerStatusAgentV1(readTopologyV1(), "g1", {home, user: "worker", worktree: `${home}/Documents/semio`, language});
 const target = (ports: WorkerStatusPortsV1) => join(ports.home, "Library", "LaunchAgents", "tech.semio.fleet.worker-status.plist");
 
 for (const fixture of cancellations) test(`an interrupted install offers no success: ${fixture.cancelAt}`, async () => {
-  const machine = fake({neverAnswers: fixture.cancelAt === "during-silence"});
+  const machine = fake({neverAnswers: fixture.cancelAt === "during-silence", lifeHangs: fixture.cancelAt === "during-life"});
   const controller = new AbortController(), interrupted = Error(fixture.cancelAt), actions: string[] = [];
   const original = machine.ports;
   const ports: WorkerStatusPortsV1 = {
@@ -56,7 +71,7 @@ for (const fixture of cancellations) test(`an interrupted install offers no succ
       if (command === "xcrun") actions.push("compile");
       if (args[0] === "--self-test") actions.push("proof");
       if (command === "ditto") actions.push("place");
-      if (command === "launchctl" && ["bootstrap", "kickstart", "bootout"].includes(args[0]!)) actions.push(args[0]!);
+      if (command === "launchctl" && ["bootstrap", "kickstart", "bootout"].includes(args[0]!)) actions.push(args[1]?.endsWith(".life") || args[2]?.endsWith(join("life", "agent.plist")) ? `life-${args[0]}` : args[0]!);
       return original.run(command, args, environment);
     },
     sign: async () => {
@@ -66,7 +81,7 @@ for (const fixture of cancellations) test(`an interrupted install offers no succ
     },
     sleep: async () => {
       actions.push("poll");
-      if (fixture.cancelAt === "during-silence") {controller.abort(interrupted); controller.signal.throwIfAborted();}
+      if (fixture.cancelAt === "during-silence" || fixture.cancelAt === "during-life") {controller.abort(interrupted); controller.signal.throwIfAborted();}
     },
     identity: async () => {
       const identity = await original.identity();
@@ -81,8 +96,10 @@ for (const fixture of cancellations) test(`an interrupted install offers no succ
     await expect(installWorkerStatusV1(ports, plist("en"), "en", controller.signal)).rejects.toBe(interrupted);
     expect(actions).toEqual(fixture.actions);
     expect(existsSync(target(ports))).toBe(fixture.placed);
-    expect(readdirSync(join(ports.directory, "build", workerStatusClientDigestV1()))).toEqual(fixture.placed ? ["SemioWorkerStatus.app"] : []);
-    machine.options.neverAnswers = false;
+    expect(readdirSync(join(ports.directory, "build", workerStatusClientDigestV1()))).toEqual(fixture.built ? ["SemioWorkerStatus.app"] : []);
+    expect(machine.life.loaded).toBe(false);
+    expect(existsSync(join(ports.directory, "life"))).toBe(false);
+    Object.assign(machine.options, {neverAnswers: false, lifeHangs: false});
     expect((await installWorkerStatusV1(original, plist("en"), "en")).action).toBe(fixture.placed ? "unchanged" : "installed");
   } finally {machine.dispose();}
 });
@@ -156,7 +173,7 @@ test("a first start that answers late is started again with a doubling backoff a
     expect(asked.filter(milliseconds => milliseconds >= 10000)).toEqual([10000]);
   } finally {machine.dispose();}
   const refused = fake({neverAnswers: true}), sleeps: number[] = [], original = refused.ports.run;
-  refused.ports = {...refused.ports, sleep: async milliseconds => {sleeps.push(milliseconds);}, run: (command, args, environment) => command === "launchctl" && args[0] === "bootstrap" ? {status: 5, stdout: "", stderr: "Bootstrap failed: 5: Input/output error"} : original(command, args, environment)};
+  refused.ports = {...refused.ports, sleep: async milliseconds => {sleeps.push(milliseconds);}, run: (command, args, environment) => command === "launchctl" && args[0] === "bootstrap" && args[2] === target(refused.ports) ? {status: 5, stdout: "", stderr: "Bootstrap failed: 5: Input/output error"} : original(command, args, environment)};
   try {
     const failed = await installWorkerStatusV1(refused.ports, plist("en"), "en");
     expect(failed.action).toBe("failed");
@@ -254,64 +271,175 @@ test("a silent service always carries its concrete trouble: the launchd state, t
   } finally {quiet.dispose();}
 });
 
-test("deferred launchd provisioning accepts the generation without polling for readiness", async () => {
-  const machine = fake({neverAnswers: true});
-  let probesAfterBoot = 0, rejectLoad = false;
-  const ports: WorkerStatusPortsV1 = {
-    ...machine.ports,
-    run: (command, args, environment) => command === "launchctl" && args[0] === "bootstrap" && rejectLoad
-      ? {status: 1, stdout: "", stderr: "refused"} : machine.ports.run(command, args, environment),
-    identity: async () => {
-      if (machine.launchd.loaded) probesAfterBoot++;
-      return undefined;
-    },
-  };
+for (const [hostFile, state] of [["missing", "host-missing"], ["not-executable", "host-not-executable"]] as const) test(`a consent host that is ${hostFile} fails fast as ${state}, reported once, and never touches the running service or the previous slot`, async () => {
+  const machine = fake();
   try {
-    const outcome = await installWorkerStatusV1(ports, plist("en"), "en", undefined, "defer");
-    expect(outcome).toMatchObject({action: "pending", loaded: true, identity: null});
-    expect(readFileSync(target(ports), "utf8")).toContain("SEMIO_LANGUAGE");
-    expect(probesAfterBoot).toBe(0);
-    expect(machine.calls.filter(call => call === "launchctl bootstrap")).toHaveLength(1);
-    expect(machine.calls).not.toContain("launchctl kickstart");
-    expect((await installWorkerStatusV1(ports, plist("en"), "en", undefined, "defer")).action).toBe("pending");
-    expect(machine.calls.filter(call => call === "launchctl bootstrap")).toHaveLength(1);
-    expect(machine.calls).not.toContain("launchctl bootout");
-    machine.launchd.loaded = false;
-    rejectLoad = true;
-    const refused = await installWorkerStatusV1(ports, plist("en"), "en", undefined, "defer");
-    expect(refused).toMatchObject({action: "failed", loaded: false, identity: null});
-    expect(refused.notice.en).toContain("refused");
+    expect((await installWorkerStatusV1(machine.ports, plist("en"), "en")).action).toBe("installed");
+    const previous = join(machine.ports.directory, "previous");
+    mkdirSync(previous, {recursive: true}); writeFileSync(join(previous, "keep"), "untouched");
+    const before = readFileSync(target(machine.ports), "utf8"), calls = machine.calls.length;
+    machine.options.hostFile = hostFile;
+    const first = await installWorkerStatusV1(machine.ports, plist("de"), "de");
+    expect(first).toMatchObject({action: state, loaded: true, identity: {pid: 4242}, episode: {state, first: true}});
+    for (const text of [first.notice.en, first.notice.de]) {expect(text).toContain("/SemioFleetHost.app/Contents/MacOS/SemioFleetHost"); expect(text).toContain("identity/📜️script.ts ensure");}
+    const again = await installWorkerStatusV1(machine.ports, plist("de"), "de");
+    expect(again).toMatchObject({action: state, episode: {state, first: false, sinceMs: first.episode!.sinceMs}});
+    expect(machine.launchd.running).toBe(true);
+    expect(readFileSync(target(machine.ports), "utf8")).toBe(before);
+    expect(readFileSync(join(previous, "keep"), "utf8")).toBe("untouched");
+    expect(machine.calls.slice(calls).filter(call => /^(drain|launchctl (bootout|bootstrap|kickstart)|xcrun)/u.test(call))).toEqual([]);
+    machine.options.hostFile = "executable";
+    expect((await installWorkerStatusV1(machine.ports, plist("de"), "de")).action).toBe("installed");
+    expect(existsSync(join(machine.ports.directory, "episode.json"))).toBe(false);
   } finally {machine.dispose();}
 });
 
-test("missing required host never touches the running service or previous rollback slot",async()=>{
- const machine=fake();
- try{
-  expect((await installWorkerStatusV1(machine.ports,plist("en"),"en")).action).toBe("installed");
-  const previous=join(machine.ports.directory,"previous");mkdirSync(previous,{recursive:true});writeFileSync(join(previous,"keep"),"untouched");
-  const before=readFileSync(target(machine.ports),"utf8"),calls=machine.calls.length;machine.options.hostReady=false;
-  const result=await installWorkerStatusV1(machine.ports,plist("de"),"de");
-  expect(result.action).toBe("failed");expect(result.notice.en).toContain("identity/📜️script.ts");
-  expect(machine.launchd.running).toBe(true);expect(readFileSync(target(machine.ports),"utf8")).toBe(before);
-  expect(readFileSync(join(previous,"keep"),"utf8")).toBe("untouched");expect(machine.calls.slice(calls)).not.toContain("launchctl bootout");
- }finally{machine.dispose();}
+for (const [state, action] of [["grant-pending", "consent-pending"], ["missing", "host-missing"], ["not-applicable", "host-not-applicable"], ["built", "installed"], ["present", "installed"]] as const) test(`a host readiness record ${state} gives ${action}${action === "installed" ? ", draining the old service only after the new one lives" : " before anything is built, loaded or drained"}`, async () => {
+  const machine = fake();
+  try {
+    expect((await installWorkerStatusV1(machine.ports, plist("en"), "en")).action).toBe("installed");
+    const calls = machine.calls.length, record = {state, app: "/Users/worker & co/Library/Application Support/semio/fleet/host/SemioFleetHost.app", pending: ["documents-folder" as const], en: `record ${state} en.`, de: `record ${state} de.`};
+    const outcome = await installWorkerStatusV1({...machine.ports, hostState: async () => record}, plist("de"), "de");
+    expect(outcome.action).toBe(action);
+    if (action === "installed") {
+      const order = machine.calls.slice(calls).filter(call => ["launchctl bootstrap.life", "drain", "launchctl bootstrap"].includes(call));
+      expect(order).toEqual(["launchctl bootstrap.life", "drain", "launchctl bootstrap"]);
+      return;
+    }
+    expect(outcome).toMatchObject({identity: {pid: 4242}, episode: {state: action, first: true}});
+    expect(outcome.notice.en).toContain(record.en); expect(outcome.notice.de).toContain(record.de);
+    if (state === "grant-pending") for (const text of [outcome.notice.en, outcome.notice.de]) {expect(text).toContain(`${record.app}/Contents/MacOS/SemioFleetHost`); expect(text).toContain("/Users/worker & co/Documents ");}
+    expect(machine.calls.slice(calls).filter(call => /^(drain|launchctl (bootout|bootstrap|kickstart)|xcrun)/u.test(call))).toEqual([]);
+    expect(machine.launchd.running).toBe(true);
+    expect(readFileSync(target(machine.ports), "utf8")).toBe(plist("en"));
+  } finally {machine.dispose();}
 });
 
-test("the first rendered host must be executable",()=>{
- for(const row of hostCases){
-  const paths:string[]=[];
-  expect(workerStatusHostReadyV1(row.plist,path=>{paths.push(path);return row.ready;}),row.name).toBe(row.allow);
-  if(row.name==="host-ready")expect(paths[0]).toContain("/Users/A & B/");
- }
+test("the host preflight gives the state of every shared vector", () => {
+  for (const row of hostCases) {
+    const asked: string[] = [];
+    expect(workerStatusHostPreflightV1(row.plist, path => {asked.push(path); return row.file as WorkerStatusHostFileV1;}), row.name).toBe(row.expected as ReturnType<typeof workerStatusHostPreflightV1>);
+    if (row.name === "host-ready") expect(asked[0]).toContain("/Users/A & B/");
+  }
 });
 
-test("host readiness checks real file type and execute permissions",()=>{
- const root=mkdtempSync(join(tmpdir(),"worker-status-host-"));
- try{
-  const path=join(root,"SemioFleetHost.app","Contents","MacOS","SemioFleetHost"),agent=`<key>ProgramArguments</key><array><string>${path}</string></array>`;
-  expect(workerStatusHostReadyV1(agent)).toBe(false);
-  mkdirSync(dirname(path),{recursive:true});writeFileSync(path,"host");chmodSync(path,0o644);
-  expect(workerStatusHostReadyV1(agent)).toBe(false);
-  chmodSync(path,0o755);expect(workerStatusHostReadyV1(agent)).toBe(true);
- }finally{rmSync(root,{recursive:true,force:true});}
+test("the host file is told apart for real: missing, a folder, not executable, executable", () => {
+  const root = mkdtempSync(join(tmpdir(), "worker-status-host-"));
+  try {
+    const path = join(root, "SemioFleetHost.app", "Contents", "MacOS", "SemioFleetHost"), agent = `<key>ProgramArguments</key><array><string>${path}</string></array>`;
+    expect([workerStatusHostFileV1(path), workerStatusHostPreflightV1(agent)]).toEqual(["missing", "host-missing"]);
+    mkdirSync(path, {recursive: true});
+    expect([workerStatusHostFileV1(path), workerStatusHostPreflightV1(agent)]).toEqual(["not-executable", "host-not-executable"]);
+    rmSync(path, {recursive: true}); writeFileSync(path, "host"); chmodSync(path, 0o644);
+    expect([workerStatusHostFileV1(path), workerStatusHostPreflightV1(agent)]).toEqual(["not-executable", "host-not-executable"]);
+    chmodSync(path, 0o755);
+    expect([workerStatusHostFileV1(path), workerStatusHostPreflightV1(agent)]).toEqual(["executable", "ready"]);
+    expect(workerStatusHostFileV1(join(path, "below"))).toBe("missing");
+  } finally {rmSync(root, {recursive: true, force: true});}
+});
+
+test("a new service held by a pending consent is consent-pending: the old one keeps running, progress is shown, the probe stays loaded, it is reported once, and a granted consent is taken over", async () => {
+  const machine = fake();
+  try {
+    expect((await installWorkerStatusV1(machine.ports, plist("en"), "en")).action).toBe("installed");
+    machine.options.lifeHangs = true;
+    const from = machine.calls.length;
+    const pending = await installWorkerStatusV1(machine.ports, plist("de"), "de");
+    const {lifeMilliseconds, progressMilliseconds} = workerStatusLifecycleV1;
+    expect(pending).toMatchObject({action: "consent-pending", loaded: true, identity: {pid: 4242}, episode: {state: "consent-pending", first: true}});
+    expect(machine.progress).toHaveLength(Math.ceil(lifeMilliseconds / progressMilliseconds));
+    expect(machine.progress[1]).toContain(`${progressMilliseconds / 1000} s of at most ${lifeMilliseconds / 1000} s`);
+    const binary = "/Users/worker & co/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost";
+    for (const text of [pending.notice.en, pending.notice.de]) {expect(text).toContain(binary); expect(text).toContain("/Users/worker & co/Documents "); expect(text).toContain("/Users/worker & co/Documents/semio/");}
+    expect(pending.notice.en).toContain("Files and Folders"); expect(pending.notice.de).toContain("Dateien und Ordner");
+    expect(machine.launchd.running).toBe(true);
+    expect(readFileSync(target(machine.ports), "utf8")).toBe(plist("en"));
+    expect(machine.calls.slice(from)).not.toContain("drain");
+    expect(machine.life).toMatchObject({loaded: true, running: true});
+    const again = await installWorkerStatusV1(machine.ports, plist("de"), "de");
+    expect(again).toMatchObject({action: "consent-pending", episode: {first: false, sinceMs: pending.episode!.sinceMs}});
+    expect(machine.calls.slice(from).filter(call => call === "launchctl bootstrap.life")).toHaveLength(1);
+    writeFileSync(machine.life.marker!, "{}"); Object.assign(machine.life, {running: false, exit: 0});
+    const taken = await installWorkerStatusV1(machine.ports, plist("de"), "de");
+    expect(taken.action).toBe("installed");
+    expect(readFileSync(target(machine.ports), "utf8")).toBe(plist("de"));
+    expect(machine.calls.slice(from).filter(call => call === "launchctl bootstrap.life")).toHaveLength(1);
+    expect(machine.life.loaded).toBe(false);
+    expect(existsSync(join(machine.ports.directory, "life"))).toBe(false);
+    expect(existsSync(join(machine.ports.directory, "episode.json"))).toBe(false);
+  } finally {machine.dispose();}
+});
+
+test("a new service that ends without a sign of life fails and leaves the running one alone", async () => {
+  const machine = fake();
+  try {
+    expect((await installWorkerStatusV1(machine.ports, plist("en"), "en")).action).toBe("installed");
+    machine.options.lifeExits = true;
+    const from = machine.calls.length;
+    const failed = await installWorkerStatusV1(machine.ports, plist("de"), "de");
+    expect(failed).toMatchObject({action: "failed", identity: {pid: 4242}});
+    expect(failed.notice.en).toContain("(failed)"); expect(failed.notice.en).toContain("last exit code=1");
+    expect(machine.launchd.running).toBe(true);
+    expect(readFileSync(target(machine.ports), "utf8")).toBe(plist("en"));
+    expect(machine.calls.slice(from)).not.toContain("drain");
+    expect(machine.life.loaded).toBe(false);
+  } finally {machine.dispose();}
+});
+
+test("a successful change drains the old service only after the new one showed its sign of life", async () => {
+  const machine = fake();
+  try {
+    expect((await installWorkerStatusV1(machine.ports, plist("en"), "en")).action).toBe("installed");
+    const from = machine.calls.length;
+    expect((await installWorkerStatusV1(machine.ports, plist("de"), "de")).action).toBe("installed");
+    const order = machine.calls.slice(from).filter(call => ["launchctl bootstrap.life", "launchctl bootout.life", "drain", "launchctl bootstrap"].includes(call));
+    expect(order).toEqual(["launchctl bootstrap.life", "launchctl bootout.life", "drain", "launchctl bootstrap"]);
+  } finally {machine.dispose();}
+});
+
+test("a cancelled boot after the swap puts the previous service back and running before it rethrows", async () => {
+  const machine = fake();
+  try {
+    expect((await installWorkerStatusV1(machine.ports, plist("en"), "en")).action).toBe("installed");
+    machine.options.neverAnswers = true;
+    const controller = new AbortController(), interrupted = Error("cancelled");
+    const ports: WorkerStatusPortsV1 = {...machine.ports, sleep: async () => {
+      if (!controller.signal.aborted) {machine.options.neverAnswers = false; controller.abort(interrupted);}
+      controller.signal.throwIfAborted();
+    }};
+    await expect(installWorkerStatusV1(ports, plist("de"), "de", controller.signal)).rejects.toBe(interrupted);
+    expect(readFileSync(target(machine.ports), "utf8")).toBe(plist("en"));
+    expect(machine.launchd).toMatchObject({loaded: true, running: true});
+    expect(await workerStatusStateV1(machine.ports)).toMatchObject({action: "running"});
+    expect((await installWorkerStatusV1(machine.ports, plist("en"), "en")).action).toBe("unchanged");
+  } finally {machine.dispose();}
+});
+
+test("the script reports a blocked install once and a progress line on every later attempt, and the life verb writes only its own marker", async () => {
+  const machine = fake({lifeHangs: true}), worktree = mkdtempSync(join(tmpdir(), "worker-status-script-"));
+  try {
+    mkdirSync(join(worktree, ".cache", "f"), {recursive: true});
+    writeFileSync(join(worktree, ".cache", "f", "machine.json"), JSON.stringify({groupId: "g1"}));
+    const {progress: _, ...own} = machine.ports;
+    const run = async () => {
+      const lines: string[] = [], written: string[] = [];
+      const code = await runWorkerStatusScriptV1(["install"], new AbortController().signal, text => {written.push(text);}, line => {lines.push(line);}, {SEMIO_LANGUAGE: "en", SEMIO_WORKSPACE_ROOT: worktree}, {platform: "darwin", ports: own});
+      return {code, lines, result: JSON.parse(written.join(""))};
+    };
+    const first = await run(), second = await run();
+    expect([first.code, second.code]).toEqual([1, 1]);
+    for (const option of [["--defer-ready"], ["--wait"]]) expect(await runWorkerStatusScriptV1(["install", ...option], new AbortController().signal, () => {}, () => {}, {SEMIO_LANGUAGE: "en", SEMIO_WORKSPACE_ROOT: worktree}, {platform: "darwin", ports: own})).toBe(2);
+    expect(first.result.action).toBe("consent-pending");
+    expect(first.lines.filter(line => line.startsWith("Waiting for the sign of life"))).toHaveLength(Math.ceil(workerStatusLifecycleV1.lifeMilliseconds / workerStatusLifecycleV1.progressMilliseconds));
+    expect(first.lines.filter(line => line.includes("Files and Folders"))).toHaveLength(1);
+    expect(second.lines.filter(line => line.includes("Files and Folders"))).toHaveLength(0);
+    expect(second.lines.at(-1)).toMatch(/^Still consent-pending since \S+, reported before \/ Weiterhin consent-pending seit \S+, bereits gemeldet$/u);
+    const directory = join(worktree, "status"), marker = join(directory, "life", "0f5c8a52-3b1e-4d7a-9c2e-6a1b2c3d4e5f.json");
+    mkdirSync(dirname(marker), {recursive: true});
+    const life = (args: string[]) => runWorkerStatusScriptV1(["life", ...args], new AbortController().signal, () => {}, () => {}, {SEMIO_WORKER_STATUS_DIR: directory});
+    expect(await life([join(directory, "elsewhere.json")])).toBe(2);
+    expect(await life([marker, "more"])).toBe(2);
+    expect(await life([marker])).toBe(0);
+    expect(JSON.parse(readFileSync(marker, "utf8"))).toMatchObject({version: 1, pid: process.pid, implementation: workerStatusImplementationV1()});
+  } finally {machine.dispose(); rmSync(worktree, {recursive: true, force: true});}
 });

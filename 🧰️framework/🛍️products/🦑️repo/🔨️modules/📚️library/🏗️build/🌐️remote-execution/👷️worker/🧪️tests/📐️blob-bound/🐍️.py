@@ -1,5 +1,11 @@
 """📐️ Independent Python oracle of the worker's blob cache bound: the cache keeps at most the maximum, the work volume keeps the room every action slot needs (reserve plus one action per slot, the agent's disk rule), the host volume keeps the content store's hard reserve of the worker role (CAS7: the largest of reservePercent of the partition, reserveFloorBytes bounded by reserveFloorMaxPercent of it and the machine budget's host free floor, at most half of it); a volume that cannot be measured does not bound the cache. `python3 🐍️.py` rewrites the vectors, `--check` fails when they are stale."""
 import json,os,sys
+import importlib.util,pathlib
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixtures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixtures)
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 BUILD=os.path.join(HERE,"..","..","..","..")
@@ -37,6 +43,7 @@ def build():
 
 if __name__=="__main__":
     text=json.dumps(build(),indent=1)+"\n"
-    if "--check" in sys.argv:
-        if open(TARGET).read()!=text:sys.exit("stale vectors")
-    else:open(TARGET,"w").write(text)
+    try:
+        fixtures.expect_fixture(TARGET, text)
+    except fixtures.FixtureMismatch as mismatch:
+        sys.exit(str(mismatch))

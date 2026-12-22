@@ -5,40 +5,27 @@ import { JSDOM } from "jsdom";
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const fixture = read("🔣️.json"), schema = read("../🧬️schema/🔣️.json");
-const utf8 = new TextEncoder();
 
-test("portable text read contract preserves bounded Unicode and source identity", () => {
+test("portable text read contract preserves bounded Unicode across every chunk size", () => {
   expect(new Ajv2020({ strict: false }).compile(schema)(fixture)).toBe(true);
-  const bytes = utf8.encode(fixture.text.content);
-  expect(bytes.length).toBe(fixture.bounds.utf8Bytes);
-  let offset = 0;
-  for (const page of fixture.reads) {
-    expect(page.offset).toBe(offset);
-    const chunk = utf8.encode(page.text);
-    expect(chunk.length).toBeLessThanOrEqual(fixture.bounds.maxBytesPerTurn);
-    expect([...bytes.slice(page.offset, page.next)]).toEqual([...chunk]);
-    offset = page.next;
-  }
-  expect(offset).toBe(bytes.length);
-  expect(fixture.reads.map((row: { text: string }) => row.text).join("")).toBe(fixture.text.content);
-  expect(fixture.cancel.afterReads).toBeLessThan(fixture.reads.length);
-  expect(fixture.cancel.publish).toBe(false);
-  for (const stale of fixture.stale) {
-    expect(stale.owner !== fixture.source.owner || stale.epoch !== fixture.source.epoch).toBe(true);
-    expect(stale.publish).toBe(false);
+  const bytes = new TextEncoder().encode(fixture.text.content);
+  for (const chunk of fixture.chunks as number[]) {
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    let content = "";
+    for (let offset = 0; offset < bytes.length; offset += chunk) content += decoder.decode(bytes.subarray(offset, offset + chunk), { stream: true });
+    expect(content + decoder.decode()).toBe(fixture.text.content);
   }
 });
 
-test("independent XML parser preserves authored SVG text and affine baseline", () => {
-  const document = new JSDOM(fixture.svg.document, { contentType: "image/svg+xml" }).window.document;
-  const text = document.querySelector("text")!;
+test("independent XML serializer and parser preserve authored SVG text", () => {
+  const { window } = new JSDOM("<svg xmlns='http://www.w3.org/2000/svg'><text/></svg>", { contentType: "image/svg+xml" });
+  const authored = window.document.querySelector("text")!;
+  authored.textContent = fixture.text.content;
+  for (const [name, value] of [["x", fixture.text.x], ["y", fixture.text.y], ["font-size", fixture.text.size], ["font-family", fixture.text.family]]) authored.setAttribute(String(name), String(value));
+  const text = new window.DOMParser().parseFromString(new window.XMLSerializer().serializeToString(window.document), "image/svg+xml").querySelector("text")!;
   expect(text.textContent).toBe(fixture.text.content);
   expect(text.getAttribute("font-family")).toBe(fixture.text.family);
-  expect(Number(text.getAttribute("font-size"))).toBe(fixture.text.size);
-  expect(text.getAttribute("transform")).toBe(`matrix(${fixture.text.transform.join(" ")})`);
-  const [a, b, c, d, e, f] = fixture.text.transform;
-  const x = Number(text.getAttribute("x")), y = Number(text.getAttribute("y"));
-  expect([a * x + c * y + e, b * x + d * y + f]).toEqual(fixture.svg.baseline);
+  expect([Number(text.getAttribute("x")), Number(text.getAttribute("y")), Number(text.getAttribute("font-size"))]).toEqual([fixture.text.x, fixture.text.y, fixture.text.size]);
 });
 
 test("text capability binds every reply and cancellation to the full window authority", () => {
@@ -53,6 +40,5 @@ test("text capability binds every reply and cancellation to the full window auth
       expect(validate(missing)).toBe(false);
     }
   }
-  expect(cases.reply.text.content).toBe(fixture.text.content);
-  expect(cases.reply.text.transform).toEqual(fixture.text.transform);
+  expect(cases.reply.text).toMatchObject(fixture.text);
 });

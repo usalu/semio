@@ -1606,6 +1606,433 @@
     "report": true,
     "attempts": 3
    }
+  },
+  {
+   "name": "a start that waits for the macOS consent is reported once and never restarted",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": null,
+     "boot": {
+      "state": {
+       "phase": "consent-pending",
+       "ageMs": 60000,
+       "startedAgeMs": 7200000,
+       "reason": "3 starts in a row showed no sign of life"
+      }
+     }
+    },
+    "readyAgeMs": null,
+    "beatAgeMs": 7200000,
+    "lastHeardMs": 60000,
+    "memory": null
+   },
+   "expected": {
+    "state": "consent-pending",
+    "action": "operator",
+    "report": true,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "a reported consent wait is not reported again, however long it lasts",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": null,
+     "boot": {
+      "state": {
+       "phase": "consent-pending",
+       "ageMs": 60000,
+       "startedAgeMs": 7200000,
+       "reason": "3 starts in a row showed no sign of life"
+      }
+     }
+    },
+    "readyAgeMs": null,
+    "beatAgeMs": 7200000,
+    "lastHeardMs": 60000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-server",
+     "state": "consent-pending",
+     "atMs": 1799999400000,
+     "sinceMs": 1799992800000,
+     "attempts": 0,
+     "firstAttemptMs": null,
+     "lastAttemptMs": null,
+     "reportedMs": 1799827200000,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "consent-pending",
+    "action": "operator",
+    "report": false,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "a start the shim gave up on is restarted once",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": null,
+     "boot": {
+      "state": {
+       "phase": "start-hung",
+       "ageMs": 60000,
+       "startedAgeMs": 7200000,
+       "reason": "3 starts in a row showed no sign of life"
+      }
+     }
+    },
+    "readyAgeMs": null,
+    "beatAgeMs": 7200000,
+    "lastHeardMs": 60000,
+    "memory": null
+   },
+   "expected": {
+    "state": "start-hung",
+    "action": "restart-replica",
+    "report": false,
+    "attempts": 1
+   }
+  },
+  {
+   "name": "a hung start waits out the cool-down between two restarts",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": null,
+     "boot": {
+      "state": {
+       "phase": "start-hung",
+       "ageMs": 60000,
+       "startedAgeMs": 7200000,
+       "reason": "3 starts in a row showed no sign of life"
+      }
+     }
+    },
+    "readyAgeMs": null,
+    "beatAgeMs": 7200000,
+    "lastHeardMs": 60000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-server",
+     "state": "start-hung",
+     "atMs": 1799999400000,
+     "sinceMs": 1799992800000,
+     "attempts": 1,
+     "firstAttemptMs": 1799999400000,
+     "lastAttemptMs": 1799999400000,
+     "reportedMs": null,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "start-hung",
+    "action": "wait",
+    "report": false,
+    "attempts": 1
+   }
+  },
+  {
+   "name": "restarts of a hung start are not forgotten by the attempt window",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": null,
+     "boot": {
+      "state": {
+       "phase": "start-hung",
+       "ageMs": 60000,
+       "startedAgeMs": 7200000,
+       "reason": "3 starts in a row showed no sign of life"
+      }
+     }
+    },
+    "readyAgeMs": null,
+    "beatAgeMs": 7200000,
+    "lastHeardMs": 60000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-server",
+     "state": "start-hung",
+     "atMs": 1799999400000,
+     "sinceMs": 1799992800000,
+     "attempts": 1,
+     "firstAttemptMs": 1799971200000,
+     "lastAttemptMs": 1799971200000,
+     "reportedMs": null,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "start-hung",
+    "action": "restart-replica",
+    "report": false,
+    "attempts": 2
+   }
+  },
+  {
+   "name": "a start that still hangs after the last allowed restart stops the healer with one report",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": null,
+     "boot": {
+      "state": {
+       "phase": "start-hung",
+       "ageMs": 60000,
+       "startedAgeMs": 7200000,
+       "reason": "3 starts in a row showed no sign of life"
+      }
+     }
+    },
+    "readyAgeMs": null,
+    "beatAgeMs": 7200000,
+    "lastHeardMs": 60000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-server",
+     "state": "start-hung",
+     "atMs": 1799999400000,
+     "sinceMs": 1799992800000,
+     "attempts": 2,
+     "firstAttemptMs": 1799971200000,
+     "lastAttemptMs": 1799992800000,
+     "reportedMs": null,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "start-hang-limit",
+    "action": "operator",
+    "report": true,
+    "attempts": 2
+   }
+  },
+  {
+   "name": "a reported start hang limit is never reported or restarted again while it lasts",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": null,
+     "boot": {
+      "state": {
+       "phase": "start-hung",
+       "ageMs": 60000,
+       "startedAgeMs": 7200000,
+       "reason": "3 starts in a row showed no sign of life"
+      }
+     }
+    },
+    "readyAgeMs": null,
+    "beatAgeMs": 7200000,
+    "lastHeardMs": 60000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-server",
+     "state": "start-hang-limit",
+     "atMs": 1799999400000,
+     "sinceMs": 1799992800000,
+     "attempts": 2,
+     "firstAttemptMs": 1799712000000,
+     "lastAttemptMs": 1799748000000,
+     "reportedMs": 1799827200000,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "start-hang-limit",
+    "action": "operator",
+    "report": false,
+    "attempts": 2
+   }
+  }
+ ],
+ "restart": [
+  {
+   "name": "the record of the new agent says the readiness role is off: roles-off with its switch",
+   "detail": {
+    "before": 1,
+    "after": 2,
+    "ended": [
+     1
+    ],
+    "recordAgeMs": 3840000,
+    "restarted": true,
+    "readyState": "off",
+    "switch": "SEMIO_READY",
+    "failure": null
+   },
+   "expected": {
+    "event": "roles-off",
+    "switch": "SEMIO_READY"
+   }
+  },
+  {
+   "name": "another switch of the service environment is named as it is",
+   "detail": {
+    "before": 1,
+    "after": 2,
+    "ended": [
+     1
+    ],
+    "recordAgeMs": 3840000,
+    "restarted": true,
+    "readyState": "off",
+    "switch": "SEMIO_OWNER_POOL",
+    "failure": null
+   },
+   "expected": {
+    "event": "roles-off",
+    "switch": "SEMIO_OWNER_POOL"
+   }
+  },
+  {
+   "name": "a started readiness role is an attempt",
+   "detail": {
+    "before": 1,
+    "after": 2,
+    "ended": [
+     1
+    ],
+    "recordAgeMs": 3840000,
+    "restarted": true,
+    "readyState": "started",
+    "switch": null,
+    "failure": null
+   },
+   "expected": {
+    "event": "attempt",
+    "switch": null
+   }
+  },
+  {
+   "name": "a failed readiness role is an ordinary attempt that did not help, never roles-off",
+   "detail": {
+    "before": 1,
+    "after": 2,
+    "ended": [
+     1
+    ],
+    "recordAgeMs": 3840000,
+    "restarted": true,
+    "readyState": "failed",
+    "switch": null,
+    "failure": "Cannot find module x"
+   },
+   "expected": {
+    "event": "attempt",
+    "switch": null
+   }
+  },
+  {
+   "name": "a readiness role the new agent did not decide in time is an attempt, never roles-off",
+   "detail": {
+    "before": 1,
+    "after": 2,
+    "ended": [
+     1
+    ],
+    "recordAgeMs": 3840000,
+    "restarted": true,
+    "readyState": "unknown",
+    "switch": null,
+    "failure": null
+   },
+   "expected": {
+    "event": "attempt",
+    "switch": null
+   }
+  },
+  {
+   "name": "off without a known switch is no evidence",
+   "detail": {
+    "before": 1,
+    "after": 2,
+    "ended": [
+     1
+    ],
+    "recordAgeMs": 3840000,
+    "restarted": true,
+    "readyState": "off",
+    "switch": "SEMIO_OTHER",
+    "failure": null
+   },
+   "expected": {
+    "event": "attempt",
+    "switch": null
+   }
+  },
+  {
+   "name": "a gate that ended no agent restarted nothing",
+   "detail": {
+    "before": null,
+    "after": null,
+    "ended": [],
+    "recordAgeMs": null,
+    "restarted": false,
+    "reason": "no-agent"
+   },
+   "expected": {
+    "event": "attempt",
+    "switch": null
+   }
+  },
+  {
+   "name": "an answer without a readiness state is no evidence",
+   "detail": {
+    "before": 1,
+    "after": 2,
+    "ended": [
+     1
+    ],
+    "recordAgeMs": 3840000,
+    "restarted": true
+   },
+   "expected": {
+    "event": "attempt",
+    "switch": null
+   }
+  },
+  {
+   "name": "no answer at all is no evidence",
+   "detail": null,
+   "expected": {
+    "event": "attempt",
+    "switch": null
+   }
   }
  ]
 }

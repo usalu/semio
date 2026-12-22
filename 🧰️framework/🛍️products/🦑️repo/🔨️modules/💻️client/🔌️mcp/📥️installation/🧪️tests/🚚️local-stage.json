@@ -1,0 +1,6 @@
+[
+ {"name": "the server of the group publishes but never stages its own build", "machine": {"originId": "g1-server", "group": "g1"}, "stages": false},
+ {"name": "a worker trials published natives and never stages its own build", "machine": {"originId": "g1-m12", "group": "g1"}, "stages": false},
+ {"name": "the server of another group does not stage", "machine": {"originId": "g2-server", "group": "g1"}, "stages": false},
+ {"name": "a machine outside a fleet stages its own build", "machine": null, "stages": true}
+]

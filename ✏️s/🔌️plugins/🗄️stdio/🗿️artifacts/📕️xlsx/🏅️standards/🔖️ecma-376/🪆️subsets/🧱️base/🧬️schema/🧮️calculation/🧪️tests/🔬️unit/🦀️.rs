@@ -1102,6 +1102,7 @@ fn spill_reference_storage_round_trips_excel_formulas() {
 
 #[test]
 fn spill_references_use_only_the_refreshed_array_owner() {
+    use semio_s_artifact_stdio_xlsx_base_calculation::{recalculate_after_edit_with_refreshed_arrays, XlsxArrayFormulaRange};
     let source = include_str!("../../🎛️functions/🧪️tests/spill-reference-results.json");
     for row in serde_json::from_str::<Vec<serde_json::Value>>(source).unwrap() {
         let expression = row["formula"].as_str().unwrap();

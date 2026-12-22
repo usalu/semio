@@ -3,6 +3,7 @@
 //! Frames: the model is Z-up (`x` east, `y` north), glTF is Y-up (`x` right, `y` up, `-z` forward); [`y_up`] is the proper rotation `(x, y, z) -> (x, z, -y)`, so winding and
 //! handedness survive. The site node lifts by the site elevation, the building node moves to its origin, elevation and rotation about the vertical, the storey node lifts by its
 //! elevation above the building datum; element vertices are expressed relative to their storey, so the chain of node transforms reproduces the world placement of the solid.
+//! A storey node names its storey in `extras.layer`, the source layer a drawing of the scene groups by.
 //! 📎 https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#coordinate-system-and-units
 
 use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::gltf::document::{GltfMesh, GltfModel, GltfNode, GltfPrimitive};
@@ -128,7 +129,7 @@ pub fn build(snapshot: &ModelSnapshot, inferred: &ModelInference) -> (GltfModel,
             storeys.sort_by(|a, b| (a.1.level, a.0).cmp(&(b.1.level, b.0)));
             for (storey_id, storey) in storeys {
                 let elevation = levels.get(storey_id).map_or(0.0, |level| level.elevation);
-                let storey_node = tree.push(Some(building_node), spatial(label(&storey.name, storey_id), Some([0.0, elevation + 0.0, 0.0]), None, extras([("kind", text("storey")), ("id", text(storey_id)), ("name", text(&storey.name)), ("level", DslValue::int(i64::from(storey.level))), ("elevation", DslValue::float(elevation)), ("height", DslValue::float(storey.height))])));
+                let storey_node = tree.push(Some(building_node), spatial(label(&storey.name, storey_id), Some([0.0, elevation + 0.0, 0.0]), None, extras([("kind", text("storey")), ("id", text(storey_id)), ("name", text(&storey.name)), ("level", DslValue::int(i64::from(storey.level))), ("elevation", DslValue::float(elevation)), ("height", DslValue::float(storey.height)), ("layer", text(label(&storey.name, storey_id)))])));
                 for (id, solid) in by_storey.get(storey_id.as_str()).into_iter().flatten() {
                     let name = element_name(snapshot, id);
                     let mesh = mesh_of(snapshot, label(name, id), solid, elevation, &mut palette);

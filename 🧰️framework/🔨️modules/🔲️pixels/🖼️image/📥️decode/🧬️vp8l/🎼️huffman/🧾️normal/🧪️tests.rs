@@ -56,3 +56,27 @@
         assert_eq!(cursor.outcome(), Some(Err(NormalPreludeError::Truncated)));
         assert!(cursor.meta_lengths().is_none());
     }
+
+    #[test]
+    fn paged_normal_prefix_matches_imageio_fixture() {
+        use semio_framework_value::paged::PagedBytes;
+        let payload = [0x2f,0,0,0,0,0,0x40,0x12,0x1c,0xd1,0xff,0];
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🔣️normal-prefix.json")).unwrap();
+        let expected = &fixture["valid"][0];
+        let mut bytes = vec![0u8; 4110]; bytes[4094..4106].copy_from_slice(&payload);
+        let mut source = PagedBytes::<8192>::try_from_slice(&bytes).unwrap();
+        let grant = RetainedCloneGrant { maximum_items: 16, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 8192, maximum_depth: 64 };
+        let mut wallet = AuthoringWallet::new(grant, 100000);
+        {
+            let start = 4094 * 8 + 44; let end = 4094 * 8 + 92;
+            let (mut cursor, _) = wallet.run(grant, size_of::<PagedNormalPreludeCursor<'_,8192>>() as u64, |effect| PagedNormalPreludeCursor::admit(&source, start, end, 256, false, effect)).unwrap().unwrap().output.unwrap().unwrap().unwrap();
+            let denied = RetainedCloneGrant { maximum_depth: 1, ..grant };
+            assert!(wallet.run(denied, 2, |effect| cursor.advance(false, effect)).unwrap().unwrap().output.unwrap().unwrap().is_none());
+            while cursor.outcome().is_none() { wallet.run(grant, cursor.work_demand().unwrap(), |effect| cursor.advance(false, effect)).unwrap().unwrap().output.unwrap().unwrap().unwrap(); }
+            let prelude = cursor.outcome().unwrap().unwrap();
+            assert_eq!(u64::from(prelude.max_symbol), expected["max_symbol"].as_u64().unwrap());
+            assert_eq!(prelude.end_bit, 4094 * 8 + expected["end_prelude"].as_u64().unwrap() as usize);
+            for (index, value) in cursor.meta_lengths().unwrap().iter().enumerate() { assert_eq!(u64::from(*value), expected["meta_lengths"][index].as_u64().unwrap()); }
+        }
+        while !source.cold_retire_page(usize::MAX).unwrap().terminal {}
+    }

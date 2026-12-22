@@ -27,7 +27,8 @@
     "change-tile-label",
     "change-rule",
     "change-edge",
-    "change-solver"
+    "change-solver",
+    "restrict-slot"
   ],
   "examples": [
     {"id": "two-room-corridor", "label": {"en": "Two Rooms And A Corridor", "de": "Zwei Räume und ein Korridor"}, "slots": 3},

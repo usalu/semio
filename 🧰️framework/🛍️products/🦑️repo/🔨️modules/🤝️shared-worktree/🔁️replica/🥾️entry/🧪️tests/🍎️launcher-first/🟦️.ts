@@ -4,10 +4,12 @@ import {createHash} from "node:crypto";
 import {chmodSync,copyFileSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {extname,join} from "node:path";
+import {identityDigestV1} from "../../../../../📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/🟨️.mjs";
+import identity from "../../../../../📚️library/🏗️build/🏡️resident/🧪️tests/🔏️identity/🔣️.json" with {type:"json"};
 
 const sourceDirectory=join(import.meta.dirname,"..","..");
 
-const shimDirectory=(name:string):{home:string;entry:string;worktree:string;launcherLog:string;bunLog:string;run:(launcherBody:string|null,milliseconds?:number,marker?:"good"|"stale"|"none",options?:{environment?:Record<string,string>;version?:string})=>Promise<{code:number|null;output:string;launcherCalls:string[];bunCalls:string[]}>}=>{
+const shimDirectory=(name:string):{home:string;entry:string;worktree:string;launcherLog:string;bunLog:string;run:(launcherBody:string|null,milliseconds?:number,marker?:"good"|"stale"|"none"|"identity",options?:{environment?:Record<string,string>;version?:string})=>Promise<{code:number|null;output:string;launcherCalls:string[];bunCalls:string[]}>}=>{
  const home=mkdtempSync(join(tmpdir(),`shim-${name}-`)),entry=join(home,"entry"),worktree=join(home,"Documents","semio"),bin=join(home,".local","bin"),launcherPath=join(home,".local","share","semio","launcher","bin","repo"),cache=join(home,"Library","Caches","semio","runtimes","bun","aa");
  for(const directory of [entry,worktree,bin,join(home,".local","share","semio","launcher","bin"),cache])mkdirSync(directory,{recursive:true});
  const launcherLog=join(home,"launcher.log"),bunLog=join(home,"bun.log");
@@ -16,12 +18,12 @@ const shimDirectory=(name:string):{home:string;entry:string;worktree:string;laun
  writeFileSync(join(cache,"bun"),`#!/bin/sh\necho "$@" >> ${bunLog}\nexit 1\n`,{mode:0o755});
  writeFileSync(join(entry,"boot.mjs"),"// boot\n");writeFileSync(join(entry,"worktree"),worktree+"\n");
  copyFileSync(join(sourceDirectory,readdirSync(sourceDirectory).find(file=>extname(file)===".sh")!),join(entry,"boot.sh"));
- const run=async(launcherBody:string|null,milliseconds=3500,marker:"good"|"stale"|"none"="good",options:{environment?:Record<string,string>;version?:string}={})=>{
+ const run=async(launcherBody:string|null,milliseconds=3500,marker:"good"|"stale"|"none"|"identity"="good",options:{environment?:Record<string,string>;version?:string}={})=>{
   rmSync(launcherLog,{force:true});rmSync(bunLog,{force:true});
   if(launcherBody===null)rmSync(launcherPath,{force:true});else writeFileSync(launcherPath,`#!/bin/sh\nif [ "$1" = --version ]; then echo ${JSON.stringify(options.version??"")}; exit 0; fi\necho "root=$SEMIO_WORKSPACE_ROOT $@" >> ${launcherLog}\n${launcherBody}\n`,{mode:0o755});
   const access=join(home,"Library","Application Support","semio","access",createHash("sha256").update(readFileSync(join(entry,"worktree"),"utf8").trim()).digest("hex").slice(0,12));
   rmSync(access,{recursive:true,force:true});
-  if(marker!=="none"&&launcherBody!==null){mkdirSync(access,{recursive:true});writeFileSync(join(access,"launcher.json"),JSON.stringify({version:1,sha256:marker==="good"?createHash("sha256").update(readFileSync(launcherPath)).digest("hex"):"0".repeat(64)}));}
+  if(marker!=="none"&&launcherBody!==null){mkdirSync(access,{recursive:true});writeFileSync(join(access,"launcher.json"),JSON.stringify({version:1,sha256:marker==="good"?createHash("sha256").update(readFileSync(launcherPath)).digest("hex"):marker==="identity"?identityDigestV1(launcherPath,{platform:"darwin",run:()=>({status:0,output:identity.classify[0]!.text})}):"0".repeat(64)}));}
   const proc=Bun.spawn(["sh",join(entry,"boot.sh"),"run"],{stdout:"pipe",stderr:"pipe",cwd:"/",env:{PATH:"/usr/bin:/bin",HOME:home,SEMIO_BOOT_WATCHDOG_SECONDS:"2",...options.environment}});
   await Bun.sleep(milliseconds);
   proc.kill("SIGTERM");const code=await Promise.race([proc.exited,Bun.sleep(8000).then(()=>null)]);
@@ -104,13 +106,13 @@ test("a worktree folder the service shell may stat but not list (macOS Documents
  }finally{try{chmodSync(join(box.worktree,".cache","b"),0o755);}catch{}rmSync(box.home,{recursive:true,force:true});}
 },30_000);
 
-test("a runtime that shows no sign of life (no state.json write) is stopped by the watchdog with a bilingual reason and the next runtime is tried",async()=>{
+test("a launcher below Documents that shows no sign of life (no state.json write) is stopped by the watchdog and waits for the consent with a bilingual reason, no other runtime is tried",async()=>{
  const box=shimDirectory("watchdog");
  try{
   const result=await box.run("exec sleep 60",9000);
   expect(result.launcherCalls.length).toBeGreaterThanOrEqual(1);
-  expect(result.bunCalls.length).toBeGreaterThanOrEqual(1);
-  expect(result.output).toContain("showed no sign of life");expect(result.output).toContain("kein Lebenszeichen");
+  expect(result.bunCalls).toEqual([]);
+  expect(result.output).toContain("showed no sign of life");expect(result.output).toContain("kein Lebenszeichen");expect(result.output).toContain("(consent-pending)");
  }finally{rmSync(box.home,{recursive:true,force:true});}
 },30_000);
 
@@ -141,3 +143,22 @@ test("a seed launcher whose runtime path vanished with a rebuilt cache partition
   expect(existsSync(seeded)).toBe(false);expect(other.output).not.toContain("was restored");
  }finally{rmSync(box.home,{recursive:true,force:true});}
 },30_000);
+
+test("the shim names the launcher identity the consent probe wrote into the marker, for every class of designated requirement of the shared vectors, and a rebuilt launcher with the same certificate keeps the consent",async()=>{
+ const box=shimDirectory("identity");
+ try{
+  const codesign=join(box.home,".local","bin","codesign"),answer=join(box.home,"codesign.txt"),file=join(box.home,"binary");
+  writeFileSync(codesign,`#!/bin/sh\ncat ${answer}\n`,{mode:0o755});
+  for(const [index,row] of identity.classify.entries()){
+   writeFileSync(answer,row.text);writeFileSync(file,`bytes ${index}`);
+   const shim=Bun.spawnSync(["sh",join(box.entry,"boot.sh"),"identity-digest",file],{env:{PATH:"/usr/bin:/bin",HOME:box.home}});
+   const probe=identityDigestV1(file,{platform:"darwin",run:()=>({status:0,output:row.text})});
+   expect(shim.stdout.toString().trim(),row.name).toBe(probe!);
+   expect(probe===createHash("sha256").update(`bytes ${index}`).digest("hex"),row.name).toBe(row.expected!=="stable"&&row.expected!=="certificate");
+  }
+  writeFileSync(answer,identity.classify[0]!.text);
+  const launcher=join(box.home,".local","share","semio","launcher","bin","repo"),result=await box.run("exit 1",3500,"identity");
+  expect(identityDigestV1(launcher,{platform:"darwin",run:()=>({status:0,output:identity.classify[0]!.text})})).not.toBe(createHash("sha256").update(readFileSync(launcher)).digest("hex"));
+  expect(result.launcherCalls.length).toBeGreaterThanOrEqual(1);expect(result.bunCalls).toEqual([]);
+ }finally{rmSync(box.home,{recursive:true,force:true});}
+},20_000);

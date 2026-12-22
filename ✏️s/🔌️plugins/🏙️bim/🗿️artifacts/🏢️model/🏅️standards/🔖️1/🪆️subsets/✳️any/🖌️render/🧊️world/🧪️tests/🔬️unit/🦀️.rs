@@ -10,7 +10,7 @@ use semio_framework_value::{DslValue, ToValue};
 #[allow(unused_imports)]
 use std::collections::BTreeMap;
 use semio_s_artifact_bim_model_tests_5::render::world::instance;
-use semio_s_artifact_bim_model_tests_5::render::world::{scene, WorldView, ELEMENT_GRANULARITY, ELEMENT_DOMAIN, group_color, family_color, world_bounds, overview_orbit};
+use semio_s_artifact_bim_model_tests_5::render::world::{mesh_data, meshes_json, scene, WorldView, ELEMENT_GRANULARITY, ELEMENT_DOMAIN, group_color, family_color, world_bounds, overview_orbit};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::{parse_dsl, BIM_EXAMPLE_TEXT};
 use semio_framework_test_fixtures::fixture_text;
 
@@ -24,7 +24,7 @@ fn json(text: &str) -> serde_json::Value {
 
 fn scene_of(snapshot: &ModelSnapshot, orbit: Option<&store::Viewport3dOrbit>, hidden: &[String], selected: &[String]) -> World3dScene {
     let solids = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, snapshot, |inference| inference.element_solids.clone());
-    scene(snapshot, &solids, &WorldView { orbit, projection: &WorldProjectionConfig::default(), hidden_storeys: hidden, selected, hovered: &[] })
+    scene(snapshot, &solids, &WorldView { orbit, projection: &WorldProjectionConfig::default(), hidden_storeys: hidden, hidden_elements: &[], isolated_elements: &[], selected, hovered: &[] })
 }
 
 #[test]
@@ -65,6 +65,23 @@ fn mesh_arrays_are_consistent_and_coloured_per_vertex() {
     }
 }
 
+/// 🧵️ LAW: serialising one solid at a time writes the very bytes the whole value tree would, overlay entries last, and an empty scene is an empty array.
+#[test]
+fn the_mesh_array_equals_the_serialised_value_tree() {
+    let model = demo();
+    let solids = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, &model, |inference| inference.element_solids.clone());
+    let extras = [DslValue::object([("id".to_string(), DslValue::String("overlay".into())), ("data".to_string(), DslValue::object([("positions".to_string(), [0.0, 1.5, -2.0].to_value())]))])];
+    let tree: Vec<DslValue> = solids
+        .iter()
+        .map(|(id, solid)| DslValue::object([("id".to_string(), DslValue::String(id.clone())), ("data".to_string(), semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::Value::from(mesh_data(&model, solid))))]))
+        .chain(extras.iter().cloned())
+        .collect();
+    let array = meshes_json(&model, &solids, &extras);
+    assert_eq!(array, semio_framework_pack_json::to_json_string(&tree));
+    assert_eq!(json(&array).as_array().map(Vec::len), Some(solids.len() + 1));
+    assert_eq!(meshes_json(&model, &BTreeMap::new(), &[]), "[]");
+}
+
 #[test]
 fn a_solid_group_takes_the_colour_of_its_material() {
     let model = demo();
@@ -85,11 +102,9 @@ fn hidden_storeys_leave_their_elements_out() {
 }
 
 #[test]
-fn selection_marks_reach_instances_and_the_selection_lane() {
+fn selection_marks_reach_the_selection_lane_and_leave_the_instances_alone() {
     let scene = scene_of(&demo(), None, &[], &["w-north".to_string()]);
-    let instances = json(&scene.instances_json);
-    let selected: Vec<&str> = instances.as_array().expect("instances").iter().filter(|instance| instance["selected"] == true).map(|instance| instance["id"].as_str().expect("id")).collect();
-    assert_eq!(selected, vec!["w-north"]);
+    assert_eq!(scene.instances_json, scene_of(&demo(), None, &[], &[]).instances_json);
     assert_eq!(json(&scene.selection_json)["ids"], serde_json::json!(["w-north"]));
 }
 

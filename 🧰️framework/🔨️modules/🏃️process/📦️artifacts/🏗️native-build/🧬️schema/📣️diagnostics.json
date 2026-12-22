@@ -14,7 +14,10 @@
         "provenanceRechecking": "[cargo-provenance] rechecking retained file claims: {work} of {totalWork} files, {bytes} of {totalBytes} bytes",
         "provenanceReading": "[cargo-provenance] reading build records: {work} file operation(s), {bytes} of {totalBytes} bytes",
         "recipeReading": "[cargo-target-recipe] reading the target recipe inputs: {work} file operation(s), {bytes} of {totalBytes} bytes",
-        "jobserverRetirementFailed": "[repo cargo] warning: the job token pool could not be removed ({path}), the build result is kept: {reason}"
+        "jobserverRetirementFailed": "[repo cargo] warning: the job token pool could not be removed ({path}), the build result is kept: {reason}",
+        "compilerErrors": "[native-build] {count} compiler error(s):",
+        "compilerAdmissionExit": "[native-build] not a compile error: Cargo ended with status {count} only because units waited too long for compiler admission; the build runs again by itself unless something else failed",
+        "compilerErrorsTitle": "Compiler errors"
       },
       "de": {
         "diagnosticsHidden": "[cargo] {count} Diagnosezeile(n) nicht angezeigt",
@@ -25,7 +28,10 @@
         "provenanceRechecking": "[cargo-provenance] Zurückbehaltene Dateinachweise werden geprüft: {work} von {totalWork} Dateien, {bytes} von {totalBytes} Bytes",
         "provenanceReading": "[cargo-provenance] Build-Dateien werden gelesen: {work} Dateivorgang/-vorgänge, {bytes} von {totalBytes} Bytes",
         "recipeReading": "[cargo-target-recipe] Eingaben des Target-Rezepts werden gelesen: {work} Dateivorgang/-vorgänge, {bytes} von {totalBytes} Bytes",
-        "jobserverRetirementFailed": "[repo cargo] Warnung: der Jobtoken-Pool konnte nicht entfernt werden ({path}), das Build-Ergebnis bleibt erhalten: {reason}"
+        "jobserverRetirementFailed": "[repo cargo] Warnung: der Jobtoken-Pool konnte nicht entfernt werden ({path}), das Build-Ergebnis bleibt erhalten: {reason}",
+        "compilerErrors": "[native-build] {count} Compilerfehler:",
+        "compilerAdmissionExit": "[native-build] kein Compilerfehler: Cargo endete mit Status {count} nur, weil Einheiten zu lange auf die Compiler-Zulassung gewartet haben; der Build läuft von selbst erneut, sofern nichts anderes fehlgeschlagen ist",
+        "compilerErrorsTitle": "Compilerfehler"
       }
     }
   }

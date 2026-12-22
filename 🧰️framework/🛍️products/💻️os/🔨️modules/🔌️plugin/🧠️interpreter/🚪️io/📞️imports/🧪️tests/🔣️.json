@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "wit": "package semio:host-layout; interface imports { resource error; variant stream-error { last-operation-failed(error), closed, } type write-reply = result<_, stream-error>; type check-reply = result<u64, stream-error>; type clock-reply = option<u64>; record datetime { seconds: u64, nanoseconds: u32, } type seed = tuple<u64, u64>; type environment = list<tuple<string, string>>; resource terminal; type terminal-reply = option<terminal>; type begin-reply = result<u64, u32>; }",
+  "wit": "package semio:host-layout; interface imports { resource error; variant stream-error { last-operation-failed(error), closed, } type write-reply = result<_, stream-error>; type check-reply = result<u64, stream-error>; type clock-reply = option<u64>; record datetime { seconds: u64, nanoseconds: u32, } type seed = tuple<u64, u64>; type environment = list<tuple<string, string>>; resource terminal; type terminal-reply = option<terminal>; type begin-reply = result<u64, u32>; type actor-reply = s32; }",
   "cases": [
     {
       "operation": "clock",

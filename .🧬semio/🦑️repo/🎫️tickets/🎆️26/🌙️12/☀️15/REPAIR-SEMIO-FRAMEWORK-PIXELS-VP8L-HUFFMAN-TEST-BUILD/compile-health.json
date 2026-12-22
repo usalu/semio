@@ -4,15 +4,15 @@
  "family": "tests",
  "workspace": "Cargo.toml",
  "status": "broken",
- "revision": "tree-20261221T1200",
- "origin": "g1-m21",
- "atMs": 1797870447813,
- "digest": "ce6f66c5b8b96c9a",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m11",
+ "atMs": 1797909856190,
+ "digest": "ce5bf13b401cfc6e",
  "firstError": {
   "code": "E0433",
   "target": "lib:semio_framework_pixels_vp8l_huffman",
-  "message": "cannot find `entropy` in `crate`",
-  "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️dispatch/🧪️tests.rs",
-  "line": 54
+  "message": "cannot find `job` in `crate`",
+  "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️description/🦀️.rs",
+  "line": 79
  }
 }

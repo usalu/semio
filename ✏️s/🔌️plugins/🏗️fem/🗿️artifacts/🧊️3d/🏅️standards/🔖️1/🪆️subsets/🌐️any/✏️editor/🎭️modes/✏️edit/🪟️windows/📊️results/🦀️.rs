@@ -287,7 +287,7 @@ fn results_scene_with_visual(doc: &Fem3dSnapshot, window: &Fem3dResultsWindowCon
     scene.domain_id = Some(FEM3D_INTERACTION_DOMAIN.into());
     scene.domain_granularity_id = Some(FEM3D_GRANULARITY_NODE.into());
     scene.snapshot = visual.map(semio_s_artifact_fem_3d_editor_visual_job::editor::fem3d::session::visual_job::Fem3dPageVisualLease::snapshot);
-    semio_s_fem_app_surface::world_3d_surface(FEM3D_BODY_RESULTS, &scene, semio_plugin::surface_name(locale, "Results view", "Ergebnisansicht"))
+    semio_s_fem_app_surface::world_3d_surface(FEM3D_BODY_RESULTS, scene, semio_plugin::surface_name(locale, "Results view", "Ergebnisansicht"))
 }
 
 /// ⚠️ A solve that failed still shows the structure: the undeformed scene under a caption naming

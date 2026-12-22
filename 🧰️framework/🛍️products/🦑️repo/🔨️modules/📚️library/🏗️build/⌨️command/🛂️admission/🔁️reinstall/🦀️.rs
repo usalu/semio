@@ -166,7 +166,7 @@ fn install_note(log: Option<&SharedLog>, line: &str) {
 const FLIGHT: &str = "SEMIO_REPO_INSTALL_FLIGHT";
 
 /// 🔎 Whether a command line is the machine-wide install (`run repo-mcp:install` with any flags after it).
-pub(super) fn is_install(args: &[String]) -> bool {
+pub fn is_install(args: &[String]) -> bool {
     let words: Vec<&str> = POLICY["install"].as_array().expect("install words").iter().filter_map(Value::as_str).collect();
     args.len() >= words.len() && args.iter().zip(&words).all(|(argument, word)| argument == word)
 }

@@ -3,8 +3,9 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
 import { testPythonV1 } from "../../../../🧪️testing/🧰️toolchain/🟦️.ts";
-import { CATALOG_LANGUAGES_V1, LanguageTextErrorV1, bindCatalogV1, catalogHandleV1, defineCatalogV1, fallbackTextV1, handleTextV1, languageTextFindingsV1, onLanguageTextFindingV1, renderMessageV1, parseTemplateV1, placeholdersV1, qualifiedKeyV1, textV1, type LanguageCatalogV1 } from "../🟦️.ts";
+import { CATALOG_LANGUAGES_V1, LanguageTextErrorV1, bindCatalogV1, catalogHandleV1, defineCatalogV1, fallbackTextV1, handleTextV1, languageTextFindingsV1, onLanguageTextFindingV1, renderMessageV1, renderBoundedMessageV1, parseTemplateV1, placeholdersV1, qualifiedKeyV1, textV1, type LanguageCatalogV1 } from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
+import runtime from "../../../../../⚙️runtime/🗣️language/🧪️tests/🔣️.json" with { type: "json" };
 import corpus from "./🔣️.json" with { type: "json" };
 import corpusSchema from "./🧬️schema/🔣️.json" with { type: "json" };
 
@@ -116,4 +117,12 @@ test("a bespoke message table renders the neutral line for an unknown key and ke
   expect(renderMessageV1(table, "fleet.warning.new", "en", { origin: "m1" })).toBe("fleet.warning.new {origin=m1}");
   expect(renderMessageV1(table, "constructor", "en")).toBe("constructor");
   expect(fallbackTextV1("a.b")).toBe("a.b");
+});
+
+test("bounded texts follow the vectors shared with the Rust renderer", () => {
+  for (const row of runtime.bounded) {
+    const made = renderBoundedMessageV1({ "bounded.vector": { en: row.template } }, "bounded.vector", "en", row.values, row.maximum);
+    expect(made, row.name).toBe(row.expected);
+    expect(Array.from(made).length, row.name).toBeLessThanOrEqual(row.maximum);
+  }
 });

@@ -1,6 +1,6 @@
 //! 🏠️ Inference admission, publication and retained job lifecycle.
 use semio_framework_job::InteractiveJob;
-use crate::schema::snapshot::{cell_key, Grid3dSnapshot};
+use crate::schema::snapshot::{cell_key, Grid3dRestrictedCell, Grid3dSnapshot};
 use semio_s_plugin_wfc_engine as engine;
 use std::collections::BTreeMap;
 use crate::standards::v1::subsets::any::schema::inferences::*;
@@ -104,6 +104,19 @@ pub enum Grid3dInferenceStage {
     Complete,
 }
 
+/// 🎚️ Narrows the domain of one restricted cell to the named tiles; unknown tiles and cells outside the grid are ignored.
+pub(crate) fn restrict_domain(domains: &mut [engine::bitset::PatternSet], snapshot: &Grid3dSnapshot, tile_of: &BTreeMap<String, usize>, cell: &Grid3dRestrictedCell) {
+    if cell.x >= snapshot.width || cell.y >= snapshot.height || cell.z >= snapshot.depth {
+        return;
+    }
+    let index = (cell.z as usize * snapshot.height as usize + cell.y as usize) * snapshot.width as usize + cell.x as usize;
+    let Some(domain) = domains.get_mut(index) else { return };
+    domain.clear_all();
+    for tile in cell.tile_ids.iter().filter_map(|id| tile_of.get(id)) {
+        domain.set(engine::ids::PatternId::from_index(*tile), true);
+    }
+}
+
 /// 🧵️ Worker-owned parent transaction for grid3d compile, solve, restore and authoritative mapping.
 pub struct Grid3dInferenceJob {
     pub(crate) operation: semio_framework_job::Operation,
@@ -120,6 +133,7 @@ pub struct Grid3dInferenceJob {
     pub(crate) masked_bits: Vec<u64>,
     pub(crate) topology: Option<engine::grid3d::Grid3dTopology>,
     pub(crate) fixed: Vec<(engine::ids::NodeId, engine::ids::PatternId)>,
+    pub(crate) domains: Vec<engine::bitset::PatternSet>,
     pub(crate) checkpoint: Option<Vec<u8>>,
     pub(crate) restore: Option<engine::job::WfcRestore<engine::grid3d::Grid3dTopology>>,
     pub(crate) child: Option<engine::job::WfcJob<engine::grid3d::Grid3dTopology>>,
@@ -180,6 +194,7 @@ impl Grid3dInferenceJob {
             masked_bits,
             topology: None,
             fixed: Vec::new(),
+            domains: Vec::new(),
             checkpoint: request.checkpoint,
             restore: None,
             child: None,
@@ -216,13 +231,18 @@ impl Grid3dInferenceJob {
         }
     }
 
+    /// 🎚️ Bounded units the restricted domains take: one full domain per cell, then one per restriction.
+    fn domain_steps(&self) -> usize {
+        if self.snapshot.restricted.is_empty() { 0 } else { cell_count(&self.snapshot) + self.snapshot.restricted.len() }
+    }
+
     pub(crate) fn progress(&self) -> (usize, usize) {
         match self.stage {
             Grid3dInferenceStage::Tiles => (self.cursor, self.snapshot.tiles.len()),
             Grid3dInferenceStage::Rules | Grid3dInferenceStage::Model => (self.cursor, self.snapshot.rules.len()),
             Grid3dInferenceStage::Mask => (self.cursor, self.snapshot.masked.len()),
             Grid3dInferenceStage::Topology => (0, 1),
-            Grid3dInferenceStage::Fixed => (self.cursor, self.snapshot.pinned.len()),
+            Grid3dInferenceStage::Fixed => (self.cursor, self.snapshot.pinned.len() + self.domain_steps()),
             Grid3dInferenceStage::Restore | Grid3dInferenceStage::Solve => (0, 1),
             Grid3dInferenceStage::MapCommit => (self.cursor, cell_count(&self.snapshot)),
             Grid3dInferenceStage::EncodeCommit => (self.encoded_entries, self.encode_total),
@@ -348,17 +368,27 @@ impl Grid3dInferenceJob {
                         }
                     }
                     self.cursor += 1;
+                } else if self.cursor - self.snapshot.pinned.len() < self.domain_steps() {
+                    let step = self.cursor - self.snapshot.pinned.len();
+                    let cells = cell_count(&self.snapshot);
+                    if step < cells {
+                        self.domains.push(engine::bitset::PatternSet::new_full(self.tile_ids.len()));
+                    } else {
+                        restrict_domain(&mut self.domains, &self.snapshot, &self.tile_of, &self.snapshot.restricted[step - cells]);
+                    }
+                    self.cursor += 1;
                 } else {
+                    let initial = (!self.domains.is_empty()).then(|| std::mem::take(&mut self.domains));
                     let model = self.model.take().ok_or("grid3d-compiled-model-missing")?;
                     let topology = self.topology.take().ok_or("grid3d-compiled-topology-missing")?;
                     let fixed = std::mem::take(&mut self.fixed);
                     if let Some(checkpoint) = self.checkpoint.take() {
-                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology.clone(), self.snapshot.solver.job_config(), None, fixed, checkpoint)?);
+                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology.clone(), self.snapshot.solver.job_config(), initial, fixed, checkpoint)?);
                         self.topology = Some(topology);
                         self.stage = Grid3dInferenceStage::Restore;
                     } else {
                         self.topology = Some(topology.clone());
-                        self.child = Some(engine::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), None, fixed));
+                        self.child = Some(engine::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), initial, fixed));
                         self.stage = Grid3dInferenceStage::Solve;
                     }
                     self.cursor = 0;

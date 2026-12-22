@@ -168,6 +168,26 @@
             "group": "target",
             "order": 80
           }
+        },
+        "restrictedTileIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          },
+          "x-semio-ui": {
+            "widget": "reference",
+            "role": "target",
+            "label": {
+              "en": "Allowed tiles",
+              "de": "Erlaubte Kacheln"
+            },
+            "ref": {
+              "kind": "tile"
+            },
+            "group": "target",
+            "order": 90
+          }
         }
       },
       "x-semio-ui": {

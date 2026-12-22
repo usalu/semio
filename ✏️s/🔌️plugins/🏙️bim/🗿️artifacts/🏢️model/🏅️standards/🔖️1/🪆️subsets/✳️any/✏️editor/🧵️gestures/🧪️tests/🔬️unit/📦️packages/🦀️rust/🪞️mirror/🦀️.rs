@@ -80,6 +80,30 @@ pub mod editor {
                 pub mod tests;
             }
             #[path = "."]
+            pub mod corner {
+                #[cfg(test)]
+                #[path = "../../../../../📐️corner/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
+            #[path = "."]
+            pub mod matching {
+                #[cfg(test)]
+                #[path = "../../../../../🖌️match/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
+            #[path = "."]
+            pub mod wall_joins {
+                #[cfg(test)]
+                #[path = "../../../../../../🎮️commands/🤝️wall-joins/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
+            #[path = "."]
+            pub mod clipboard {
+                #[cfg(test)]
+                #[path = "../../../../../../📋️clipboard/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
+            #[path = "."]
             pub mod duplicate {
                 #[cfg(test)]
                 #[path = "../../../../../👯️duplicate/🧪️tests/🔬️unit/🦀️.rs"]

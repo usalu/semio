@@ -121,7 +121,7 @@ it("keeps the raster backing store intact on identical observations and retired 
     renderFrame: () => false, renderProgressJson: () => '{"pending":false,"completed":0,"total":0,"error":null}',
     cancelRender: noop, setCamera: noop, wheelScreen: noop, pointerDownScreen: noop, pointerMoveScreen: noop,
     pointerUpScreen: noop, pointerCancelScreen: noop, syncDocumentJson: noop, uploadLayerImage: noop,
-    uploadRasterImageKey: noop, setActiveUtility: noop, setBrushSize: noop, setBrushOpacity: noop,
+    uploadRasterImageKey: noop, shareRasterImageKey: () => false, releaseRasterImageKey: noop, holdsRasterImageKey: () => true, setActiveUtility: noop, setBrushSize: noop, setBrushOpacity: noop,
     syncInteraction: noop, setCanvasThemeJson: noop, cameraJson: () => cameraJson, setViewMode: noop,
     pickTargetsAtScreenJson: () => "[]", marqueeHitsJson: () => "[]", navigatorFitCameraJson: () => cameraJson,
     navigatorViewportOverlayJson: () => "{}", free: noop,
@@ -236,7 +236,7 @@ function fakeRasterSession(cameraJson: string): RasterWasmSession {
     renderFrame: () => false, renderProgressJson: () => '{"pending":false,"completed":0,"total":0,"error":null}',
     cancelRender: noop, setCamera: noop, wheelScreen: noop, pointerDownScreen: noop, pointerMoveScreen: noop,
     pointerUpScreen: noop, pointerCancelScreen: noop, syncDocumentJson: noop, uploadLayerImage: noop,
-    uploadRasterImageKey: noop, setActiveUtility: noop, setBrushSize: noop, setBrushOpacity: noop,
+    uploadRasterImageKey: noop, shareRasterImageKey: () => false, releaseRasterImageKey: noop, holdsRasterImageKey: () => true, setActiveUtility: noop, setBrushSize: noop, setBrushOpacity: noop,
     syncInteraction: noop, setCanvasThemeJson: noop, cameraJson: () => cameraJson, setViewMode: noop,
     pickTargetsAtScreenJson: () => "[]", marqueeHitsJson: vi.fn(() => "[]"), navigatorFitCameraJson: () => cameraJson,
     navigatorViewportOverlayJson: () => "{}", free: noop,
@@ -348,6 +348,34 @@ it("gates each Composite on the app tool until its scene catches up, while Pan o
   utility=null;overrideFor="panCanvas";pending=true;
   view.rerender(show("paintBrush"));
   expect(hosts.map(press)).toEqual([false,true]);
+});
+
+it("a drag commits the camera once at release and a wheel burst at most once per frame", async () => {
+  await uiI18n.changeLanguage("en");
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  const frames: FrameRequestCallback[] = [];
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
+  vi.stubGlobal("cancelAnimationFrame", () => {});
+  const actions: any[] = [];
+  const scene = { documentSyncJson: '{"schema":"raster.document","layers":[]}', assetsJson: "{}", cameraJson: '{"x":0,"y":0,"zoom":1}', selectionJson: "[]", activeUtility: "panCanvas", brushSize: 12, brushOpacity: 1, brushColor: "#000000", brushHardness: 1, paintTarget: "pixels" as const, maskValue: 255, fillTolerance: 24, editingOptions: { filterKind: "brightness" as const, filterAmount: 0, imageGrid: { x: 0, y: 0, width: 512, height: 512, bilinear: true } }, viewMode: "viewer" as const };
+  const view = render(<Paint2dHost node={{ type: "componentScene", surfaceId: "image", controllerId: "1", componentKind: "paint2d", paint2d: scene }} onAction={action => { actions.push(action); }} />);
+  const input = view.getByRole("application", { name: "Raster image" });
+  input.setPointerCapture = () => {};
+  input.hasPointerCapture = () => false;
+  await act(async () => {
+    input.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 1, button: 0, clientX: 10, clientY: 10 }));
+    for (let step = 1; step <= 5; step++) input.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, button: 0, clientX: 10 + step, clientY: 10 }));
+  });
+  expect(actions).toHaveLength(0);
+  await act(async () => input.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1, button: 0, clientX: 15, clientY: 10 })));
+  expect(actions.map(action => action.args.camera)).toEqual([{ x: -5, y: 0, zoom: 1 }]);
+  await act(async () => { for (let step = 0; step < 5; step++) input.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: -120 })); });
+  expect(actions).toHaveLength(2);
+  act(() => { for (const frame of frames.splice(0)) frame(0); });
+  expect(actions).toHaveLength(3);
+  expect(actions[2].args.camera.zoom).toBeGreaterThan(actions[1].args.camera.zoom);
+  act(() => { for (const frame of frames.splice(0)) frame(0); });
+  expect(actions).toHaveLength(3);
 });
 
 it("a Viewer image exposes camera navigation without editing controls", async () => {

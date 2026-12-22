@@ -19,12 +19,11 @@ maxActiveLines = 4000
 workspace = true
 
 [lib]
-path = "../../🦀️.rs"
+path = "🦀️.rs"
 
 [dependencies]
+semio-framework-pixels-raster = { path = "../../../../../🧱️raster/📦️packages/🦀️rust" }
 semio-framework-pixels-vp8l = { path = "../../../📦️packages/🦀️rust" }
-semio-framework-pixels-vp8l-huffman = { path = "../../../🎼️huffman/📦️packages/🦀️rust" }
-semio-framework-pixels-vp8l-entropy = { path = "../../../🎨entropy/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../🌱️value/📦️packages/🦀️rust" }
 
 [dev-dependencies]

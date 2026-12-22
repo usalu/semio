@@ -27,10 +27,23 @@ pub fn compute_gltf_inference(snapshot:&GltfSnapshot)->GltfGeometricInference {
 }
 impl protocol::Inference<GltfSnapshot> for GltfInference {
     fn infer(snapshot: &GltfSnapshot) -> Result<Self, semio_framework_value::ValueError> {
-        Ok({
-        Self { geometry: compute_gltf_inference(snapshot) }
-    
-        })
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &GltfSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        let mut refusal = None;
+        let projected = project_gltf_inference(snapshot, &mut |_, _| match checkpoint() {
+            Ok(()) => true,
+            Err(error) => {
+                refusal = Some(error);
+                false
+            }
+        });
+        let input = match projected {
+            Ok(input) => input,
+            Err(message) => return Err(refusal.unwrap_or_else(|| semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, message))),
+        };
+        Ok(Self { geometry: crate::standards::v2_0::subsets::any::schema::inferences::compute_gltf_inference_checkpointed(&input, checkpoint)? })
     }
 }
 

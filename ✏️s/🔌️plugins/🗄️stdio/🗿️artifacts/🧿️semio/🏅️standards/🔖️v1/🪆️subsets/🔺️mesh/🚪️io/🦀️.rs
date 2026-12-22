@@ -136,7 +136,7 @@ pub mod derived_composition {
             .schemas([crate::schema::semio_mesh_artifact_schema_descriptor()])
             .document_codec_bare::<SemioMeshSnapshot, crate::schema::mutations::SemioMeshMutation>(crate::schema::snapshot::STDIO_SEMIOMESH_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.semio", standard: StandardId("v1"), subset: SubsetId("mesh") })
             .subset_validators(std::slice::from_ref(validator_entry()))
-            .inferences([crate::schema::inferences::semio_mesh_artifact_inference_descriptor()]);
+            .snapshot_inference::<crate::schema::inferences::SemioMeshInference, _>(crate::schema::inferences::semio_mesh_artifact_inference_descriptor());
         builder
     }
 

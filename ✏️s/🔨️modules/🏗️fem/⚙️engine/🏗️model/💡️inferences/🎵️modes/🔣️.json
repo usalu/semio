@@ -1,0 +1,99 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/fem/modes/inference.json",
+  "title": "FemModesInference",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "modal",
+    "buckling"
+  ],
+  "properties": {
+    "modal": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "frequencyHz",
+          "displacements"
+        ],
+        "properties": {
+          "frequencyHz": {
+            "type": "number"
+          },
+          "displacements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/displacement"
+            }
+          }
+        }
+      }
+    },
+    "buckling": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sourceId",
+          "modes"
+        ],
+        "properties": {
+          "sourceId": {
+            "type": "string"
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "factor",
+                "displacements"
+              ],
+              "properties": {
+                "factor": {
+                  "type": "number"
+                },
+                "displacements": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/displacement"
+                  }
+                }
+              }
+            }
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "displacement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodeId",
+        "values"
+      ],
+      "properties": {
+        "nodeId": {
+          "type": "string"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 6,
+          "maxItems": 6
+        }
+      }
+    }
+  }
+}

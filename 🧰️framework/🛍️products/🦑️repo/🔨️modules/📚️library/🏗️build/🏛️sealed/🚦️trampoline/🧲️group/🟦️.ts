@@ -1,7 +1,7 @@
 import{spawn}from"node:child_process";
 import{join}from"node:path";
 import{fileURLToPath}from"node:url";
-import{createNxAuthorizerReadSessionV1,type NxAuthorizerReadSessionV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
+import{createNxAuthorizerReadSessionV1,releaseNxAuthorizerReadSessionV1,type NxAuthorizerReadSessionV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
 import{publicationSegmentedV1,type PublicationDueLikeV1}from"../../🔁️promoter/🎟️capacity/🟦️.ts";
 import{stageParallelOnHostV1}from"../../🔁️promoter/🎟️capacity/⚡️parallel/🟦️.ts";
 import{acquirePartitionGroupV1,partitionGroupV1,partitionUsableV1,releasePartitionPinV1}from"../../🔀️partition/📌️retention/🟦️.ts";
@@ -13,7 +13,7 @@ import{backgroundPromotionEnvironmentV1}from"../🌡️background/🟦️.ts";
 export function entrySessionV1(shared:NxAuthorizerReadSessionV1,due:PublicationDueLikeV1|undefined):Readonly<{session:NxAuthorizerReadSessionV1;release:()=>void}>{
  if(!publicationSegmentedV1(due))return{session:shared,release:()=>{}};
  const session=createNxAuthorizerReadSessionV1();
- return{session,release:()=>{session.files.clear();session.directories.clear();session.listings.clear();session.kinds.clear();}};
+ return{session,release:()=>releaseNxAuthorizerReadSessionV1(session)};
 }
 
 /** 🧲️ How many group promotions of one worker may be taken for good: the statuses of a promotion that leave a snapshot every command may run (a `drifted-served` answer is a peer's promotion still in flight and is no answer). */
@@ -53,7 +53,7 @@ export async function refreshSealedGroupV1(input:Readonly<{root:string;door:stri
      const rest=first.some(row=>"error" in row)||refused?[]:await promoteBatchV1(all.slice(1),run,ports.parallel(policy,admitted));
      const failed=[...first,...rest].find(row=>"error" in row);if(failed&&"error" in failed)throw failed.error;
      return 0;
-    }finally{generation.files.clear();generation.listings.clear();generation.kinds.clear();}
+    }finally{releaseNxAuthorizerReadSessionV1(generation);}
    });
    if(status!==0)return{status:"failed",rounds,promotions};
   }catch(error){if(input.signal.aborted)return{status:"cancelled",rounds,promotions};return{status:"failed",rounds,promotions};}

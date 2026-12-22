@@ -1,7 +1,7 @@
 //! 🧭️ Protocol and determinism: the preview and checkpoint limits, the fault, stage, preview and commit types, the sampler, search pulse and job config and the job random number generator. See [`super`].
 
 //#region 🧭️Protocol
-use super::{ObserveHeuristic, RestartSchedule, ValueSampler};
+use super::{NodeId, ObserveHeuristic, RestartSchedule, ValueSampler};
 
 pub(super) const PREVIEW_ITEM_LIMIT: usize = 256;
 
@@ -11,7 +11,7 @@ pub(super) const PREVIEW_TIME_INTERVAL_MS: u64 = 16;
 
 pub(super) const CHECKPOINT_INTERVAL: u64 = 64;
 
-pub(super) const CHECKPOINT_MAGIC: &[u8; 8] = b"SWFCJ003";
+pub(super) const CHECKPOINT_MAGIC: &[u8; 8] = b"SWFCJ004";
 
 pub const MAX_CHECKPOINT_BYTES: usize = 1 << 20;
 
@@ -21,7 +21,7 @@ const CHECKPOINT_HEADER_RNG_U64_FIELDS: usize = 4;
 
 const CHECKPOINT_HEADER_PROGRESS_U64_FIELDS: usize = 5;
 
-const CHECKPOINT_HEADER_COUNT_U64_FIELDS: usize = 5;
+const CHECKPOINT_HEADER_COUNT_U64_FIELDS: usize = 6;
 
 pub(super) const CHECKPOINT_HEADER_U64_FIELDS: usize = CHECKPOINT_HEADER_IDENTITY_U64_FIELDS + CHECKPOINT_HEADER_RNG_U64_FIELDS + CHECKPOINT_HEADER_PROGRESS_U64_FIELDS + CHECKPOINT_HEADER_COUNT_U64_FIELDS;
 
@@ -32,6 +32,8 @@ pub(super) const CHECKPOINT_TRAIL_ENTRY_BYTES: usize = 2 * size_of::<u32>();
 pub(super) const CHECKPOINT_DECISION_ENTRY_BYTES: usize = 2 * size_of::<u32>() + 5 * size_of::<u64>();
 
 pub(super) const CHECKPOINT_OBSERVED_ENTRY_BYTES: usize = 2 * size_of::<u32>();
+
+pub(super) const CHECKPOINT_SCOPE_ENTRY_BYTES: usize = size_of::<u32>();
 
 pub(super) const MAX_COMMIT_BYTES: usize = 1 << 20;
 
@@ -105,6 +107,24 @@ pub struct WfcCommit {
     pub observations: u64,
     pub compatibility_edges: u64,
     pub backtracks: u64,
+}
+
+/// 🧩️ The published result of a job: one entry per node, `None` where a scoped run left the node open.
+#[derive(Clone, Debug, PartialEq, Eq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue)]
+pub struct WfcPartialCommit {
+    pub assignment: Vec<Option<u32>>,
+    pub observations: u64,
+    pub compatibility_edges: u64,
+    pub backtracks: u64,
+}
+
+/// 🌊️ What the search is touching right now, borrowed from the job. `wave` holds the propagation sources since the last decision or preview, `backtrack` the cells restored since the last contradiction or preview.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WfcActivity<'a> {
+    pub active: Option<NodeId>,
+    pub wave: &'a [NodeId],
+    pub contradiction: Option<NodeId>,
+    pub backtrack: &'a [NodeId],
 }
 
 /// 👁️ What one headless [`WfcJob::advance_one`] unit did. `Collapsed` and `Discarded` are the

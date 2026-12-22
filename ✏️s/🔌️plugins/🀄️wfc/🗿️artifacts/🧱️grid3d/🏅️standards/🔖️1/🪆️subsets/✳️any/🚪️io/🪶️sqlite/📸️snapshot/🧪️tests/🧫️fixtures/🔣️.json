@@ -93,6 +93,17 @@
       "z": 0
     }
   ],
+  "restricted": [
+    {
+      "x": 1,
+      "y": 1,
+      "z": 2,
+      "tileIds": [
+        "mesh 🧬",
+        "child"
+      ]
+    }
+  ],
   "controlledAdmission": {
     "items": 1024,
     "cancelAfter": 256,

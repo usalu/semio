@@ -239,3 +239,20 @@ test("the three generate tasks of the closure are uncacheable on purpose and say
   expect(row.cacheable,task).toBe("no");expect(row.lookup,task).toBe("none");expect(row.bound,task).toContain("mutates-workspace");
  }
 });
+
+test("a staged restore that its proof refuses never touches the current output: the proof sees the staged roots, the output keeps its bytes until the local build replaces them",async()=>{
+ const store=directory("staged-proof"),one=machine(store);
+ const spec=(m:ReturnType<typeof machine>):SetupOutputV1=>({task:"staged",inputs:{lock:"z"},kind:"host",base:m.home,roots:["tree/a"]});
+ expect((await fleetSetupOutputV1(one.context,spec(one),async()=>{mkdirSync(join(one.home,"tree"),{recursive:true});writeFileSync(join(one.home,"tree","a"),"published");},{host:darwin,say:()=>{}})).published).toBe(true);
+ const two=machine(store),staged:string[]=[],lines:string[]=[];
+ mkdirSync(join(two.home,"tree"),{recursive:true});writeFileSync(join(two.home,"tree","a"),"current");
+ const outcome=await fleetSetupOutputV1(two.context,spec(two),async()=>{expect(readFileSync(join(two.home,"tree","a"),"utf8"),"the refused restore left the output as it was").toBe("current");writeFileSync(join(two.home,"tree","a"),"rebuilt");},{host:darwin,say:say(lines),environment:{SEMIO_LANGUAGE:"en"},
+  verifyStaged:async root=>{staged.push(readFileSync(join(root,"tree","a"),"utf8"));expect(root.startsWith(two.home)).toBe(false);return false;},verify:async()=>{throw Error("nothing was placed, so nothing is checked in place");}});
+ expect(staged).toEqual(["published"]);
+ expect(outcome.source).toBe("built");
+ expect(readFileSync(join(two.home,"tree","a"),"utf8")).toBe("rebuilt");
+ expect(lines.some(line=>line.includes("staged restore failed its proof"))).toBe(true);
+ const three=machine(store);
+ const accepted=await fleetSetupOutputV1(three.context,spec(three),async()=>{throw Error("an accepted restore builds nothing");},{host:darwin,say:()=>{},verifyStaged:async()=>true});
+ expect([accepted.source,readFileSync(join(three.home,"tree","a"),"utf8")],"the local rebuild replaced the refused record; an accepted restore places it").toEqual(["restored","rebuilt"]);
+});

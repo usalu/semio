@@ -299,20 +299,10 @@ if (in.emissive_cutoff.w >= 0.0 && in.color.a < in.emissive_cutoff.w) {
 }
 let n = normalize(in.normal);
 let v = normalize(globals.camera_position.xyz - in.world_position);
-if (globals.shadow.y > 0.5) {
-    if (!front_facing) {
-        discard;
-    }
-    var face_normal = normalize(cross(dpdx(in.world_position), dpdy(in.world_position)));
-    if (dot(face_normal, n) < 0.0) {
-        face_normal = -face_normal;
-    }
-    var svg_light = globals.ambient.rgb;
-    if (globals.material.w > 0.5) {
-        svg_light = svg_light + globals.sun.rgb * globals.sun.a * max(dot(face_normal, normalize(globals.light_dir.xyz)), 0.0);
-    }
-    let svg_color = svg_light * in.color.rgb + globals.material_emissive.rgb;
-    return vec4<f32>(world3d_svg_attachment_output(svg_color), in.color.a);
+let face_dx = dpdx(in.world_position);
+let face_dy = dpdy(in.world_position);
+if (globals.shadow.y > 0.5 && !front_facing) {
+    discard;
 }
 let metalness = clamp(in.flags.z, 0.0, 1.0);
 let normal_derivative = max(abs(dpdx(in.normal)), abs(dpdy(in.normal)));
@@ -322,6 +312,17 @@ let emissive = globals.material_emissive.rgb * globals.material.z + in.color.rgb
 var shadow_visibility = 1.0;
 if ((u32(in.flags.x) & 2u) != 0u) {
     shadow_visibility = world3d_shadow_visibility(in.world_position, in.clip_position.xy);
+}
+if (globals.shadow.y > 0.5) {
+    var face_normal = normalize(cross(face_dx, face_dy));
+    if (dot(face_normal, n) < 0.0) {
+        face_normal = -face_normal;
+    }
+    var neutral_light = globals.ambient.rgb * globals.ambient.a;
+    if (globals.material.w > 0.5) {
+        neutral_light = neutral_light + globals.sun.rgb * globals.sun.a * max(dot(face_normal, normalize(globals.light_dir.xyz)), 0.0) * shadow_visibility;
+    }
+    return vec4<f32>(world3d_svg_attachment_output(neutral_light * in.color.rgb + emissive), in.color.a);
 }
 let color = world3d_lighting(n, v, in.color.rgb, metalness, roughness, shadow_visibility) + emissive;
 return vec4<f32>(world3d_attachment_output(color), in.color.a);
@@ -352,7 +353,7 @@ pub fn world3d_painted_shader() -> String {
 /// varyings, the sampled albedo with its mask test, and the sampled alpha. Every anchor occurs EXACTLY once in the lit
 /// shader (law `every_painted_shader_edit_finds_its_anchor_in_the_lit_shader_once`) — an anchor that stopped matching once
 /// dropped the `lit_color` declaration silently and every GPU context refused the painted shader module.
-pub const WORLD3D_PAINTED_SHADER_EDITS: [(&str, &str); 6] = [
+pub const WORLD3D_PAINTED_SHADER_EDITS: [(&str, &str); 7] = [
     (
         "@group(1) @binding(1) var shadow_sampler: sampler_comparison;",
         "@group(1) @binding(1) var shadow_sampler: sampler_comparison;\n@group(2) @binding(0) var paint_map: texture_2d<f32>;\n@group(2) @binding(1) var paint_sampler: sampler;",
@@ -368,6 +369,7 @@ pub const WORLD3D_PAINTED_SHADER_EDITS: [(&str, &str); 6] = [
         "let color = world3d_lighting(n, v, in.color.rgb, metalness, roughness, shadow_visibility) + emissive;\nreturn vec4<f32>(world3d_attachment_output(color), in.color.a);",
         "let color = world3d_lighting(n, v, lit_color, metalness, roughness, shadow_visibility) + emissive;\nreturn vec4<f32>(world3d_attachment_output(color), sampled.a * in.color.a);",
     ),
+    ("neutral_light * in.color.rgb + emissive), in.color.a);", "neutral_light * lit_color + emissive), sampled.a * in.color.a);"),
 ];
 
 /// 🔦️ Samples the five owned authored surface roles through the canonical lighting shader.
@@ -406,7 +408,6 @@ pub fn world3d_authored_shader() -> String {
         shader = shader.replace("fn fs_main(in: VertexOutput, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {", &format!("fn fs_main(in: VertexOutput, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {{\nlet {name} = {expression};"));
     }
     shader = shader.replace("let sampled_normal = sampled_normal;", "");
-    shader = shader.replace("var face_normal = normalize(cross(dpdx(in.world_position), dpdy(in.world_position)));", "var face_normal = normalize(cross(q0, q1));");
     shader = shader.replace("@location(9) uv: vec2<f32>,", "@location(9) uv_base_metallic:vec4<f32>,\n@location(11) uv_normal_occlusion:vec4<f32>,\n@location(12) uv_emissive:vec2<f32>,\n@location(13) tangent:vec4<f32>,");
     shader = shader.replace("@location(10) emissive_cutoff: vec4<f32>,", "@location(10) emissive_cutoff: vec4<f32>,\n@location(15) surface_parameters:vec4<f32>,");
     shader = shader.replace("@location(5) uv: vec2<f32>,", "@location(5) uv: vec2<f32>,\n@location(6) surface_parameters:vec4<f32>,\n@location(7) uv_metallic_roughness:vec2<f32>,\n@location(8) uv_normal:vec2<f32>,\n@location(9) uv_occlusion:vec2<f32>,\n@location(10) uv_emissive:vec2<f32>,\n@location(11) tangent:vec4<f32>,");

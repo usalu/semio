@@ -180,6 +180,8 @@ impl<T: Topology + Clone + Send> InteractiveJob for WfcJob<T> {
             pop_owner!(self.state.changed_domains);
             pop_owner!(self.state.backtrack_path);
             pop_owner!(self.state.observed);
+            pop_owner!(self.state.scope);
+            pop_owner!(self.state.scope_marks);
             if self.state.entropy_heap.pop().is_some() || self.checkpoint_build.take().is_some() || self.commit_build.take().is_some() || self.completed_commit.take().is_some() {
                 return Ok(InteractiveJobCloseStep::Pending { progress: one });
             }
@@ -224,6 +226,8 @@ impl<T: Topology + Clone + Send> InteractiveJob for WfcJob<T> {
             && self.state.changed_domains.is_empty()
             && self.state.backtrack_path.is_empty()
             && self.state.observed.is_empty()
+            && self.state.scope.is_empty()
+            && self.state.scope_marks.is_empty()
             && self.checkpoint_build.is_none()
             && self.final_checkpoint.is_none()
             && self.commit_build.is_none()

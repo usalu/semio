@@ -15,7 +15,7 @@ use crate::modes::edit::windows::composite::transient;
 use crate::modes::edit::windows::composite::transient::{RasterCompositeWindowTransient, RasterStrokeToolState};
 use crate::RasterCommand;
 use crate::commands::work_app::RasterWorkApp;
-use semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::{PaintStroke as PaintStrokeLeaf, RasterBrush, RasterSelectionSpan, RasterStrokePoint, RASTER_STROKE_MAXIMUM_POINTS};
+use semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::{PaintStroke as PaintStrokeLeaf, RasterBrush, RasterSelectionSpan, RasterStrokePoint, RASTER_STROKE_MAXIMUM_LEAF_POINTS, RASTER_STROKE_MAXIMUM_POINTS};
 use semio_s_artifact_raster_raster_mutations::RasterMutation;
 use semio_s_artifact_raster_raster_model::{find_layer, layer_protection, layer_visible};
 use semio_s_artifact_raster_raster_model::RasterLayerNode;
@@ -59,8 +59,9 @@ pub fn raster_fault(code: &'static str) -> Fault {
 /// 📣️ The en/de notices of the raster tool refusals (design §20.12): strokes, fills, filters, transforms and the retained route.
 pub fn raster_fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
     use semio_ui_locale::LocalizedLabel;
-    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 19]> = std::sync::LazyLock::new(|| {
+    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 20]> = std::sync::LazyLock::new(|| {
         [
+            ("raster.paint.stroke-too-long", LocalizedLabel::native("The stroke grew past 131072 points and was discarded. Draw it in shorter strokes.", "Der Strich wurde länger als 131072 Punkte und deshalb verworfen. In kürzeren Strichen zeichnen.")),
             ("raster.stroke.phase-invalid", LocalizedLabel::native("This stroke step is not known.", "Dieser Strichschritt ist unbekannt.")),
             ("raster.stroke.window-required", LocalizedLabel::native("A streamed stroke needs an open composite window.", "Ein gestreamter Strich braucht ein geöffnetes Kompositionsfenster.")),
             ("raster.stroke.gesture-required", LocalizedLabel::native("A streamed stroke needs its press.", "Ein gestreamter Strich braucht seinen Tastendruck.")),
@@ -165,14 +166,11 @@ fn paint_tool_context(input: PaintToolContext) -> PaintToolContext {
     input
 }
 
-/// ➕️ `stroke` followed by `points`, up to [`RASTER_STROKE_MAXIMUM_POINTS`]; a point repeating the one before it adds
-/// nothing (a pointer resting inside one pixel samples it many times).
+/// ➕️ `stroke` followed by `points`; a point repeating the one before it adds nothing (a pointer resting inside one pixel
+/// samples it many times). No sample is cut off: a leaf past [`RASTER_STROKE_MAXIMUM_LEAF_POINTS`] is refused by its invariant.
 fn extended(mut stroke: RasterMutation, points: &[RasterStrokePoint]) -> RasterMutation {
     if let RasterMutation::PaintStroke(leaf) = &mut stroke {
         for point in points {
-            if leaf.points.len() >= RASTER_STROKE_MAXIMUM_POINTS {
-                break;
-            }
             if leaf.points.last() != Some(point) {
                 leaf.points.push(*point);
             }
@@ -289,7 +287,7 @@ impl GestureTool for RasterPaintTool {
     fn resume(state: &RasterStrokeToolState) -> Result<Self, ToolRefusal> {
         let definition = <paint_tool::PaintTool as semio_framework_machine::Machine>::definition();
         let persisted = semio_framework_machine::PersistedSnapshot { version: 1, fingerprint: definition.fingerprint, states: state.states.clone(), history: Vec::new(), done: false };
-        let leaf=RasterMutation::PaintStroke(state.stroke.clone());
+        let leaf=RasterMutation::PaintStroke(state.leaf());
         let snapshot = semio_framework_machine::restore::<paint_tool::PaintTool, semio_framework_machine::NoMigrations>(&persisted, PaintToolContext { stroke: Some(leaf.clone()) }, &[]).map_err(|_| ToolRefusal::Closed)?;
         let transaction = ToolTransaction::resume(state.transaction.clone(), vec![(RASTER_PAINT_TOOL_KEY.to_string(), leaf)]);
         let runner = ToolMachineRunner::resume(RASTER_PAINT_TOOL_ID, protocol::ActorId(state.authoring_seed.as_str().into()), PaintToolContext::default(), snapshot, Some(transaction), PaintToolHost)?;
@@ -325,7 +323,9 @@ impl GestureTool for RasterPaintTool {
         let transaction = transaction.filter(|transaction| transaction.state() == ToolTransactionState::Open)?;
         let (_, leaf) = transaction.entries().iter().find(|(key, _)| key == RASTER_PAINT_TOOL_KEY)?;
         let RasterMutation::PaintStroke(leaf)=leaf else{return None;};
-        Some(RasterStrokeToolState { gesture: self.press, states: semio_framework_machine::persist(&snapshot).states, authoring_seed: self.authoring_seed.into(), transaction: transaction.reference().clone(), stroke: leaf.clone(),preview:None })
+        let mut state = RasterStrokeToolState { gesture: self.press, states: semio_framework_machine::persist(&snapshot).states, authoring_seed: self.authoring_seed.into(), transaction: transaction.reference().clone(), stroke: leaf.clone(), pages: Vec::new(), refused: false, preview: None };
+        state.seal();
+        Some(state)
     }
 }
 
@@ -343,7 +343,7 @@ pub fn raster_tool_commit(tool: &str, authoring_seed: &str, stroke: RasterMutati
 /// `document` by the ONE rasterizer — a preview only this window sees, never history. `None` at rest or when the leaf
 /// does not apply. The caller retires the preview it renders.
 pub fn raster_stroke_preview(document: &RasterSnapshot, transient: &RasterCompositeWindowTransient) -> Option<RasterSnapshot> {
-    let leaf=RasterMutation::PaintStroke(transient.stroke.as_ref()?.stroke.clone());
+    let leaf=RasterMutation::PaintStroke(transient.stroke.as_ref().filter(|state|!state.refused)?.leaf());
     semio_s_artifact_raster_raster_mutations::text::apply_raster_mutation(document, &leaf).ok()
 }
 //#endregion 🛠️PaintTool
@@ -368,6 +368,11 @@ pub fn handle_in_window(payload: &PaintStroke, doc: &ArtifactView<'_, RasterSnap
         return Ok((Emit::default(), window.clone()));
     }
     let open = window.stroke.as_deref();
+    let incoming = payload.xs.len();
+    if !matches!(phase, GesturePhase::Abort(_) | GesturePhase::Once) && open.is_some_and(|state| Some(state.gesture.as_str()) == gesture && (state.refused || state.point_count() + incoming > RASTER_STROKE_MAXIMUM_LEAF_POINTS)) {
+        return Err(raster_fault("raster.paint.stroke-too-long"));
+    }
+    let open = open.filter(|state| !state.refused);
     let closing = |press: Option<&str>| press.map(str::to_string).or_else(|| window.closed.clone());
     if let (GesturePhase::Abort(_), Some(state), Some(press)) = (phase, open, gesture) {
         if state.gesture != press {

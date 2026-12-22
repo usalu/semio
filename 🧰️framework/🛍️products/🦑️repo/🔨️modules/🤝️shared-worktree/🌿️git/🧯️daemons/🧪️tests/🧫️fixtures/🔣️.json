@@ -2227,13 +2227,9 @@
     },
     "expect": {
      "repo": "/r",
-     "keep": 11,
-     "reap": [
-      {
-       "pid": 10,
-       "reason": "superseded"
-      }
-     ]
+     "keep": null,
+     "reap": [],
+     "defer": "unverified"
     }
    },
    {
@@ -2250,9 +2246,9 @@
     },
     "expect": {
      "repo": "/r",
-     "keep": 10,
+     "keep": null,
      "reap": [],
-     "defer": "single"
+     "defer": "unverified"
     }
    }
   ]

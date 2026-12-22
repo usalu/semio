@@ -1,10 +1,13 @@
 //! 👯️ The duplicate tools: copy, mirror and the linear and radial array. All of them act on the selected placed elements (or, when nothing is selected, the element under the first
 //! press, which they select) and write one mutation that creates records with ids minted from the authoring seed, so the result is one history row and the copies end up selected.
 //!
-//! * Copy: press the base point and drag, or click the base point and click the target; one `copy-elements` writes the vector.
-//! * Mirror: click the two points of the mirror line; one `mirror-elements` mirrors the elements where they stand, with control or command held on the second click it creates mirrored copies.
+//! * Copy: press the base point and drag, or click the base point and click the target; one `copy-elements` writes the vector. Every further click places another copy from the same base
+//!   until Escape.
+//! * Mirror: click the two points of the mirror line; one `mirror-elements` creates mirrored copies, with control or command held on the second click it mirrors the elements where they
+//!   stand.
 //! * Array: click the base point, click the point of the first copy (the spacing), move along that direction to show how many copies fit and click: one `array-elements` writes a linear pattern.
 //! * Radial array: click the centre, click the reference point, turn the pointer to show the step (5 degrees, 15 with shift) and click: one `array-elements` fills the circle with copies.
+//! * Either array also takes its copy count as a typed whole number once the second point is set.
 //!
 //! Every tool shows the plan outline of what it would create as ghosts, so the preview travels in the window transient like every other mark.
 
@@ -98,7 +101,7 @@ fn pick_ids(ctx: &ToolContext<'_>, pointer: &Pointer) -> (Vec<String>, Option<(S
 }
 
 /// 🎯️ The `(kind, id)` of every element the copies `1..=copies` of a mutation with `prefix` create, in creation order: the minted ids carry the kind of their source.
-fn minted_targets(ctx: &ToolContext<'_>, ids: &[String], prefix: &str, copies: u32) -> Vec<(String, String)> {
+pub(crate) fn minted_targets(ctx: &ToolContext<'_>, ids: &[String], prefix: &str, copies: u32) -> Vec<(String, String)> {
     let Ok(sources) = semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::sources(ctx.snapshot, ids) else { return Vec::new() };
     let kinds: Vec<Option<&'static str>> = sources.elements.iter().map(|source| kind_holding(ctx.snapshot, source).map(|row| row.kind)).collect();
     let mut targets = Vec::new();
@@ -129,7 +132,11 @@ impl Duplicate {
 
     fn finish(&mut self, ctx: &ToolContext<'_>, mutation: ModelMutation, targets: Vec<(String, String)>) -> Step {
         let step = Step::write(ctx, mutation);
-        self.reset();
+        if self.kind == Kind::Copy && step.refused.is_none() {
+            self.held = false;
+        } else {
+            self.reset();
+        }
         if step.refused.is_some() || targets.is_empty() {
             return step;
         }
@@ -189,7 +196,7 @@ impl Duplicate {
                 self.first = Some(at);
                 Step::default()
             }
-            (Kind::Mirror, Some(start), _) => return self.mirror(ctx, start, at, pointer.modifiers.subtractive()),
+            (Kind::Mirror, Some(start), _) => return self.mirror(ctx, start, at, !pointer.modifiers.subtractive()),
             (Kind::Array | Kind::Radial, Some(origin), None) => {
                 if !same(origin, at) {
                     self.second = Some(at);
@@ -248,7 +255,7 @@ impl Duplicate {
                 marks.push(Mark::path(&[first, current], false, Style::Guide));
             }
             (Kind::Radial, Some(reference)) => {
-                let step = radial_step(first, reference, current, false);
+                let step = radial_step(first, reference, current, self.pointer.is_some_and(|p| p.modifiers.shift));
                 let count = radial_count(step);
                 for copy in 1..=count.min(GHOSTS) {
                     let turn = step * f64::from(copy);
@@ -267,6 +274,15 @@ impl Duplicate {
 impl Tool for Duplicate {
     fn anchor(&self) -> Option<P> {
         self.first
+    }
+
+    fn line(&mut self, ctx: &mut ToolContext<'_>, line: &str) -> Option<Step> {
+        let count = line.trim().parse::<u32>().ok().filter(|count| (1..=MAX_COPIES).contains(count))?;
+        match (self.kind, self.first, self.second) {
+            (Kind::Array, Some(origin), Some(next)) => Some(self.array(ctx, ArrayPattern::Linear { count, spacing: point2([next[0] - origin[0], next[1] - origin[1]]) })),
+            (Kind::Radial, Some(center), Some(_)) => Some(self.array(ctx, ArrayPattern::Radial { count, center: point2(center), step: TAU / f64::from(count + 1) })),
+            _ => None,
+        }
     }
 
     fn event(&mut self, ctx: &mut ToolContext<'_>, event: &ToolEvent) -> Step {

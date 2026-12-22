@@ -1,8 +1,9 @@
 {
   "title": "Repair Semio Framework Process Lease Status Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-framework-process-lease-status` (Cargo.toml) no longer compiles its tests check at revision tree-20261222T0000: couldn't read `🧰️framework/🔨️modules/🏃️process/🔒️leases/📋️status/🧪️tests/🧫️fixtures/incompatible-writer.json`: No such file or directory (os error 2) (🧰️framework/🔨️modules/🏃️process/🔒️leases/📋️status/🧪️tests/🦀️.rs:45). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-native-storage-metadata -p semio-framework-native-storage-extent -p semio-native-build-component-pass -p semio-framework-process-stdio -p semio-framework-physical-lock -p semio-framework-process-lease-status -p semio-framework-process-lease-transaction -p semio-framework-process-identity -p semio-framework-tool-registry -p semio-framework-process-owned-child -p semio-framework-agent-sessions -p semio-framework-agent-sessions-tests -p semio-framework-filesystem-file-claims -p semio-framework-filesystem-folder-watch -p semio-framework-watch-policy -p semio-framework-event-log -p semio-framework-store-gate -p semio-framework-toml-syntax -p semio-framework-ecma-syntax -p semio-framework-rust-syntax -p semio-framework-pixels-gif -p semio-framework-pixels-png -p semio-framework-pixels-jpeg -p semio-framework-pixels-image`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "`semio-framework-process-lease-status` compiles its tests check again at revision tree-20261222T1200 (fleet compile health).",
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +14,20 @@
       "client": "claude-code",
       "checkpoint": "d9a463a0f42c75ed72c6c2bee94fc3a38980c230",
       "prompt": "`semio-framework-process-lease-status` (Cargo.toml) no longer compiles its tests check at revision tree-20261222T0000: couldn't read `🧰️framework/🔨️modules/🏃️process/🔒️leases/📋️status/🧪️tests/🧫️fixtures/incompatible-writer.json`: No such file or directory (os error 2) (🧰️framework/🔨️modules/🏃️process/🔒️leases/📋️status/🧪️tests/🦀️.rs:45). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-native-storage-metadata -p semio-framework-native-storage-extent -p semio-native-build-component-pass -p semio-framework-process-stdio -p semio-framework-physical-lock -p semio-framework-process-lease-status -p semio-framework-process-lease-transaction -p semio-framework-process-identity -p semio-framework-tool-registry -p semio-framework-process-owned-child -p semio-framework-agent-sessions -p semio-framework-agent-sessions-tests -p semio-framework-filesystem-file-claims -p semio-framework-filesystem-folder-watch -p semio-framework-watch-policy -p semio-framework-event-log -p semio-framework-store-gate -p semio-framework-toml-syntax -p semio-framework-ecma-syntax -p semio-framework-rust-syntax -p semio-framework-pixels-gif -p semio-framework-pixels-png -p semio-framework-pixels-jpeg -p semio-framework-pixels-image`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-22 12:38:58",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "f7277870b18d964408cebef473913eea67e1f6ed",
+      "summary": "`semio-framework-process-lease-status` compiles its tests check again at revision tree-20261222T1200 (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/REPAIR-SEMIO-FRAMEWORK-PROCESS-LEASE-STATUS-TEST-BUILD/compile-health.json"
+        }
+      ]
     }
   ]
 }

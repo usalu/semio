@@ -29,6 +29,7 @@ export interface Wfc3dSlotPatch {
   width: number | null;
   height: number | null;
   depth: number | null;
+  restrictedTileIds: string[] | null;
   pinnedTileId: Wfc3dOptional<string> | null;
 }
 

@@ -27,3 +27,14 @@
 - Test `plugin_graph_manifest_lists_exactly_the_widget_kinds` in `A/🧬️schema/🧪️tests/🔬️unit/🦀️.rs` (mounted by `semio-s-artifact-flow-flow-inferences`) compares them with `Widget::variants()`.
 
 ## Compile and test results
+**No Rust compile or test of these changes has run. Everything above is unverified by the compiler.**
+
+- `repo cargo … check`: `Repository Cargo ingress unavailable: the installed repo is older than the checkout's Cargo contract … [stale-binary-contract]`.
+- `repo test-rust …plugin_graph_manifest_lists_exactly_the_widget_kinds`: same refusal, `Cargo exited with code 2 before the selected test binary reported results.`
+- `repo fleet run cargo check --on=any`: `no worker could take the operation: Fleet observation exceeded 8000 ms …`.
+- `repo test-file` on the editor `source-contract/🟦️.ts`: no runner rule for that file, nothing ran.
+- `repo run repo-mcp:install` (2 tries): 1st failed on `let chains are only allowed in Rust 2024` in `semio-framework-capacity-decision`; after that was fixed, 2nd failed on compile errors in `semio-framework-repo-test-file-plan` (4) and `semio-framework-repo-fleet-status-reader-context` (1), in-progress repo tooling that was not touched.
+
+Once `repo` is reinstalled, check and test: `semio-s-artifact-flow-flow-editor`, `-unit-tests`, `-inferences`, and the five extension crates.
+
+Outside the Flow plugin, one line changed to unblock the install: `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🦀️.rs` line 262, a let chain rewritten as nested `if`, same behaviour.

@@ -12,7 +12,7 @@ const root = (() => { let at = import.meta.dir; while (!existsSync(join(at, "nx.
 const lane = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/", ID = "unit-cache-lanes";
 const domain = () => buildSchedulingV1().domains.find((row) => row.id === ID)!;
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
-const file = (path: string, text: string) => ({path, sha256: sha(text), base64: Buffer.from(text).toString("base64"), imports: {}});
+const file = (path: string, text: string) => ({path, sha256: sha(text), size: Buffer.byteLength(text), imports: {}});
 const oracle = join(import.meta.dir, "../🐍️oracle/🐍️.py");
 const skipped = new Set(["node_modules", "target", ".cache", "dist", "🗑️generated"]);
 const scan = (folder: string): string[] => readdirSync(join(root, folder), {withFileTypes: true}).flatMap((entry) => entry.isDirectory() ? (skipped.has(entry.name) ? [] : scan(folder + "/" + entry.name)) : /\.(ts|mjs)$/u.test(entry.name) && /🧵️lane\/(🏊️pool|📤️retention)\//u.test(readFileSync(join(root, folder, entry.name), "utf8")) ? [folder + "/" + entry.name] : []);

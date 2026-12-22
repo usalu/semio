@@ -366,6 +366,9 @@ where P:Clone+ToValue+FromValue+ArtifactPack+semio_os_store_text_io::ArtifactSto
     async fn document_pack_bytes(&self) -> Result<Vec<u8>, VcsError> {
         ReferenceSpaceMember::document_pack_bytes(&self.0).await
     }
+    async fn document_json(&self) -> Result<String, VcsError> {
+        ReferenceSpaceMember::document_json(&self.0).await
+    }
     async fn envelope_pack_bytes(&self) -> Result<Vec<u8>, VcsError> {
         ReferenceSpaceMember::envelope_pack_bytes(&self.0).await
     }

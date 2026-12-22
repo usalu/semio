@@ -60,6 +60,19 @@ export interface BitmapPinnedPixel {
   color: number;
 }
 
+/** 🚧️ One palette colour a partially collapsed output cell may still take. */
+export interface BitmapRestrictedPixel {
+  x: number;
+  y: number;
+  color: number;
+}
+
+/** 📍️ The address of one output cell. */
+export interface BitmapPixel {
+  x: number;
+  y: number;
+}
+
 export interface BitmapSnapshot {
   /** 🧬️ @state artifact */
   schema: string;
@@ -75,6 +88,8 @@ export interface BitmapSnapshot {
   model: BitmapOverlappingModel;
   /** 📍️ @state artifact */
   pinned: BitmapPinnedPixel[];
+  /** 🚧️ @state artifact */
+  restricted: BitmapRestrictedPixel[];
 }
 
 /** 📌️ A pin's canonical id-key — pins carry no author-visible id, so coordinates are the key. */

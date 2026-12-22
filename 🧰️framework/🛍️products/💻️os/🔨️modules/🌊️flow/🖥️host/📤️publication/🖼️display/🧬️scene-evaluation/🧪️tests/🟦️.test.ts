@@ -10,7 +10,7 @@ test("validates a display envelope with the independent math result", () => {
   const values = math.rows.find(row => row.id === "add")!;
   const input = values.input as { a: ReturnType<typeof number>; b: ReturnType<typeof number> };
   const evaluated = number(add(input.a.value, input.b.value));
-  expect(evaluated).toEqual(values.output.sum);
+  expect(evaluated).toEqual(values.output.sum! as typeof evaluated);
 
   const envelope = {
     version: 1,

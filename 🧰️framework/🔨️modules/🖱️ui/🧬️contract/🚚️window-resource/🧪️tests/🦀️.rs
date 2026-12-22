@@ -15,6 +15,10 @@ fn window_resource_addresses_have_distinct_request_and_response_keys() {
     let schema = include_str!("../🧬️schema/🔣️.json");
     assert!(schema.contains(&format!("\"requestAction\": \"{WINDOW_RESOURCE_REQUEST_ACTION_ID}\"")));
     assert!(schema.contains(&format!("\"requestOwnerArgument\": \"{WINDOW_RESOURCE_REQUEST_OWNER_ARG}\"")));
+    assert!(schema.contains(&format!("\"contentBodyKey\": \"{WINDOW_RESOURCE_CONTENT_BODY_KEY}\"")));
+    assert!(schema.contains(&format!("\"contentBatchBytes\": {WINDOW_RESOURCE_CONTENT_BATCH_BYTES}")));
+    assert!(schema.contains(&format!("\"contentBatchResources\": {WINDOW_RESOURCE_CONTENT_BATCH_RESOURCES}")));
+    assert!(schema.contains(&format!("\"contentSupportOffset\": {WINDOW_RESOURCE_CONTENT_SUPPORT_OFFSET}")));
 }
 
 #[test]

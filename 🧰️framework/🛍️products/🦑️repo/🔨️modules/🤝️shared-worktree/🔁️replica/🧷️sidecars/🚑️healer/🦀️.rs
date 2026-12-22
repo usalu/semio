@@ -74,6 +74,12 @@ pub fn wedged(status: &Value, rule: &Value) -> Option<i64> {
     if status["boot"]["facts"]["beat"]["ageMs"].as_i64().is_some_and(|age| age < limit) { None } else { Some(health) }
 }
 
+/// ⏳️ The start hang phase of a peer as `healStartHangV1`: its boot phase when it is one of `startHangPhases`, else `None`.
+pub fn start_hang<'a>(status: &'a Value, policy: &Value) -> Option<&'a str> {
+    let phase = status["boot"]["state"]["phase"].as_str()?;
+    policy["startHangPhases"].as_array().into_iter().flatten().any(|row| row.as_str() == Some(phase)).then_some(phase)
+}
+
 /// 🩺️ The plan of one round as `healPlanV1`: per peer the first applicable, allowed action out of its cool-down, within the hourly budget.
 pub fn plan(input: &Value, policy: &Value, mesh: &Value) -> Vec<Value> {
     let (now, rule) = (input["nowMs"].as_i64().unwrap_or(0), &policy["actions"]);
@@ -104,12 +110,13 @@ pub fn plan(input: &Value, policy: &Value, mesh: &Value) -> Vec<Value> {
             for row in &zombies { *parents.entry(row["ppid"].as_i64().unwrap_or(0)).or_default() += 1; }
             if parents.values().any(|count| *count >= threshold("reap-zombies", "minimum")) { candidates.push(("reap-zombies", json!([]), "heal.reap-zombies", strings(&[("peer", origin.clone()), ("count", zombies.len().to_string())]))); }
             if status["orphans"].as_i64().unwrap_or(0) >= threshold("end-orphans", "minimum") { candidates.push(("end-orphans", json!([]), "heal.end-orphans", strings(&[("peer", origin.clone()), ("count", status["orphans"].as_i64().unwrap_or(0).to_string())]))); }
-            if let Some(health) = wedged(status, &rule["restart-wedged"]) {
+            let hung = start_hang(status, policy).is_some();
+            if let Some(health) = wedged(status, &rule["restart-wedged"]).filter(|_| !hung) {
                 let minutes = (health / 60_000).to_string();
                 if input["history"][format!("{origin}|restart-wedged")].as_i64().is_some_and(|last| now - last >= threshold("rebaseline", "settleMilliseconds")) { candidates.push(("rebaseline", json!([]), "heal.rebaseline", strings(&[("peer", origin.clone()), ("minutes", minutes.clone())]))); }
                 candidates.push(("restart-wedged", json!([]), "heal.restart-wedged", strings(&[("peer", origin.clone()), ("minutes", minutes)])));
             }
-            if !alive && (age.is_none_or(|age| age >= threshold("restart-replica", "attestStaleMilliseconds")) || stalled.is_some_and(|stalled| stalled >= threshold("restart-replica", "attestStaleMilliseconds"))) { candidates.push(("restart-replica", json!([]), "heal.restart-replica", strings(&[("peer", origin.clone()), ("minutes", minutes.clone())]))); }
+            if !hung && !alive && (age.is_none_or(|age| age >= threshold("restart-replica", "attestStaleMilliseconds")) || stalled.is_some_and(|stalled| stalled >= threshold("restart-replica", "attestStaleMilliseconds"))) { candidates.push(("restart-replica", json!([]), "heal.restart-replica", strings(&[("peer", origin.clone()), ("minutes", minutes.clone())]))); }
             if let (Some(pinned), Some(digest), false) = (input["pinned"].as_str(), target["attest"]["digest"].as_str(), alive) {
                 match adopt_verdict(target, pinned, input["pinnedBootVersion"].as_i64(), &rule["adopt-code"]) {
                     Some("boot") => candidates.push(("adopt-code", json!([pinned]), "heal.adopt-boot", strings(&[("peer", origin.clone()), ("running", status["bootVersion"].as_i64().unwrap_or(0).to_string()), ("pinned", input["pinnedBootVersion"].as_i64().unwrap_or(0).to_string())]))),
@@ -123,7 +130,7 @@ pub fn plan(input: &Value, policy: &Value, mesh: &Value) -> Vec<Value> {
             }
         }
         let escalate_after = threshold("escalate", "attestStaleMilliseconds");
-        if !alive && (age.is_none_or(|age| age >= escalate_after) || stalled.is_some_and(|stalled| stalled >= escalate_after)) {
+        if !alive && start_hang(&target["status"], policy).is_none() && (age.is_none_or(|age| age >= escalate_after) || stalled.is_some_and(|stalled| stalled >= escalate_after)) {
             let prefix = format!("{origin}|");
             let mut tried: Vec<String> = input["history"].as_object().into_iter().flatten().filter_map(|(key, _)| key.strip_prefix(prefix.as_str())).filter(|action| *action != "escalate").map(str::to_owned).collect();
             tried.sort();

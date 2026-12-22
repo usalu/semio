@@ -1,0 +1,27 @@
+[
+  {
+    "name": "revoked before input or child",
+    "when": "before",
+    "stop": "lease"
+  },
+  {
+    "name": "revoked after child settles",
+    "when": "settled",
+    "stop": "lease"
+  },
+  {
+    "name": "revoked during transfer",
+    "when": "during",
+    "stop": "lease"
+  },
+  {
+    "name": "independent caller cancellation during transfer",
+    "when": "during",
+    "stop": "caller"
+  },
+  {
+    "name": "successful admitted transfer",
+    "when": "normal",
+    "stop": "none"
+  }
+]

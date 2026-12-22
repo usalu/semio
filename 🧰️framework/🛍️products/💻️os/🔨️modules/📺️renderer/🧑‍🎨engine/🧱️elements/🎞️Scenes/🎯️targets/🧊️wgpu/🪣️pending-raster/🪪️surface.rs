@@ -11,6 +11,7 @@ pub struct OwnedRasterAdmission {
     id: Option<String>,
     fifo: Option<Box<semio_renderer_wgpu_raster_decode::RasterFifoSlots>>,
     surface: Option<PendingRasterSurface>,
+    boxed: Option<Box<PendingRasterSurface>>,
     retirement: Option<PendingRasterSurfaceRetirement>,
     published: Option<AdmittedSurfaceToken>,
     closing: bool,
@@ -35,9 +36,10 @@ fn admission_demand(owner: Option<&OwnedRasterAdmission>, id: &str) -> (Retireme
             else { (RetirementDemand { copy_bytes: size_of::<Option<OwnedRasterAdmission>>().saturating_add(id.len()), capacity_bytes: id.len(), depth: 1, ..Default::default() }, lookup_work(id).saturating_add(id.len() as u64).saturating_add(1)) }
         }
         Some(owner) if owner.published.is_some() => (RetirementDemand { copy_bytes: size_of::<Option<OwnedRasterAdmission>>(), depth: 1, ..Default::default() }, lookup_work(id)),
-        Some(owner) if owner.fifo.is_none() && owner.surface.is_none() => semio_renderer_wgpu_raster_decode::raster_fifo_birth_demand(),
-        Some(owner) if owner.surface.is_none() => (PendingRasterSurface::funded_fifo_demand(), 1),
-        Some(owner) => AdmittedSurfaceMap::<PendingRasterSurface>::insert_absent_demand(owner.id.as_deref().unwrap_or("")),
+        Some(owner) if owner.fifo.is_none() && owner.surface.is_none() && owner.boxed.is_none() => semio_renderer_wgpu_raster_decode::raster_fifo_birth_demand(),
+        Some(owner) if owner.surface.is_none() && owner.boxed.is_none() => (PendingRasterSurface::funded_fifo_demand(), 1),
+        Some(owner) if owner.boxed.is_none() => (RetirementDemand { copy_bytes: size_of::<Option<PendingRasterSurface>>() + size_of::<PendingRasterSurface>() + size_of::<Option<Box<PendingRasterSurface>>>(), capacity_bytes: size_of::<PendingRasterSurface>(), depth: 1, ..Default::default() }, 1),
+        Some(owner) => AdmittedSurfaceMap::<Box<PendingRasterSurface>>::insert_absent_demand(owner.id.as_deref().unwrap_or("")),
     }
 }
 
@@ -69,7 +71,7 @@ pub fn advance_owned_raster_admission(id: &str, effect: &mut RetainedAllocationE
             *effect.actual() = Some(name.capacity());
             name.push_str(id);
             let actual = name.capacity();
-            *slot = Some(OwnedRasterAdmission { issuer: original, id: Some(name), fifo: None, surface: None, retirement: None, published: None, closing: false });
+            *slot = Some(OwnedRasterAdmission { issuer: original, id: Some(name), fifo: None, surface: None, boxed: None, retirement: None, published: None, closing: false });
             let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: creation.copy_bytes, retained_capacity_bytes: actual, ..Default::default() };
             if actual > effect.grant().maximum_capacity_bytes { return Err(ValueError::invariant("raster surface allocation exceeded its grant").with_retained_progress(progress)); }
             return Ok((RasterSurfaceAdmission::Building, progress));
@@ -82,18 +84,27 @@ pub fn advance_owned_raster_admission(id: &str, effect: &mut RetainedAllocationE
             *slot = None;
             return Ok((RasterSurfaceAdmission::Ready, RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }));
         }
-        if owner.fifo.is_none() && owner.surface.is_none() {
+        if owner.fifo.is_none() && owner.surface.is_none() && owner.boxed.is_none() {
             let progress = semio_renderer_wgpu_raster_decode::birth_raster_fifo(&mut owner.fifo, effect)?.unwrap_or_default();
             return Ok((RasterSurfaceAdmission::Building, progress));
         }
-        if owner.surface.is_none() {
+        if owner.surface.is_none() && owner.boxed.is_none() {
             let progress = PendingRasterSurface::from_funded_fifo(&mut owner.fifo, &mut owner.surface, effect)?.unwrap_or_default();
             return Ok((RasterSurfaceAdmission::Building, progress));
+        }
+        if owner.boxed.is_none() {
+            if effect.actual().is_some() { return Err(ValueError::invariant("raster surface box allocation marker occupied")); }
+            if !effect.performed(work)? { return Ok((RasterSurfaceAdmission::Building, Default::default())); }
+            let surface = owner.surface.take().ok_or_else(|| ValueError::invariant("original raster surface required"))?;
+            *effect.actual() = Some(0);
+            owner.boxed = Some(Box::new(surface));
+            *effect.actual() = Some(size_of::<PendingRasterSurface>());
+            return Ok((RasterSurfaceAdmission::Building, RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: demand.capacity_bytes, ..Default::default() }));
         }
         let inserted = PENDING_RASTER_STATE.with(|state| {
             let mut state = state.borrow_mut();
             let map = state.as_mut().ok_or_else(|| ValueError::invariant("raster map was not admitted"))?;
-            map.insert_absent_funded(&mut owner.id, &mut owner.surface, effect)
+            map.insert_absent_funded(&mut owner.id, &mut owner.boxed, effect)
         })?;
         if let Some((token, progress)) = inserted { owner.published = Some(token); return Ok((RasterSurfaceAdmission::Building, progress)); }
         Ok((RasterSurfaceAdmission::Building, Default::default()))
@@ -118,6 +129,15 @@ fn close_lane(cx: &mut StepContext<'_>, only: Option<OriginalSourceTurnIssuerIde
             let bytes = size_of::<Option<PendingRasterSurfaceRetirement>>();
             return close_original_quoted_retained_step(cx, RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }, 1, |_| {
                 owner.retirement = None;
+                RetainedWorkOutcome::<RetainedCloneStep, ValueError> { result: Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })), work: 1 }
+            });
+        }
+        if owner.boxed.is_some() {
+            let bytes = size_of::<Option<Box<PendingRasterSurface>>>() + size_of::<Option<String>>() + size_of::<Option<PendingRasterSurfaceRetirement>>();
+            return close_original_quoted_retained_step(cx, RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }, 1, |_| {
+                let id = owner.id.take().expect("retained raster surface identifier");
+                let value = owner.boxed.take().expect("retained boxed raster surface");
+                owner.retirement = Some(PendingRasterSurfaceRetirement::new_boxed(AdmittedSurfaceCloseOwner { id, value }));
                 RetainedWorkOutcome::<RetainedCloneStep, ValueError> { result: Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })), work: 1 }
             });
         }

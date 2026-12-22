@@ -36,6 +36,8 @@ KINDS = [
     "change-tile-label",
     "rename-tile",
     "change-solver",
+    "restrict-cell",
+    "unrestrict-cell",
 ]
 
 DIRECTORIES = {
@@ -57,6 +59,8 @@ DIRECTORIES = {
     "change-tile-label": "📛️change-tile-label",
     "rename-tile": "🏷️rename-tile",
     "change-solver": "🎛️change-solver",
+    "restrict-cell": "🎚️restrict-cell",
+    "unrestrict-cell": "🕊️unrestrict-cell",
 }
 
 VARIANTS = {
@@ -78,6 +82,8 @@ VARIANTS = {
     "ChangeTileLabel": "change-tile-label",
     "RenameTile": "rename-tile",
     "ChangeSolver": "change-solver",
+    "RestrictCell": "restrict-cell",
+    "UnrestrictCell": "unrestrict-cell",
 }
 
 
@@ -107,6 +113,7 @@ PATCH_FIELDS = {
     "rules": (("tileAId", False), ("tileBId", False), ("direction", False), ("allowed", False)),
     "pinned": (("tileId", False),),
     "masked": (),
+    "restricted": (("tileIds", False),),
 }
 """🩹 Per collection, the fields a row patch may set, in wire order; `True` marks an optional field wrapped as `{"value": …}`."""
 
@@ -149,6 +156,7 @@ def empty_diff():
         "rules": rows(),
         "pinned": rows(),
         "masked": rows(),
+        "restricted": rows(),
     }
 
 
@@ -179,6 +187,8 @@ def legacy_diff_for(kind, payload, base):
         diff["tiles"] = rows(removed=[target])
         diff["rules"] = rows(removed=[rule["id"] for rule in base["rules"] if target in (rule["tileAId"], rule["tileBId"])])
         diff["pinned"] = rows(removed=[cell_key(cell) for cell in base["pinned"] if cell["tileId"] == target])
+        naming = [cell for cell in base["restricted"] if target in cell["tileIds"]]
+        diff["restricted"] = rows(removed=[cell_key(cell) for cell in naming if len(cell["tileIds"]) == 1], patched=[patch("restricted", cell_key(cell), tileIds=[tile for tile in cell["tileIds"] if tile != target]) for cell in naming if len(cell["tileIds"]) > 1])
     elif kind == "change-tile-weight":
         index, tile = find(base["tiles"], lambda item: item["id"] == payload["tileId"])
         diff["tiles"] = rows(patched=[patch("tiles", tile["id"], weight=payload["weight"])])
@@ -202,6 +212,15 @@ def legacy_diff_for(kind, payload, base):
         diff["masked"] = rows(added=[payload["cell"]])
     elif kind == "unmask-cell":
         diff["masked"] = rows(removed=[cell_key(payload)])
+    elif kind == "restrict-cell":
+        restricted = dict(payload["restricted"], tileIds=sorted(set(payload["restricted"]["tileIds"])))
+        key = cell_key(restricted)
+        if any(cell_key(cell) == key for cell in base["restricted"]):
+            diff["restricted"] = rows(patched=[patch("restricted", key, tileIds=restricted["tileIds"])])
+        else:
+            diff["restricted"] = rows(added=[restricted])
+    elif kind == "unrestrict-cell":
+        diff["restricted"] = rows(removed=[cell_key(payload)])
     elif kind == "change-rule":
         index, rule = find(base["rules"], lambda item: item["id"] == payload["id"])
         changed = {name: payload[name] for name in ("tileAId", "tileBId", "direction", "allowed") if payload[name] != rule[name]}
@@ -215,6 +234,7 @@ def legacy_diff_for(kind, payload, base):
         diff["tiles"] = rows(removed=[tile["id"]], added=[renamed])
         diff["rules"] = rows(patched=[patch("rules", rule["id"], **{name: payload["newId"] for name in ("tileAId", "tileBId") if rule[name] == tile["id"]}) for rule in base["rules"] if tile["id"] in (rule["tileAId"], rule["tileBId"])])
         diff["pinned"] = rows(patched=[patch("pinned", cell_key(cell), tileId=payload["newId"]) for cell in base["pinned"] if cell["tileId"] == tile["id"]])
+        diff["restricted"] = rows(patched=[patch("restricted", cell_key(cell), tileIds=sorted(payload["newId"] if name == tile["id"] else name for name in cell["tileIds"])) for cell in base["restricted"] if tile["id"] in cell["tileIds"]])
     else:
         raise AssertionError("unknown kind " + kind)
     return diff
@@ -227,7 +247,7 @@ def find(items, predicate):
     raise AssertionError("no member matches")
 
 
-ITEM_KEYS = {"tiles": lambda item: item["id"], "rules": lambda item: item["id"], "pinned": cell_key, "masked": cell_key}
+ITEM_KEYS = {"tiles": lambda item: item["id"], "rules": lambda item: item["id"], "pinned": cell_key, "masked": cell_key, "restricted": cell_key}
 
 
 def diff_for(kind, payload, base):
@@ -306,6 +326,7 @@ def apply_diff(base, diff):
     out["rules"] = apply_collection(out["rules"], diff["rules"], "rules", lambda item: item["id"])
     out["pinned"] = apply_collection(out["pinned"], diff["pinned"], "pinned", cell_key)
     out["masked"] = apply_collection(out["masked"], diff["masked"], "masked", cell_key)
+    out["restricted"] = apply_collection(out["restricted"], diff["restricted"], "restricted", cell_key)
     return out
 
 
@@ -330,7 +351,8 @@ def inverse(base, kind, payload):
         _, tile = find(base["tiles"], lambda item: item["id"] == payload["id"])
         steps = [{"CreateTile": {"tile": tile}}]
         steps += [{"CreateRule": {"rule": rule}} for rule in base["rules"] if payload["id"] in (rule["tileAId"], rule["tileBId"])]
-        return steps + [{"PinCell": {"pinned": cell}} for cell in base["pinned"] if cell["tileId"] == payload["id"]]
+        steps += [{"PinCell": {"pinned": cell}} for cell in base["pinned"] if cell["tileId"] == payload["id"]]
+        return steps + [{"RestrictCell": {"restricted": cell}} for cell in base["restricted"] if payload["id"] in cell["tileIds"]]
     if kind in ("change-tile-weight", "change-tile-media"):
         _, tile = find(base["tiles"], lambda item: item["id"] == payload["tileId"])
         return [{"ChangeTileWeight": {"tileId": tile["id"], "weight": tile["weight"]}}] if kind == "change-tile-weight" else [{"ChangeTileMedia": {"tileId": tile["id"], "media": tile["media"]}}]
@@ -358,6 +380,12 @@ def inverse(base, kind, payload):
         return [{"ChangeTileLabel": {"id": tile["id"], **({"label": tile["label"]} if tile.get("label") is not None else {})}}]
     if kind == "rename-tile":
         return [{"RenameTile": {"id": payload["newId"], "newId": payload["id"]}}]
+    if kind == "restrict-cell":
+        key = cell_key(payload["restricted"])
+        previous = [cell for cell in base["restricted"] if cell_key(cell) == key]
+        return [{"RestrictCell": {"restricted": previous[0]}}] if previous else [{"UnrestrictCell": {axis: payload["restricted"][axis] for axis in ("x", "y", "z")}}]
+    if kind == "unrestrict-cell":
+        return [{"RestrictCell": {"restricted": cell}} for cell in base["restricted"] if cell_key(cell) == cell_key(payload)]
     raise AssertionError("unknown kind " + kind)
 
 

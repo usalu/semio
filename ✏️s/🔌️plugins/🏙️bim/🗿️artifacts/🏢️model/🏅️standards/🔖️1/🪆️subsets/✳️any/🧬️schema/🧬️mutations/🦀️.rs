@@ -16,6 +16,7 @@ pub mod leaves {
     pub use semio_s_artifact_bim_model_mut_any_71::standards::v1::subsets::any::schema::mutations::create_beam_type;
     pub use semio_s_artifact_bim_model_mut_any_125::standards::v1::subsets::any::schema::mutations::create_building;
     pub use semio_s_artifact_bim_model_mut_any_159::standards::v1::subsets::any::schema::mutations::create_column;
+    pub use semio_s_artifact_bim_model_mut_any_153::standards::v1::subsets::any::schema::mutations::create_issue_comment;
     pub use semio_s_artifact_bim_model_mut_any_70::standards::v1::subsets::any::schema::mutations::create_column_type;
     pub use semio_s_artifact_bim_model_mut_any_168::standards::v1::subsets::any::schema::mutations::create_curtain_panel_override;
     pub use semio_s_artifact_bim_model_mut_any_172::standards::v1::subsets::any::schema::mutations::create_curtain_wall;
@@ -93,7 +94,10 @@ pub mod leaves {
     pub use semio_s_artifact_bim_model_mut_any_13::standards::v1::subsets::any::schema::mutations::set_material;
     pub use semio_s_artifact_bim_model_mut_any_47::standards::v1::subsets::any::schema::mutations::set_option_group;
     pub use semio_s_artifact_bim_model_mut_any_7::standards::v1::subsets::any::schema::mutations::set_roof_footprint;
+    pub use semio_s_artifact_bim_model_mut_any_176::standards::v1::subsets::any::schema::mutations::set_opening;
+    pub use semio_s_artifact_bim_model_mut_any_87::standards::v1::subsets::any::schema::mutations::set_element_property;
     pub use semio_s_artifact_bim_model_mut_any_8::standards::v1::subsets::any::schema::mutations::set_roof_shape;
+    pub use semio_s_artifact_bim_model_mut_any_191::standards::v1::subsets::any::schema::mutations::set_roof_type_of;
     pub use semio_s_artifact_bim_model_mut_any_16::standards::v1::subsets::any::schema::mutations::set_roof_type;
     pub use semio_s_artifact_bim_model_mut_any_18::standards::v1::subsets::any::schema::mutations::set_site;
     pub use semio_s_artifact_bim_model_mut_any_6::standards::v1::subsets::any::schema::mutations::set_slab;
@@ -295,6 +299,7 @@ pub enum ModelMutation {
     DeleteRoof(semio_s_artifact_bim_model_mut_any_69::standards::v1::subsets::any::schema::mutations::delete_roof::DeleteRoof),
     SetRoofFootprint(semio_s_artifact_bim_model_mut_any_7::standards::v1::subsets::any::schema::mutations::set_roof_footprint::SetRoofFootprint),
     SetRoofShape(semio_s_artifact_bim_model_mut_any_8::standards::v1::subsets::any::schema::mutations::set_roof_shape::SetRoofShape),
+    SetRoofTypeOf(semio_s_artifact_bim_model_mut_any_191::standards::v1::subsets::any::schema::mutations::set_roof_type_of::SetRoofTypeOf),
     CreateOpening(semio_s_artifact_bim_model_mut_any_175::standards::v1::subsets::any::schema::mutations::create_opening::CreateOpening),
     DeleteOpening(semio_s_artifact_bim_model_mut_any_78::standards::v1::subsets::any::schema::mutations::delete_opening::DeleteOpening),
     MoveOpening(semio_s_artifact_bim_model_mut_any_79::standards::v1::subsets::any::schema::mutations::move_opening::MoveOpening),
@@ -517,6 +522,7 @@ pub const KINDS: &[&str] = &[
     "delete-roof",
     "set-roof-footprint",
     "set-roof-shape",
+    "set-roof-type-of",
     "create-opening",
     "delete-opening",
     "move-opening",

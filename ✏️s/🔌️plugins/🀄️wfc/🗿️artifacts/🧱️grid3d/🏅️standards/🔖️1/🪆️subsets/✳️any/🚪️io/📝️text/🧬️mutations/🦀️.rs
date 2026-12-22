@@ -28,10 +28,12 @@ use crate::schema::mutations::delete_tile::DeleteTile;
 use crate::schema::mutations::mask_cell::MaskCell;
 use crate::schema::mutations::pin_cell::PinCell;
 use crate::schema::mutations::resize_grid::ResizeGrid;
+use crate::schema::mutations::restrict_cell::RestrictCell;
+use crate::schema::mutations::unrestrict_cell::UnrestrictCell;
 use crate::schema::mutations::unmask_cell::UnmaskCell;
 use crate::schema::mutations::unpin_cell::UnpinCell;
 use crate::schema::mutations::Grid3dMutation;
-use crate::schema::snapshot::{Grid3dAxis, Grid3dCell, Grid3dDirection, Grid3dHeuristic, Grid3dPinnedCell, Grid3dRestart, Grid3dRule, Grid3dTile, Grid3dTileMedia};
+use crate::schema::snapshot::{Grid3dAxis, Grid3dCell, Grid3dDirection, Grid3dHeuristic, Grid3dPinnedCell, Grid3dRestart, Grid3dRestrictedCell, Grid3dRule, Grid3dTile, Grid3dTileMedia};
 
 //#region 🔖️OpTextMirror
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
@@ -115,6 +117,15 @@ pub enum Grid3dOperationDsl {
         restart: Grid3dRestart,
         max_attempts: u32,
     },
+    RestrictCell {
+        #[dsl(block)]
+        restricted: Grid3dRestrictedCell,
+    },
+    UnrestrictCell {
+        x: u32,
+        y: u32,
+        z: u32,
+    },
 }
 
 pub fn operation_to_dsl(operation: &Grid3dMutation) -> Grid3dOperationDsl {
@@ -137,6 +148,8 @@ pub fn operation_to_dsl(operation: &Grid3dMutation) -> Grid3dOperationDsl {
         Grid3dMutation::ChangeTileLabel(ChangeTileLabel { id, label }) => Grid3dOperationDsl::ChangeTileLabel { id: id.clone(), label: label.clone() },
         Grid3dMutation::RenameTile(RenameTile { id, new_id }) => Grid3dOperationDsl::RenameTile { id: id.clone(), new_id: new_id.clone() },
         Grid3dMutation::ChangeSolver(ChangeSolver { heuristic, max_backtracks, restart, max_attempts }) => Grid3dOperationDsl::ChangeSolver { heuristic: *heuristic, max_backtracks: *max_backtracks, restart: restart.clone(), max_attempts: *max_attempts },
+        Grid3dMutation::RestrictCell(RestrictCell { restricted }) => Grid3dOperationDsl::RestrictCell { restricted: restricted.clone() },
+        Grid3dMutation::UnrestrictCell(UnrestrictCell { x, y, z }) => Grid3dOperationDsl::UnrestrictCell { x: *x, y: *y, z: *z },
     }
 }
 
@@ -160,6 +173,8 @@ pub fn operation_from_dsl(operation: Grid3dOperationDsl) -> Grid3dMutation {
         Grid3dOperationDsl::ChangeTileLabel { id, label } => Grid3dMutation::ChangeTileLabel(ChangeTileLabel { id, label }),
         Grid3dOperationDsl::RenameTile { id, new_id } => Grid3dMutation::RenameTile(RenameTile { id, new_id }),
         Grid3dOperationDsl::ChangeSolver { heuristic, max_backtracks, restart, max_attempts } => Grid3dMutation::ChangeSolver(ChangeSolver { heuristic, max_backtracks, restart, max_attempts }),
+        Grid3dOperationDsl::RestrictCell { restricted } => Grid3dMutation::RestrictCell(RestrictCell { restricted }),
+        Grid3dOperationDsl::UnrestrictCell { x, y, z } => Grid3dMutation::UnrestrictCell(UnrestrictCell { x, y, z }),
     }
 }
 //#endregion 🔖️OpTextMirror

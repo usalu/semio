@@ -1,4 +1,4 @@
-/** 🛡️ Contract: while the host warden holds (the host memory is tight or critical) the gate admits no new heavy work of any repo command, says why in both languages, keeps the request queued and cancellable, and admits it when the warden is calm again; light work and a missing or stale warden never wait.
+/** 🛡️ Contract: while the host warden holds (the host memory is tight or critical) the gate admits no new heavy work of any repo command, says why in both languages, keeps the request queued and cancellable, and admits it when the warden is calm again; light work and a missing or stale warden on a calm host do not wait.
  * @see ../../🛡️warden/🧪️tests/🧫️fixtures/🔣️.json (`holds`)
  * @see ../../🎫️gate/🟦️.ts */
 import {afterAll,expect,test} from "bun:test";
@@ -6,7 +6,8 @@ import {mkdtempSync,readdirSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {setTimeout as sleep} from "node:timers/promises";
-import {newHostCapacityIdV1,readHostCapacityPolicyV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostSampleV1} from "../../🟦️.ts";
+import {hostCapacityNotAdmittedV1,newHostCapacityIdV1,readHostCapacityPolicyV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostSampleV1} from "../../🟦️.ts";
+import {tryHoldHostCapacityV1} from "../../🎫️gate/🟦️.ts";
 import type {HostWardenStateV1} from "../../🛡️warden/🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 
@@ -54,3 +55,47 @@ test("a request held by the warden stays cancellable and leaves no queue entry b
  expect(readdirSync(join(directory,"queue"))).toEqual([]);
  expect(readdirSync(join(directory,"grants"))).toEqual([]);
 },30000);
+
+const warned=async()=>({host:{...host(),pressure:"warn" as const},swappedOutMegabytes:0});
+const heavy=()=>({...request(4000),essential:true});
+
+test("configured machine admission refuses uncovered warning before starting any work",async()=>{
+ const directory=fresh(),environment={LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory};
+ let ran=false,checked=false,refusal:unknown;
+ try{await withHostCapacityV1(options(directory,4000,()=>null,{warden:undefined,environment,request:heavy(),sample:warned,immediate:true,beforeAdmissionRosterRead:()=>{checked=true;}}),async()=>{ran=true;});}catch(error){refusal=error;}
+ expect(checked).toBe(false);
+ expect(ran).toBe(false);
+ expect(hostCapacityNotAdmittedV1(refusal)).toBe(true);
+ expect(readdirSync(join(directory,"queue"))).toEqual([]);
+ expect(readdirSync(join(directory,"grants"))).toEqual([]);
+});
+
+test("an isolated gate without a Warden port keeps its own queue policy",async()=>{
+ const directory=fresh();let checked=false;
+ await expect(withHostCapacityV1(options(directory,4000,()=>null,{warden:undefined,request:heavy(),sample:warned,immediate:true,beforeAdmissionRosterRead:()=>{checked=true;}}),async()=>42)).rejects.toThrow();
+ expect(checked).toBe(true);
+});
+
+test("a fresh enforcing guard can continue while an observe-only guard cannot cover warning",async()=>{
+ const directory=fresh(),guard=()=>state({hold:false});let checked=false;
+ await expect(withHostCapacityV1(options(directory,4000,guard,{request:heavy(),sample:warned,immediate:true,beforeAdmissionRosterRead:()=>{checked=true;}}),async()=>42)).rejects.toThrow();
+ expect(checked).toBe(true);
+ const at=Date.now(),observer=()=>state({atMs:at,hold:false,mode:"observe"});let ran=false;
+ const sample=async()=>({host:{...host(),atMs:at,pressure:"warn" as const},swappedOutMegabytes:0});
+ const result=await tryHoldHostCapacityV1({...options(directory,4000,observer,{now:()=>at,sample}),request:{...request(4000),priority:"lent",retainReservation:true},review:(host,grants)=>({host:{...host,pressure:"normal"},grants})},async()=>{ran=true;});
+ if(result.admit)await result.finished;
+ expect(result).toEqual({admit:false,reason:"pressure-warn"});
+ expect(ran).toBe(false);
+});
+
+test("uncovered warning publishes a localized cancellable wait without a grant",async()=>{
+ const directory=fresh(),abort=new AbortController(),lines:string[]=[];
+ const controls={...control(abort.signal),publish:async()=>{abort.abort(Error("cancelled while queued"));}};
+ let ran=false;
+ const waiting=withHostCapacityV1(options(directory,4000,()=>null,{control:controls,environment:{LANG:"de_DE.UTF-8"},request:heavy(),sample:warned,write:line=>lines.push(line)}),async()=>{ran=true;});
+ await expect(waiting).rejects.toThrow("cancelled while queued");
+ expect(lines.some(line=>line.startsWith("[Wächter] cargo-build wartet")&&line.includes("Keine aktuelle Meldung eines eingreifenden Speicherwächters"))).toBe(true);
+ expect(ran).toBe(false);
+ expect(readdirSync(join(directory,"queue"))).toEqual([]);
+ expect(readdirSync(join(directory,"grants"))).toEqual([]);
+});

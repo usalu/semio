@@ -149,6 +149,17 @@ pub fn install_flight(args: &[String]) -> Option<i32> {
 
 pub fn observe_cache_verification_cancellation() -> Option<impl Fn() -> bool+Sync> { script_runtime::observe_cancellation() }
 
+/// 📣️ Writes diagnostic bytes straight to the terminal of this process.
+pub(crate) fn write_terminal_diagnostic_raw(bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut terminal = std::io::stderr().lock();
+    terminal.write_all(bytes)?;
+    terminal.flush()
+}
+
+#[path = "🧾️run-record/🦀️.rs"]
+mod run_record_command;
+
 #[path = "🏃️script-runtime/🦀️.rs"]
 pub mod script_runtime;
 

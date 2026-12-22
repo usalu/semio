@@ -17,7 +17,7 @@ export function withScenePagingV1<T extends PagingView>(view: T, bodies: readonl
     requests.splice(index, 1);
   }
   if (requests.length + keys.length > VIEW_CONTEXT_TREE_WINDOWS) throw new Error("scene paging capabilities exceed the view context tree-window capacity");
-  return { ...view, treeWindows: [...requests, ...keys.map(bodyKey => ({ bodyKey, nodeKey: WINDOW_RESOURCE.sceneSupportKey, offset: 0, rows: 0 }))] };
+  return { ...view, treeWindows: [...requests, ...keys.map(bodyKey => ({ bodyKey, nodeKey: WINDOW_RESOURCE.sceneSupportKey, offset: WINDOW_RESOURCE.contentSupportOffset, rows: 0 }))] };
 }
 
 /** 🎯️ The action view advertises supported scene kinds belonging to its actual window instances. */

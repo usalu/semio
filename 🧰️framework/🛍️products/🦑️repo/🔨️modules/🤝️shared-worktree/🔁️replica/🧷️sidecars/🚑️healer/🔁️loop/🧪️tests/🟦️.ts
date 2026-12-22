@@ -5,7 +5,8 @@ import {generateKeyPairSync} from "node:crypto";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {healLoopEvidenceV1,healLoopFileV1,healLoopMemoryV1,healLoopNoticeV1,healLoopPlanV1,healLoopPolicyV1,healLoopReadV1,healLoopSchemaV1,healLoopSilentStateV1,healLoopVerdictV1,healLoopWriteV1} from "../🟨️.mjs";
+import {healLoopEvidenceV1,healLoopFileV1,healLoopMemoryV1,healLoopNoticeV1,healLoopPlanV1,healLoopPolicyV1,healLoopReadV1,healLoopRestartOutcomeV1,healLoopSchemaV1,healLoopSilentStateV1,healLoopVerdictV1,healLoopWriteV1} from "../🟨️.mjs";
+import {meshPolicyV1} from "../../../🕸️mesh/🟨️.mjs";
 import {healRoundV1 as healRoundUnsignedV1,healStorePathsV1} from "../../🟨️.mjs";
 import {meshEntrySignV1} from "../../../🕸️mesh/🧭️reach/🟨️.mjs";
 import {compileJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -24,6 +25,14 @@ test("the fixture is valid against the schema and the verdicts give its expectat
  }
 });
 
+test("the outcome of a restart-ready answer gives the fixture: only an off readiness role in the record of the new agent holds the peer as roles-off, with its switch; the switches are those of the gate and the role-state schema, and the timeout of the call covers every wait of the gate",()=>{
+ expect(fixture.restart.length).toBeGreaterThanOrEqual(8);
+ for(const row of fixture.restart)expect(healLoopRestartOutcomeV1(row.detail),row.name).toEqual(row.expected);
+ expect([...healLoopSchemaV1.definitions.Switch.enum].sort()).toEqual([...meshPolicyV1.restartReady.switches].sort());
+ const gate=meshPolicyV1.restartReady;
+ expect(healLoopPolicyV1.restartReadyTimeoutSeconds*1000).toBeGreaterThan(gate.graceMilliseconds+gate.agentWaitMilliseconds+gate.roleWaitMilliseconds+2*gate.confirmIntervalMilliseconds);
+});
+
 test("the python oracle plays the same fixture without a mismatch",()=>{
  const run=spawnSync("python3",["-I",join(here,"🐍️.py")],{encoding:"utf8"});
  expect(run.stdout).toBe("");
@@ -34,7 +43,7 @@ test("every state has an English and a German notice without an open parameter, 
  const states=Object.keys(healLoopSchemaV1.definitions.Messages.const).map(key=>key.replace("heal.loop-",""));
  expect(states.sort()).toEqual(healLoopSchemaV1.definitions.State.enum.filter((state:string)=>state!=="ok").sort());
  for(const state of states){
-  const notice=healLoopNoticeV1(state,{peer:"g1-m08",minutes:12,heard:268,attempts:2,hold:360,reason:"exit 70",intent:"unmarked"});
+  const notice=healLoopNoticeV1(state,{peer:"g1-m08",minutes:12,heard:268,attempts:2,hold:360,reason:"exit 70",intent:"unmarked",switch:"SEMIO_READY"});
   expect(notice.en).not.toMatch(/\{[a-z]+\}/u);expect(notice.de).not.toMatch(/\{[a-z]+\}/u);
   if(state.startsWith("silent-")&&state!=="silent-unknown"){expect(notice.en).toContain("268");expect(notice.de).toContain("268");}
  }
@@ -55,8 +64,14 @@ test("the memory counts attempts, restarts the window after it ran out and holds
  expect(validate("Memory",first)).toBe(true);
  const second=healLoopMemoryV1(first,{peer:"g1-m01",healer:"g1-m02",state:"loop-stopped",nowMs:now+40*MIN,event:"attempt"});
  expect(second).toMatchObject({attempts:2,firstAttemptMs:now,lastAttemptMs:now+40*MIN,sinceMs:now});
- const off=healLoopMemoryV1(second,{peer:"g1-m01",healer:"g1-m02",state:"roles-off",nowMs:now+41*MIN,event:"roles-off"});
- expect(off).toMatchObject({state:"roles-off",attempts:2,reportedMs:now+41*MIN,sinceMs:now+41*MIN});
+ const off=healLoopMemoryV1(second,{peer:"g1-m01",healer:"g1-m02",state:"roles-off",nowMs:now+41*MIN,event:"roles-off",switch:"SEMIO_OWNER_POOL"});
+ expect(off).toMatchObject({state:"roles-off",attempts:2,reportedMs:now+41*MIN,sinceMs:now+41*MIN,switch:"SEMIO_OWNER_POOL"});
+ expect(validate("Memory",off)).toBe(true);
+ const reported=healLoopMemoryV1(off,{peer:"g1-m01",healer:"g1-m02",state:"roles-off",nowMs:now+25*60*MIN,event:"report"});
+ expect(reported.switch,"a later report keeps the switch").toBe("SEMIO_OWNER_POOL");
+ expect(validate("Memory",{...off,switch:"SEMIO_OTHER"})).toBe(false);
+ const held=healLoopVerdictV1({nowMs:now+42*MIN,retired:false,reachable:true,unmeshed:false,failure:null,status:{replicaPid:1,boot:{state:{phase:"running",startedAgeMs:healLoopPolicyV1.recordExpireMilliseconds}}},readyAgeMs:healLoopPolicyV1.recordExpireMilliseconds,beatAgeMs:0,lastHeardMs:0,memory:off});
+ expect(held).toMatchObject({state:"roles-off",action:"operator",params:{switch:"SEMIO_OWNER_POOL"}});
  const later=healLoopMemoryV1(second,{peer:"g1-m01",healer:"g1-m02",state:"loop-stopped",nowMs:now+7*60*MIN,event:"attempt"});
  expect(later).toMatchObject({attempts:1,firstAttemptMs:now+7*60*MIN});
 });
@@ -111,7 +126,7 @@ test("a round restarts the dead loop of a live replica through the mesh, publish
  const call=async(input:{peer:{originId:string};verb:string;args:string[];timeoutSeconds?:number})=>{
   calls.push(`${input.peer.originId} ${input.verb}`);
   if(input.verb==="status")return status(input.peer.originId);
-  return {status:0,answer:{ok:true,result:{before:1,after:2,ended:[1],recordAgeMs:64*60*60_000,restarted:true,readyStarted:input.peer.originId==="g1-m04"}}};
+  return {status:0,answer:{ok:true,result:{before:1,after:2,ended:[1],recordAgeMs:64*60*60_000,restarted:true,...input.peer.originId==="g1-m04"?{readyState:"failed",switch:null,failure:"Cannot find module x"}:{readyState:"off",switch:"SEMIO_OWNER_POOL",failure:null}}}};
  };
  const roster=[entry("g1-server"),entry("g1-m01"),entry("g1-m04")],round=(nowMs:number)=>{for(const name of ["g1-m01","g1-m04"])writeFileSync(join(origin(name),"attest.json"),JSON.stringify({wallMs:nowMs-10_000,daemonDigest:""}));return healRoundUnsignedV1({originKeys,storeRoot:store,self:"g1-server",directory,roster,revocations:{version:1,entries:[]},pinned:null,call,settleMs:10,nowMs});};
  const first=await round(now);
@@ -119,9 +134,9 @@ test("a round restarts the dead loop of a live replica through the mesh, publish
  expect(first.rows.map(row=>`${row.peer} ${row.action} ${row.outcome}`)).toEqual(["g1-m01 restart-ready started","g1-m01 operator refused","g1-m01 restart-ready done","g1-m04 restart-ready started","g1-m04 restart-ready done"]);
  expect(first.rows[0].notice.en).toContain("readiness");expect(first.rows[0].notice.de.length).toBeGreaterThan(0);
  const operator=first.rows[1];
- expect(operator.detail).toMatchObject({state:"roles-off",operatorOnly:true});expect(operator.notice.en).toContain("SEMIO_READY");
+ expect(operator.detail).toMatchObject({state:"roles-off",operatorOnly:true});expect(operator.notice.en).toContain("SEMIO_OWNER_POOL=off");expect(operator.notice.de).toContain("SEMIO_OWNER_POOL=off");
  expect(readFileSync(healStorePathsV1(store).audit("g1-server"),"utf8")).toContain("restart-ready");
- expect(healLoopReadV1(store,"g1-m01")).toMatchObject({state:"roles-off",attempts:1});
+ expect(healLoopReadV1(store,"g1-m01")).toMatchObject({state:"roles-off",attempts:1,switch:"SEMIO_OWNER_POOL"});
  expect(healLoopReadV1(store,"g1-m04")).toMatchObject({state:"loop-stopped",attempts:1});
  const before=calls.length,second=await round(now+10*MIN);
  expect(second.rows).toEqual([]);
@@ -208,4 +223,29 @@ test("a sync pause that is deliberate or unmarked is never switched on by any ro
   expect(calls.filter(line=>!line.endsWith("status"))).toEqual([]);
   expect(healLoopReadV1(store,"g1-m05")).toMatchObject({state:"sync-held",attempts:0});
  }
+});
+
+test("a round never restarts a start that waits for the macOS consent and reports it once, and stops restarting a hung start after the policy limit with one report",async()=>{
+ const store=temporary(),directory=temporary(),now=Date.now(),origin=(name:string)=>join(store,"v1","origins",name),phases:Record<string,string>={"g1-m06":"start-hung","g1-m07":"consent-pending"};
+ for(const name of Object.keys(phases))mkdirSync(origin(name),{recursive:true});
+ const calls:string[]=[];
+ const call=async(input:{peer:{originId:string};verb:string;args:string[]})=>{
+  calls.push(`${input.peer.originId} ${input.verb}`);
+  if(input.verb==="status")return {status:0,answer:{ok:true,result:{version:1,platform:"macos",wallMs:now,uptimeSeconds:1,load:1,diskFreeBytes:200*1073741824,bootVersion:56,replicaPid:null,stopped:[],zombies:[],boot:{state:{phase:phases[input.peer.originId],ageMs:100,startedAgeMs:90*MIN,reason:"3 starts in a row showed no sign of life"}}}}};
+  return {status:0,answer:{ok:true,result:{before:null,after:null}}};
+ };
+ const roster=[entry("g1-server"),entry("g1-m06"),entry("g1-m07")],round=(nowMs:number)=>{for(const name of Object.keys(phases))writeFileSync(join(origin(name),"attest.json"),JSON.stringify({wallMs:nowMs-60*MIN,daemonDigest:""}));return healRoundUnsignedV1({originKeys,storeRoot:store,self:"g1-server",directory,roster,revocations:{version:1,entries:[]},pinned:null,call,settleMs:10,nowMs});};
+ const lines=async(nowMs:number)=>(await round(nowMs)).rows.map(row=>`${row.peer} ${row.action} ${row.outcome}${row.detail?.state===undefined?"":` ${row.detail.state}`}`);
+ expect(await lines(now)).toEqual(["g1-m06 restart-replica started start-hung","g1-m06 restart-replica done","g1-m07 operator refused consent-pending"]);
+ expect(await lines(now+10*MIN)).toEqual([]);
+ expect(await lines(now+31*MIN)).toEqual(["g1-m06 restart-replica started start-hung","g1-m06 restart-replica done"]);
+ const limit=await round(now+62*MIN);
+ expect(limit.rows.map(row=>`${row.peer} ${row.action} ${row.outcome} ${row.detail?.state}`)).toEqual(["g1-m06 operator refused start-hang-limit"]);
+ expect(limit.rows[0]!.notice.en).toContain(`${healLoopPolicyV1.maximumStartHangs} restarts`);expect(limit.rows[0]!.notice.de).toContain("hört mit den Neustarts auf");
+ for(const later of [93*MIN,25*60*MIN,80*60*MIN])expect(await lines(now+later),String(later)).toEqual([]);
+ expect(calls.filter(line=>line==="g1-m06 restart-replica").length).toBe(healLoopPolicyV1.maximumStartHangs);
+ expect(calls.filter(line=>line.startsWith("g1-m07 ")&&!line.endsWith(" status"))).toEqual([]);
+ expect(readFileSync(join(directory,"heal.jsonl"),"utf8").split("\n").filter(line=>line.includes('"escalate"'))).toEqual([]);
+ expect(healLoopReadV1(store,"g1-m06")).toMatchObject({state:"start-hang-limit",attempts:2});
+ expect(healLoopReadV1(store,"g1-m07")).toMatchObject({state:"consent-pending",attempts:0});
 });

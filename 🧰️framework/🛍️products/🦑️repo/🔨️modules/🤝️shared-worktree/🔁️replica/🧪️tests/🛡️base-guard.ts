@@ -16,7 +16,7 @@ const put=(root:string,path:string,text:string,ageSeconds=0):void=>{const file=j
 const fast={pollMilliseconds:10,scanSeconds:3600,walkSeconds:3600,sweepMilliseconds:3_600_000,watch:false,debounceMilliseconds:5,persistMilliseconds:0,attestMilliseconds:100};
 const options=(name:string,store:string):ReplicaOptionsV1=>{const code=temp(`${name}-code`);put(code,"x/🟦️.ts","export const a=1;\n");return {worktree:temp(name),storeRoot:store,originId:`g1-${name}`,groupId:"g1",codeRoot:code,git:{present:true,head:"refs/heads/main",commit:"a".repeat(40),indexTree:"c".repeat(40)},...fast} as ReplicaOptionsV1;};
 
-type Fixture=Readonly<{path:string;base:string;newest:string;cases:readonly Readonly<{name:string;disk:string;diskAgeSeconds:number;appliedAgeSeconds:number;published:boolean;knownFailure?:string;expect:Readonly<{receiver:string;sender:string;kept:boolean;ledgerLoser?:"disk";conflict?:boolean}>}>[]}>;
+type Fixture=Readonly<{path:string;base:string;newest:string;cases:readonly Readonly<{name:string;disk:string;diskAgeSeconds:number;appliedAgeSeconds:number;published:boolean;neverApplied?:boolean;knownFailure?:string;expect:Readonly<{receiver:string;sender:string;kept:boolean;ledgerLoser?:"disk"|"head";conflict?:boolean}>}>[]}>;
 const fixture=JSON.parse(readFileSync(join(import.meta.dirname,"🧫️fixtures","🛡️base-guard.json"),"utf8")) as Fixture;
 
 for(const row of fixture.cases)(row.knownFailure?test.failing:test)(row.knownFailure?`${row.name} (known failure: ${row.knownFailure})`:row.name,async()=>{
@@ -25,8 +25,10 @@ for(const row of fixture.cases)(row.knownFailure?test.failing:test)(row.knownFai
  await seedV1(sender);
  const first=await openReplicaV1(sender),events:ReplicaEventV1[]=[],second=await openReplicaV1(receiver,event=>events.push(event));
  try{
-  await followOnceV1(second);
-  expect(readFileSync(join(receiver.worktree,fixture.path),"utf8")).toBe(fixture.base);
+  if(row.neverApplied!==true){
+   await followOnceV1(second);
+   expect(readFileSync(join(receiver.worktree,fixture.path),"utf8")).toBe(fixture.base);
+  }
   if(row.appliedAgeSeconds>0){const row0=second.files.get(fixture.path)!;second.files.write(second.book.find(fixture.path)!,{...row0,mtimeMs:Date.now()-row.appliedAgeSeconds*1000});}
   put(receiver.worktree,fixture.path,row.disk,row.diskAgeSeconds);
   if(row.published){put(sender.worktree,fixture.path,row.disk);await publishOnceV1(first,undefined,[fixture.path]);}
@@ -40,8 +42,8 @@ for(const row of fixture.cases)(row.knownFailure?test.failing:test)(row.knownFai
   expect(readFileSync(join(receiver.worktree,fixture.path),"utf8")).toBe(row.expect.receiver);
   expect(readFileSync(join(sender.worktree,fixture.path),"utf8")).toBe(row.expect.sender);
   if(row.expect.conflict)expect(events.some(event=>event.path===fixture.path&&(event.message??"").includes("Konflikt"))).toBe(true);
-  if(row.expect.ledgerLoser==="disk"){
-   const sha=createHash("sha256").update(row.disk).digest("hex");
+  if(row.expect.ledgerLoser!==undefined){
+   const sha=createHash("sha256").update(row.expect.ledgerLoser==="head"?fixture.newest:row.disk).digest("hex");
    const ledger=JSON.parse(readFileSync(join(receiver.worktree,".cache","f","conflicts.json"),"utf8")) as {conflicts:{path:string;loserSha256:string;retrievable:boolean}[]};
    expect(ledger.conflicts.filter(record=>record.path===fixture.path&&record.loserSha256===sha&&record.retrievable).length).toBe(1);
    const blobs=(directory:string):string[]=>readdirSync(directory,{withFileTypes:true}).flatMap(item=>item.isDirectory()?blobs(join(directory,item.name)):[join(directory,item.name)]);

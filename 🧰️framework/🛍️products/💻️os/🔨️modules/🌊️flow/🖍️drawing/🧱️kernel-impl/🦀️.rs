@@ -38,12 +38,37 @@ impl DrawingKernel for DrawingStore {
         self.register(DrawingKind::Path, DrawingNode::Path { segments: rect_segments(x, y, width, height) })
     }
 
+    fn path(&mut self, segments: &[semio_framework_2d::PathSegment]) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+        use semio_framework_2d::PathSegment;
+        if segments.len() < 2 || !matches!(segments[0], PathSegment::Move { .. }) {
+            return Err(semio_framework_2d::DrawingError::InvalidInput("path needs a move followed by at least one segment".into()));
+        }
+        let finite = segments.iter().all(|segment| match segment {
+            PathSegment::Move { to } | PathSegment::Line { to } => to.iter().all(|value| value.is_finite()),
+            PathSegment::Quad { ctrl, to } => ctrl.iter().chain(to).all(|value| value.is_finite()),
+            PathSegment::Cubic { ctrl1, ctrl2, to } => ctrl1.iter().chain(ctrl2).chain(to).all(|value| value.is_finite()),
+            PathSegment::Arc { rx, ry, rotation, to, .. } => [rx, ry, rotation].into_iter().chain(to).all(|value| value.is_finite()),
+            PathSegment::Close => true,
+        });
+        if !finite {
+            return Err(semio_framework_2d::DrawingError::InvalidInput("path requires finite coordinates".into()));
+        }
+        self.register(DrawingKind::Path, DrawingNode::Path { segments: segments.to_vec() })
+    }
+
     fn set_fill(&mut self, handle: &DrawingHandle, fill: FillStyle) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
         self.with_mutated(handle, |entry| entry.fill = Some(fill))
     }
 
     fn set_stroke(&mut self, handle: &DrawingHandle, stroke: StrokeStyle) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
         self.with_mutated(handle, |entry| entry.stroke = Some(stroke))
+    }
+
+    fn set_opacity(&mut self, handle: &DrawingHandle, opacity: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+        if !(0.0..=1.0).contains(&opacity) {
+            return Err(semio_framework_2d::DrawingError::InvalidInput("opacity must lie between 0 and 1".into()));
+        }
+        self.with_mutated(handle, |entry| entry.opacity = opacity)
     }
 
     fn linear_gradient_fill(&mut self, handle: &DrawingHandle, x1: f64, y1: f64, x2: f64, y2: f64, stops: &[GradientStop]) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
@@ -60,6 +85,13 @@ impl DrawingKernel for DrawingStore {
 
     fn scale(&mut self, handle: &DrawingHandle, sx: f64, sy: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
         self.with_mutated(handle, |entry| entry.transform = entry.transform.multiply(Affine2D::scale(sx, sy)))
+    }
+
+    fn transform(&mut self, handle: &DrawingHandle, transform: Affine2D) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+        if !transform.0.iter().all(|value| value.is_finite()) {
+            return Err(semio_framework_2d::DrawingError::InvalidInput("transform requires finite coefficients".into()));
+        }
+        self.with_mutated(handle, |entry| entry.transform = transform.multiply(entry.transform))
     }
 
     fn group(&mut self, children: &[DrawingHandle]) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {

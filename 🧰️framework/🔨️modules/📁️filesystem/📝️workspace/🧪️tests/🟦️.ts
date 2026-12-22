@@ -5,6 +5,9 @@ import "../🎮️management/🪪️namespace/🧪️tests/🟦️.ts";
 import "../🎮️management/🧪️tests/🟦️.ts";
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
+import {lstatSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import Ajv from "ajv";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import physicalRead from "./physical-read.json" with {type:"json"};
@@ -39,4 +42,16 @@ test("opened record length agrees with SQLite byte lengths", () => {
    expect((compare.get(row.initial, row.append) as {outcome: string}).outcome).toBe(row.expected);
   }
  } finally { db.close(); }
+});
+
+test("optional file facts vectors agree with the native file system", () => {
+ const root = mkdtempSync(join(tmpdir(), "optional-facts-"));
+ try {
+  for (const directory of physicalRead.directories) mkdirSync(join(root, directory));
+  writeFileSync(join(root, physicalRead.file), physicalRead.contents);
+  for (const row of physicalRead.optionalFacts) {
+   const facts = lstatSync(join(root, row.path), {throwIfNoEntry: false});
+   expect(facts === undefined ? "missing" : !facts.isFile() ? "NotFile" : facts.size > row.maximum ? "TooLarge" : "present", row.path).toBe(row.expected);
+  }
+ } finally { rmSync(root, {recursive: true, force: true}); }
 });

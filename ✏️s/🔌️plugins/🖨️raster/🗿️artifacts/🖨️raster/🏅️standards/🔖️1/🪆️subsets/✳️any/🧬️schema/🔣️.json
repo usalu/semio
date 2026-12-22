@@ -152,8 +152,26 @@
             },
             "blendMode": {
               "type": "string",
+              "enum": [
+                "normal",
+                "multiply",
+                "screen",
+                "overlay",
+                "darken",
+                "lighten",
+                "colorDodge",
+                "colorBurn",
+                "hardLight",
+                "softLight",
+                "difference",
+                "exclusion",
+                "hue",
+                "saturation",
+                "color",
+                "luminosity"
+              ],
               "x-semio-ui": {
-                "widget": "text",
+                "widget": "select",
                 "role": "value",
                 "label": {
                   "en": "Blend mode",
@@ -384,8 +402,26 @@
             },
             "blendMode": {
               "type": "string",
+              "enum": [
+                "normal",
+                "multiply",
+                "screen",
+                "overlay",
+                "darken",
+                "lighten",
+                "colorDodge",
+                "colorBurn",
+                "hardLight",
+                "softLight",
+                "difference",
+                "exclusion",
+                "hue",
+                "saturation",
+                "color",
+                "luminosity"
+              ],
               "x-semio-ui": {
-                "widget": "text",
+                "widget": "select",
                 "role": "value",
                 "label": {
                   "en": "Blend mode",
@@ -576,8 +612,26 @@
             },
             "blendMode": {
               "type": "string",
+              "enum": [
+                "normal",
+                "multiply",
+                "screen",
+                "overlay",
+                "darken",
+                "lighten",
+                "colorDodge",
+                "colorBurn",
+                "hardLight",
+                "softLight",
+                "difference",
+                "exclusion",
+                "hue",
+                "saturation",
+                "color",
+                "luminosity"
+              ],
               "x-semio-ui": {
-                "widget": "text",
+                "widget": "select",
                 "role": "value",
                 "label": {
                   "en": "Blend mode",

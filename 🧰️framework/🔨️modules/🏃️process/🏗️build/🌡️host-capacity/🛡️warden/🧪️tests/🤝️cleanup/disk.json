@@ -1,0 +1,23 @@
+[
+  {
+    "name": "source moves during tentative disk settle",
+    "change": "source",
+    "outcome": "source-changed",
+    "reason": "limit",
+    "diskTicked": true
+  },
+  {
+    "name": "candidate dies during tentative disk settle",
+    "change": "candidate",
+    "outcome": "candidate-lost",
+    "reason": "limit",
+    "diskTicked": true
+  },
+  {
+    "name": "candidate remains armed while disk settles",
+    "change": "none",
+    "outcome": "released",
+    "reason": "code",
+    "diskTicked": false
+  }
+]

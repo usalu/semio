@@ -9,6 +9,10 @@ Feature: Repo-Owned Scratch Lives In One Declared Home And Never Outlives Its Wo
     Given a scratch directory
     Then its name is the process id, a bounded prefix and a random part, matching the unit pattern of the cache ledger
 
+  Scenario: The Scratch Home Is A Physical Path
+    Given a checkout or a temporary directory reached through a symbolic link
+    Then the scratch home is below its physical path, so no capture below it meets a symbolic-link ancestor
+
   Scenario: Scratch Follows The Machine Cache Root
     Given a checkout with a declared absolute machine state directory
     Then its scratch is placed below that state directory

@@ -48,11 +48,57 @@ pub struct Index {
     pub classifications: BTreeMap<u64, Vec<u64>>,
 }
 
+/// 🗜️ The geometry records of a file held compactly instead of as instances: points and directions by id, point lists, and the members (first argument) of shells, faces, bounds and loops.
+#[derive(Debug, Default)]
+pub struct Geometry {
+    pub points: BTreeMap<u64, [f64; 3]>,
+    pub lists: BTreeMap<u64, Box<[[f64; 3]]>>,
+    pub members: BTreeMap<u64, Box<[u32]>>,
+}
+
+/// 🧾️ The reference ids of an argument that is one reference or a list of them.
+fn referenced(value: &Part21Value) -> Vec<u64> {
+    value.as_ref_id().map_or_else(|| value.as_list().unwrap_or_default().iter().filter_map(Part21Value::as_ref_id).collect(), |id| vec![id])
+}
+
+/// 🔢️ The rows of three reals of an `IfcCartesianPointList3D` coordinate list.
+fn triples(value: &Part21Value) -> Vec<[f64; 3]> {
+    value.as_list().unwrap_or_default().iter().filter_map(|row| <[f64; 3]>::try_from(row.as_list().unwrap_or_default().iter().filter_map(Part21Value::as_real).collect::<Vec<_>>()).ok()).collect()
+}
+
+impl Geometry {
+    /// 🧲️ Takes `instance` over when it is a geometry record, and hands back what must stay an instance; a tessellation keeps only its coordinate reference.
+    pub fn absorb(&mut self, mut instance: Part21Instance) -> Option<Part21Instance> {
+        let [(name, args)] = instance.entities.as_mut_slice() else { return Some(instance) };
+        match name.to_ascii_uppercase().as_str() {
+            "IFCCARTESIANPOINT" | "IFCDIRECTION" => {
+                self.points.insert(instance.id, pad3(&reals(args, 0)));
+            }
+            "IFCCARTESIANPOINTLIST3D" => {
+                self.lists.insert(instance.id, args.first().map(triples).unwrap_or_default().into_boxed_slice());
+            }
+            "IFCCLOSEDSHELL" | "IFCFACE" | "IFCFACEOUTERBOUND" | "IFCFACEBOUND" | "IFCPOLYLOOP" => match args.first().map(referenced).unwrap_or_default().into_iter().map(u32::try_from).collect::<Result<Box<[u32]>, _>>() {
+                Ok(members) => {
+                    self.members.insert(instance.id, members);
+                }
+                Err(_) => return Some(instance),
+            },
+            "IFCTRIANGULATEDFACESET" => {
+                args.truncate(1);
+                return Some(instance);
+            }
+            _ => return Some(instance),
+        }
+        None
+    }
+}
+
 /// 📖️ A document with its id lookup and relationship index.
 pub struct Doc<'a> {
     pub document: &'a Part21Document,
     by_id: BTreeMap<u64, &'a Part21Instance>,
     pub index: Index,
+    pub geometry: Geometry,
 }
 
 /// 🔢️ A real argument, `None` when unset or not numeric.
@@ -88,7 +134,7 @@ impl<'a> Doc<'a> {
     /// 🌱️ Indexes `document`.
     pub fn new(document: &'a Part21Document) -> Self {
         let by_id: BTreeMap<u64, &Part21Instance> = document.instances.iter().map(|instance| (instance.id, instance)).collect();
-        let mut doc = Self { document, by_id, index: Index::default() };
+        let mut doc = Self { document, by_id, index: Index::default(), geometry: Geometry::default() };
         doc.build_index();
         doc
     }
@@ -183,12 +229,31 @@ impl<'a> Doc<'a> {
 
     /// 📍️ An `IfcCartesianPoint` as a 3D point (z is 0 for planar points).
     pub fn point(&self, value: &Part21Value) -> [f64; 3] {
-        pad3(&self.follow_args(value, "IFCCARTESIANPOINT").map(|args| reals(args, 0)).unwrap_or_default())
+        value.as_ref_id().and_then(|id| self.location(id)).unwrap_or_default()
+    }
+
+    /// 📍️ The coordinates of the `IfcCartesianPoint` with `id`, `None` when `id` is no point.
+    pub fn location(&self, id: u64) -> Option<[f64; 3]> {
+        self.geometry.points.get(&id).copied().or_else(|| self.args(id, "IFCCARTESIANPOINT").map(|args| pad3(&reals(args, 0))))
+    }
+
+    /// 🔗️ The members of the shell, face, bound or loop with `id`: what its first argument references.
+    pub fn members(&self, id: u64) -> Vec<u64> {
+        match self.geometry.members.get(&id) {
+            Some(members) => members.iter().map(|member| u64::from(*member)).collect(),
+            None => self.get(id).and_then(Part21Instance::primary).and_then(|(_, args)| args.first()).map(referenced).unwrap_or_default(),
+        }
+    }
+
+    /// 🔢️ The coordinates of the `IfcCartesianPointList3D` a reference points at.
+    pub fn coordinates(&self, value: &Part21Value) -> Vec<[f64; 3]> {
+        let held = value.as_ref_id().and_then(|id| self.geometry.lists.get(&id));
+        held.map_or_else(|| self.follow_args(value, "IFCCARTESIANPOINTLIST3D").and_then(|args| args.first()).map(triples).unwrap_or_default(), |rows| rows.to_vec())
     }
 
     /// 🧭️ An `IfcDirection` as a 3D vector.
     pub fn direction(&self, value: &Part21Value) -> Option<[f64; 3]> {
-        self.follow_args(value, "IFCDIRECTION").map(|args| pad3(&reals(args, 0)))
+        value.as_ref_id().and_then(|id| self.geometry.points.get(&id).copied()).or_else(|| self.follow_args(value, "IFCDIRECTION").map(|args| pad3(&reals(args, 0))))
     }
 
     /// 📐️ The rigid placement of an `IfcAxis2Placement3D` or `IfcAxis2Placement2D`.

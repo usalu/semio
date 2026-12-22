@@ -29,7 +29,7 @@ pub fn subset<A: crate::BimApplication>() -> SubsetDeclaration<A> {
     semio_s_artifact_bim_model_ifc_2x3_stdio::compose();
     SubsetDeclaration {
         dialect: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::BIM_MODEL_DIALECT,
-        schema: SchemaDeclaration { descriptor: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::bim_model_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference, _>(semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::BIM_MODEL_DIALECT.artifact_kind, semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::bim_model_artifact_schema_descriptor(), inference_descriptors()),
         io: semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::io(),
         viewer: viewer_surface::<semio_s_artifact_bim_model_viewer::viewer::bim::BimModelViewer, A>(semio_s_artifact_bim_model_viewer::viewer::bim::create_bim_viewer()),
         editor: editor_surface::<semio_s_artifact_bim_model_bim::editor::bim::BimModelApp, A>(semio_s_artifact_bim_model_bim::editor::bim::create_bim_app()),

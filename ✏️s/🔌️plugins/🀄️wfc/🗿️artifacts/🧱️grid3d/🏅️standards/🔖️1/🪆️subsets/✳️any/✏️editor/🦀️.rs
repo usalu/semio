@@ -12,8 +12,8 @@ use crate::editor::grid3d::panels::artifact as artifact_panel;
 use crate::editor::grid3d::modes::edit::tools::fill as fill_tool;
 use crate::editor::grid3d::modes::edit::windows::{grid, preview};
 use crate::editor::grid3d::window::{addressed_config, config_from_view, Grid3dWindowConfigMutation, Grid3dWindowConfigSetActiveTile, Grid3dWindowConfigSetCamera};
-use crate::mutations::{change_cell_sizes, change_periodicity, change_rule, change_seed, change_tile_label, change_tile_media, change_tile_weight, rename_tile, create_rule, create_tile, delete_rule, delete_tile, mask_cell, pin_cell, resize_grid, unmask_cell, unpin_cell};
-use crate::schema::snapshot::{tile_index, Grid3dAxis, Grid3dCell, Grid3dColor, Grid3dDirection, Grid3dMesh, Grid3dPinnedCell, Grid3dRule, Grid3dTile, Grid3dTileMedia};
+use crate::mutations::{change_cell_sizes, change_periodicity, change_rule, change_seed, change_solver, change_tile_label, change_tile_media, change_tile_weight, rename_tile, create_rule, create_tile, delete_rule, delete_tile, mask_cell, pin_cell, resize_grid, unmask_cell, unpin_cell};
+use crate::schema::snapshot::{tile_index, Grid3dAxis, Grid3dCell, Grid3dColor, Grid3dDirection, Grid3dHeuristic, Grid3dMesh, Grid3dPinnedCell, Grid3dRestart, Grid3dRestartKind, Grid3dRule, Grid3dSolver, Grid3dTile, Grid3dTileMedia};
 use crate::{Grid3dMutation, Grid3dSnapshot, WFC_GRID3D_DIALECT, WFC_GRID3D_DOCUMENT_SCHEMA};
 use semio_plugin::ArtifactEditor;
 use semio_plugin::ArtifactView;
@@ -52,6 +52,8 @@ pub enum Grid3dEditorCommand {
     ChangeCellSizes { axis: Grid3dAxis, sizes: Vec<f64> },
     #[dsl(key = "changePeriodicity")]
     ChangePeriodicity { periodic_x: bool, periodic_y: bool, periodic_z: bool },
+    #[dsl(key = "changeSolver")]
+    ChangeSolver { heuristic: String, max_backtracks: Option<u64>, restart: String, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u32 },
     #[dsl(key = "createTile")]
     CreateTile { id: String, label: Option<String>, weight: f64, r: u32, g: u32, b: u32, a: u32 },
     #[dsl(key = "deleteTile")]
@@ -176,6 +178,19 @@ fn coded_fault(code: &'static str, message: String) -> Fault {
     Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), message)
 }
 
+/// 🎛️ The solver settings one `changeSolver` form states: tokens are parsed, parameters the chosen restart kind does not take are dropped, and a missing base or factor falls back to `1` and `2.0`. Admissibility (`maxAttempts >= 1`, …) stays the mutation's own refusal.
+pub fn solver_from_command(heuristic: &str, max_backtracks: Option<u64>, restart: &str, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u32) -> Result<Grid3dSolver, Fault> {
+    let heuristic = Grid3dHeuristic::parse(heuristic).ok_or_else(|| coded_fault("wfc.grid3d.solver.unknown-heuristic", format!("Unknown solver heuristic \"{heuristic}\".")))?;
+    let kind = Grid3dRestartKind::parse(restart).ok_or_else(|| coded_fault("wfc.grid3d.solver.unknown-restart", format!("Unknown restart schedule \"{restart}\".")))?;
+    let base = restart_base.unwrap_or(1);
+    let restart = match kind {
+        Grid3dRestartKind::Never => Grid3dRestart { kind, base: None, factor: None },
+        Grid3dRestartKind::Fixed | Grid3dRestartKind::Luby => Grid3dRestart { kind, base: Some(base), factor: None },
+        Grid3dRestartKind::Geometric => Grid3dRestart { kind, base: Some(base), factor: Some(restart_factor.unwrap_or(2.0)) },
+    };
+    Ok(Grid3dSolver { heuristic, max_backtracks, restart, max_attempts })
+}
+
 /// 📚️ The registered example an id names, or `None` for an id this artifact never published. An
 /// empty id selects the boot document; an unknown id FAULTS rather than silently opening an empty grid — the navbar picker sends the id it
 /// read off the manifest, so a mismatch is a real registration bug and has to be loud.
@@ -187,7 +202,7 @@ pub fn example_snapshot(example_id: &str) -> Option<Grid3dSnapshot> {
     }
 }
 
-/// 🌱️ The mutation batch that turns `current` into `target`: unmask, drop every tile (cascading its rules and pins), set the scalars and axes that differ, then create the example's tiles, rules, pins and masks. Applied as ONE tool transaction it is one undoable history row, like grid2d's `example_load_mutations`.
+/// 🌱️ The mutation batch that turns `current` into `target`: unmask, drop every tile (cascading its rules and pins), set the scalars, solver settings and axes that differ, then create the example's tiles, rules, pins and masks. Applied as ONE tool transaction it is one undoable history row, like grid2d's `example_load_mutations`.
 pub fn example_load_mutations(current: &Grid3dSnapshot, target: &Grid3dSnapshot) -> Vec<Grid3dMutation> {
     let mut steps: Vec<Grid3dMutation> = Vec::new();
     steps.extend(current.masked.iter().map(|cell| unmask_cell(cell.x, cell.y, cell.z)));
@@ -198,6 +213,9 @@ pub fn example_load_mutations(current: &Grid3dSnapshot, target: &Grid3dSnapshot)
     }
     if current.seed != target.seed {
         steps.push(change_seed(target.seed));
+    }
+    if current.solver != target.solver {
+        steps.push(change_solver(target.solver.clone()));
     }
     for (axis, now, wanted, extent_changed) in [
         (Grid3dAxis::X, &current.cell_sizes_x, &target.cell_sizes_x, current.width != target.width),
@@ -220,6 +238,25 @@ pub fn example_load_mutations(current: &Grid3dSnapshot, target: &Grid3dSnapshot)
 //#endregion 🔖️Helpers
 
 //#region 🔖️ActionBridge
+/// 🧮️ Reads the `changeSolver` argument bag. `heuristic`, `restart` and `maxAttempts` are required; an absent, null or blank optional number stays unset, and a stated number that is not a finite one (whole and non-negative for counts) is refused.
+fn solver_command_from_args(args: Option<&semio_framework_value::DslValue>) -> Result<Grid3dEditorCommand, Fault> {
+    let given = |key: &str| args.and_then(|value| value.get(key)).filter(|value| !value.is_null() && value.as_str() != Some(""));
+    let missing = |key: &str| coded_fault("wfc.grid3d.solver.missing-argument", format!("changeSolver needs \"{key}\"."));
+    let invalid = |key: &str| coded_fault("wfc.grid3d.solver.invalid-argument", format!("changeSolver cannot read \"{key}\"."));
+    let token = |key: &str| -> Result<String, Fault> { given(key).ok_or_else(|| missing(key))?.as_str().map(str::to_string).ok_or_else(|| invalid(key)) };
+    let whole = |key: &str, maximum: u64| {
+        given(key).map(|value| value.as_f64().filter(|number| number.fract() == 0.0 && *number >= 0.0 && *number <= maximum as f64).map(|number| number as u64).ok_or_else(|| invalid(key))).transpose()
+    };
+    Ok(Grid3dEditorCommand::ChangeSolver {
+        heuristic: token("heuristic")?,
+        max_backtracks: whole("maxBacktracks", u64::MAX)?,
+        restart: token("restart")?,
+        restart_base: whole("restartBase", u64::MAX)?,
+        restart_factor: given("restartFactor").map(|value| value.as_f64().filter(|number| number.is_finite()).ok_or_else(|| invalid("restartFactor"))).transpose()?,
+        max_attempts: whole("maxAttempts", u64::from(u32::MAX))?.ok_or_else(|| missing("maxAttempts"))? as u32,
+    })
+}
+
 /// 🎯️ The one boundary that reads the host's transport shape. React and wgpu dispatch a manifest
 /// ACTION ID plus a `DslValue` argument bag; the trait default refuses every one of them
 /// (`app.command.unsupported`), so without this bridge the whole declared action vocabulary — all
@@ -234,7 +271,7 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
     let count = |key: &str| float(key).filter(|number| *number >= 0.0).map(|number| number as u32);
     let flag = |key: &str| field(key).and_then(semio_framework_value::DslValue::as_bool);
     let floats = |key: &str| field(key).and_then(semio_framework_value::DslValue::as_array).map(|values| values.iter().filter_map(semio_framework_value::DslValue::as_f64).collect::<Vec<f64>>());
-    let missing = |what: &str| Fault::from(format!("wfc.grid3d.action.missing-argument '{action}.{what}'"));
+    let missing = |what: &str| coded_fault("wfc.grid3d.action.missing-argument", format!("{action} needs \"{what}\".")).with_param("arg", what);
     let color = |prefix: &str| Grid3dColor {
         r: count(&format!("{prefix}r")).unwrap_or(255),
         g: count(&format!("{prefix}g")).unwrap_or(255),
@@ -249,6 +286,7 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
             Ok(Grid3dEditorCommand::ChangeCellSizes { axis, sizes: floats("sizes").ok_or_else(|| missing("sizes"))? })
         }
         "changePeriodicity" => Ok(Grid3dEditorCommand::ChangePeriodicity { periodic_x: flag("periodicX").unwrap_or_default(), periodic_y: flag("periodicY").unwrap_or_default(), periodic_z: flag("periodicZ").unwrap_or_default() }),
+        "changeSolver" => solver_command_from_args(args),
         "createTile" => {
             let color = color("");
             Ok(Grid3dEditorCommand::CreateTile { id: text("id").ok_or_else(|| missing("id"))?, label: text("label"), weight: float("weight").unwrap_or(1.0), r: color.r, g: color.g, b: color.b, a: color.a })
@@ -302,7 +340,7 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
         }),
         "solve" => Ok(Grid3dEditorCommand::Solve),
         "commit-fill" => Ok(Grid3dEditorCommand::CommitFill {payload_json:text("payloadJson").ok_or_else(||missing("payloadJson"))?}),
-        _ => Err(Fault::from(format!("wfc.grid3d.action.unsupported '{action}'"))),
+        _ => Err(coded_fault("app.command.unsupported", format!("grid3d has no action \"{action}\"."))),
     }
 }
 //#endregion 🔖️ActionBridge
@@ -331,6 +369,7 @@ pub fn grid3d_command_emit(
         Grid3dEditorCommand::ResizeGrid { width, height, depth } => resize_grid(*width, *height, *depth),
         Grid3dEditorCommand::ChangeCellSizes { axis, sizes } => change_cell_sizes(*axis, sizes.clone()),
         Grid3dEditorCommand::ChangePeriodicity { periodic_x, periodic_y, periodic_z } => change_periodicity(*periodic_x, *periodic_y, *periodic_z),
+        Grid3dEditorCommand::ChangeSolver { heuristic, max_backtracks, restart, restart_base, restart_factor, max_attempts } => change_solver(solver_from_command(heuristic, *max_backtracks, restart, *restart_base, *restart_factor, *max_attempts)?),
         Grid3dEditorCommand::CreateTile { id, label, weight, r, g, b, a } => {
             create_tile(Grid3dTile { id: id.clone(), label: label.clone(), weight: *weight, media: box_media(Grid3dColor { r: *r, g: *g, b: *b, a: *a }) })
         }
@@ -434,6 +473,7 @@ pub const GRID3D_RETAINED_TOOL_IDS: &[&str] = &[
     "resizeGrid",
     "changeCellSizes",
     "changePeriodicity",
+    "changeSolver",
     "createTile",
     "deleteTile",
     "changeTileWeight",
@@ -484,6 +524,7 @@ pub const GRID3D_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationC
     artifact_route("resizeGrid"),
     artifact_route("changeCellSizes"),
     artifact_route("changePeriodicity"),
+    artifact_route("changeSolver"),
     artifact_route("createTile"),
     artifact_route("deleteTile"),
     artifact_route("changeTileWeight"),
@@ -621,7 +662,7 @@ impl ArtifactEditor for Grid3dEditor {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
         use semio_ui_locale::LocalizedLabel;
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 12]> = std::sync::LazyLock::new(|| {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 14]> = std::sync::LazyLock::new(|| {
             [
             ("wfc.grid3d.fill.invalid", LocalizedLabel::native("The fill result is invalid.", "Das Füllergebnis ist ungültig.")),
             ("wfc.grid3d.fill.stale", LocalizedLabel::native("This fill belongs to an older document revision.", "Dieses Füllergebnis gehört zu einem älteren Dokumentstand.")),
@@ -632,9 +673,11 @@ impl ArtifactEditor for Grid3dEditor {
             ("wfc.grid3d.tile.unknown-shape", LocalizedLabel::native("This tile shape is not known; use box, wedge or pyramid.", "Diese Kachelform ist unbekannt; erlaubt sind Quader, Keil und Pyramide.")),
             ("wfc.grid3d.example.unknown", LocalizedLabel::native("This example does not exist.", "Dieses Beispiel existiert nicht.")),
             ("wfc.grid3d.rule.unknown", LocalizedLabel::native("This rule does not exist.", "Diese Regel existiert nicht.")),
-            ("mutation.limit", LocalizedLabel::native("This would exceed the size limit of the grid, its tiles or its rules.", "Das würde die Größenbegrenzung des Rasters, seiner Kacheln oder seiner Regeln überschreiten.")),
-            ("mutation.no-op", LocalizedLabel::native("Nothing changed: the document already looks like this.", "Nichts geändert: Das Dokument sieht bereits so aus.")),
-            ("mutation.duplicate-id", LocalizedLabel::native("This id is already in use.", "Diese Kennung ist bereits vergeben.")),
+            ("wfc.grid3d.action.missing-argument", LocalizedLabel::native("This action needs the argument {arg}.", "Diese Aktion braucht das Argument {arg}.")),
+            ("wfc.grid3d.solver.missing-argument", LocalizedLabel::native("The solver settings are incomplete; choose a cell choice, a restart schedule and the number of attempts.", "Die Solver-Einstellungen sind unvollständig; bitte Zellwahl, Neustart und Anzahl der Versuche angeben.")),
+            ("wfc.grid3d.solver.invalid-argument", LocalizedLabel::native("A solver setting is not a valid value; budgets, bases and attempts need whole numbers of at least zero.", "Eine Solver-Einstellung hat keinen gültigen Wert; Budgets, Basen und Versuche brauchen ganze Zahlen ab null.")),
+            ("wfc.grid3d.solver.unknown-heuristic", LocalizedLabel::native("This cell choice is not known; use weighted entropy, fewest options first or scanline.", "Diese Zellwahl ist unbekannt; erlaubt sind gewichtete Entropie, wenigste Optionen zuerst und zeilenweise.")),
+            ("wfc.grid3d.solver.unknown-restart", LocalizedLabel::native("This restart schedule is not known; use never, fixed, geometric or Luby.", "Dieser Neustartplan ist unbekannt; erlaubt sind nie, fest, geometrisch und Luby.")),
             ]
         });
         &*NOTICES
@@ -735,6 +778,7 @@ impl ArtifactEditor for Grid3dEditor {
             Grid3dEditorCommand::ResizeGrid { .. } => "resizeGrid",
             Grid3dEditorCommand::ChangeCellSizes { .. } => "changeCellSizes",
             Grid3dEditorCommand::ChangePeriodicity { .. } => "changePeriodicity",
+            Grid3dEditorCommand::ChangeSolver { .. } => "changeSolver",
             Grid3dEditorCommand::CreateTile { .. } => "createTile",
             Grid3dEditorCommand::DeleteTile { .. } => "deleteTile",
             Grid3dEditorCommand::ChangeTileWeight { .. } => "changeTileWeight",
@@ -812,7 +856,7 @@ impl ArtifactEditor for Grid3dEditor {
         factory_type: Grid3dRetainedCommandJobFactory,
         contract: semio_framework::ToolExecutionContract::bounded_first_step(GRID3D_RETAINED_RAW_BYTES, 4_096, 1, GRID3D_RETAINED_OUTPUT_BYTES, 7_500),
         tools: [
-            "changeSeed", "resizeGrid", "changeCellSizes", "changePeriodicity",
+            "changeSeed", "resizeGrid", "changeCellSizes", "changePeriodicity", "changeSolver",
             "createTile", "deleteTile", "changeTileWeight", "changeTileColor", "changeTileLabel", "renameTile", "changeTileShape",
             "createRule", "changeRule", "deleteRule",
             "pinCell", "unpinCell", "maskCell", "unmaskCell",
@@ -898,6 +942,7 @@ pub fn create_grid3d_editor() -> semio_plugin::AppDefinition {
         .action_describe("resizeGrid", semio_ui_locale::LocalizedLabel::native("Sets the 3D grid to the given width, height and depth in cells; refused when a pinned or masked cell would fall outside the new extent.", "Setzt das 3D-Raster auf die angegebene Breite, Höhe und Tiefe in Zellen; wird abgelehnt, wenn eine angeheftete oder ausgeblendete Zelle außerhalb läge."))
         .action_describe("changeCellSizes", semio_ui_locale::LocalizedLabel::native("Rewrites the per-cell sizes along one axis, which makes the 3D grid non-uniform; the list must have one size per cell of that axis.", "Schreibt die Zellgrößen entlang einer Achse neu und macht das 3D-Raster damit ungleichmäßig; die Liste braucht genau eine Größe pro Zelle dieser Achse."))
         .action_describe("changePeriodicity", semio_ui_locale::LocalizedLabel::native("Sets whether the 3D grid wraps around along x, y and z, so blocks on one face must fit the blocks on the opposite face.", "Legt fest, ob das 3D-Raster entlang x, y und z umläuft, sodass Blöcke an einer Seite zu denen an der gegenüberliegenden Seite passen müssen."))
+        .action_describe("changeSolver", semio_ui_locale::LocalizedLabel::native("Sets how the 3D solve searches: which cell it decides next, how many backtracks it may spend, when it restarts and how many attempts it makes.", "Legt fest, wie der 3D-Löser sucht: welche Zelle er als Nächstes entscheidet, wie viele Rückschritte er machen darf, wann er neu startet und wie viele Versuche er unternimmt."))
         .action_describe("createTile", semio_ui_locale::LocalizedLabel::native("Adds a new block tile with the given id, label, weight and RGBA colour to the tile set the 3D solve may place.", "Fügt dem Kachelsatz des 3D-Lösers eine neue Blockkachel mit der angegebenen Id, Bezeichnung, Gewichtung und RGBA-Farbe hinzu."))
         .action_describe("deleteTile", semio_ui_locale::LocalizedLabel::native("Removes a block tile together with every adjacency rule and every cell pin that names it.", "Entfernt eine Blockkachel samt aller Nachbarschaftsregeln und Zellanheftungen, die sie nennen."))
         .action_describe("changeTileWeight", semio_ui_locale::LocalizedLabel::native("Sets how strongly the 3D solve favours one tile when several fit a cell; a higher weight makes it more frequent.", "Legt fest, wie stark der 3D-Löser eine Kachel bevorzugt, wenn mehrere in eine Zelle passen; ein höheres Gewicht macht sie häufiger."))
@@ -914,7 +959,7 @@ pub fn create_grid3d_editor() -> semio_plugin::AppDefinition {
         .action_describe("unmaskCell", semio_ui_locale::LocalizedLabel::native("Puts the carved-out cell at x, y, z back into the grid so the 3D solve fills it again.", "Nimmt die herausgenommene Zelle an x, y, z wieder ins Raster auf, sodass der 3D-Löser sie wieder füllt."))
         .action_describe("setActiveTile", semio_ui_locale::LocalizedLabel::native("Arms the tile the grid window's Pin utility places; only this window's state changes, not the document.", "Wählt die Kachel, die das Hilfsmittel Anheften im Rasterfenster setzt; nur der Zustand dieses Fensters ändert sich, nicht das Dokument."))
         .action_describe("pickCell", semio_ui_locale::LocalizedLabel::native("Applies the grid window's armed utility to one cell given as x:y:z: Pin fixes the armed tile there, Mask carves the cell out, Select changes nothing.", "Wendet das gewählte Hilfsmittel des Rasterfensters auf eine als x:y:z angegebene Zelle an: Anheften setzt die gewählte Kachel, Ausblenden nimmt die Zelle heraus, Auswählen ändert nichts."))
-        .action_describe("setActiveExample", semio_ui_locale::LocalizedLabel::native("Replaces the whole document (grid, cell sizes, tiles, rules, pins, masks and seed) with one of the plugin's bundled 3D grid examples, by example id.", "Ersetzt das gesamte Dokument (Raster, Zellgrößen, Kacheln, Regeln, Anheftungen, Ausblendungen und Startwert) durch eines der mitgelieferten 3D-Raster-Beispiele, anhand der Beispiel-Id."))
+        .action_describe("setActiveExample", semio_ui_locale::LocalizedLabel::native("Replaces the whole document (grid, cell sizes, tiles, rules, pins, masks, seed and solver settings) with one of the plugin's bundled 3D grid examples, by example id.", "Ersetzt das gesamte Dokument (Raster, Zellgrößen, Kacheln, Regeln, Anheftungen, Ausblendungen, Startwert und Solver-Einstellungen) durch eines der mitgelieferten 3D-Raster-Beispiele, anhand der Beispiel-Id."))
         .action_describe("solve", semio_ui_locale::LocalizedLabel::native("Starts the fill tool run that fills the 3D grid from its tiles, rules, pins and masks; the result is a preview in the grid window and does not change the document.", "Startet den Füll-Werkzeuglauf, der das 3D-Raster aus Kacheln, Regeln, Anheftungen und Ausblendungen füllt; das Ergebnis ist eine Vorschau im Rasterfenster und ändert das Dokument nicht."))
         .action_audience("worldSelect", semio_plugin::CapabilityAudience::Input)
         .action_audience("setCamera", semio_plugin::CapabilityAudience::Chrome)

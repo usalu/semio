@@ -172,8 +172,8 @@ console.error = (...args) => {
     if (response.status() >= 400) errors.push(`HTTP ${response.status()}: ${url}`);
   });
   const pendingArchiveWrites = new Map<string, number>();
-  const importedFolderWrites = new Map<string, { url: string; sha256: string }>();
-  let trackImportWrites = false;
+  const importedDocuments = new Map<string, string>();
+  let trackImport = false;
   const archiveWriteKey = (request: { method(): string; url(): string }) => {
     if (!archiveDemo || request.method() !== "PUT") return undefined;
     const url = new URL(request.url());
@@ -190,6 +190,11 @@ console.error = (...args) => {
   };
   page.on("request", request => {
     const key = archiveWriteKey(request);
+    if (trackImport && request.url().includes("/semio-backbone?")) {
+      const url = new URL(request.url());
+      const id = url.searchParams.get("documentId");
+      if (id && url.searchParams.get("uri")?.replaceAll("\\", "/").includes("/os/autosave/")) importedDocuments.set(id, request.url());
+    }
     if (key !== undefined) {
       pendingArchiveWrites.set(key, (pendingArchiveWrites.get(key) ?? 0) + 1);
       if (trace) traceLines.push(`${Math.round(performance.now())}ms local archive PUT started: ${key}`);
@@ -199,10 +204,6 @@ console.error = (...args) => {
     finishArchiveWrite(request);
     const key = archiveWriteKey(request);
     if (key !== undefined && trace) traceLines.push(`${Math.round(performance.now())}ms local archive PUT finished: ${key}`);
-    if (trackImportWrites && key !== undefined) {
-      const body = request.postDataBuffer();
-      if (body && body.length > 0) importedFolderWrites.set(key, { url: request.url(), sha256: createHash("sha256").update(body).digest("hex") });
-    }
   });
   page.on("requestfailed", request => {
     finishArchiveWrite(request);
@@ -223,7 +224,7 @@ console.error = (...args) => {
   }
   const drawingCanvases = async (windowIds: readonly string[]) => {
     await Promise.all(windowIds.map(async id => {
-      const selector = `[data-surface-id="window:${id}"]`;
+      const selector = `[data-surface-id^="window:"][data-surface-id$='"${id}"]']`;
       const canvas = page.locator(selector).first().locator("canvas").first().waitFor({ timeout: 180000 });
       if (id.endsWith("-world")) {
         const [geometry] = await Promise.all([page.waitForFunction(({ selector, worldMesh }) => {
@@ -295,7 +296,7 @@ console.error = (...args) => {
   await editor.waitFor({ timeout: 180000 });
   await Promise.all([
     drawingCanvases(["bim-edit-world", "bim-edit-plan", "bim-edit-section"]),
-    page.locator('[data-surface-id="window:bim-edit-schedule"]').first().waitFor({ timeout: 180000 }),
+    page.locator(`[data-surface-id^="window:"][data-surface-id$='"bim-edit-schedule"]']`).first().waitFor({ timeout: 180000 }),
   ]);
   await checkResourceProgress("edit");
   if (example === "office") {
@@ -360,49 +361,49 @@ console.error = (...args) => {
     await archive.saveAs(archivePath);
     if (trace) traceLines.push(`${Math.round(performance.now())}ms saved edited archive before fresh session navigation`);
     await finishLocalArchiveWrites();
+    await page.evaluate(() => localStorage.clear());
     const reloaded = await page.goto(`${home}/?example=demo`, { waitUntil: "domcontentloaded", timeout: 120000 });
     assert.equal(reloaded?.status(), 200);
     await editor.waitFor({ timeout: 180000 });
+    await drawingCanvases(["bim-edit-world", "bim-edit-plan", "bim-edit-section"]);
     assert.equal(await (await projectNameControl()).inputValue(), expected.name, "The fresh document must start from the bundled example");
     if (trace) traceLines.push(`${Math.round(performance.now())}ms opening edited archive in fresh session`);
     const [chooser] = await Promise.all([
       page.waitForEvent("filechooser", { timeout: 60000 }),
       transfer("importArtifactDocument"),
     ]);
-    trackImportWrites = true;
+    trackImport = true;
     await chooser.setFiles(archivePath);
     await page.locator('[data-notice-code="shell.documentTransfer.imported"]').waitFor({ timeout: 150000 });
-    await finishLocalArchiveWrites();
-    trackImportWrites = false;
-    const catalogWrite = importedFolderWrites.get("os.config.local-catalog");
-    assert.ok(catalogWrite, "Import did not complete a catalog write");
-    const documentWrites = [...importedFolderWrites].filter(([, write]) => {
-      const folder = new URL(write.url).searchParams.get("uri") ?? "";
-      return folder.replaceAll("\\", "/").includes("/local-documents/");
-    });
-    const readBack = async (write: { url: string; sha256: string }) => {
-      const response = await page.request.get(write.url, { maxRedirects: 0, timeout: 15000 });
-      try {
-        assert.equal(response.status(), 200, "Could not read the stored import");
-        const bytes = await response.body();
-        assert.equal(createHash("sha256").update(bytes).digest("hex"), write.sha256, "Stored import differs from the completed write");
-        return bytes;
-      } finally {
-        await response.dispose();
-      }
+    const projectNameBecomes = async (name: string) => {
+      await projectNameControl();
+      await page.waitForFunction((expectedName: string) => document.querySelector<HTMLInputElement>('input[data-ui-node-key="bim-properties.name.input"]')?.value === expectedName, name, { timeout: 60000 });
     };
+    await projectNameBecomes(expectedExport.name);
+    if (trace) traceLines.push(`${Math.round(performance.now())}ms archive import notice shown`);
     const parentPackDigest = (bytes: Uint8Array) =>
       createHash("sha256").update(decodeDocumentArchiveBytes(bytes).parent_pack).digest("hex");
     const targetPack = parentPackDigest(await readFile(archivePath));
-    const matchedDocuments: string[] = [];
-    for (const [id, write] of documentWrites) {
-      if (parentPackDigest(await readBack(write)) === targetPack) matchedDocuments.push(id);
+    await page.waitForFunction((ids: string[]) => ids.some(id => Object.values(localStorage).some(value => value.includes("attachLocalFolder") && value.includes(id))), [...importedDocuments.keys()], { timeout: 60000 });
+    await finishLocalArchiveWrites();
+    trackImport = false;
+    const storedPacks: string[] = [];
+    for (const url of importedDocuments.values()) {
+      const response = await page.request.get(url, { maxRedirects: 0, timeout: 15000 });
+      try {
+        if (response.status() === 200) storedPacks.push(parentPackDigest(await response.body()));
+      } finally {
+        await response.dispose();
+      }
     }
-    const catalog = await readBack(catalogWrite);
-    assert.ok(matchedDocuments.some(id => catalog.includes(Buffer.from(id))), "Catalog did not reference a stored document with the imported parent pack");
-    console.log("BIM imported parent pack and catalog read back with matching archive bytes");
-    if (trace) traceLines.push(`${Math.round(performance.now())}ms archive import notice shown`);
-    assert.equal(await (await projectNameControl()).inputValue(), expectedExport.name, "The imported document must contain the archived edit");
+    assert.ok(storedPacks.includes(targetPack), "The imported document is not stored in the program's autosave folder");
+    assert.equal(await page.locator('[data-notice-code="sync.attach.failed"]').count(), 0, "The import reported a failed attach");
+    const restored = await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
+    assert.equal(restored?.status(), 200);
+    await editor.waitFor({ timeout: 180000 });
+    await drawingCanvases(["bim-edit-world", "bim-edit-plan", "bim-edit-section"]);
+    await projectNameBecomes(expectedExport.name);
+    console.log("BIM imported document was stored locally and restored after a reload");
     console.log("BIM editor imported the edited archive into a fresh example session");
   }
   if (!houseFormat || ["ifc", "glb", "gbxml", "svg"].includes(houseFormat)) {

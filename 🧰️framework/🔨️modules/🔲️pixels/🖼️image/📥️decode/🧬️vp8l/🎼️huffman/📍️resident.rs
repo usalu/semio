@@ -1,6 +1,7 @@
 //! 📍️ Funded stable birth and closure of a single paged Huffman symbol owner.
 use std::mem::{ManuallyDrop,MaybeUninit,size_of};
-use semio_framework_value::{OriginalRetirementPoll,PagedListSelectionHeader,PagedListReservationSelection,RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,ValueRefusalKind,native_decoding::{NativeOwnedStorage,NativeSeedTemplate},retained_clone::RetainedCloneClose};
+use semio_framework_value::{OriginalRetirementPoll,PagedListReservationSelection,RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,ValueRefusalKind,native_decoding::{NativeOwnedStorage,NativeSeedTemplate},retained_clone::RetainedCloneClose};
+use semio_framework_value_persistent::list::PagedListSelectionHeader;
 use super::{PagedSymbolTable,Slots,VP8L_MAX_SYMBOLS};
 fn invalid(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
 unsafe fn field_size(_: *mut MaybeUninit<PagedSymbolTable>,part:usize)->Option<usize>{Some(match part{0=>size_of::<NativeOwnedStorage<Slots>>(),1=>size_of::<ManuallyDrop<Option<Slots>>>(),2=>size_of::<RetainedCloneClose>(),3=>size_of::<usize>(),4=>size_of::<Option<PagedListSelectionHeader>>(),5=>size_of::<Option<PagedListReservationSelection>>(),6=>size_of::<bool>(),_=>return None})}

@@ -7,6 +7,8 @@
 //! * `length<angle` (or `@length<angle`): the polar offset from the anchor;
 //! * `length`: that far from the anchor towards where the pointer last was (towards +X when it never was);
 //! * nothing: finish the gesture, as Enter does.
+//!
+//! While a segment hangs on an anchor its length and angle can be locked ([`Locks`]): Tab moves between the two, a typed number fills the focused one and `<angle` locks the angle alone.
 
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Surface;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
@@ -28,7 +30,8 @@ pub enum Entry {
     Length(f64),
 }
 
-fn number(text: &str) -> Option<f64> {
+/// 🔢️ The number a text means, with an optional metre or degree sign; none when it is no finite number.
+pub fn number(text: &str) -> Option<f64> {
     text.trim().trim_end_matches('°').trim_end_matches('m').trim().parse::<f64>().ok().filter(|value| value.is_finite())
 }
 
@@ -60,6 +63,51 @@ pub fn parse(text: &str) -> Option<Entry> {
 
 fn clean(value: f64) -> f64 {
     (value * 1e9).round() / 1e9 + 0.0
+}
+
+pub use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Field;
+
+/// 🔒️ The dimensions typed for the segment being drawn: the length in metres, the angle in radians counter-clockwise from +X, the focused field and whether the author chose it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Locks {
+    pub length: Option<f64>,
+    pub angle: Option<f64>,
+    pub focus: Field,
+    pub touched: bool,
+}
+
+impl Locks {
+    pub fn active(&self) -> bool {
+        self.length.is_some() || self.angle.is_some()
+    }
+
+    /// 🔢️ Fills the focused field with a typed value (metres or degrees).
+    pub fn set(&mut self, value: f64) {
+        match self.focus {
+            Field::Length => self.length = Some(value),
+            Field::Angle => self.angle = Some(value.to_radians()),
+            Field::Height | Field::Offset => {}
+        }
+    }
+
+    /// ⇥️ Moves the focus to the next of `fields`, or with `back` to the one before.
+    pub fn next(&mut self, fields: &[Field], back: bool) {
+        let at = fields.iter().position(|field| *field == self.focus).unwrap_or(0);
+        let step = if back { fields.len().saturating_sub(1) } else { 1 };
+        self.focus = fields.get((at + step) % fields.len().max(1)).copied().unwrap_or_default();
+        self.touched = true;
+    }
+
+    /// 📍️ The point the pointer means from `anchor` under the locked dimensions; the pointer itself without any.
+    pub fn apply(&self, anchor: P, pointer: P) -> P {
+        let point = match (self.length, self.angle) {
+            (None, None) => return pointer,
+            (Some(length), None) => polar(anchor, angle(anchor, pointer), length),
+            (None, Some(direction)) => polar(anchor, direction, ((pointer[0] - anchor[0]) * direction.cos() + (pointer[1] - anchor[1]) * direction.sin()).max(0.0)),
+            (Some(length), Some(direction)) => polar(anchor, direction, length),
+        };
+        [clean(point[0]), clean(point[1])]
+    }
 }
 
 /// 📍️ The point an entry names: against the `anchor` of the gesture (the origin without one) and, for a bare length, the direction `toward` where the pointer last was.

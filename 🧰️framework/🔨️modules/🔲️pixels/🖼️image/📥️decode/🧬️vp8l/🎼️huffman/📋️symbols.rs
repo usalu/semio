@@ -1,6 +1,7 @@
 //! 📋️ Funded paged storage for one VP8L ordered-symbol extent.
 use std::mem::{ManuallyDrop,size_of};
-use semio_framework_value::{OriginalRetirementPoll,PagedList,PagedListSelectionHeader,PagedListReservationSelection,RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,ValueRefusalKind,retained_clone::RetainedCloneClose};
+use semio_framework_value::{OriginalRetirementPoll,PagedList,PagedListReservationSelection,RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,ValueRefusalKind,retained_clone::RetainedCloneClose};
+use semio_framework_value_persistent::list::PagedListSelectionHeader;
 use super::VP8L_MAX_SYMBOLS;
 #[path = "📍️resident.rs"]
 pub mod resident;

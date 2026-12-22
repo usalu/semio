@@ -668,7 +668,7 @@ export type McpClientE2ePinsV1 = {
   readonly inferenceInitial:Readonly<Record<string,unknown>>;
   readonly inferenceCancellationInitial:Readonly<Record<string,unknown>>;
   readonly inferenceExpectedOutput:Readonly<Record<string,unknown>>;
-  readonly inferenceLimits:Readonly<{workUnits:number;maximumElapsedMilliseconds:number;retainedPolicy:Readonly<{maximumItems:number;maximumCopyBytes:number;maximumCapacityBytes:number;maximumReleaseBytes:number;maximumDepth:number}>}>;
+  readonly inferenceLimits:Readonly<{maximumElapsedMilliseconds:number;retainedPolicy:Readonly<{maximumItems:number;maximumCopyBytes:number;maximumCapacityBytes:number;maximumReleaseBytes:number;maximumDepth:number}>}>;
 };
 
 /** 🧾️ What the preflight found for one pinned plugin: whether its component is staged AND is the

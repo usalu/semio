@@ -15,7 +15,12 @@ test("shared mutations are app commands and gesture actions belong to their wind
   const blueprint = references("BLUEPRINT");
   const preview = references("PREVIEW");
   const actions = ids(source, /\.(?:mutation|action_with\(layout_internal_action|action_with\(ActionDefinition \{[^\n]*?ActionDefinition::new)\("([^"]+)"/g);
-  const commands = ids(source, /\.(?:mutation_command|command\(layout_internal_command)\("([^"]+)"/g);
+  const zoom = readFileSync(new URL("../../🎭️modes/✏️edit/🪟️windows/🔭️zoom/🦀️.rs", import.meta.url), "utf8");
+  for (const name of ids(source, /\.action_with\(edit::windows::zoom::(\w+)\(\)\)/g)) {
+    const constant = zoom.match(new RegExp(String.raw`fn ${name}\(\)[\s\S]*?ActionDefinition::new\((\w+),`))![1]!;
+    actions.push(zoom.match(new RegExp(String.raw`const ${constant}: &str = "([^"]+)"`))![1]!);
+  }
+  const commands = ids(source, /\.(?:(?:mutation|shell)_command|command\((?:layout_internal_command|[^\n]*?CommandDefinition::bounded_catalog))\("([^"]+)"/g);
   const db = new Database(":memory:");
   try {
     db.run("create table actions(id text); create table commands(id text); create table refs(window text, id text)");
@@ -26,7 +31,7 @@ test("shared mutations are app commands and gesture actions belong to their wind
       const shared = db.query("select id from refs where window = ? and id in (select value from json_each(?)) order by rowid").all(window, JSON.stringify(fixture.sharedActions));
       expect(shared).toEqual(fixture.sharedActions.map(id => ({ id })));
     }
-    expect(blueprint).toEqual([...fixture.actions, ...fixture.sharedActions, ...fixture.inputActions]);
+    expect(blueprint).toEqual([...fixture.actions, ...fixture.sharedActions, ...fixture.blueprintActions, ...fixture.inputActions]);
     expect(preview).toEqual(fixture.sharedActions);
     expect(db.query("select id from refs where id not in (select id from actions)").all()).toEqual([]);
     expect(db.query("select id from commands intersect select id from actions").all()).toEqual([]);
@@ -35,7 +40,7 @@ test("shared mutations are app commands and gesture actions belong to their wind
     db.close();
   }
   const menu = readFileSync(new URL("../../📋️ui-values-and-context-menus/🦀️.rs", import.meta.url), "utf8");
-  expect(menu).toContain('.command("' + fixture.contextMenuCommand + '")');
+  expect(ids(menu, /\.command(?:_args)?\("([^"]+)"/g)).toContain(fixture.contextMenuCommand);
   const editor = readFileSync(new URL("../../🦀️.rs", import.meta.url), "utf8");
   expect(editor).toContain('"patchDocument" as "' + fixture.handler + '"');
 });

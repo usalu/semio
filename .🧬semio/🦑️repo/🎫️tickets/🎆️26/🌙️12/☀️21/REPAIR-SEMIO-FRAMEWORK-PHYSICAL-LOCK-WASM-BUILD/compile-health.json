@@ -4,15 +4,15 @@
  "family": "wasm",
  "workspace": "Cargo.toml",
  "status": "broken",
- "revision": "tree-20261220T1200",
+ "revision": "tree-20261222T0000",
  "origin": "g1-m02",
- "atMs": 1797813136209,
- "digest": "f35e10832595cd89",
+ "atMs": 1797919789767,
+ "digest": "3c4f07790eb167ed",
  "firstError": {
   "code": "E0425",
   "target": "lib:semio_framework_physical_lock",
   "message": "cannot find function `same_file` in this scope",
-  "file": "🧰️framework/🔨️modules/🏃️process/🔒️leases/📁️physical/🦀️.rs",
+  "file": "🧰️framework/🔨️modules/🏃️process/🔒️leases/📁️physical/📦️packages/🦀️rust/../../🦀️.rs",
   "line": 80
  }
 }

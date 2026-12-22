@@ -350,14 +350,14 @@
       "files": [
         {
           "role": "before-svg",
-          "path": "../🧫️fixtures/➕️create-layer-adds-a-node/⬅️before.svg",
+          "path": "../🧪️tests/🧫️fixtures/➕️create-layer-adds-a-node/⬅️before.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:02544b3f57ec0149adab8bf5dc04f7630aa93e751b9ffefb98202675ea5b10ff",
           "bytes": 210
         },
         {
           "role": "after-svg",
-          "path": "../🧫️fixtures/➕️create-layer-adds-a-node/➡️after.svg",
+          "path": "../🧪️tests/🧫️fixtures/➕️create-layer-adds-a-node/➡️after.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:30fc3f6fe880f60c4098da206944cf95bff95cec2614276aaa243971a5caf8cb",
           "bytes": 315
@@ -402,14 +402,14 @@
       "files": [
         {
           "role": "before-svg",
-          "path": "../🧫️fixtures/🗑️delete-layer-removes-a-node/⬅️before.svg",
+          "path": "../🧪️tests/🧫️fixtures/🗑️delete-layer-removes-a-node/⬅️before.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:c3b8dc375b6eb79f2e61ba33bd0ac0fcc2120e6add35f156c6716e4cbed4492c",
           "bytes": 300
         },
         {
           "role": "after-svg",
-          "path": "../🧫️fixtures/🗑️delete-layer-removes-a-node/➡️after.svg",
+          "path": "../🧪️tests/🧫️fixtures/🗑️delete-layer-removes-a-node/➡️after.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:02544b3f57ec0149adab8bf5dc04f7630aa93e751b9ffefb98202675ea5b10ff",
           "bytes": 210
@@ -454,14 +454,14 @@
       "files": [
         {
           "role": "before-svg",
-          "path": "../🧫️fixtures/📋️duplicate-layer-inserts-a-copy/⬅️before.svg",
+          "path": "../🧪️tests/🧫️fixtures/📋️duplicate-layer-inserts-a-copy/⬅️before.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:02544b3f57ec0149adab8bf5dc04f7630aa93e751b9ffefb98202675ea5b10ff",
           "bytes": 210
         },
         {
           "role": "after-svg",
-          "path": "../🧫️fixtures/📋️duplicate-layer-inserts-a-copy/➡️after.svg",
+          "path": "../🧪️tests/🧫️fixtures/📋️duplicate-layer-inserts-a-copy/➡️after.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:62a12f257088d7c2f84bc89823bc7915a6e22f10462892c88ad0ca6a65d3dfc1",
           "bytes": 353
@@ -506,14 +506,14 @@
       "files": [
         {
           "role": "before-svg",
-          "path": "../🧫️fixtures/🔀️reorder-layer-swaps-two-nodes/⬅️before.svg",
+          "path": "../🧪️tests/🧫️fixtures/🔀️reorder-layer-swaps-two-nodes/⬅️before.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:c3b8dc375b6eb79f2e61ba33bd0ac0fcc2120e6add35f156c6716e4cbed4492c",
           "bytes": 300
         },
         {
           "role": "after-svg",
-          "path": "../🧫️fixtures/🔀️reorder-layer-swaps-two-nodes/➡️after.svg",
+          "path": "../🧪️tests/🧫️fixtures/🔀️reorder-layer-swaps-two-nodes/➡️after.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:9621c91352cdc8ef9571a004dd059d6ea3d650439cad2c46512460b912380580",
           "bytes": 300

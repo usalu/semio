@@ -37,12 +37,10 @@ impl PluginArtifactChannel {
     }
 
     /// 🪆️ The inference dependencies a composed artifact's readers compose on read (design §20.15): one
-    /// `child:<slot>/<childId>` → HEAD snapshot pack per owned child of `artifact_id`, read with `ReadChildHeads`
-    /// from the session guest that holds it. An artifact no session guest holds, or one without children, has none.
-    pub(super) fn inference_child_dependencies(&mut self, artifact_id: &str) -> Result<Vec<(String, Vec<u8>)>, Fault> {
-        let Some(instance) = self.session_documents.iter().find_map(|(instance, loaded)| (loaded == artifact_id).then_some(*instance)) else { return Ok(Vec::new()) };
+    /// `child:<slot>/<childId>` → HEAD snapshot pack per owned member, read with `ReadChildHeads` from the guest that holds the document.
+    pub(super) fn read_child_heads(&mut self, instance: u32, scope: &ActivationScope) -> Result<Vec<(String, Vec<u8>)>, Fault> {
         let seq = self.take_seq();
-        match self.exchange_sequenced(instance, &store::AppCommand::ReadChildHeads { seq }, seq)? {
+        match self.exchange_sequenced_scoped(instance, &store::AppCommand::ReadChildHeads { seq }, seq, scope)? {
             store::AppFrame::ChildHeads { entries, .. } => Ok(child_head_dependencies(entries)),
             store::AppFrame::Error { fault, .. } => Err(decode_guest_fault(&fault)),
             other => Err(Self::not_wired("ReadChildHeads", format!("the guest answered seq {seq} with {}", app_frame_tag(&other)))),
@@ -169,7 +167,7 @@ impl PluginArtifactChannel {
                 published.push(effect_shape(instance, effect));
                 if let Some(payload) = document_backbone_payload(&channel.actor_label, effect) { channel.backbone_egress.push(payload.to_vec()); }
             }
-            for effect in &turn.effects { channel.note_deferred(effect); }
+            for effect in &turn.effects { channel.note_deferred(effect); channel.capture_local_interaction(instance, effect); }
             let pending = channel.pending_exchanges.get_mut(instance).expect("pending exchange was admitted");
             for effect in &turn.effects { Self::admit_reply_frame(pending, instance, seq, effect); }
             if matches!(progress, semio_framework::kernel::CommandBatchProgress::Faulted) && pending.ingress_fault.is_none() {
@@ -233,6 +231,7 @@ impl PluginArtifactChannel {
             let outcome = self.with_native_turn_scoped_disposition(instance, &next_events[..1], scope, |channel, turn| {
                 for effect in &turn.effects {
                     channel.note_deferred(effect);
+                    channel.capture_local_interaction(instance, effect);
                     if let semio_framework::kernel::Effect::Respond { req, .. } = effect { foreign.push(req.0); }
                     let Some(payload) = shell_app_frame_payload(instance, effect) else { continue; };
                     let Some(prefix) = store::app_frame_reply_prefix(payload) else { continue; };

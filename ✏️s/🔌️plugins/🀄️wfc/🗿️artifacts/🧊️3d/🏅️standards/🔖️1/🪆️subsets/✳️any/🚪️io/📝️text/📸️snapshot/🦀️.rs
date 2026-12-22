@@ -37,6 +37,8 @@ pub struct Slot3dDsl {
     pub depth: f64,
     #[dsl(key = "pinned")]
     pub pinned_tile_id: Option<String>,
+    #[dsl(key = "restricted")]
+    pub restricted_tile_ids: Option<Vec<String>>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
@@ -71,11 +73,11 @@ pub struct GraphRuleDsl {
 }
 
 pub fn slot_to_dsl(slot: &Slot3d) -> Slot3dDsl {
-    Slot3dDsl { id: slot.id.clone(), x: slot.x, y: slot.y, z: slot.z, width: slot.width, height: slot.height, depth: slot.depth, pinned_tile_id: slot.pinned_tile_id.clone() }
+    Slot3dDsl { id: slot.id.clone(), x: slot.x, y: slot.y, z: slot.z, width: slot.width, height: slot.height, depth: slot.depth, pinned_tile_id: slot.pinned_tile_id.clone(), restricted_tile_ids: (!slot.restricted_tile_ids.is_empty()).then(|| slot.restricted_tile_ids.clone()) }
 }
 
 pub fn slot_from_dsl(slot: Slot3dDsl) -> Slot3d {
-    Slot3d { id: slot.id, x: slot.x, y: slot.y, z: slot.z, width: slot.width, height: slot.height, depth: slot.depth, pinned_tile_id: slot.pinned_tile_id }
+    Slot3d { id: slot.id, x: slot.x, y: slot.y, z: slot.z, width: slot.width, height: slot.height, depth: slot.depth, pinned_tile_id: slot.pinned_tile_id, restricted_tile_ids: slot.restricted_tile_ids.unwrap_or_default() }
 }
 
 pub fn edge_to_dsl(edge: &SlotEdge) -> SlotEdgeDsl {

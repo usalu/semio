@@ -11,7 +11,7 @@ use super::{IconSvgExport, IconSvgRejected};
 
 #[path = "📐️extent/🦀️.rs"]
 mod extent;
-use extent::preview_extent;
+pub use extent::{preview_extent, PreviewExtent};
 
 pub struct IconSvgPreview {
     vector: Option<IconSvgExport>,
@@ -20,18 +20,19 @@ pub struct IconSvgPreview {
     cancel: CancelToken,
     wake: Option<RuntimeHostWaker>,
     byte_budget: usize,
+    pane: (u32, u32),
     #[cfg(target_arch = "wasm32")]
     dimensions: (u32, u32),
 }
 
 impl IconSvgPreview {
     #[expect(clippy::result_large_err, reason = "Preview refusal preserves the exact SVG asset owner.")]
-    pub fn new(request: &str, asset: World3dMeshAsset, cancel: CancelToken, byte_budget: usize) -> Result<Self, IconSvgRejected> {
+    pub fn new(request: &str, asset: World3dMeshAsset, cancel: CancelToken, byte_budget: usize, pane: (u32, u32)) -> Result<Self, IconSvgRejected> {
         let vector = IconSvgExport::new(request, asset)?;
         #[cfg(target_arch = "wasm32")]
         let dimensions = vector.dimensions();
         Ok(Self {
-            vector: Some(vector), contents: None, raster: None, cancel, wake: None, byte_budget,
+            vector: Some(vector), contents: None, raster: None, cancel, wake: None, byte_budget, pane,
             #[cfg(target_arch = "wasm32")]
             dimensions,
         })
@@ -70,13 +71,14 @@ impl IconSvgPreview {
             let cancel = self.cancel.clone();
             let wake = self.wake.take();
             let byte_budget = self.byte_budget;
+            let pane = self.pane;
             #[cfg(target_arch = "wasm32")]
             let dimensions = self.dimensions;
             semio_renderer_wgpu_host_base::spawn_app_task(async move {
                 #[cfg(not(target_arch = "wasm32"))]
-                let image = rasterize(&contents, &cancel, byte_budget);
+                let image = rasterize(&contents, &cancel, byte_budget, pane);
                 #[cfg(target_arch = "wasm32")]
-                let image = rasterize_browser(contents, dimensions, byte_budget, cancel).await;
+                let image = rasterize_browser(contents, dimensions, byte_budget, pane, cancel).await;
                 if send.send(image).is_ok() {
                     if let Some(wake) = wake {
                         wake();
@@ -127,16 +129,17 @@ impl IconSvgPreview {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn rasterize(contents: &[u8], cancel: &CancelToken, byte_budget: usize) -> Result<RasterImage, String> {
+fn rasterize(contents: &[u8], cancel: &CancelToken, byte_budget: usize, pane: (u32, u32)) -> Result<RasterImage, String> {
     let check = || (!cancel.is_cancelled_now()).then_some(()).ok_or("icon SVG preview was cancelled");
     check()?;
     let tree = usvg::Tree::from_data(contents, &usvg::Options::default()).map_err(|error| error.to_string())?;
     check()?;
     let natural = tree.size();
-    let (width, height) = preview_extent(natural.width(), natural.height(), byte_budget)
+    let PreviewExtent { width, height, scale } = preview_extent(natural.width(), natural.height(), pane, byte_budget)
         .ok_or("icon SVG preview raster budget was too small")?;
     let mut pixmap = tiny_skia::Pixmap::new(width, height).ok_or("icon SVG preview raster allocation failed")?;
-    let transform = tiny_skia::Transform::from_scale(width as f32 / natural.width(), height as f32 / natural.height());
+    let scale = scale as f32;
+    let transform = tiny_skia::Transform::from_row(scale, 0.0, 0.0, scale, (width as f32 - natural.width() * scale) * 0.5, (height as f32 - natural.height() * scale) * 0.5);
     resvg::render(&tree, transform, &mut pixmap.as_mut());
     let mut pixels = pixmap.take();
     for rows in pixels.chunks_mut(16384) {
@@ -147,8 +150,8 @@ fn rasterize(contents: &[u8], cancel: &CancelToken, byte_budget: usize) -> Resul
 }
 
 #[cfg(target_arch = "wasm32")]
-async fn rasterize_browser(contents: Vec<u8>, dimensions: (u32, u32), budget: usize, cancel: CancelToken) -> Result<RasterImage, String> {
-    let (width, height) = preview_extent(dimensions.0 as f32, dimensions.1 as f32, budget)
+async fn rasterize_browser(contents: Vec<u8>, dimensions: (u32, u32), budget: usize, pane: (u32, u32), cancel: CancelToken) -> Result<RasterImage, String> {
+    let PreviewExtent { width, height, .. } = preview_extent(dimensions.0 as f32, dimensions.1 as f32, pane, budget)
         .ok_or("icon SVG preview raster budget was too small")?;
     let pixels = semio_renderer_wgpu_host_base::rasterize_browser_svg(contents, width, height, cancel).await?;
     Ok(RasterImage { width, height, pixels })

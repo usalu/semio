@@ -14,6 +14,7 @@
     "https://json.schemas.assets.semio-tech.com/app/architect/program/presence/schema.json": "✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/👥️presence/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/app/architect/program/register-window-config": "✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📋️register/🎚️config/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/app/architect/program/report-window-config": "✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📓️report/🎚️config/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/architect/program/analysis.json": "✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📈️analysis/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/architect/program/artifact.json": "✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/architect/program/diff.json": "✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/architect/program/inference.json": "✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json",

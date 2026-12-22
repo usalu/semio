@@ -94,6 +94,16 @@ pub mod standards {
                         pub use semio_s_artifact_wfc_grid2d_rule_mutations::standards::v1::subsets::any::schema::mutations::create_rule;
                         pub use semio_s_artifact_wfc_grid2d_rule_mutations::standards::v1::subsets::any::schema::mutations::delete_rule;
                         #[path = "."]
+                        pub mod assign_cells {
+                            #[path = "../../../../🖐️assign-cells/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../🖐️assign-cells/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../🖐️assign-cells/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
                         pub mod pin_cell {
                             #[path = "../../../../📌️pin-cell/🦀️.rs"]
                             mod component;

@@ -44,6 +44,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         CapabilitySpec { identity: "s.norm-energy.din18599.standard.v1.profile.any", kind: "profile", descriptor: "any", claims: &[], localizations: &[] },
         CapabilitySpec { identity: "s.norm-energy.din18599.schema.artifact", kind: "schema", descriptor: "s.norm-energy.din18599", claims: SCHEMA, localizations: &[] },
         CapabilitySpec { identity: "s.norm-energy.din18599.inference.outline", kind: "inference", descriptor: "s.norm-energy.din18599.inference", claims: INFERENCE, localizations: &[] },
+        CapabilitySpec { identity: "s.norm-energy.din18599.report", kind: "inference", descriptor: "s.norm-energy.din18599.report", claims: &[ClaimSpec { namespace: "schema", value: "s.norm-energy.din18599.report" }], localizations: &[] },
         CapabilitySpec { identity: "s.norm-energy.din18599.composer.any", kind: "composer", descriptor: "s.norm-energy.din18599@1/*", claims: COMPOSER, localizations: &[] },
         CapabilitySpec { identity: "s.norm-energy.din18599.grammar.document", kind: "grammar", descriptor: "din18599.document", claims: &[ClaimSpec { namespace: "grammar", value: "din18599.document" }], localizations: &[] },
         CapabilitySpec { identity: "s.norm-energy.din18599.grammar.op", kind: "grammar", descriptor: "din18599.op", claims: &[ClaimSpec { namespace: "grammar", value: "din18599.op" }], localizations: &[] },
@@ -60,7 +61,8 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
 pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(semio_s_artifact_norm_din18599_schema::din18599_artifact_schema_descriptor())
-        .inferences([semio_s_artifact_norm_din18599_inferences::din18599_artifact_inference_descriptor()])
+        .snapshot_inference::<semio_s_artifact_norm_din18599_inferences::Din18599Inference, _>(semio_s_artifact_norm_din18599_inferences::din18599_artifact_inference_descriptor())
+        .snapshot_inference::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_din18599_editor::DinV18599Family>, _>(semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_din18599_editor::DinV18599Family>())
         .composers(semio_s_artifact_norm_din18599_io::io_registry::entries())
         .languages(pilot_languages())
         .document_codec::<semio_plugin::EditorApp<semio_s_artifact_norm_din18599_editor::Din18599PlayApp>>()

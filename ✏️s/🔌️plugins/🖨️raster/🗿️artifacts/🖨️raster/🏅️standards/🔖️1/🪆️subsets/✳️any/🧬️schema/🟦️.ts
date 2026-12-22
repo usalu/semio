@@ -19,6 +19,12 @@ export interface RasterArtifact {
   assets: Record<string, ArtifactChild>;
 }
 
+/** 🌓️ The closed set of layer blend modes, in the order pickers offer them. */
+export const RASTER_BLEND_MODES = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "colorDodge", "colorBurn", "hardLight", "softLight", "difference", "exclusion", "hue", "saturation", "color", "luminosity"] as const;
+
+/** 🌓️ One of {@link RASTER_BLEND_MODES}. */
+export type RasterBlendMode = (typeof RASTER_BLEND_MODES)[number];
+
 export type RasterLayerNode = RasterLayerPixel | RasterLayerGroup | RasterLayerAdjustment;
 
 export interface RasterLayerPixel {
@@ -28,7 +34,7 @@ export interface RasterLayerPixel {
   visible: boolean;
   locked: boolean;
   opacity: Binary32;
-  blendMode: string;
+  blendMode: RasterBlendMode;
   transform: RasterTransform;
   mask?: RasterLayerMask;
   width?: number;
@@ -43,7 +49,7 @@ export interface RasterLayerGroup {
   visible: boolean;
   locked: boolean;
   opacity: Binary32;
-  blendMode: string;
+  blendMode: RasterBlendMode;
   transform: RasterTransform;
   mask?: RasterLayerMask;
   children: RasterLayerNode[];
@@ -56,7 +62,7 @@ export interface RasterLayerAdjustment {
   visible: boolean;
   locked: boolean;
   opacity: Binary32;
-  blendMode: string;
+  blendMode: RasterBlendMode;
   transform: RasterTransform;
   adjustmentKind: string;
   params: Record<string, IntrinsicValue>;
@@ -195,7 +201,7 @@ export function parseRasterLayerNode(value: unknown, at = "$"): RasterLayerNode 
     visible: rasterRasterArtifactGuardBoolean(row["visible"], `${at}.visible`),
     locked: rasterRasterArtifactGuardBoolean(row["locked"], `${at}.locked`),
     opacity: parseBinary32(row["opacity"]),
-    blendMode: rasterRasterArtifactGuardString(row["blendMode"], `${at}.blendMode`),
+    blendMode: rasterRasterArtifactGuardMember(row["blendMode"], `${at}.blendMode`, RASTER_BLEND_MODES),
     transform: parseRasterTransform(row["transform"], `${at}.transform`),
   };
   if (kind === "pixel") {

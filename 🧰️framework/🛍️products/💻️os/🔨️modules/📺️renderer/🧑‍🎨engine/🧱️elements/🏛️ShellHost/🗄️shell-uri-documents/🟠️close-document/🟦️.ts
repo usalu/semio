@@ -8,7 +8,7 @@ import { type BackboneWorkerRequest, encodeBackboneWorkerRequest, type Persisten
 import { syncAttachDocumentIdV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { requestBackboneFilePath, requestBackboneFolderPath } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
-import { commitLocalFoldersConfigMutationV1, localFolderReconnectOfferV1, readLocalFolderBindingsV1, type LocalFolderIdentityV1 } from "../../📎️local-folders/🟦️.tsx";
+import { commitLocalFoldersConfigMutationV1, localFolderAutoPersistenceV1, localFolderProgramIdentityV1, localFolderReconnectOfferV1, localFolderSupersededBindingsV1, readLocalFolderBindingsV1, type LocalFolderIdentityV1 } from "../../📎️local-folders/🟦️.tsx";
 import { attachLocalFolder, detachLocalFolder, type LocalFolderBinding, type LocalFolderBindings } from "@semio-tech/framework/config/mutations";
 import { reduceBootstrapUiState, reduceExecutionTargetUiState, retainInferencePortOwnerAfterCloseV1 } from "../../🪪️host-bootstrap/🟦️.tsx";
 import { type SyncAttachTargetV1 } from "../../../🔄️ShellSync/🟦️.tsx";
@@ -112,7 +112,11 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
   /** 📁️ This device's remembered folder bindings (`os.config.local-folders`, an event-sourced config facet persisted local-only
    * in this shell's own storage: never shared, never in a URL), with the attach and detach that record them. */
   const [localFolderBindings, setLocalFolderBindings] = useState<LocalFolderBindings>(() => readLocalFolderBindingsV1(scope.storage));
-  const rememberLocalFolder = useCallback((binding: LocalFolderBinding) => setLocalFolderBindings(commitLocalFoldersConfigMutationV1(scope.storage, attachLocalFolder(binding))), [scope.storage]);
+  const rememberLocalFolder = useCallback((binding: LocalFolderBinding) => {
+    const superseded = localFolderSupersededBindingsV1(readLocalFolderBindingsV1(scope.storage), binding, core.localDataDir);
+    for (const documentId of superseded) commitLocalFoldersConfigMutationV1(scope.storage, detachLocalFolder(documentId));
+    setLocalFolderBindings(commitLocalFoldersConfigMutationV1(scope.storage, attachLocalFolder(binding)));
+  }, [scope.storage, core.localDataDir]);
   const forgetLocalFolder = useCallback((documentId: string) => setLocalFolderBindings(commitLocalFoldersConfigMutationV1(scope.storage, detachLocalFolder(documentId))), [scope.storage]);
 
   /** 🧷️ Attaches the focused program's document to a folder, a file or a hub. The document is addressed by the program's
@@ -120,7 +124,7 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
    * edits as its own document's instead of refusing each batch as another document's (`local.backbone-scope-mismatch`,
    * e2e R2-4); a program without a document has nothing to attach. */
   const openSyncTarget = useCallback(
-    async (target: SyncAttachTargetV1) => {
+    async (target: SyncAttachTargetV1, programHoldsDocument = false) => {
       const targetSession = resolveSyncTargetSession();
       if (!targetSession) return;
       const plugin = loadedPlugins.find((entry) => entry.handle.pluginId === targetSession.pluginId)?.handle;
@@ -137,7 +141,7 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
           ? [{ kind: "hub", dataClass: "persistedShared", baseUrl: `http://${target.hostPort}`, spaceId: target.spaceId, ...(requestedSurfaceId === undefined ? {} : { requestedSurfaceId }) }]
           : [{ kind: "folder", dataClass: "persistedLocalOnly", path: target.kind === "folder" ? target.path : target.folder }];
       const appArtifactSchema = (targetSession.app as unknown as { readonly io?: { readonly artifactSchema?: string } }).io?.artifactSchema;
-      const receipt = await openDocument({ documentId, schema: appArtifactSchema && appArtifactSchema.length > 0 ? appArtifactSchema : targetSession.app.breadcrumb.join(".") }, bindings);
+      const receipt = await openDocument({ documentId, schema: appArtifactSchema && appArtifactSchema.length > 0 ? appArtifactSchema : targetSession.app.breadcrumb.join(".") }, bindings, programHoldsDocument && plugin !== undefined ? { plugin, session: targetSession, programHoldsDocument } : undefined);
       if (receipt !== null && folderPath !== null) rememberLocalFolder({ documentId, pluginId: targetSession.pluginId, appId: targetSession.app.id, folder: { kind: "path", path: folderPath } });
     },
     [loadedPlugins, openDocument, rememberLocalFolder, resolveSyncTargetSession],
@@ -146,7 +150,7 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
    * the card's Attach, the attach action, the reconnect offer — so a failure is told and logged
    * ({@link tellSyncAttachFailureV1}) and never dropped as an unhandled rejection (live fault F9: the card's `onAttach`
    * dropped the promise, so a document that did not attach said nothing). */
-  const attachSyncTarget = useCallback((target: SyncAttachTargetV1): Promise<void> => openSyncTarget(target).catch(tellSyncAttachFailureV1(showTransientNoticeRef.current)), [openSyncTarget]);
+  const attachSyncTarget = useCallback((target: SyncAttachTargetV1, programHoldsDocument?: boolean): Promise<void> => openSyncTarget(target, programHoldsDocument).catch(tellSyncAttachFailureV1(showTransientNoticeRef.current)), [openSyncTarget]);
 
   const [closePrompt, setClosePrompt] = useState<ClosePromptV1 | null>(null);
   const closeRequestRef = useRef<AbortController | null>(null);
@@ -299,19 +303,21 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
   /** 🪪️ The document identity the focused program holds, read once per program (retried while its channel comes up): the
    * key a remembered folder binding is offered back under. */
   const syncTargetProgram = resolveSyncTargetSession();
-  const [syncProgramIdentity, setSyncProgramIdentity] = useState<LocalFolderIdentityV1 | null>(null);
+  const [syncProgramRead, setSyncProgramRead] = useState<Readonly<{ program: string; identity: LocalFolderIdentityV1 }> | null>(null);
+  const syncProgramKey = syncTargetProgram === null ? null : `${syncTargetProgram.pluginId}#${syncTargetProgram.instanceId}#${syncTargetProgram.app.id}`;
+  const syncProgramIdentity = localFolderProgramIdentityV1(syncProgramRead, syncProgramKey);
   useEffect(() => {
     const pluginId = syncTargetProgram?.pluginId;
     const instanceId = syncTargetProgram?.instanceId;
     const appId = syncTargetProgram?.app.id;
     const plugin = loadedPlugins.find((entry) => entry.handle.pluginId === pluginId)?.handle;
-    setSyncProgramIdentity(null);
+    setSyncProgramRead(null);
     if (pluginId === undefined || instanceId === undefined || appId === undefined || plugin === undefined) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const read = (attempt: number): void => {
       void plugin.readAppDocumentIdentity(instanceId).then((identity) => {
-        if (live) setSyncProgramIdentity(identity.parent_document_id === null ? null : { documentId: identity.parent_document_id, pluginId, appId });
+        if (live) setSyncProgramRead(identity.parent_document_id === null ? null : { program: `${pluginId}#${instanceId}#${appId}`, identity: { documentId: identity.parent_document_id, pluginId, appId } });
       }, () => {
         if (live && attempt < 10) timer = setTimeout(() => read(attempt + 1), 1_000);
       });
@@ -333,6 +339,19 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
     setFolderReconnectBusy(true);
     void attachSyncTarget({ kind: "folder", path: binding.folder.path, documentId: binding.documentId }).finally(() => setFolderReconnectBusy(false));
   }, [attachSyncTarget]);
+
+  const autoPersistedRef = useRef(new Set<string>());
+  useEffect(() => {
+    if (core.hostMode || syncTargetProgram === null || syncProgramIdentity === null) return;
+    const key = `${syncTargetProgram.pluginId}#${syncTargetProgram.instanceId}@${syncProgramIdentity.documentId}`;
+    if (autoPersistedRef.current.has(key)) return;
+    const attached = new Set([...openDocumentSessionsRef.current.values()].filter((entry) => entry.scope === undefined).map((entry) => entry.documentId));
+    const holdsDocument = syncTargetProgram.documentInitialized === true;
+    const decision = localFolderAutoPersistenceV1(core.localDataDir, localFolderBindings, syncProgramIdentity, attached, holdsDocument);
+    if (decision === null) return;
+    autoPersistedRef.current.add(key);
+    void attachSyncTarget(decision.kind === "reconnect" ? { kind: "folder", path: decision.binding.folder.path, documentId: decision.binding.documentId } : { kind: "folder", path: decision.path }, holdsDocument);
+  }, [core.hostMode, core.localDataDir, syncTargetProgram?.pluginId, syncTargetProgram?.instanceId, syncProgramIdentity, localFolderBindings, syncBackboneUri, attachSyncTarget]);
 
   const browseSyncBackbonePath = useCallback(async (kind: "file" | "folder") => {
     const path = kind === "folder" ? await requestBackboneFolderPath() : await requestBackboneFilePath();

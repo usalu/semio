@@ -1,14 +1,16 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: Vectors of the host preflight of the worker status install (`🧬️service.json#/$defs/hostPreflight`): a rendered definition, what is at its first program (`#/$defs/hostFile`) the host state derived from it (`#/$defs/hostState`) and the expected preflight state. DE: Vektoren der Host-Vorprüfung der Worker-Status-Installation (`🧬️service.json#/$defs/hostPreflight`): eine gerenderte Definition, was unter ihrem ersten Programm liegt (`#/$defs/hostFile`) und der erwartete Vorprüfungszustand.",
   "type": "array",
+  "minItems": 1,
   "items": {
     "type": "object",
     "additionalProperties": false,
     "required": [
       "name",
       "plist",
-      "ready",
-      "allow"
+      "file",
+      "expected"
     ],
     "properties": {
       "name": {
@@ -17,11 +19,20 @@
       "plist": {
         "type": "string"
       },
-      "ready": {
-        "type": "boolean"
+      "file": {
+        "enum": [
+          "executable",
+          "missing",
+          "not-executable"
+        ]
       },
-      "allow": {
-        "type": "boolean"
+      "expected": {
+        "enum": [
+          "ready",
+          "host-missing",
+          "host-not-executable",
+          "host-not-first"
+        ]
       }
     }
   }

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArtifactInferencePartialResult",
+  "description": "The header record of an intermediate inference result frame: the members of a terminal result that tell it apart. Byte members are lengths; the bytes follow in the frame body. It is never retained and never stands for a content digest.",
+  "type": "object",
+  "required": ["complete", "canonicalPayload", "diagnostics", "inferenceSchema", "cancellationId", "revision", "generation"],
+  "properties": {
+    "complete": { "const": false },
+    "canonicalPayload": {
+      "description": "Length of the newest intermediate value in the frame body, complete in itself; it replaces every earlier one. Null when it was larger than the maximum and was skipped.",
+      "anyOf": [
+        { "type": "integer", "minimum": 0, "maximum": 1048576 },
+        { "type": "null" }
+      ]
+    },
+    "diagnostics": { "type": "array" },
+    "inferenceSchema": { "type": "string" },
+    "cancellationId": { "type": "string" },
+    "revision": { "type": "integer", "minimum": 0 },
+    "generation": { "type": "integer", "minimum": 0 }
+  },
+  "if": { "properties": { "canonicalPayload": { "type": "null" } } },
+  "then": {
+    "properties": {
+      "diagnostics": {
+        "minItems": 1,
+        "maxItems": 1,
+        "items": {
+          "type": "object",
+          "required": ["code", "message", "severity", "parameters"],
+          "properties": { "code": { "const": "partial-too-large" }, "severity": { "const": "warning" } }
+        }
+      }
+    }
+  }
+}

@@ -42,6 +42,47 @@ pub(super) async fn arm_read_config<PA: PluginApp>(
     Ok(())
 }
 
+/// 📝️ Reads the draft pack, spr and ops.
+pub(super) async fn arm_read_draft<PA: PluginApp>(
+    runtime: &PluginRuntime<PA>,
+    instance_id: u32,
+    frames: &mut Vec<protocol::AppFrame>,
+    command: &mut protocol::AppCommand,
+) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+    let protocol::AppCommand::ReadDraft { seq } = command else { unreachable!("arm_read_draft is dispatched only for its own command") };
+    let seq=*seq;
+    let read = with_instances_mut(runtime, |list| {
+        let instance = find_instance(list, instance_id)?;
+        ::semio_framework_async::poll::resolve_ready(instance.app.draft_pack())
+    });
+    match read.await {
+        Ok(files) => frames.push(protocol::AppFrame::Draft { in_reply_to: seq, pack: files.pack, spr: files.spr, ops: files.ops }),
+        Err(fault) => push_app_fault(frames, Some(seq), fault).await,
+    }
+    Ok(())
+}
+
+/// 🔎️ Reads decoded app state for one `ReadState` query.
+pub(super) async fn arm_read_state<PA: PluginApp>(
+    runtime: &PluginRuntime<PA>,
+    instance_id: u32,
+    frames: &mut Vec<protocol::AppFrame>,
+    command: &mut protocol::AppCommand,
+) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+    let protocol::AppCommand::ReadState { seq, query } = command else { unreachable!("arm_read_state is dispatched only for its own command") };
+    let seq = *seq;
+    let query = std::mem::take(query);
+    let read = with_instances_mut(runtime, |list| {
+        let mut instance = find_instance(list, instance_id)?;
+        ::semio_framework_async::poll::resolve_ready(instance.app.read_state(&query))
+    });
+    match read.await {
+        Ok(state) => frames.push(protocol::AppFrame::State { in_reply_to: seq, state }),
+        Err(fault) => push_app_fault(frames, Some(seq), fault).await,
+    }
+    Ok(())
+}
+
 /// 🪟️ Loads one window config pack entry.
 pub(super) async fn arm_load_window_config<PA: PluginApp>(
     runtime: &PluginRuntime<PA>,

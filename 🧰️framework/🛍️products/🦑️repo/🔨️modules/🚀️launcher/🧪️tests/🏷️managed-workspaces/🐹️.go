@@ -6,7 +6,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -443,5 +445,216 @@ func TestUnusableNamespaceNeverBlocksItsRepair(t *testing.T) {
 				t.Fatalf("%v (%s): code=%d handedOff=%v notice=%q", row.args, language, code, handedOff, notice)
 			}
 		}
+	}
+}
+
+const selfContainedVectors = "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🥾️fleet-entry/🧫️fixtures/🔣️.json"
+
+type selfContainedRow struct {
+	ID, Platform, Namespace, Script, Outcome string
+	Environment, Links                       map[string]string
+	Files                                    []string
+}
+
+// 📏️linkedOutsideBytes is the length of the namespace link target observed on the worker whose boot program was refused.
+const linkedOutsideBytes = 89
+
+// 🧭️outsideNamespace links the checkout to an attached directory beside it, outside the declared generation store.
+func outsideNamespace(t *testing.T, box, checkout string, policy WorkspaceLinksPolicy) {
+	t.Helper()
+	contract, err := readWorkspaceManagedContract(checkout, policy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sibling := strings.Repeat("s", linkedOutsideBytes-len("../")-len("/node_modules"))
+	link, target := "../"+sibling+"/node_modules", filepath.Join(box, sibling, "node_modules")
+	if len(link) != linkedOutsideBytes {
+		t.Fatalf("link of %d bytes", len(link))
+	}
+	if runtime.GOOS == "windows" {
+		link = target
+	}
+	for _, directory := range []string{target, contract.generationRoot} {
+		if err := os.MkdirAll(directory, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := createWorkspaceDirectoryLink(link, filepath.Join(checkout, policy.Directory)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// 🔮️selfContainedOracle asks the independent oracle for the outcome of every vector.
+func selfContainedOracle(t *testing.T) map[string]string {
+	t.Helper()
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		if python, err = exec.LookPath("python"); err != nil {
+			t.Skip("no Python for the independent oracle")
+		}
+	}
+	root := testRoot(t)
+	script := filepath.Join(root, filepath.FromSlash("🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🧪️tests/🏷️managed-workspaces/🐍️.py"))
+	output, err := exec.Command(python, "-I", script, filepath.Join(root, filepath.FromSlash(selfContainedVectors))).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	outcomes := map[string]string{}
+	if err := json.Unmarshal(output, &outcomes); err != nil {
+		t.Fatal(err)
+	}
+	return outcomes
+}
+
+func TestSelfContainedOracleAgreesWithTheVectors(t *testing.T) {
+	var rows []selfContainedRow
+	readFixture(t, selfContainedVectors, &rows)
+	outcomes := selfContainedOracle(t)
+	if len(outcomes) != len(rows) {
+		t.Fatalf("oracle judged %d of %d vectors", len(outcomes), len(rows))
+	}
+	for _, row := range rows {
+		if outcomes[row.ID] != row.Outcome {
+			t.Fatalf("%s: oracle %q, vector %q", row.ID, outcomes[row.ID], row.Outcome)
+		}
+	}
+}
+
+// 🥾️A script lying directly in the fleet entry directory runs although the namespace link is unusable; every other script and a foreign or dangling namespace are refused as before.
+func TestUnusableNamespaceNeverBlocksTheBootProgram(t *testing.T) {
+	var rows []selfContainedRow
+	readFixture(t, selfContainedVectors, &rows)
+	policy, registry := workspaceLinksPolicy(t), loadRegistry(t)
+	declared, err := LoadFleetEntry(testRoot(t), registry.Languages)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, language := range registry.Languages {
+		for _, row := range rows {
+			t.Run(language+"/"+row.ID, func(t *testing.T) {
+				box := launcherSandbox(t)
+				environment := map[string]string{"SEMIO_LANGUAGE": language}
+				setup := seededHost(t, environment, true)
+				t.Setenv(machineStateEnvironment, shortStateDirectory(t))
+				checkout := filepath.Join(box, "checkout")
+				if err := os.MkdirAll(checkout, 0o755); err != nil {
+					t.Fatal(err)
+				}
+				place := func(text string) string { return filepath.FromSlash(strings.ReplaceAll(text, "{box}", box)) }
+				for _, file := range row.Files {
+					if err := os.MkdirAll(filepath.Dir(place(file)), 0o755); err != nil {
+						t.Fatal(err)
+					}
+					if err := os.WriteFile(place(file), []byte("export {};\n"), 0o644); err != nil {
+						t.Fatal(err)
+					}
+				}
+				for link, target := range row.Links {
+					if filepath.Ext(target) == "" {
+						if err := os.MkdirAll(place(target), 0o755); err != nil {
+							t.Fatal(err)
+						}
+					}
+					if err := os.MkdirAll(filepath.Dir(place(link)), 0o755); err != nil {
+						t.Fatal(err)
+					}
+					if err := os.Symlink(place(target), place(link)); err != nil {
+						t.Skipf("no symbolic links: %v", err)
+					}
+				}
+				switch row.Namespace {
+				case "outside":
+					outsideNamespace(t, box, checkout, policy)
+				case "foreign":
+					foreignStateNamespace(t, checkout, policy, "none")
+				case "dangling":
+					contract, err := readWorkspaceManagedContract(checkout, policy)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if err := os.MkdirAll(contract.generationRoot, 0o755); err != nil {
+						t.Fatal(err)
+					}
+					if err := createWorkspaceDirectoryLink(filepath.Join(box, "gone", "node_modules"), filepath.Join(checkout, policy.Directory)); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if err := os.WriteFile(filepath.Join(checkout, "package.json"), []byte(`{"workspaces":[]}`), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				for name, value := range row.Environment {
+					environment[name] = place(value)
+				}
+				setup.host.Target = func() (string, string, bool) { return row.Platform, "x64", false }
+				setup.host.Provide = func(request ProvisionRequest) ProvisionRequest {
+					request.Platform = "linux"
+					return request
+				}
+				setup.host.Prepare = func(ctx context.Context, _ string) error { return PrepareWorkspacePackageLinks(ctx, checkout, policy) }
+				handedOff := false
+				setup.host.HandOff = func(string, []string, []string) error { handedOff = true; return nil }
+				code := setup.host.Execute(context.Background(), setup.root, "script", []string{place(row.Script)})
+				notice := lines(setup.log.err)
+				allowed := row.Outcome == "handedOff"
+				if handedOff != allowed || (code == 0) != allowed || strings.Contains(notice, "{") {
+					t.Fatalf("code=%d handedOff=%v notice=%q", code, handedOff, notice)
+				}
+				var expected []string
+				switch {
+				case allowed && row.Namespace == "outside":
+					expected = []string{declared.Name[language], RepairCommand}
+				case row.Outcome == "namespaceUnusable":
+					expected = []string{strings.SplitN(registry.Messages[row.Outcome][language], "{", 2)[0], RepairCommand}
+				case row.Outcome == "namespaceForeignState":
+					expected = []string{"SEMIO_MACHINE_STATE_DIRECTORY=", RepairCommand}
+				case row.Outcome == "namespaceDangling":
+					expected = []string{filepath.Join(box, "gone", "node_modules"), RepairCommand}
+				}
+				for _, part := range expected {
+					if !strings.Contains(notice, part) {
+						t.Fatalf("notice does not name %q: %q", part, notice)
+					}
+				}
+			})
+		}
+	}
+}
+
+// 🧨️A missing, extended or incomplete declaration is an error, so that the namespace gate stays closed.
+func TestDoubtfulFleetEntryDeclarationIsRefused(t *testing.T) {
+	languages := loadRegistry(t).Languages
+	raw, err := os.ReadFile(filepath.Join(testRoot(t), filepath.FromSlash(FleetEntryPath)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, change := range map[string]func(map[string]any){
+		"unknown field":    func(d map[string]any) { d["extra"] = 1 },
+		"later version":    func(d map[string]any) { d["version"] = 2 },
+		"missing language": func(d map[string]any) { delete(d["name"].(map[string]any), "de") },
+		"missing platform": func(d map[string]any) { delete(d["directories"].(map[string]any), "linux") },
+		"parent step": func(d map[string]any) {
+			d["directories"].(map[string]any)["linux"].(map[string]any)["path"] = []any{".."}
+		},
+	} {
+		document := map[string]any{}
+		if err := json.Unmarshal(raw, &document); err != nil {
+			t.Fatal(err)
+		}
+		change(document)
+		changed, _ := json.Marshal(document)
+		root := launcherSandbox(t)
+		path := filepath.Join(root, filepath.FromSlash(FleetEntryPath))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, changed, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := LoadFleetEntry(root, languages); err == nil {
+			t.Fatalf("%s accepted", name)
+		}
+	}
+	if _, err := LoadFleetEntry(launcherSandbox(t), languages); err == nil {
+		t.Fatal("a checkout without a declaration answered one")
 	}
 }

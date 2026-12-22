@@ -1,6 +1,13 @@
 //! 📮️ One routed plugin call: a registration admits its own finite operation under the caller's driver and the paid result returns to the caller. See [`super`].
 
 use super::*;
+
+#[path = "🔐️owned-query.rs"]
+mod owned_query;
+pub use owned_query::GuestRelayOwnedQueryCall;
+#[path = "🔒️recovery.rs"]
+mod recovery;
+pub use recovery::GuestRelayQueryRecoveryPermit;
 use std::fmt::Write;
 use semio_framework_job::{OriginalTurnFailure, StepContext};
 use semio_framework_value::{RetainedCloneProgress, ValueError, ValueRefusalKind};
@@ -248,7 +255,7 @@ pub async fn call_plugin(registration: &PluginRegistration, kind: &'static str, 
     };
     let outcome = if operation.run_bytes_from(kind, &mut GuestRelayBorrowedBytes(input)).await == GuestRelayOperationStatus::Complete {
         let (driver, result) = operation.result_parts();
-        receive_result(driver, result, kind).await
+        receive_result(driver, result, kind).await.map(|bytes| driver.reassemble(bytes))
     } else {
         let mut cause = RefusalCause::default();
         let retired = operation.retire_refusal(&mut |failure, cx| read_cause(&mut cause, failure, cx)).await;

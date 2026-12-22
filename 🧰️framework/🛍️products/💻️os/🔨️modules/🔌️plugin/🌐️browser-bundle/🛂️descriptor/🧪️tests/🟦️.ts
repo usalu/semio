@@ -3,6 +3,7 @@ import {fileURLToPath} from "node:url";
 import {types} from "@bytecodealliance/jco";
 import ts from "typescript";
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import {hostShimSource} from "../../🏗️materialization/🪢️host-shim-source/🟦️.ts";
 import {ACTOR_COMPONENT_EXPORTS,finalizePluginDescriptor,parseActorComponentExports,readActorComponentWit} from "../🟦️.ts";
 
 test("actor exports derive from the owned WIT and independent JCO types",async()=>{
@@ -19,6 +20,17 @@ test("actor exports derive from the owned WIT and independent JCO types",async()
  expect(expected).toEqual(corpus.expected);
  expect(ACTOR_COMPONENT_EXPORTS).toEqual(expected);
  expect(parseActorComponentExports(readActorComponentWit(wit))).toEqual(expected);
+});
+test("the descriptor probe host supplies the WIT edge import without an unbound protected activity",async()=>{
+ const contract=corpus.unboundProtectedImport;
+ const wit=fileURLToPath(new URL("../../../🧬️schema",import.meta.url));
+ const generated=await types(wit,{name:"actor-contract",worldName:"actor",instantiation:"async",asyncMode:"jspi"});
+ const pure=ts.createSourceFile("pure.d.ts",new TextDecoder().decode(generated["interfaces/semio-framework-pure.d.ts"]!),ts.ScriptTarget.Latest,true);
+ expect(pure.statements.filter(ts.isFunctionDeclaration).map(node=>node.name?.text)).toContain(contract.name);
+ const {createActorHost}=await import("data:text/javascript;base64,"+Buffer.from(hostShimSource()).toString("base64"));
+ const host=createActorHost("describe-probe",1n);
+ expect(typeof host[contract.name]).toBe("function");
+ expect(await host[contract.name](contract.index)).toBe(contract.refused);
 });
 const projection=(row:Readonly<Record<string,string[]|undefined>>):Record<string,string[]>=>{const present:Record<string,string[]>={};for(const [name,exports] of Object.entries(row))if(exports!==undefined)present[name]=exports;return present;};
 for(const row of corpus.cases)test("actor WIT projection "+Object.keys(row.expected).join(","),()=>expect(parseActorComponentExports(row.source)).toEqual(projection(row.expected)));

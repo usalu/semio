@@ -1,4 +1,5 @@
 /** 🟠️ The switch plugin app phase of useSpawnedSession. */
+import { createInstanceUnderActorV1 } from "../../🪪️hub-actor/🟦️.ts";
 import { DOCUMENT_SERVICE_TOPIC_V1 } from "@semio-tech/framework/inference/service";
 import { admitDocumentServiceWireDeclarationV1 } from "@semio-tech/framework/inference/service/io";
 import { transferDocumentSurfaceV1 } from "../../🔀️surface-switch/📄️document/🟦️.ts";
@@ -91,7 +92,7 @@ export function useSwitchPluginAppState({ pluginOpInFlightRef, admitProgramRetir
                 return transferDocumentSurfaceV1(() => documentTransfer().trackDocumentTransfer(documentFile,targetPluginId),{
                   current,
                   capture: () => readArchive(documentSource.instanceId),
-                  create: () => handle.createApp(app.id),
+                  create: () => createInstanceUnderActorV1(handle, app.id, owner?.hubActor),
                   load: (instanceId,captured,signal,progress) => loadArchive(instanceId,captured,signal,progress),
                   attach: async instanceId => {
                     if (owner === undefined) return;

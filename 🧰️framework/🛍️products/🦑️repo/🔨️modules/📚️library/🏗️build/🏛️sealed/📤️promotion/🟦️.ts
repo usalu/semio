@@ -4,8 +4,11 @@ import{missingLockedBootstrapV1}from"../../🚪️door/🧯️dependency-heal/�
 import{SqliteDatabaseV1}from"../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
 import{partitionDigestVariableV1,partitionRootVariableV1,withPartitionRootsV1}from"../🔀️partition/📌️retention/🟦️.ts";
 import{sealedEntryOfV1}from"../🟦️.ts";
+import contentStoreSchemaV1 from"../🌳️state/🧬️schema/🔣️.json"with{type:"json"};
+import{byteOrderV1,collectContentsV1,ContentStoreV1,leasedContentsV1,pinnedContentsV1,manifestTextV1,stateLineV1,type HeldV1,type ManifestV1}from"../🌳️state/🟦️.ts";
 import{closureAbsentVersionV1,closureTargetSchemesV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🟦️.ts";
 import{lastProvenFallbackV1}from"./🛟️last-proven/🟦️.ts";
+import{strictParseProgressTextV1,strictParseRowsV1}from"../../📥️source/🔏️closure/🟢️node/🔬️strict-parse/🟦️.ts";
 import tornContract from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🩹️torn-import/🔣️.json"with{type:"json"};
 import type{TornHoleV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🩹️torn-import/🟦️.ts";
 import{TranspilerV1}from"../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🔬️source/🟦️.ts";
@@ -28,7 +31,10 @@ export function captureFailureRowV1(error:unknown):Readonly<{path:string;line:nu
  const message=request===undefined?text:`${String(lineage?.code??"error")} ${request}${via}: ${text}`;
  return Object.freeze({path:importer??"(capture)",line:0,column:0,message:message.slice(0,300)});
 }
-export interface SealedCandidateV1{readonly snapshot:Readonly<{version:1;root:string;entry:string;files:readonly Readonly<{path:string;sha256:string;base64:string;imports:Readonly<Record<string,string>>}>[]}>;readonly structure?:SealedStructureV1;readonly held?:readonly Readonly<{path:string;base64:string}>[];readonly holes?:readonly TornHoleV1[]}
+const contentStorePolicyV1=contentStoreSchemaV1.definitions.Policy.const;
+/** 🖼️ One file of a closure in memory: what the manifest records (`path`, `sha256`, `size`, `imports`) and a reader of its bytes, which are held by the capture or the content store and never copied into a text. */
+export interface SealedImageV1{readonly path:string;readonly sha256:string;readonly size:number;readonly imports:Readonly<Record<string,string>>;readonly bytes:()=>Buffer}
+export interface SealedCandidateV1{readonly snapshot:Readonly<{version:1;root:string;entry:string;files:readonly SealedImageV1[]}>;readonly structure?:SealedStructureV1;readonly held?:readonly Readonly<{path:string;bytes:()=>Buffer}>[];readonly holes?:readonly TornHoleV1[]}
 /** 🔌️ Everything a promotion needs from its environment; a test replaces any of it. */
 export interface SealedDepsV1{
  readonly capture:(signal:AbortSignal,proven?:(path:string)=>Uint8Array|undefined)=>Promise<SealedCandidateV1>;
@@ -75,12 +81,12 @@ const codeOf=(path:string,policy:SealedPolicyV1)=>{const at=path.lastIndexOf("."
 /** 🌊️ The bilingual message of a JSON file that is empty: a writer has not finished it (or a crash cut it), so the tree is in flux and a capture waits and reads it again before it blocks. */
 export const sealedFluxMessageV1=(policy:SealedPolicyV1=sealedPolicyV1):string=>sealedTextV1(["en"],"treeInFlux",{},policy)+" / "+sealedTextV1(["de"],"treeInFlux",{},policy);
 /** 🌊️ The paths of the JSON files of a capture that hold no bytes. */
-export const emptyJsonPathsV1=(files:readonly Readonly<{path:string;base64:string}>[]):readonly string[]=>files.filter(file=>file.path.endsWith(".json")&&Buffer.from(file.base64,"base64").toString("utf8").trim()==="").map(file=>file.path);
+export const emptyJsonPathsV1=(files:readonly Readonly<{path:string;bytes:()=>Buffer}>[]):readonly string[]=>files.filter(file=>file.path.endsWith(".json")&&file.bytes().toString("utf8").trim()==="").map(file=>file.path);
 /** 🔬️ Parses every code file of a snapshot with the runtime's own transpiler and every JSON file with the JSON parser, and answers every place that does not parse (bounded): a half-finished edit is found here, before any command runs it. */
-export function syntaxRowsOfSnapshotV1(files:readonly Readonly<{path:string;base64:string}>[],policy:SealedPolicyV1=sealedPolicyV1):readonly SealedRowV1[]{
+export function syntaxRowsOfSnapshotV1(files:readonly Readonly<{path:string;bytes:()=>Buffer}>[],policy:SealedPolicyV1=sealedPolicyV1):readonly SealedRowV1[]{
  const rows:SealedRowV1[]=[],compilers=new Map<string,TranspilerV1>(),add=(path:string,line:number,column:number,message:string)=>{if(rows.length<policy.maximumBlockedRows)rows.push({path,line,column,message:message.replace(/\s+/gu," ").trim().replace(/\.+$/u,"").slice(0,300)||"syntax error"});};
  for(const file of files){
-  const text=Buffer.from(file.base64,"base64").toString("utf8");
+  const text=file.bytes().toString("utf8");
   if(file.path.endsWith(".json")){if(text.trim()===""){add(file.path,0,0,sealedFluxMessageV1(policy));continue;}try{JSON.parse(text);}catch(error){add(file.path,0,0,String((error as Error).message));}continue;}
   const loader=codeOf(file.path,policy);if(!loader)continue;
   let compiler=compilers.get(loader);if(!compiler){compiler=new TranspilerV1({loader,target:"runtime"});compilers.set(loader,compiler);}
@@ -112,16 +118,16 @@ export function moduleNewestChangeV1(workspace:string,paths:readonly string[],po
 
 /** 🧬️ Resolves every schema constant a sealed module reads against the schema file of the same snapshot: for `import schema from "./x.json"` each `schema.definitions.Name` (and `.const`) that code names must exist in that file, so a closure that holds the new code of a module with the old schema (or the reverse) is refused before it can become current instead of failing at its first use. Only schema files that the snapshot holds are checked.
  * @see ../🧬️schema/🔣️.json `schemaUnresolved` */
-export function schemaRowsOfSnapshotV1(files:readonly Readonly<{path:string;base64:string}>[],policy:SealedPolicyV1=sealedPolicyV1,checked:readonly Readonly<{path:string}>[]=files):readonly SealedRowV1[]{
+export function schemaRowsOfSnapshotV1(files:readonly Readonly<{path:string;bytes:()=>Buffer}>[],policy:SealedPolicyV1=sealedPolicyV1,checked:readonly Readonly<{path:string}>[]=files):readonly SealedRowV1[]{
  const rows:SealedRowV1[]=[],byPath=new Map(files.map(file=>[file.path,file])),parsed=new Map<string,Record<string,unknown>|undefined>(),languages=sealedLanguagesV1(process.env,policy);
  const schemaOf=(path:string):Record<string,unknown>|undefined=>{
   if(parsed.has(path))return parsed.get(path);
-  let value:Record<string,unknown>|undefined;try{const found=byPath.get(path);value=found===undefined?undefined:JSON.parse(Buffer.from(found.base64,"base64").toString("utf8")) as Record<string,unknown>;}catch{value=undefined;}
+  let value:Record<string,unknown>|undefined;try{const found=byPath.get(path);value=found===undefined?undefined:JSON.parse(found.bytes().toString("utf8")) as Record<string,unknown>;}catch{value=undefined;}
   parsed.set(path,value);return value;
  };
  for(const row of checked){
   const file=byPath.get(row.path);if(file===undefined||!/\.(?:ts|tsx|mts|mjs|js)$/u.test(file.path))continue;
-  const text=Buffer.from(file.base64,"base64").toString("utf8");
+  const text=file.bytes().toString("utf8");
   for(const imported of text.matchAll(/import\s+([A-Za-z_$][\w$]*)\s+from\s*["']([^"']+\.json)["']/gu)){
    const target=posix.normalize(posix.join(posix.dirname(file.path),imported[2]!)),schema=schemaOf(target);
    if(schema===undefined)continue;
@@ -139,12 +145,12 @@ export function schemaRowsOfSnapshotV1(files:readonly Readonly<{path:string;base
 }
 /** 🔗️ Refuses a candidate that imports a file nobody has: every relative import of the code of the snapshot must name a file of the snapshot or, for an asset the capture does not follow, a file of the live tree. The check is {@link unresolvedImportsOfSourceV1}, the one the snapshot cut uses, so a half-written peer edit (an importer without its imported schema or module) is refused by both before it can be sealed.
  * @see ../../📸️snapshot/🧱️module-cut/🟦️.ts */
-export function unresolvedImportRowsOfSnapshotV1(workspace:string,files:readonly Readonly<{path:string;base64:string}>[],policy:SealedPolicyV1=sealedPolicyV1,checked:readonly Readonly<{path:string;base64:string}>[]=files):readonly SealedRowV1[]{
+export function unresolvedImportRowsOfSnapshotV1(workspace:string,files:readonly Readonly<{path:string;bytes:()=>Buffer}>[],policy:SealedPolicyV1=sealedPolicyV1,checked:readonly Readonly<{path:string;bytes:()=>Buffer}>[]=files):readonly SealedRowV1[]{
  const root=resolve(workspace),held=new Set(files.map(file=>file.path)),languages=sealedLanguagesV1(process.env,policy),rows:SealedRowV1[]=[];
  const exists=(target:string)=>held.has(target)||existsSync(join(root,...target.split("/")));
  for(const file of checked){
   if(!/\.(?:ts|tsx|mts|cts|mjs|js)$/u.test(file.path))continue;
-  const text=Buffer.from(file.base64,"base64").toString("utf8");
+  const text=file.bytes().toString("utf8");
   for(const spec of unresolvedImportsOfSourceV1(file.path,text,exists)){
    if(rows.length>=policy.maximumBlockedRows)return rows;
    const index=text.indexOf(spec),before=text.slice(0,Math.max(0,index));
@@ -161,9 +167,9 @@ export function affectedFilesOfSnapshotV1(files:readonly Readonly<{path:string;i
 }
 /** 🔭️ The files of a snapshot whose relative NAMED imports name an export the target of the snapshot does not have: the proof that a file cut short by an editor or a half-written save cannot be promoted although it parses and its paths resolve, which the boot check (it loads only what the entry evaluates) never meets. Type-only imports are erased and not checked; a target with `export *` has an unknown table and is not checked. At most `maximumBlockedRows` rows.
  * @see ../🧪️tests/🔭️named-exports/🟦️.ts */
-export function missingExportRowsOfSnapshotV1(files:readonly Readonly<{path:string;base64:string}>[],policy:SealedPolicyV1=sealedPolicyV1,checked:readonly Readonly<{path:string}>[]=files):readonly SealedRowV1[]{
+export function missingExportRowsOfSnapshotV1(files:readonly Readonly<{path:string;bytes:()=>Buffer}>[],policy:SealedPolicyV1=sealedPolicyV1,checked:readonly Readonly<{path:string}>[]=files):readonly SealedRowV1[]{
  const languages=sealedLanguagesV1(process.env,policy),rows:SealedRowV1[]=[],code=/\.(?:ts|tsx|mts|cts|mjs|js)$/u,sources=new Map(files.filter(file=>code.test(file.path)).map(file=>[file.path,file] as const)),tables=new Map<string,Readonly<{names:ReadonlySet<string>;star:boolean}>|undefined>();
- const textOf=(path:string)=>{const file=sources.get(path);return file===undefined?undefined:Buffer.from(file.base64,"base64").toString("utf8");};
+ const textOf=(path:string)=>{const file=sources.get(path);return file===undefined?undefined:file.bytes().toString("utf8");};
  exportScanner??=new TranspilerV1({loader:"ts"});
  const tableOf=(path:string)=>{if(!tables.has(path)){const text=textOf(path)!;try{const names=new Set(exportScanner!.scan(text).exports);for(const hit of text.matchAll(/^\s*export\s+(?:declare\s+)?(?:abstract\s+)?(?:const\s+)?(?:interface|type|enum|namespace)\s+([A-Za-z_$][\w$]*)/gmu))names.add(hit[1]!);tables.set(path,{names,star:/^\s*export\s*\*\s*from/mu.test(text)});}catch{tables.set(path,undefined);}}return tables.get(path);};
  for(const{path}of checked){
@@ -188,26 +194,26 @@ export function missingExportRowsOfSnapshotV1(files:readonly Readonly<{path:stri
 }
 /** 🔬️ The syntax rows of the paths of a workspace (a path that cannot be read is a row). */
 export function syntaxRowsOfPathsV1(workspace:string,paths:readonly string[],policy:SealedPolicyV1=sealedPolicyV1):readonly SealedRowV1[]{
- const files:{path:string;base64:string}[]=[];
- for(const path of paths){try{files.push({path,base64:readLiveFileV1(join(resolve(workspace),...path.split("/"))).toString("base64")});}catch(error){const code=(error as NodeJS.ErrnoException).code;if(code==="ENOENT"||code==="ENOTDIR")continue;files.push({path,base64:""});}}
+ const files:{path:string;bytes:()=>Buffer}[]=[];
+ for(const path of paths){try{const live=readLiveFileV1(join(resolve(workspace),...path.split("/")));files.push({path,bytes:()=>live});}catch(error){const code=(error as NodeJS.ErrnoException).code;if(code==="ENOENT"||code==="ENOTDIR")continue;files.push({path,bytes:()=>Buffer.alloc(0)});}}
  return syntaxRowsOfSnapshotV1(files,policy);
 }
 
 /** 🥾️ Boots a candidate in a loader child and lets its own entry answer the check argument: the entry imports everything it can run (door and every kernel), reports whether the loader it was started with is the loader it was built for and, when it is not, the loader text it needs. A skewed loader is repeated once under the candidate's own. Answers the first place the load failed. */
-export async function loadCheckOfSnapshotV1(workspace:string,text:string,digest:string,loader:string,environment:Readonly<Record<string,string|undefined>>,policy:SealedPolicyV1,signal:AbortSignal,baselineMilliseconds:number|null=null,file?:string):Promise<SealedLoadResultV1>{
+export async function loadCheckOfSnapshotV1(workspace:string,text:string,digest:string,loader:string,environment:Readonly<Record<string,string|undefined>>,policy:SealedPolicyV1,signal:AbortSignal,baselineMilliseconds:number|null=null,file?:string,contentsDirectory?:string):Promise<SealedLoadResultV1>{
  const cancelled=():SealedLoadResultV1=>({ok:false,rows:[rowOfLoadFailureV1(workspace,"cancelled")],transient:true});
  if(signal.aborted)return cancelled();
  const started=Date.now(),host={load:loadavg()[0]??null,cores:availableParallelism()},budget=sealedLoadBudgetMillisecondsV1({baselineMilliseconds,...host},policy),commandBudget=sealedCommandBudgetMillisecondsV1(host,policy);let used=loader;
  for(let attempt=1;attempt<=2;attempt++){
-  let ran=await runCanaryV1(workspace,text,digest,used,environment,policy,signal,budget,file),deadline=budget,tries=1;
-  while(ran.unloaded===true&&tries<policy.check.loadAttempts&&!signal.aborted){deadline=Math.ceil(deadline*policy.check.loadRetryGrowthBasisPoints/10000);tries++;ran=await runCanaryV1(workspace,text,digest,used,environment,policy,signal,deadline,file);}
+  let ran=await runCanaryV1(workspace,text,digest,used,environment,policy,signal,budget,file,contentsDirectory),deadline=budget,tries=1;
+  while(ran.unloaded===true&&tries<policy.check.loadAttempts&&!signal.aborted){deadline=Math.ceil(deadline*policy.check.loadRetryGrowthBasisPoints/10000);tries++;ran=await runCanaryV1(workspace,text,digest,used,environment,policy,signal,deadline,file,contentsDirectory);}
   if(!ran.ok)return{ok:false,rows:[rowOfLoadFailureV1(workspace,ran.output)],...ran.transient?{transient:true as const}:{},...ran.unloaded===true?{loadTimeout:{milliseconds:deadline,attempts:tries}}:{}};
   const answer=lastJsonV1(ran.output) as{check?:string;role?:string;matches?:boolean;loaderSha256?:string;loader?:string}|undefined;
   if(answer?.check!=="loaded")return{ok:false,rows:[rowOfLoadFailureV1(workspace,ran.output)]};
   if(answer.matches!==false){
    if(answer.role!=="kernel")for(const command of policy.check.commands){
     if(signal.aborted)return cancelled();
-    const failed=await runSelfCheckV1(workspace,text,digest,used,command,environment,policy,signal,commandBudget,file);
+    const failed=await runSelfCheckV1(workspace,text,digest,used,command,environment,policy,signal,commandBudget,file,contentsDirectory);
     if(failed)return{ok:false,rows:[failed.row],...failed.transient?{transient:true as const}:{}};
    }
    return{ok:true,milliseconds:Date.now()-started,...(used!==loader?{loader:used}:{})};
@@ -235,9 +241,9 @@ export const promotionChildEnvironmentV1=(environment:Readonly<Record<string,str
 /** 🩺️ A failed self-check command: the place that failed and whether the failure says nothing about the candidate (the command did not end within its budget on a loaded host, was cancelled or was killed by a signal), so the promotion is retried instead of the tree being refused. */
 type SealedSelfCheckV1=Readonly<{row:SealedRowV1;transient:boolean}>;
 /** 🩺️ Runs one declared command line through the candidate's own front door (a light command: it needs no capacity and no graph) and answers the place that failed when it did not end with status 0: the candidate must be able to do something real, not only to load. */
-function runSelfCheckV1(workspace:string,text:string,digest:string,loader:string,command:readonly string[],environment:Readonly<Record<string,string|undefined>>,policy:SealedPolicyV1,signal:AbortSignal,commandBudget:number,file?:string):Promise<SealedSelfCheckV1|undefined>{
+function runSelfCheckV1(workspace:string,text:string,digest:string,loader:string,command:readonly string[],environment:Readonly<Record<string,string|undefined>>,policy:SealedPolicyV1,signal:AbortSignal,commandBudget:number,file?:string,contentsDirectory?:string):Promise<SealedSelfCheckV1|undefined>{
  return new Promise(accept=>{
-  const child=spawn(process.execPath,capturedLoaderArgumentsV1(loader,[digest,"--semio-role=door",...command]),{cwd:workspace,env:{...dependencyHealChildEnvironmentV1(workspace,promotionChildEnvironmentV1(environment)),BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",SEMIO_LANGUAGE:"en",[policy.check.selfCheckVariable]:"1",...file===undefined?{}:{SEMIO_CAPTURED_SOURCE_FILE:file}} as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe",file===undefined?"pipe":"ignore","pipe"],windowsHide:true});
+  const child=spawn(process.execPath,capturedLoaderArgumentsV1(loader,[digest,"--semio-role=door",...command]),{cwd:workspace,env:{...dependencyHealChildEnvironmentV1(workspace,promotionChildEnvironmentV1(environment)),BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",SEMIO_LANGUAGE:"en",[policy.check.selfCheckVariable]:"1",...file===undefined?{}:{SEMIO_CAPTURED_SOURCE_FILE:file},...contentsDirectory===undefined?{}:{[contentStorePolicyV1.contentsEnvironment]:contentsDirectory}} as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe",file===undefined?"pipe":"ignore","pipe"],windowsHide:true});
   let err="",settled=false;
   const finish=(row:SealedRowV1|undefined,transient=false)=>{if(settled)return;settled=true;clearTimeout(timer);signal.removeEventListener("abort",stop);accept(row===undefined?undefined:{row,transient});},stop=()=>{try{child.kill("SIGKILL");}catch{}finish({path:"(self-check)",line:0,column:0,message:"cancelled"},true);};
   const label=command.join(" "),timer=setTimeout(()=>{try{child.kill("SIGKILL");}catch{}finish({path:"(self-check)",line:0,column:0,message:sealedTextV1(sealedLanguagesV1(environment,policy),"selfCheckNotEnded",{command:label,milliseconds:commandBudget},policy)},true);},commandBudget);
@@ -254,9 +260,9 @@ const lastJsonV1=(output:string):unknown=>{for(const line of output.trim().split
 /** 🔁️ Whether a failed candidate boot may heal by itself, so its refusal is retried and never remembered against the tree: the child was killed or said nothing, or it refused because a package the capture recorded as absent is installed (the capture resolved it wrongly once, the next capture sees it).
  * @see ../../../📥️source/🔏️closure/🍞️bun/🟦️.ts the drift guard that prints `... -> installed` */
 export function sealedCanaryTransientV1(code:number|null,signal:string|null,printed:string):boolean{return code!==0&&(signal!==null||printed===""||printed.includes("@absent -> installed)")||printed.includes('"why":"vanished"'));}
-function runCanaryV1(workspace:string,text:string,digest:string,loader:string,environment:Readonly<Record<string,string|undefined>>,policy:SealedPolicyV1,signal:AbortSignal,budget:number,file?:string):Promise<Readonly<{ok:boolean;output:string;transient?:true;unloaded?:true}>>{
+function runCanaryV1(workspace:string,text:string,digest:string,loader:string,environment:Readonly<Record<string,string|undefined>>,policy:SealedPolicyV1,signal:AbortSignal,budget:number,file?:string,contentsDirectory?:string):Promise<Readonly<{ok:boolean;output:string;transient?:true;unloaded?:true}>>{
  return new Promise(accept=>{
-  const child=spawn(process.execPath,capturedLoaderArgumentsV1(loader,[digest,policy.check.argument+digest]),{cwd:workspace,env:{...dependencyHealChildEnvironmentV1(workspace,promotionChildEnvironmentV1(environment)),BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",...file===undefined?{}:{SEMIO_CAPTURED_SOURCE_FILE:file}} as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe",file===undefined?"pipe":"ignore"],windowsHide:true});
+  const child=spawn(process.execPath,capturedLoaderArgumentsV1(loader,[digest,policy.check.argument+digest]),{cwd:workspace,env:{...dependencyHealChildEnvironmentV1(workspace,promotionChildEnvironmentV1(environment)),BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",...file===undefined?{}:{SEMIO_CAPTURED_SOURCE_FILE:file},...contentsDirectory===undefined?{}:{[contentStorePolicyV1.contentsEnvironment]:contentsDirectory}} as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe",file===undefined?"pipe":"ignore"],windowsHide:true});
   let out="",err="",settled=false;
   const finish=(ok:boolean,output:string,transient=false,unloaded=false)=>{if(settled)return;settled=true;clearTimeout(timer);signal.removeEventListener("abort",stop);accept({ok,output,...transient?{transient:true as const}:{},...unloaded?{unloaded:true as const}:{}});},stop=()=>{try{child.kill("SIGKILL");}catch{}finish(false,"cancelled",true);};
   const timer=setTimeout(()=>{try{child.kill("SIGKILL");}catch{}finish(false,sealedTextV1(sealedLanguagesV1(environment,policy),"candidateNotLoadedWithin",{milliseconds:budget},policy),true,true);},budget);
@@ -416,9 +422,21 @@ export function collectSealedStoreV1(workspace:string,entry:SealedEntryV1,pointe
  const store=join(resolve(workspace),...policy.cacheDirectory.split("/"));let total=0;const owners:{directory:string;keep:Set<string>}[]=[];
  try{for(const name of readdirSync(store)){const directory=join(store,name);let current:SealedPointerV1|undefined;try{current=sealedPointerOfV1(JSON.parse(readFileSync(join(directory,"current.json"),"utf8")));}catch{}try{for(const file of readdirSync(directory))total+=statSync(join(directory,file)).size;}catch{continue;}if(directory!==entry.directory&&(current===undefined||promotionLockHeldV1(join(directory,"lock.sqlite"))))continue;const protectedRoots=roots.filter(row=>sealedEntryOfV1(workspace,row.entry,policy).directory===directory).map(row=>row.digest);owners.push({directory,keep:new Set([...(current?[current.digest,...current.previous]:[]),...liveStageLeasesV1(directory,now,policy).digests,...protectedRoots])});}}catch{}
  if(total>policy.maximumBytes){const budget={over:total-policy.maximumBytes};for(const owner of owners)if(budget.over>0)sweep(owner.directory,owner.keep,0,budget);}
+ const swept=collectNamedContentsV1(store,now,policy);removed+=swept.removed;bytes+=swept.bytes;
  return Object.freeze({removed,bytes});});}catch(error){const code=(error as{code?:string;errcode?:number}).code,n=(error as{errcode?:number}).errcode;if(code==="SQLITE_BUSY"||code==="SQLITE_LOCKED"||n!==undefined&&[5,6].includes(n&255))return Object.freeze({removed:0,bytes:0});throw error;}
 }
 
+/** 🧹️ Removes the contents no manifest of any entry names and no live lease holds, once they have been quiet for the declared time; at most once a minute per store, because every entry of a start collects and the manifests are read to find what they name. Only the latest manifests stay on disk (the current, the kept previous and the leased ones), so only their contents stay.
+ * @see ../🌳️state/🟦️.ts */
+export function collectNamedContentsV1(store:string,now:number,policy:SealedPolicyV1=sealedPolicyV1):Readonly<{removed:number;bytes:number}>{
+ const marker=join(store,"contents","collected.json");
+ try{if(now-(JSON.parse(readFileSync(marker,"utf8")) as{atMs:number}).atMs<60000)return{removed:0,bytes:0};}catch{}
+ const named=new Set<string>();
+ try{for(const name of readdirSync(store)){const directory=join(store,name);let files:string[];try{files=readdirSync(directory);}catch{continue;}for(const file of files){if(!/^[0-9a-f]{64}\.json$/u.test(file))continue;try{for(const found of readFileSync(join(directory,file),"utf8").matchAll(/"(?:sha256|proven)":"([0-9a-f]{64})"/gu))named.add(found[1]!);}catch{}}}}catch{return{removed:0,bytes:0};}
+ const content=new ContentStoreV1(store),swept=collectContentsV1(content,named,new Set([...leasedContentsV1(content,now,contentStoreSchemaV1.definitions.Policy.const.lease.maximumMilliseconds),...pinnedContentsV1(content)]),now,policy.quietMilliseconds);
+ try{writeSealedFileV1(marker,JSON.stringify({atMs:now}));}catch{}
+ return swept;
+}
 /** 📝️ The promotion record of an entry: one JSON line per promotion with what changed and what was tested against the candidate. */
 export const sealedPromotionRecordPathV1=(entry:SealedEntryV1):string=>join(entry.directory,"promotions.jsonl");
 const eventLog=sealedPromotionRecordPathV1;
@@ -472,10 +490,42 @@ export function candidateKeepsEveryFileV1(previous:SealedTreeV1|null|undefined,t
  return previous!=null&&tree!=null&&sealedChangesV1({digest:"",files:previous.files.map(row=>[row[0],row[1]] as const)},tree.files.map(row=>[row[0],row[1]] as const),0).removed===0;
 }
 
+/** 🖼️ The images of a stored manifest: each reads its bytes from the content store on demand and checks them against the recorded hash. */
+export const imagesOfManifestV1=(text:string,contents:ContentStoreV1):readonly SealedImageV1[]=>(JSON.parse(text) as ManifestV1).files.map(file=>({...file,bytes:()=>contents.read(file.sha256)}));
+/** 🕳️ The rows a manifest records for the files held back at their last proven bytes: the live hash, and the proven hash whose bytes the manifest holds instead. */
+export function heldRowsV1(files:readonly Pick<SealedImageV1,"path"|"sha256">[],live:ReadonlyMap<string,string>,held:readonly string[]):readonly HeldV1[]{
+ const proven=new Map(files.map(file=>[file.path,file.sha256]));
+ return held.flatMap(path=>{const was=live.get(path),now=proven.get(path);return was===undefined||now===undefined?[]:[{path,live:was,proven:now}];}).sort((a,b)=>byteOrderV1(a.path,b.path));
+}
+/** 🕳️ Names the files a state holds back at their last proven bytes, with the hash of the live bytes that were not promoted and the hash of the proven bytes the manifest holds instead, in `held.json` beside the manifest; the manifest itself never records them, so a held-back file never moves the digest. No held file removes the record.
+ * @see ../🌳️state/🧬️schema/🔣️.json `Held` */
+export function writeHeldV1(entry:SealedEntryV1,digest:string,rows:readonly HeldV1[],atMs:number):void{
+ const file=join(entry.directory,"held.json");
+ if(rows.length===0){rmSync(file,{force:true});return;}
+ writeSealedFileV1(file,JSON.stringify({version:1,digest,atMs,rows}));
+}
+/** 📥️ Stores the contents of a candidate that the store does not hold, each once and read-only, before the manifest that names them is published; answers what was written. A content written within the last minute by this process is not looked at again, so ten entries of one start share one pass.
+ * @see ../🌳️state/🟦️.ts */
+const storedRecentlyV1=new Map<string,number>();
+export function storeCandidateContentsV1(contents:ContentStoreV1,files:readonly SealedImageV1[],now:number,signal:AbortSignal,progress?:(done:number,total:number)=>void):Readonly<{written:number;stored:number}>{
+ let written=0,stored=0,done=0;const fresh=files.filter(file=>(storedRecentlyV1.get(contents.directory+"\0"+file.sha256)??0)<now-60000);
+ const seen=new Set<string>();
+ for(const file of fresh){
+  signal.throwIfAborted();done++;
+  if(seen.has(file.sha256))continue;seen.add(file.sha256);
+  const added=contents.put(file.sha256,file.bytes());written+=added;if(added>0)stored++;
+  storedRecentlyV1.set(contents.directory+"\0"+file.sha256,now);
+  if(progress&&(done%500===0||done===fresh.length))progress(done,fresh.length);
+ }
+ if(storedRecentlyV1.size>65536)storedRecentlyV1.clear();
+ return{written,stored};
+}
+/** 🔎️ Whether every content a manifest names is in the store. */
+export const contentsPresentV1=(contents:ContentStoreV1,text:string):boolean=>{try{return(JSON.parse(text) as ManifestV1).files.every(file=>contents.has(file.sha256));}catch{return false;}};
 /** 🏛️ Resolves the snapshot one command runs from. A fresh stored snapshot is used as it is (a stat fingerprint, no file read). A drifted tree is promoted under the entry lock: re-check after the lock (a peer may have promoted it), refuse a tree already known to be blocked, capture until the tree holds still, parse every file, boot the candidate, publish snapshot, receipt and pointer in that order, collect. Anything that fails keeps the current pointer, prints in both languages which place blocks the promotion and runs the last good snapshot; without one, the failure is the refusal. */
 export async function resolveSealedImplementationV1(workspace:string,entry:SealedEntryV1,dependencies:SealedDepsV1):Promise<SealedResolutionV1>{
  const policy=dependencies.policy??sealedPolicyV1,environment=dependencies.environment??process.env,languages=sealedLanguagesV1(environment,policy),signal=dependencies.signal??never,now=dependencies.now??Date.now,sleep=dependencies.sleep??naps,step=dependencies.step??(()=>{}),notices:string[]=[];
- const retrySourceChanges=!isSnapshotLaneRootV1(resolve(workspace),environment);
+ const retrySourceChanges=!isSnapshotLaneRootV1(resolve(workspace),environment),contents=new ContentStoreV1(entry.store);
  const say=(key:string,values:Readonly<Record<string,string|number>>={})=>{const line=sealedTextV1(languages,key,values,policy);notices.push(line);dependencies.write?.(line+"\n");},shortDigest=(digest:string)=>digest.slice(0,12);
  const lazyUsable=():{pointer:SealedPointerV1;text:string;loader:string;receipt:SealedReceiptV1|undefined}|undefined=>{const pointer=readSealedPointerV1(entry);if(!pointer)return undefined;try{if(statSync(entry.snapshot(pointer.digest)).size!==pointer.bytes||!snapshotIntactV1(entry,pointer.digest)||!existsSync(entry.loader(pointer.loader)))return undefined;}catch{return undefined;}let text:string|undefined,loader:string|undefined;return{pointer,get text(){return text??=readSealedSnapshotV1(entry,pointer)??"";},get loader(){return loader??=readSealedLoaderV1(entry,pointer)??"";},receipt:readSealedReceiptV1(entry,pointer.digest)};};
  const usable=dependencies.summary===true?lazyUsable:():{pointer:SealedPointerV1;text:string;loader:string;receipt:SealedReceiptV1|undefined}|undefined=>{const pointer=readSealedPointerV1(entry);if(!pointer)return undefined;const text=readSealedSnapshotV1(entry,pointer),loader=readSealedLoaderV1(entry,pointer);return text===undefined||loader===undefined?undefined:{pointer,text,loader,receipt:readSealedReceiptV1(entry,pointer.digest)};};
@@ -508,8 +558,10 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
   await dependencies.due?.();signal.throwIfAborted();
   await step("capture");
   let candidate:SealedCandidateV1|undefined,capturedAtMs=0,tree:SealedTreeV1|null=null,text="",digest="",stable=false,moving:readonly string[]=[];
-  let stagedLease=false,best=Infinity,stalls=0,provenIndex:Map<string,Uint8Array>|undefined;
-  const provenBytes=current===undefined?undefined:(path:string)=>{if(provenIndex===undefined){provenIndex=new Map();try{for(const file of (JSON.parse(current!.text) as SealedCandidateV1["snapshot"]).files)provenIndex.set(file.path,Buffer.from(file.base64,"base64"));}catch{}}return provenIndex.get(path);};
+  let stagedLease=false,best=Infinity,stalls=0,provenIndex:Map<string,string>|undefined,fallbackHeld:readonly HeldV1[]=[];
+  const provenBytes=current===undefined?undefined:(path:string)=>{if(provenIndex===undefined){provenIndex=new Map();try{for(const file of (JSON.parse(current!.text) as ManifestV1).files)provenIndex.set(file.path,file.sha256);}catch{}}const sha=provenIndex.get(path);if(sha===undefined)return undefined;try{return contents.read(sha);}catch{return undefined;}};
+  const manifestOfV1=()=>manifestTextV1({version:1,root:candidate!.snapshot.root,entry:candidate!.snapshot.entry,files:candidate!.snapshot.files}),heldOfV1=():readonly HeldV1[]=>{const live=new Map((candidate?.held??[]).map(file=>[file.path,sealedHashV1(file.bytes())] as const));return[...heldRowsV1(candidate!.snapshot.files,live,[...live.keys()]),...fallbackHeld.filter(row=>!live.has(row.path))];};
+  const publishContentsV1=()=>{const began=now();return storeCandidateContentsV1(contents,candidate!.snapshot.files,now(),signal,(done,total)=>{const seconds=((now()-began)/1000).toFixed(1);dependencies.write?.(languages.map(language=>stateLineV1(language,"write",{done,total,seconds})).join(" / ")+"\n");});};
   const stillMoved=(...input:Parameters<typeof mismatchedV1>)=>{const kept=new Set((candidate?.held??[]).map(file=>file.path));return mismatchedV1(...input).filter(path=>!kept.has(path));};
   const rounds=policy.captureRounds+(demanding?Math.ceil(tornContract.currentSettleMilliseconds/Math.max(1,policy.settleMilliseconds)):0);
   for(let attempt=1;attempt<=rounds&&!stable;attempt++){
@@ -518,10 +570,10 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
    signal.throwIfAborted();
    if(dependencies.current===true&&((candidate.held?.length??0)>0||(candidate.holes?.length??0)>0)){const path=candidate.held?.[0]?.path??candidate.holes?.[0]?.path??"(capture)";return block([{path,line:0,column:0,message:sealedTextV1(languages,"currentExactSource",{},policy)}],null,true);}
    captures++;capturedAtMs=dependencies.generation===true&&dependencies.generationStartedMs!==undefined?Math.min(begun,dependencies.generationStartedMs):begun;
-   text=JSON.stringify(candidate.snapshot);digest=sealedHashV1(text);
+   text=manifestOfV1();digest=sealedHashV1(text);
    tree=sealedTreeOfCaptureV1(workspace,candidate.snapshot.files,candidate.structure,policy,environment,absentHolesV1(candidate),capturedAtMs)??null;
    if(!tree){stable=true;break;}
-   if(dependencies.generation!==true){const moved=stillMoved(workspace,tree,candidate.snapshot,begun),reread=new Map<string,Readonly<{bytes:Buffer;sha256:string}>>();const held=new Map(candidate.snapshot.files.map(file=>[file.path,file.base64]));for(const path of moved){const found=stableLiveFileV1(join(resolve(workspace),...path.split("/")),policy.captureAttempts);if(found===undefined||specifiersOfV1(path,found.bytes.toString("utf8"),policy)!==specifiersOfV1(path,Buffer.from(held.get(path)??"","base64").toString("utf8"),policy)){reread.clear();break;}reread.set(path,found);}if(moved.length>0&&reread.size===moved.length){candidate={...candidate,snapshot:{...candidate.snapshot,files:candidate.snapshot.files.map(file=>{const row=reread.get(file.path);return row===undefined?file:{...file,sha256:row.sha256,base64:row.bytes.toString("base64")};})}};text=JSON.stringify(candidate.snapshot);digest=sealedHashV1(text);tree=sealedTreeOfCaptureV1(workspace,candidate.snapshot.files,candidate.structure,policy,environment,absentHolesV1(candidate),capturedAtMs)??null;if(!tree){stable=true;break;}}}
+   if(dependencies.generation!==true){const moved=stillMoved(workspace,tree,candidate.snapshot,begun),reread=new Map<string,Readonly<{bytes:Buffer;sha256:string}>>();const held=new Map(candidate.snapshot.files.map(file=>[file.path,file.bytes]));for(const path of moved){const found=stableLiveFileV1(join(resolve(workspace),...path.split("/")),policy.captureAttempts);if(found===undefined||specifiersOfV1(path,found.bytes.toString("utf8"),policy)!==specifiersOfV1(path,held.get(path)?.().toString("utf8")??"",policy)){reread.clear();break;}reread.set(path,found);}if(moved.length>0&&reread.size===moved.length){candidate={...candidate,snapshot:{...candidate.snapshot,files:candidate.snapshot.files.map(file=>{const row=reread.get(file.path);return row===undefined?file:{...file,sha256:row.sha256,size:row.bytes.length,bytes:()=>row.bytes};})}};text=manifestOfV1();digest=sealedHashV1(text);tree=sealedTreeOfCaptureV1(workspace,candidate.snapshot.files,candidate.structure,policy,environment,absentHolesV1(candidate),capturedAtMs)??null;if(!tree){stable=true;break;}}}
    if(dependencies.generation===true&&dependencies.generationStartedMs!==undefined){const stale=new Set(stillMoved(workspace,tree,candidate.snapshot,dependencies.generationStartedMs));if(stale.size>0)tree=Object.freeze({...tree,files:tree.files.map(row=>stale.has(row[0])?[row[0],row[1],sealedStaleStampV1] as const:row)});}
    const changed=dependencies.generation===true?[]:stillMoved(workspace,tree,candidate.snapshot,begun);moving=[...changed,...sealedTreeDriftV1(workspace,tree,policy,environment).changed.filter(path=>tree!.absent.includes(path)),...emptyJsonPathsV1(candidate.snapshot.files)];
    if(moving.length===0){stable=true;break;}
@@ -532,7 +584,7 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
   }
   if(!stable||!candidate){const files=moving.slice(0,policy.shownBlockedRows).join(", ")||"-";if(!current)return block([{path:moving[0]??"(capture)",line:0,column:0,message:"the tree kept changing while it was captured"}],null);say("unstable",{files,digest:shortDigest(current.pointer.digest)});return result("unstable",current,[],captures);}
   if(dependencies.current===true&&tree===null)return block([{path:"(capture)",line:0,column:0,message:sealedTextV1(languages,"currentExactSource",{},policy)}],null,true);
-  let same=current?.pointer.digest===digest,receiptOfDigest=readSealedReceiptV1(entry,digest),stored=receiptOfDigest!==undefined&&existsSync(entry.loader(receiptOfDigest.loader))&&snapshotIntactV1(entry,digest);
+  let same=current?.pointer.digest===digest&&contentsPresentV1(contents,text),receiptOfDigest=readSealedReceiptV1(entry,digest),stored=receiptOfDigest!==undefined&&existsSync(entry.loader(receiptOfDigest.loader))&&snapshotIntactV1(entry,digest)&&contentsPresentV1(contents,text);
   let loaderText=dependencies.loader??"";
   let syntaxMilliseconds=receiptOfDigest?.validation.syntaxMilliseconds??0,syntaxFiles=receiptOfDigest?.validation.syntaxFiles??0,loadMilliseconds:number|null=receiptOfDigest?.validation.loadMilliseconds??null;
   if((same||stored)&&(candidate.held?.length??0)>0){
@@ -541,7 +593,7 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
   }
   if(!same&&!stored){
    await step("validate");signal.throwIfAborted();
-   const proven=new Map((current?.receipt?.tree?.files??[]).map(row=>[row[0],row[1]] as const)),fresher=candidate.snapshot.files.filter(file=>proven.get(file.path)!==file.sha256),nothingRemoved=candidateKeepsEveryFileV1(current?.receipt?.tree,tree),parsed=now(),rows=syntaxRowsOfSnapshotV1(fresher,policy);syntaxMilliseconds=now()-parsed;syntaxFiles=candidate.snapshot.files.length;
+   const proven=new Map((current?.receipt?.tree?.files??[]).map(row=>[row[0],row[1]] as const)),fresher=candidate.snapshot.files.filter(file=>proven.get(file.path)!==file.sha256),nothingRemoved=candidateKeepsEveryFileV1(current?.receipt?.tree,tree),parsed=now(),strict=await strictParseRowsV1(candidate.snapshot.root,fresher,{languages,signal,progress:(done,total)=>dependencies.write?.(strictParseProgressTextV1(languages,done,total)+"\n")}),admission=(files:readonly SealedImageV1[])=>{const loader=strict.rows.filter(row=>files.some(file=>file.path===row.path&&fresher.some(fresh=>fresh.path===file.path&&fresh.sha256===file.sha256)));return[...loader,...syntaxRowsOfSnapshotV1(files,policy).filter(row=>!loader.some(item=>item.path===row.path))];},rows=admission(fresher);syntaxMilliseconds=now()-parsed;if(strict.failure)return block([strict.failure],tree,true);syntaxFiles=candidate.snapshot.files.length;
    const refused=rows.length>0?rows:[...unresolvedImportRowsOfSnapshotV1(workspace,candidate.snapshot.files,policy,nothingRemoved?fresher:candidate.snapshot.files),...schemaRowsOfSnapshotV1(candidate.snapshot.files,policy,nothingRemoved?affectedFilesOfSnapshotV1(candidate.snapshot.files,new Set(fresher.map(file=>file.path))):candidate.snapshot.files),...missingExportRowsOfSnapshotV1(candidate.snapshot.files,policy,nothingRemoved?affectedFilesOfSnapshotV1(candidate.snapshot.files,new Set(fresher.map(file=>file.path))):candidate.snapshot.files)];
    const holesOfCapture=candidate.holes??[];
    if(holesOfCapture.length>0){const shown=holesOfCapture.slice(0,policy.shownBlockedRows).map(hole=>hole.path+(hole.importer===null?"":" <- "+hole.importer)+" ["+hole.reason+"]").join(", ")+(holesOfCapture.length>policy.shownBlockedRows?" +"+(holesOfCapture.length-policy.shownBlockedRows):"");say("holes",{count:holesOfCapture.length,holes:shown});}
@@ -552,22 +604,23 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
    }
    if(refused.length){
     if(dependencies.current===true)return block(refused,tree,true);
-    let provenFiles:SealedCandidateV1["snapshot"]["files"]|undefined;try{provenFiles=current?(JSON.parse(current.text) as SealedCandidateV1["snapshot"]).files:undefined;}catch{}
+    let provenFiles:readonly SealedImageV1[]|undefined;try{provenFiles=current?imagesOfManifestV1(current.text,contents):undefined;}catch{}
     const settled=provenFiles&&tree?lastProvenFallbackV1(candidate.snapshot.files,provenFiles,(files,changed)=>{
-     const syntax=syntaxRowsOfSnapshotV1(changed,policy);if(syntax.length)return syntax;
+     const syntax=admission(changed);if(syntax.length)return syntax;
      const intact=nothingRemoved&&files.length>=candidate!.snapshot.files.length,affected=intact?affectedFilesOfSnapshotV1(files,new Set(changed.map(file=>file.path))):files;
      return[...unresolvedImportRowsOfSnapshotV1(workspace,files,policy,intact?changed:files).filter(row=>files.some(file=>file.path===row.path)),...schemaRowsOfSnapshotV1(files,policy,affected),...missingExportRowsOfSnapshotV1(files,policy,affected)];
     }):undefined;
     if(!settled||settled.held.length===0){if(round<policy.captureRounds&&tree!==null&&!sealedTreeDriftV1(workspace,tree).fresh)return promotionRetryV1;return block(refused,tree,rows.length===0);}
     const heldSet=new Set(settled.held);
     tree=Object.freeze({...tree!,files:tree!.files.map(row=>heldSet.has(row[0])?[row[0],provenFiles!.find(file=>file.path===row[0])?.sha256??sealedHashV1("held:"+row[0]+":"+row[1]),row[2]] as const:row)});
-    candidate={...candidate,snapshot:{...candidate.snapshot,files:Object.freeze(settled.files as SealedCandidateV1["snapshot"]["files"][number][])}};
-    text=JSON.stringify(candidate.snapshot);digest=sealedHashV1(text);same=current?.pointer.digest===digest;receiptOfDigest=readSealedReceiptV1(entry,digest);stored=receiptOfDigest!==undefined&&existsSync(entry.loader(receiptOfDigest.loader))&&snapshotIntactV1(entry,digest);
+    const livePre=new Map(candidate.snapshot.files.map(file=>[file.path,file.sha256] as const));
+    candidate={...candidate,snapshot:{...candidate.snapshot,files:Object.freeze(settled.files as SealedImageV1[])}};fallbackHeld=heldRowsV1(candidate.snapshot.files,livePre,settled.held);
+    text=manifestOfV1();digest=sealedHashV1(text);same=current?.pointer.digest===digest&&contentsPresentV1(contents,text);receiptOfDigest=readSealedReceiptV1(entry,digest);stored=receiptOfDigest!==undefined&&existsSync(entry.loader(receiptOfDigest.loader))&&snapshotIntactV1(entry,digest)&&contentsPresentV1(contents,text);
     syntaxFiles=candidate.snapshot.files.length;
     say("heldBack",{files:settled.held.slice(0,policy.shownBlockedRows).join(", ")+(settled.held.length>policy.shownBlockedRows?" +"+(settled.held.length-policy.shownBlockedRows):""),count:settled.held.length});
     for(const line of heldBackDiagnosticLinesV1(refused,policy)){notices.push(line);dependencies.write?.(line+"\n");}
    }
-   if(!same&&!stored&&(dependencies.loader!==undefined||dependencies.load!==undefined)){await step("load");signal.throwIfAborted();const verdictKey=loadVerdictKeyV1(digest,dependencies.loader??"",policy),known=readLoadVerdictV1(entry,verdictKey),placed=dependencies.load===undefined&&!known&&!snapshotIntactV1(entry,digest),candidateFile=dependencies.load===undefined&&!known?entry.snapshot(digest):undefined;const leased=candidateFile!==undefined&&!dependencies.stage&&!known;if(candidateFile!==undefined){leaseStagedSealedV1(entry,digest,dependencies.loader??"",current?.pointer.digest??null,now());stagedLease=dependencies.stage===true;}if(placed){writeSealedFileV1(entry.snapshot(digest),text,0o444);trustWrittenSealedSnapshotV1(entry,digest,policy);}const loaded=known?{ok:true as const,milliseconds:0}:await Promise.resolve(dependencies.load?.(text,digest,signal)??loadCheckOfSnapshotV1(workspace,text,digest,dependencies.loader!,environment,policy,signal,current?.receipt?.validation.loadMilliseconds??null,candidateFile)).finally(()=>{if(candidateFile!==undefined&&(leased||signal.aborted)){releaseStagedSealedV1(entry,digest);stagedLease=false;}});if(!loaded.ok&&placed&&!stored)try{rmSync(entry.snapshot(digest),{force:true});}catch{}if(!loaded.ok){if(loaded.loadTimeout!==undefined&&current){say("loadTimeout",{milliseconds:loaded.loadTimeout.milliseconds,attempts:loaded.loadTimeout.attempts,digest:shortDigest(current.pointer.digest)});return result("load-timeout",current,[],captures);}if(round<policy.captureRounds&&tree!==null&&!sealedTreeDriftV1(workspace,tree).fresh)return promotionRetryV1;return block(loaded.rows,tree,loaded.transient===true);}if(!known&&loaded.loader===undefined)writeLoadVerdictV1(entry,verdictKey,loaded.milliseconds,policy);loadMilliseconds=loaded.milliseconds;loaderText=loaded.loader??loaderText;}
+   if(!same&&!stored&&(dependencies.loader!==undefined||dependencies.load!==undefined)){await step("load");signal.throwIfAborted();const verdictKey=loadVerdictKeyV1(digest,dependencies.loader??"",policy),known=readLoadVerdictV1(entry,verdictKey),placed=dependencies.load===undefined&&!known&&(!snapshotIntactV1(entry,digest)||!contentsPresentV1(contents,text)),candidateFile=dependencies.load===undefined&&!known?entry.snapshot(digest):undefined;const leased=candidateFile!==undefined&&!dependencies.stage&&!known;if(candidateFile!==undefined){leaseStagedSealedV1(entry,digest,dependencies.loader??"",current?.pointer.digest??null,now());stagedLease=dependencies.stage===true;}if(placed){publishContentsV1();writeSealedFileV1(entry.snapshot(digest),text,0o444);trustWrittenSealedSnapshotV1(entry,digest,policy);}const loaded=known?{ok:true as const,milliseconds:0}:await Promise.resolve(dependencies.load?.(text,digest,signal)??loadCheckOfSnapshotV1(workspace,text,digest,dependencies.loader!,environment,policy,signal,current?.receipt?.validation.loadMilliseconds??null,candidateFile,entry.store)).finally(()=>{if(candidateFile!==undefined&&(leased||signal.aborted)){releaseStagedSealedV1(entry,digest);stagedLease=false;}});if(!loaded.ok&&placed&&!stored)try{rmSync(entry.snapshot(digest),{force:true});}catch{}if(!loaded.ok){if(loaded.loadTimeout!==undefined&&current){say("loadTimeout",{milliseconds:loaded.loadTimeout.milliseconds,attempts:loaded.loadTimeout.attempts,digest:shortDigest(current.pointer.digest)});return result("load-timeout",current,[],captures);}if(round<policy.captureRounds&&tree!==null&&!sealedTreeDriftV1(workspace,tree).fresh)return promotionRetryV1;return block(loaded.rows,tree,loaded.transient===true);}if(!known&&loaded.loader===undefined)writeLoadVerdictV1(entry,verdictKey,loaded.milliseconds,policy);loadMilliseconds=loaded.milliseconds;loaderText=loaded.loader??loaderText;}
   }
   if(dependencies.current===true&&(!tree||!sealedTreeDriftV1(workspace,tree,policy,environment).fresh)){if(stagedLease)releaseStagedSealedV1(entry,digest);return block([{path:"(capture)",line:0,column:0,message:sealedTextV1(languages,"currentExactSource",{},policy)}],tree,true);}
   try{await step("publish-snapshot");signal.throwIfAborted();}catch(error){if(stagedLease)releaseStagedSealedV1(entry,digest);throw error;}
@@ -575,10 +628,10 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
   if(dependencies.stage&&!same){leaseStagedSealedV1(entry,digest,loaderDigest,current?.pointer.digest??null,now());stagedLease=true;}
   if(!existsSync(entry.loader(loaderDigest)))writeSealedFileV1(entry.loader(loaderDigest),loaderText,0o444);
   loaderText=readFileSync(entry.loader(loaderDigest),"utf8");
-  if(!stored&&!same&&!snapshotIntactV1(entry,digest)){writeSealedFileV1(entry.snapshot(digest),text,0o444);trustWrittenSealedSnapshotV1(entry,digest,policy);}
+  if(!stored&&!same&&(!snapshotIntactV1(entry,digest)||!contentsPresentV1(contents,text))){publishContentsV1();writeSealedFileV1(entry.snapshot(digest),text,0o444);trustWrittenSealedSnapshotV1(entry,digest,policy);}
   const previousReceipt=current?.receipt,changes=sealedChangesV1(previousReceipt?.tree&&current?{digest:current.pointer.digest,files:previousReceipt.tree.files.map(row=>[row[0],row[1]] as const)}:current?{digest:current.pointer.digest,files:[]}:undefined,(tree?tree.files.map(row=>[row[0],row[1]] as const):candidate.snapshot.files.map(file=>[file.path,file.sha256] as const))),baseReceipt:SealedReceiptV1=receiptOfDigest&&same?{...receiptOfDigest,tree,capturedAtMs}:{version:2,entry:entry.entry,digest,loader:loaderDigest,createdAtMs:now(),capturedAtMs,changes:same&&receiptOfDigest?receiptOfDigest.changes:changes,validation:{syntaxFiles,syntaxMilliseconds,loadMilliseconds},tree};
   const {exactSource:priorWitness,...unwitnessed}=baseReceipt;void priorWitness;const receipt:SealedReceiptV1={...unwitnessed,...dependencies.current===true?{exactSource:true as const}:{}};
-  writeSealedFileV1(entry.receipt(digest),JSON.stringify(receipt));
+  writeSealedFileV1(entry.receipt(digest),JSON.stringify(receipt));writeHeldV1(entry,digest,heldOfV1(),now());
   try{await step("publish-pointer");signal.throwIfAborted();}catch(error){if(stagedLease)releaseStagedSealedV1(entry,digest);throw error;}
   const pointer:SealedPointerV1={version:1,entry:entry.entry,digest,loader:loaderDigest,bytes:Buffer.byteLength(text),files:candidate.snapshot.files.length,promotedAtMs:same&&current?current.pointer.promotedAtMs:now(),previous:same&&current?current.pointer.previous:[...(current&&current.pointer.digest!==digest?[current.pointer.digest]:[]),...(current?.pointer.previous??[])].filter((value,index,list)=>value!==digest&&list.indexOf(value)===index).slice(0,policy.keepPrevious)};
   if(dependencies.stage&&!same)return Object.freeze({status:"staged" as const,pointer,text,loader:loaderText,rows:[],captures,notices,basedOn:current?.pointer.digest??null,changes:receipt.changes});

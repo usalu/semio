@@ -191,6 +191,21 @@ export class AppChannelClient {
     return this.documentReads.loadWindowConfig(entry);
   }
 
+  /** 🔭️ Previews one invocation; see {@link DocumentReads.previewCommand}. */
+  previewCommand(command: Uint8Array): Promise<AppFrameValue[]> {
+    return this.documentReads.previewCommand(command);
+  }
+
+  /** 🎛️ Reads the config or the draft store; see {@link DocumentReads.readStoreState}. */
+  readStoreState(store: "config" | "draft"): Promise<Readonly<{ pack: Uint8Array; spr: Uint8Array; ops: string }>> {
+    return this.documentReads.readStoreState(store);
+  }
+
+  /** 🔎️ Reads decoded app state; see {@link DocumentReads.readDecodedState}. */
+  readDecodedState(query: unknown): Promise<unknown> {
+    return this.documentReads.readDecodedState(query);
+  }
+
   /** 🗂️ Reads every window config envelope; see {@link DocumentReads.readWindowConfigs}. */
   readWindowConfigs(): Promise<readonly WindowConfigPackEntry[]> {
     return this.documentReads.readWindowConfigs();

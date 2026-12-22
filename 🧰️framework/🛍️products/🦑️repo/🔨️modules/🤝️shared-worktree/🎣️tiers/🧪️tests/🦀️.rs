@@ -261,8 +261,27 @@ fn rings_and_jumps_follow_the_shared_vectors() {
         assert_eq!(if held { "hold" } else { "apply" }, row["verdict"].as_str().unwrap(), "{}", row["name"]);
     }
     assert_eq!(kept_clash_older_policy(), "head-stays");
+    assert_eq!(crate::kept_reapply_mode(), "own-only");
     for row in fixture()["keptClashes"].as_array().unwrap() {
-        assert_eq!(kept_clash_verdict(row["merge"].as_str().unwrap(), row["older"].as_bool().unwrap(), row["olderPolicy"].as_str().unwrap()), row["verdict"].as_str().unwrap(), "{}", row["name"]);
+        assert_eq!(kept_clash_verdict(row["merge"].as_str().unwrap(), row["applied"].as_str().unwrap(), row["known"].as_str().unwrap(), row["burst"].as_bool().unwrap(), row["older"].as_bool().unwrap(), row["olderPolicy"].as_str().unwrap()), row["verdict"].as_str().unwrap(), "{}", row["name"]);
+    }
+    let (files, window) = crate::kept_burst_policy();
+    for row in fixture()["keptBursts"].as_array().unwrap() {
+        let stamps: Vec<u64> = row["stampsMs"].as_array().unwrap().iter().map(|stamp| stamp.as_u64().unwrap()).collect();
+        let reapplied: Vec<bool> = row["reapplied"].as_array().unwrap().iter().map(|flag| flag.as_bool().unwrap()).collect();
+        let members: Vec<bool> = row["members"].as_array().unwrap().iter().map(|flag| flag.as_bool().unwrap()).collect();
+        let own: Vec<bool> = row.get("own").and_then(|list| list.as_array()).map(|list| list.iter().map(|flag| flag.as_bool().unwrap()).collect()).unwrap_or_default();
+        assert_eq!(crate::kept_burst(&stamps, &reapplied, &own, files, window), members, "{}", row["name"]);
+    }
+    for row in fixture()["putBases"].as_array().unwrap() {
+        assert_eq!(crate::put_base_verdict(row["head"].as_str().unwrap(), row["baseGiven"].as_bool().unwrap(), row["sameContent"].as_bool().unwrap(), row["headOwn"].as_bool().unwrap(), row["keptRow"].as_bool().unwrap(), row["sawDelete"].as_bool().unwrap()), row["verdict"].as_str().unwrap(), "{}", row["name"]);
+    }
+    for row in fixture()["runContinuities"].as_array().unwrap() {
+        assert_eq!(crate::applied_run_continuous(row["seenMs"].as_u64(), row["watchingSinceMs"].as_u64().unwrap(), row["jumpMs"].as_u64()), row["continuous"].as_bool().unwrap(), "{}", row["name"]);
+    }
+    for row in fixture()["keptReapplies"].as_array().unwrap() {
+        let journal: Vec<(String, Option<String>)> = row["journal"].as_array().unwrap().iter().map(|each| (each["hlc"].as_str().unwrap().to_owned(), each["sha256"].as_str().map(str::to_owned))).collect();
+        assert_eq!(crate::kept_reapply(&journal, row["origin"].as_str().unwrap(), row["sha256"].as_str().unwrap(), row["mode"].as_str().unwrap()), row["reapplied"].as_bool().unwrap(), "{}", row["name"]);
     }
     for row in fixture()["replays"].as_array().unwrap() {
         assert_eq!(replay_verdict(row["base"].as_str(), row["head"].as_str().unwrap(), row["git"].as_str().unwrap()), row["verdict"].as_str().unwrap(), "{}", row["name"]);

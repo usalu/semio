@@ -98,6 +98,19 @@ test("nothing is answered when the worker is equal, edited a moment ago, absent,
  expect(taken(t.worktree)).toEqual([]);
 });
 
+test("a worker file whose bytes the journal never held is an unpublished edit and is never overwritten, however often the sweep comes",async ()=>{
+ const t=setup();t.file(NAME,FRESH);t.put("g1-m14",NAME,FRESH);
+ const read=t.files({"g1-m11":{[NAME]:"edited, not published yet\n"},"g1-m13":{[NAME]:FRESH}});
+ for(let round=0;round<4;round++){
+  const result:any=await diskSweepRoundV1(t.input({read}));
+  expect([result.differing,result.requested,result.reasons.unproven]).toEqual([1,0,1]);
+ }
+ expect(taken(t.worktree)).toEqual([]);expect(t.audited).toEqual([]);
+ t.put("g1-m14",NAME,"edited, not published yet\n");t.put("g1-m14",NAME,FRESH,{base:sha("edited, not published yet\n")});
+ const replaced:any=await diskSweepRoundV1(t.input({read}));
+ expect([replaced.requested,taken(t.worktree).length]).toEqual([1,1]);
+});
+
 test("a dry run plans and changes nothing, and an ignored, excluded or oversized coordinator file is never answered",async ()=>{
  const t=setup();stale(t);
  const dry:any=await diskSweepRoundV1(t.input({dryRun:true,read:t.files({"g1-m11":{[NAME]:STALE}})}));

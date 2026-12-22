@@ -31,7 +31,7 @@
         "required": [
           "path",
           "sha256",
-          "base64",
+          "size",
           "imports"
         ],
         "properties": {
@@ -44,10 +44,6 @@
             "type": "string",
             "pattern": "^[a-f0-9]{64}$"
           },
-          "base64": {
-            "type": "string",
-            "maxLength": 5592408
-          },
           "imports": {
             "type": "object",
             "additionalProperties": {
@@ -55,6 +51,11 @@
               "minLength": 1,
               "maxLength": 256
             }
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4194304
           }
         }
       }
@@ -94,17 +95,122 @@
         "maximumFiles": 256,
         "maximumSourceBytes": 4194304,
         "families": [
-          {"id": "cli", "kernel": "runtime", "operations": [], "modules": ["🏗️build/📜️script.ts", "🚪️door/🏃️main/", "🚪️door/🟦️.ts", "🚪️door/🎛️control/", "🚪️door/🔄️restart/"]},
-          {"id": "fleet", "kernel": "runtime", "operations": ["fleet"], "modules": ["🚢️fleet-status/", "🌐️remote-execution/"]},
-          {"id": "scheduler", "kernel": "runtime", "operations": ["scheduler"], "modules": ["🗓️scheduler/"]},
-          {"id": "leases", "kernel": "runtime", "operations": ["leases"], "modules": ["🔒️leases/"]},
-          {"id": "capacity", "kernel": "runtime", "operations": ["capacity"], "modules": ["🏗️build/🌡️host-capacity/"]},
-          {"id": "limits", "kernel": "runtime", "operations": ["limits"], "modules": ["🚧️limits/"]},
-          {"id": "test", "kernel": "runtime", "operations": ["test-file", "test-rust"], "modules": ["🔬️test-file/", "🦀️test-rust/"]},
-          {"id": "typecheck", "kernel": "runtime", "operations": ["typecheck"], "modules": ["🔬️typecheck/"]},
-          {"id": "land", "kernel": "runtime", "operations": ["land", "stage"], "modules": ["🚉️land/"]},
-          {"id": "snapshot", "kernel": "runtime", "operations": [], "modules": ["📸️snapshot/"]},
-          {"id": "graph", "kernel": "runtime", "operations": ["graph", "show", "inputs"], "modules": ["🏗️build/🕸️graph/"]}
+          {
+            "id": "cli",
+            "kernel": "runtime",
+            "operations": [],
+            "modules": [
+              "🏗️build/📜️script.ts",
+              "🚪️door/🏃️main/",
+              "🚪️door/🟦️.ts",
+              "🚪️door/🎛️control/",
+              "🚪️door/🔄️restart/"
+            ]
+          },
+          {
+            "id": "fleet",
+            "kernel": "runtime",
+            "operations": [
+              "fleet"
+            ],
+            "modules": [
+              "🚢️fleet-status/",
+              "🌐️remote-execution/"
+            ]
+          },
+          {
+            "id": "scheduler",
+            "kernel": "runtime",
+            "operations": [
+              "scheduler"
+            ],
+            "modules": [
+              "🗓️scheduler/"
+            ]
+          },
+          {
+            "id": "leases",
+            "kernel": "runtime",
+            "operations": [
+              "leases"
+            ],
+            "modules": [
+              "🔒️leases/"
+            ]
+          },
+          {
+            "id": "capacity",
+            "kernel": "runtime",
+            "operations": [
+              "capacity"
+            ],
+            "modules": [
+              "🏗️build/🌡️host-capacity/"
+            ]
+          },
+          {
+            "id": "limits",
+            "kernel": "runtime",
+            "operations": [
+              "limits"
+            ],
+            "modules": [
+              "🚧️limits/"
+            ]
+          },
+          {
+            "id": "test",
+            "kernel": "runtime",
+            "operations": [
+              "test-file",
+              "test-rust"
+            ],
+            "modules": [
+              "🔬️test-file/",
+              "🦀️test-rust/"
+            ]
+          },
+          {
+            "id": "typecheck",
+            "kernel": "runtime",
+            "operations": [
+              "typecheck"
+            ],
+            "modules": [
+              "🔬️typecheck/"
+            ]
+          },
+          {
+            "id": "land",
+            "kernel": "runtime",
+            "operations": [
+              "land",
+              "stage"
+            ],
+            "modules": [
+              "🚉️land/"
+            ]
+          },
+          {
+            "id": "snapshot",
+            "kernel": "runtime",
+            "operations": [],
+            "modules": [
+              "📸️snapshot/"
+            ]
+          },
+          {
+            "id": "graph",
+            "kernel": "runtime",
+            "operations": [
+              "graph",
+              "show",
+              "inputs"
+            ],
+            "modules": [
+              "🏗️build/🕸️graph/"
+            ]
+          }
         ]
       }
     },
@@ -220,7 +326,9 @@
         },
         "runtimeData": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
         "expected": {
           "type": "array",

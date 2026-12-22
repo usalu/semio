@@ -7229,11 +7229,10 @@ name = "semio-framework-pixels-codecs"
 version = "0.1.0"
 dependencies = [
  "semio-framework-2d-retire",
- "semio-framework-deflate",
- "semio-framework-io-base64",
- "semio-framework-io-binary-source",
- "semio-framework-value",
- "semio-framework-value-persistent",
+ "semio-framework-pixels-image",
+ "semio-framework-pixels-jpeg",
+ "semio-framework-pixels-png",
+ "semio-framework-pixels-raster",
 ]
 
 [[package]]
@@ -7256,7 +7255,6 @@ dependencies = [
  "semio-framework-pixels-jpeg",
  "semio-framework-pixels-png",
  "semio-framework-pixels-raster",
- "semio-framework-pixels-vp8l-job",
  "semio-framework-value",
 ]
 
@@ -7293,6 +7291,7 @@ dependencies = [
 name = "semio-framework-pixels-vp8l"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-pixels-vp8l-huffman",
  "semio-framework-value",
  "serde_json",
 ]
@@ -7302,7 +7301,6 @@ name = "semio-framework-pixels-vp8l-entropy"
 version = "0.1.0"
 dependencies = [
  "semio-framework-pixels-vp8l",
- "semio-framework-pixels-vp8l-huffman",
  "semio-framework-value",
  "serde_json",
 ]
@@ -7311,8 +7309,8 @@ dependencies = [
 name = "semio-framework-pixels-vp8l-huffman"
 version = "0.1.0"
 dependencies = [
- "semio-framework-pixels-vp8l",
  "semio-framework-value",
+ "semio-framework-value-persistent",
  "serde_json",
 ]
 
@@ -7320,9 +7318,8 @@ dependencies = [
 name = "semio-framework-pixels-vp8l-job"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-pixels-raster",
  "semio-framework-pixels-vp8l",
- "semio-framework-pixels-vp8l-entropy",
- "semio-framework-pixels-vp8l-huffman",
  "semio-framework-value",
  "serde_json",
 ]
@@ -9474,6 +9471,7 @@ dependencies = [
  "semio-framework-process-metrics",
  "semio-framework-repo-fleet-readiness",
  "semio-framework-schema-validator",
+ "semio-framework-test-fixture-update",
  "serde",
  "serde_json",
 ]
@@ -9695,6 +9693,7 @@ dependencies = [
  "semio-framework-repo-dashboard-terminal-fleet-view",
  "semio-framework-repo-dashboard-terminal-keys",
  "semio-framework-repo-dashboard-wire",
+ "semio-framework-repo-run-record",
  "semio-ui-locale",
  "semio-ui-styling",
  "semio-ui-tui-charts",
@@ -9704,6 +9703,7 @@ dependencies = [
  "semio-ui-tui-terminal",
  "semio-ui-tui-vt",
  "semio-ui-tui-widgets",
+ "serde_json",
 ]
 
 [[package]]
@@ -9747,6 +9747,7 @@ dependencies = [
  "semio-framework-repo-dashboard-terminal-fleet-view",
  "semio-framework-repo-dashboard-terminal-keys",
  "semio-framework-repo-dashboard-wire",
+ "semio-framework-test-fixture-update",
  "semio-framework-test-fixtures",
  "semio-ui-locale",
  "semio-ui-styling",
@@ -10549,6 +10550,7 @@ name = "semio-framework-repo-run-record"
 version = "0.1.0"
 dependencies = [
  "semio-framework-agent-sessions",
+ "semio-framework-filesystem-workspace",
  "semio-framework-physical-lock",
  "semio-framework-process-identity",
  "semio-framework-process-machine-state",
@@ -10725,7 +10727,6 @@ name = "semio-framework-repo-source-materialization"
 version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
- "semio-framework-io-base64",
  "semio-framework-process-stdio",
  "semio-framework-schema-validator",
  "serde_json",
@@ -11231,6 +11232,14 @@ dependencies = [
 [[package]]
 name = "semio-framework-surface-tiled-map-mvt"
 version = "0.1.0"
+
+[[package]]
+name = "semio-framework-test-fixture-update"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-hash",
+ "serde_json",
+]
 
 [[package]]
 name = "semio-framework-test-fixtures"
@@ -12531,6 +12540,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-hash",
+ "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-schema-state",
@@ -13249,6 +13259,7 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-original",
  "semio-framework-value-ordered",
+ "semio-framework-value-testing-admission",
  "semio-os-kernel-neural-engine",
  "serde_json",
 ]
@@ -15803,6 +15814,7 @@ dependencies = [
 name = "semio-os-mcp-tools-gateway"
 version = "0.1.0"
 dependencies = [
+ "semio-framework",
  "semio-framework-async",
  "semio-framework-hash",
  "semio-framework-test-fixtures",
@@ -15816,11 +15828,13 @@ dependencies = [
  "semio-os-mcp-foundation",
  "semio-os-mcp-port",
  "semio-os-mcp-probe-document",
+ "semio-os-mcp-routing",
  "semio-os-mcp-schema",
  "semio-os-mcp-shell-channel",
  "semio-os-mcp-tools-inference",
  "semio-os-mcp-wire",
  "semio-os-mcp-workspace",
+ "semio-os-shell",
  "semio-os-store-test-support",
  "semio-ui-locale",
  "serde_json",
@@ -25797,6 +25811,7 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-value",
  "semio-os-kernel",
+ "semio-os-shell",
  "semio-renderer-wgpu-doors",
  "semio-renderer-wgpu-host-base",
  "semio-renderer-wgpu-media-slots",
@@ -27863,7 +27878,10 @@ name = "semio-renderer-wgpu-shell-frame-pumps"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
+ "semio-framework-value",
  "semio-os-kernel",
+ "semio-os-shell",
+ "semio-renderer-wgpu-agent-elements",
  "semio-renderer-wgpu-host-base",
  "semio-renderer-wgpu-shell-actions",
  "semio-renderer-wgpu-shell-async",
@@ -27883,7 +27901,10 @@ dependencies = [
  "semio-renderer-wgpu-shell-sync",
  "semio-renderer-wgpu-shell-window-actions",
  "semio-renderer-wgpu-shell-windows",
+ "semio-ui-declaration",
  "semio-ui-wgpu-layout",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -29040,6 +29061,7 @@ dependencies = [
  "semio-os-infinite",
  "semio-os-kernel",
  "semio-os-services",
+ "semio-os-shell",
  "semio-plugin-host",
  "semio-renderer-wgpu-contracts",
  "semio-renderer-wgpu-dock",

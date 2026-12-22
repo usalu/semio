@@ -6,7 +6,8 @@
   "required": [
     "engagementInput",
     "pointerGeneration",
-    "preview"
+    "preview",
+    "gesture"
   ],
   "properties": {
     "engagementInput": {
@@ -71,6 +72,24 @@
               }
             }
           }
+        }
+      }
+    },
+    "gesture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "utility",
+        "stage"
+      ],
+      "properties": {
+        "utility": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
         }
       }
     }

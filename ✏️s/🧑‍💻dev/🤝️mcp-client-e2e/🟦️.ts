@@ -17,5 +17,5 @@ export const SPECIFIC_MCP_CLIENT_E2E_PINS_V1: McpClientE2ePinsV1 = {
   inferenceInitial:fixture.solve,
   inferenceCancellationInitial:fixture.cancellation,
   inferenceExpectedOutput:fixture.result,
-  inferenceLimits:{workUnits:10_000_000,maximumElapsedMilliseconds:120_000,retainedPolicy:{maximumItems:1<<20,maximumCopyBytes:1<<28,maximumCapacityBytes:1<<24,maximumReleaseBytes:1<<24,maximumDepth:128}},
+  inferenceLimits:{maximumElapsedMilliseconds:120_000,retainedPolicy:{maximumItems:1<<20,maximumCopyBytes:1<<28,maximumCapacityBytes:1<<24,maximumReleaseBytes:1<<24,maximumDepth:128}},
 };

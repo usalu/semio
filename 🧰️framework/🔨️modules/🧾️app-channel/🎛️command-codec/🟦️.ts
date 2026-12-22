@@ -142,6 +142,19 @@ export function encodeAppCommand(cmd: AppCommandValue): Uint8Array {
   } else if ("ReadChildren" in cmd) {
     out.push(APP_COMMAND_TAGS.ReadChildren);
     writeVarintU64(out, cmd.ReadChildren.seq);
+  } else if ("ReadState" in cmd) {
+    out.push(APP_COMMAND_TAGS.ReadState);
+    writeVarintU64(out, cmd.ReadState.seq);
+    writeBytes(out, cmd.ReadState.query);
+  } else if ("ReadDraft" in cmd) {
+    out.push(APP_COMMAND_TAGS.ReadDraft);
+    writeVarintU64(out, cmd.ReadDraft.seq);
+  } else if ("ApplyViewOps" in cmd) {
+    out.push(APP_COMMAND_TAGS.ApplyViewOps);
+    writeVarintU64(out, cmd.ApplyViewOps.seq);
+    writeVarintU64(out, cmd.ApplyViewOps.held);
+    writeBytes(out, cmd.ApplyViewOps.config_ops);
+    writeBytes(out, cmd.ApplyViewOps.draft_ops);
   } else if ("ReadChildHeads" in cmd) {
     out.push(APP_COMMAND_TAGS.ReadChildHeads);
     writeVarintU64(out, cmd.ReadChildHeads.seq);
@@ -307,6 +320,12 @@ export function decodeAppCommand(bytes: Uint8Array): AppCommandValue {
       return { LoadChildren: { seq: readVarintU64(bytes, pos), entries: readVecChildPackEntry(bytes, pos) } };
     case APP_COMMAND_TAGS.ReadChildren:
       return { ReadChildren: { seq: readVarintU64(bytes, pos) } };
+    case APP_COMMAND_TAGS.ReadState:
+      return { ReadState: { seq: readVarintU64(bytes, pos), query: readBytes(bytes, pos) } };
+    case APP_COMMAND_TAGS.ReadDraft:
+      return { ReadDraft: { seq: readVarintU64(bytes, pos) } };
+    case APP_COMMAND_TAGS.ApplyViewOps:
+      return { ApplyViewOps: { seq: readVarintU64(bytes, pos), held: readVarintU64(bytes, pos), config_ops: readBytes(bytes, pos), draft_ops: readBytes(bytes, pos) } };
     case APP_COMMAND_TAGS.ReadChildHeads:
       return { ReadChildHeads: { seq: readVarintU64(bytes, pos) } };
     case APP_COMMAND_TAGS.BeginProjectionCapture:

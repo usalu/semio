@@ -38,6 +38,11 @@ impl PagedAppCommandDecodeCursor {
                     33 => PagedAppCommandDecodeState::ReadDocumentArchive { seq },
                     41 => PagedAppCommandDecodeState::ReadDocumentIdentity { seq },
                     42 => PagedAppCommandDecodeState::ReadChildHeads { seq },
+                    49 => PagedAppCommandDecodeState::ReadDraft { seq },
+                    51 => PagedAppCommandDecodeState::ReadState { seq },
+                    25 => PagedAppCommandDecodeState::SetMergePolicy { seq },
+                    26 => PagedAppCommandDecodeState::ResolveConflictId { seq },
+                    50 => PagedAppCommandDecodeState::ViewOpsConfig { seq, held: self.reader.read_varint()? },
                     34..=36 => PagedAppCommandDecodeState::DocumentArchiveOperation { seq, kind: tag },
                     44..=48 => PagedAppCommandDecodeState::ProjectionCapture { seq, kind: tag },
                     37 => PagedAppCommandDecodeState::MediaExportSubmitPort { seq },
@@ -111,6 +116,43 @@ impl PagedAppCommandDecodeCursor {
             PagedAppCommandDecodeState::ReadConflicts { seq } => Some(AppCommand::ReadConflicts { seq }),
             PagedAppCommandDecodeState::ReadDocumentIdentity { seq } => Some(AppCommand::ReadDocumentIdentity { seq }),
             PagedAppCommandDecodeState::ReadChildHeads { seq } => Some(AppCommand::ReadChildHeads { seq }),
+            PagedAppCommandDecodeState::ReadDraft { seq } => Some(AppCommand::ReadDraft { seq }),
+            PagedAppCommandDecodeState::ReadState { seq } => {
+                let query = self.reader.read_bounded_bytes(APP_COMMAND_FIELD_MAXIMUM_BYTES)?;
+                Some(AppCommand::ReadState { seq, query })
+            }
+            PagedAppCommandDecodeState::SetMergePolicy { seq } => Some(AppCommand::SetMergePolicy { seq, policy: self.reader.read_byte()? }),
+            PagedAppCommandDecodeState::ResolveConflictId { seq } => {
+                let bytes = self.reader.read_bounded_bytes(APP_COMMAND_FIELD_MAXIMUM_BYTES)?;
+                let conflict_id = String::from_utf8(bytes).map_err(|_| semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-route-state-machine-required"), "a conflict id is not UTF-8"))?;
+                self.state = PagedAppCommandDecodeState::ResolveConflictResolution { seq, conflict_id: Some(conflict_id) };
+                None
+            }
+            PagedAppCommandDecodeState::ResolveConflictResolution { seq, mut conflict_id } => {
+                let resolution = match self.reader.read_byte() {
+                    Ok(resolution) => resolution,
+                    Err(fault) => {
+                        self.state = PagedAppCommandDecodeState::ResolveConflictResolution { seq, conflict_id };
+                        return Err(fault);
+                    }
+                };
+                Some(AppCommand::ResolveConflict { seq, conflict_id: conflict_id.take().expect("retained conflict id"), resolution })
+            }
+            PagedAppCommandDecodeState::ViewOpsConfig { seq, held } => {
+                let config_ops = self.reader.read_bounded_bytes(APP_COMMAND_FIELD_MAXIMUM_BYTES)?;
+                self.state = PagedAppCommandDecodeState::ViewOpsDraft { seq, held, config_ops: Some(config_ops) };
+                None
+            }
+            PagedAppCommandDecodeState::ViewOpsDraft { seq, held, mut config_ops } => {
+                let draft_ops = match self.reader.read_bounded_bytes(APP_COMMAND_FIELD_MAXIMUM_BYTES) {
+                    Ok(draft_ops) => draft_ops,
+                    Err(fault) => {
+                        self.state = PagedAppCommandDecodeState::ViewOpsDraft { seq, held, config_ops };
+                        return Err(fault);
+                    }
+                };
+                Some(AppCommand::ApplyViewOps { seq, held, config_ops: config_ops.take().expect("retained config ops"), draft_ops })
+            }
             PagedAppCommandDecodeState::LocalInteractionQuery { seq } => {
                 let bytes = self.reader.read_bounded_bytes(142)?;
                 let command = protocol::decode_local_interaction_query_command(&bytes).map_err(|reason| semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("local-interaction.command-wire"), reason))?;
@@ -300,8 +342,9 @@ impl PagedAppCommandDecodeCursor {
         if let Some(command) = outcome {
             if !self.reader.terminal_is_empty() {
                 let fields = match command {
-                    AppCommand::ConfigCommand { command, .. } | AppCommand::ContextMenu { request: command, .. } | AppCommand::ArtifactCommand { command, .. } => vec![command],
+                    AppCommand::ReadState { query: command, .. } | AppCommand::ConfigCommand { command, .. } | AppCommand::ContextMenu { request: command, .. } | AppCommand::ArtifactCommand { command, .. } => vec![command],
                     AppCommand::Command { command, view_state, .. } => vec![command, view_state],
+                    AppCommand::ApplyViewOps { config_ops, draft_ops, .. } => vec![config_ops, draft_ops],
                     AppCommand::CommandText { line, .. } => vec![line.into_bytes()],
                     AppCommand::LoadConfig { pack, spr, .. } => vec![pack, spr],
                     AppCommand::PureCommand { command, head, .. } => vec![command, head],
@@ -314,6 +357,8 @@ impl PagedAppCommandDecodeCursor {
                     | AppCommand::LocalInteractionQuery { .. }
                     | AppCommand::ReadDocumentIdentity { .. }
                     | AppCommand::ReadChildHeads { .. }
+                    | AppCommand::ReadDraft { .. }
+                    | AppCommand::SetMergePolicy { .. }
                     | AppCommand::ReadWindowConfigs { .. }
                     | AppCommand::PollDocumentArchiveLoad { .. }
                     | AppCommand::CancelDocumentArchiveLoad { .. }
@@ -324,6 +369,7 @@ impl PagedAppCommandDecodeCursor {
                     | AppCommand::CancelProjectionCapture { .. }
                     | AppCommand::AcknowledgeProjectionCapture { .. } => Vec::new(),
                     AppCommand::ReadDocumentArchive { .. } => Vec::new(),
+                    AppCommand::ResolveConflict { conflict_id, .. } => vec![conflict_id.into_bytes()],
                     AppCommand::LoadDocumentArchive { archive, .. } | AppCommand::MergeDocumentArchive { archive, .. } => document_archive_into_fields(archive),
                     AppCommand::MediaIn { port, descriptor, data, .. } => vec![port.into_bytes(), descriptor, data],
                     AppCommand::MediaOut { port, request, .. } => vec![port.into_bytes(), request],
@@ -383,6 +429,7 @@ impl PagedAppCommandDecodeCursor {
         }
         if let Some(retained) = match &mut self.state {
             PagedAppCommandDecodeState::LoadConfigSpr { pack, .. } => Some(pack),
+            PagedAppCommandDecodeState::ViewOpsDraft { config_ops, .. } => Some(config_ops),
             _ => None,
         } {
             if let Some(bytes) = retained.as_ref() {

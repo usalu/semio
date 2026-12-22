@@ -166,16 +166,20 @@
       "de": "noch kein Ursprung, also keine Replica, die gefragt werden könnte"
     },
     "preflight.access.denied.macos": {
-      "en": "worktree-access-denied: the replica cannot read {worktree}. macOS asks once for the launcher: accept the prompt \"repo would like to access files in your Documents folder\" in the logged-in session, or switch it on in System Settings > Privacy & Security > Files & Folders (or Full Disk Access) for repo",
-      "de": "worktree-access-denied: die Replica kann {worktree} nicht lesen. macOS fragt einmal für den Launcher: bestätige die Abfrage \"repo möchte auf Dateien in deinem Ordner Dokumente zugreifen\" in der angemeldeten Sitzung oder schalte es in Systemeinstellungen > Datenschutz & Sicherheit > Dateien & Ordner (oder Voller Festplattenzugriff) für repo ein"
+      "en": "worktree-access-denied: the replica cannot read {worktree}. Click \"Allow\" on the dialog that macOS shows in the logged-in session, or open System Settings > Privacy & Security > Files & Folders and switch on Documents Folder (and Network Volumes on a worker whose fleet store is a network volume) for {binary}",
+      "de": "worktree-access-denied: die Replica kann {worktree} nicht lesen. Klicke in der angemeldeten Sitzung im Dialog, den macOS zeigt, auf „Erlauben“, oder öffne Systemeinstellungen > Datenschutz & Sicherheit > Dateien & Ordner und schalte den Ordner Dokumente (und Netzwerkvolumes auf einem Worker, dessen Fleet-Store ein Netzwerkvolume ist) für {binary} ein"
     },
     "preflight.access.waiting.macos": {
-      "en": "worktree-access-denied (waiting): reading {worktree} does not return, a consent prompt waits in the logged-in session: accept \"repo would like to access files in your Documents folder\"",
-      "de": "worktree-access-denied (wartet): das Lesen von {worktree} kehrt nicht zurück, in der angemeldeten Sitzung wartet eine Abfrage: bestätige \"repo möchte auf Dateien in deinem Ordner Dokumente zugreifen\""
+      "en": "worktree-access-denied (waiting): reading {worktree} does not return, a consent dialog for {binary} waits in the logged-in session: click \"Allow\"",
+      "de": "worktree-access-denied (wartet): das Lesen von {worktree} kehrt nicht zurück, in der angemeldeten Sitzung wartet ein Dialog für {binary}: klicke auf „Erlauben“"
+    },
+    "preflight.access.program.unknown": {
+      "en": "the program of {label}",
+      "de": "das Programm von {label}"
     },
     "preflight.access.role.denied": {
-      "en": "worktree-access-denied: these macOS roles cannot read {worktree}: {roles}. macOS gives the consent to one identity, the launcher `repo` ({identity}): open System Settings > Privacy & Security > Files & Folders, switch on {folder} Folder for `repo` (or Full Disk Access) or accept the prompt \"repo would like to access files in your {folder} folder\" in the logged-in session, then run the command again; the role stops itself and starts anew",
-      "de": "worktree-access-denied: diese macOS-Rollen können {worktree} nicht lesen: {roles}. macOS gibt die Erlaubnis einer einzigen Identität, dem Launcher `repo` ({identity}): öffne Systemeinstellungen > Datenschutz & Sicherheit > Dateien & Ordner, schalte den Ordner {folder} für `repo` ein (oder Voller Festplattenzugriff) oder bestätige die Abfrage „repo möchte auf Dateien in deinem Ordner {folder} zugreifen“ in der angemeldeten Sitzung und führe den Befehl dann erneut aus; die Rolle beendet sich selbst und startet neu"
+      "en": "worktree-access-denied: these macOS roles cannot read {worktree}: {roles}. macOS gives the consent to one identity, the launcher `repo` ({identity}): click \"Allow\" on the dialog \"repo would like to access files in your {folder} folder\" in the logged-in session, or open System Settings > Privacy & Security > Files & Folders and switch on {folder} Folder (and Network Volumes on a worker whose fleet store is a network volume) for `repo`, then run the command again; the role stops itself and starts anew",
+      "de": "worktree-access-denied: diese macOS-Rollen können {worktree} nicht lesen: {roles}. macOS gibt die Erlaubnis einer einzigen Identität, dem Launcher `repo` ({identity}): klicke in der angemeldeten Sitzung bei der Abfrage „repo möchte auf Dateien in deinem Ordner {folder} zugreifen“ auf „Erlauben“, oder öffne Systemeinstellungen > Datenschutz & Sicherheit > Dateien & Ordner und schalte den Ordner {folder} (und Netzwerkvolumes auf einem Worker, dessen Fleet-Store ein Netzwerkvolume ist) für `repo` ein, und führe den Befehl dann erneut aus; die Rolle beendet sich selbst und startet neu"
     },
     "preflight.access.role.waiting": {
       "en": "worktree-access-denied (waiting): a consent prompt for {roles} waits in the logged-in session of the user: accept \"repo would like to access files in your {folder} folder\" ({identity}); {worktree} cannot be read before that",

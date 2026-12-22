@@ -62,6 +62,32 @@ pub fn render(template: Option<&str>, key: &str, values: &[(&str, &str)]) -> Str
     }
 }
 
+/// ✂️ Cuts `text` to at most `maximum` characters, never inside one: the middle gives way to `…`, so both ends of a path or a reason stay readable. The twin of `clippedTextV1`.
+pub fn clipped(text: &str, maximum: usize) -> String {
+    let length = text.chars().count();
+    if length <= maximum { return text.to_owned(); }
+    let kept = maximum.saturating_sub(1);
+    let tail = kept / 2;
+    text.chars().take(kept - tail).chain((maximum > 0).then_some('…')).chain(text.chars().skip(length - tail)).collect()
+}
+
+/// 📏️ Renders like [`render`] in at most `maximum` characters: every value longer than the largest common share that fits is [`clipped`] to it, so the authored sentence stays whole; a template that is too long on its own is clipped itself. The twin of `renderBoundedMessageV1`.
+/// @see 🧪️tests/🔣️.json `bounded`
+pub fn render_bounded(template: Option<&str>, key: &str, values: &[(&str, &str)], maximum: usize) -> String {
+    let full = render(template, key, values);
+    if full.chars().count() <= maximum { return full; }
+    let Some(template) = template else { return clipped(&full, maximum) };
+    let shared = |share: usize| {
+        let owned: Vec<(&str, String)> = values.iter().map(|(name, value)| (*name, clipped(value, share))).collect();
+        expand(template, &owned.iter().map(|(name, value)| (*name, value.as_str())).collect::<Vec<_>>())
+    };
+    let (mut fits, mut over) = (0, values.iter().map(|(_, value)| value.chars().count()).max().unwrap_or(0));
+    while over > fits + 1 {
+        let middle = fits + (over - fits) / 2;
+        if shared(middle).chars().count() <= maximum { fits = middle } else { over = middle }
+    }
+    clipped(&shared(fits), maximum)
+}
 
 /// 🌐️ Selects an offered host language from locale variables and operating-system preferences.
 pub fn host_language<'a>(offered: &'a [&'a str], environment: &dyn Fn(&str) -> Option<String>, system: impl FnOnce() -> Vec<String>) -> Option<&'a str> {
@@ -160,6 +186,19 @@ mod tests {
             let before = count();
             assert_eq!(super::render(row["template"].as_str(), row["key"].as_str().unwrap(), &values), row["expected"].as_str().unwrap(), "{}", row["name"]);
             assert_eq!(count() > before, row["finding"].as_bool().unwrap(), "{}", row["name"]);
+        }
+    }
+
+    #[test]
+    fn bounded_texts_follow_shared_vectors() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔣️.json")).unwrap();
+        for row in fixture["bounded"].as_array().unwrap() {
+            let owned: Vec<(String, String)> = row["values"].as_object().unwrap().iter().map(|(name, value)| (name.clone(), value.as_str().unwrap().to_owned())).collect();
+            let values: Vec<(&str, &str)> = owned.iter().map(|(name, value)| (name.as_str(), value.as_str())).collect();
+            let maximum = row["maximum"].as_u64().unwrap() as usize;
+            let made = super::render_bounded(row["template"].as_str(), "bounded.vector", &values, maximum);
+            assert_eq!(made, row["expected"].as_str().unwrap(), "{}", row["name"]);
+            assert!(made.chars().count() <= maximum, "{}", row["name"]);
         }
     }
 

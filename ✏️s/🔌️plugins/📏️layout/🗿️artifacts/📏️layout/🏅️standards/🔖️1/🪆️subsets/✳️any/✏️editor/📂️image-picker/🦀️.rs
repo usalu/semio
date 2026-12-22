@@ -81,6 +81,11 @@ impl LayoutImagePickerProof{
  }
 }
 
+/// 🪪️ Returns the picker tool proof from the factory's own scope.
+pub(super) fn layout_image_picker_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
+    LayoutImagePickerProof::bounded_first_step_tool_proofs()
+}
+
 #[cfg(test)]
 mod tests{
  use super::*;
@@ -89,6 +94,10 @@ mod tests{
  #[test]
  fn retained_image_picker_emits_exact_document_bound_intent(){
   let law:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();
+  let proofs=layout_image_picker_tool_proofs();
+  assert_eq!(proofs.len(),1);
+  assert_eq!(proofs[0].tool_id(),law["action"].as_str().unwrap());
+  assert_eq!(proofs[0].factory_type_id,Some(std::any::TypeId::of::<LayoutImagePickerFactory>()));
   let grant=RetainedCloneGrant{maximum_items:100_000,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};
   let mut caller=OriginalJobFixtureCaller::admit(OperationId(law["operation"].as_u64().unwrap()),Generation(law["generation"].as_u64().unwrap()),grant,semio_framework_job::default_now_us,u64::MAX,1<<20);caller.retain_dispatch().unwrap();
   let revision=[law["revisionByte"].as_u64().unwrap() as u8;32];

@@ -49,6 +49,18 @@ export interface IconRenderTransform {
   readonly scale:readonly [number,number,number];
 }
 
+export type IconRenderFillStyle = "shaded" | "flat" | "tones";
+
+/** 🗂️ Restyles the lines and fills of one source layer; `source` is unique within a drawing. */
+export interface IconRenderLayerMapping {
+  readonly source: string;
+  readonly target?: string;
+  readonly color?: string;
+  readonly width?: number;
+  readonly fillColor?: string;
+  readonly visible?: boolean;
+}
+
 export interface IconRenderDrawing {
   readonly background?: boolean;
   readonly fill?: boolean;
@@ -64,7 +76,11 @@ export interface IconRenderDrawing {
   readonly hiddenWidth?: number;
   readonly outlineWidth?: number;
   readonly lineEasing?: number;
-  readonly mergeLines?: boolean;
+  readonly creaseAngle?: number;
+  readonly intersectionLines?: boolean;
+  readonly fillStyle?: IconRenderFillStyle;
+  readonly fillTones?: number;
+  readonly layerMappings?: readonly IconRenderLayerMapping[];
 }
 
 export interface IconRenderRequest {

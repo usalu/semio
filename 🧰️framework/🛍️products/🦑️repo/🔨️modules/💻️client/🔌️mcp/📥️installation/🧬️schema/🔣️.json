@@ -215,6 +215,22 @@
         }
       }
     },
+    "LocalStageCase": {
+      "description": "EN: One vector of the local stage rule of an install (`nativeLocalStageV1`): whether the install stages its own build onto the fleet daemon of this machine and restarts the local replica onto it. Only a machine outside a fleet (`machine` null) does; the server of the group publishes but adopts a native only once it is promoted, a worker trials the published natives of the store. DE: Ein Vektor der Regel, ob eine Installation ihren eigenen Build beim Flotten-Daemon dieses Rechners einsetzt und das lokale Replikat darauf neu startet. Nur ein Rechner ausserhalb einer Flotte tut es; der Server der Gruppe veröffentlicht, übernimmt eine native Binärdatei aber erst nach ihrer Beförderung, ein Arbeiter erprobt die veröffentlichten Binärdateien des Stores.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "machine", "stages"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "machine": {
+          "oneOf": [
+            {"type": "null"},
+            {"type": "object", "additionalProperties": false, "required": ["originId", "group"], "properties": {"originId": {"type": "string", "minLength": 1}, "group": {"type": "string", "minLength": 1}}}
+          ]
+        },
+        "stages": {"type": "boolean"}
+      }
+    },
     "BuildPublicationCase": {
       "type": "object",
       "additionalProperties": false,

@@ -23,12 +23,16 @@ pub struct RasterConfig {
     pub brush_opacity: f64,
     /// 🎨️ Session foreground color in hexadecimal RGB.
     pub brush_color: String,
+    /// 🎨️ Session background color in hexadecimal RGB, exchanged with the foreground by swap.
+    pub secondary_color: String,
     /// 🖌️ Solid fraction of the brush radius.
     pub brush_hardness: f64,
     pub paint_target: String,
     pub mask_value: u32,
     /// 🪣️ The bucket's colour tolerance (0..255): how far a pixel may differ from the clicked pixel and still flood.
     pub fill_tolerance: u32,
+    /// 🪄️ Pixels by which grow and shrink move the selection edge and over which feather softens it.
+    pub selection_radius: u32,
     pub filter_kind: String,
     pub filter_amount: f64,
     #[dsl(block)]
@@ -104,8 +108,13 @@ impl store::OriginalArtifactPackReceiving for RasterConfig{
 
 impl Default for RasterConfig {
     fn default() -> Self {
-        Self { brush_size: 24.0, brush_opacity: 1.0, brush_color: "#2878dc".into(), brush_hardness: 1.0, paint_target:"pixels".into(),mask_value:255,fill_tolerance:24,filter_kind:"invert".into(),filter_amount:0.0,image_grid:RasterImageGrid::default(),pixel_selection:None }
+        Self { brush_size: 24.0, brush_opacity: 1.0, brush_color: "#2878dc".into(), secondary_color: "#ffffff".into(), brush_hardness: 1.0, paint_target:"pixels".into(),mask_value:255,fill_tolerance:24,selection_radius:4,filter_kind:"invert".into(),filter_amount:0.0,image_grid:RasterImageGrid::default(),pixel_selection:None }
     }
+}
+
+/// 🪄️ Admits a refinement radius the selection filters accept.
+pub fn valid_selection_radius(value: u32) -> bool {
+    (1..=crate::selection::refinement::RASTER_SELECTION_RADIUS_MAXIMUM).contains(&value)
 }
 
 /// 🎨️ Admits a complete RGB color without permissive CSS parsing.
@@ -140,6 +149,8 @@ pub struct RasterConfigDiff {
     #[value(skip_serializing_if = "Option::is_none")]
     pub brush_color: Option<String>,
     #[value(skip_serializing_if = "Option::is_none")]
+    pub secondary_color: Option<String>,
+    #[value(skip_serializing_if = "Option::is_none")]
     pub brush_hardness: Option<f64>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub paint_target: Option<String>,
@@ -147,6 +158,8 @@ pub struct RasterConfigDiff {
     pub mask_value: Option<u32>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub fill_tolerance: Option<u32>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub selection_radius: Option<u32>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub filter_kind: Option<String>,
     #[value(skip_serializing_if = "Option::is_none")]
@@ -171,10 +184,12 @@ impl protocol::ColdMutationDiff<RasterConfig> for RasterConfigDiff {
         take!(brush_size);
         take!(brush_opacity);
         take!(brush_color);
+        take!(secondary_color);
         take!(brush_hardness);
         take!(paint_target);
         take!(mask_value);
         take!(fill_tolerance);
+        take!(selection_radius);
         take!(filter_kind);
         take!(filter_amount);
         take!(image_grid);
@@ -187,10 +202,12 @@ impl protocol::ColdMutationDiff<RasterConfig> for RasterConfigDiff {
             brush_size: self.brush_size.unwrap_or(base.brush_size),
             brush_opacity: self.brush_opacity.unwrap_or(base.brush_opacity),
             brush_color: self.brush_color.clone().unwrap_or_else(|| base.brush_color.clone()),
+            secondary_color: self.secondary_color.clone().unwrap_or_else(|| base.secondary_color.clone()),
             brush_hardness: self.brush_hardness.unwrap_or(base.brush_hardness),
             paint_target: self.paint_target.clone().unwrap_or_else(|| base.paint_target.clone()),
             mask_value: self.mask_value.unwrap_or(base.mask_value),
             fill_tolerance: self.fill_tolerance.unwrap_or(base.fill_tolerance),
+            selection_radius: self.selection_radius.unwrap_or(base.selection_radius),
             filter_kind: self.filter_kind.clone().unwrap_or_else(|| base.filter_kind.clone()),
             filter_amount: self.filter_amount.unwrap_or(base.filter_amount),
             image_grid: self.image_grid.clone().unwrap_or_else(|| base.image_grid.clone()),
@@ -212,10 +229,12 @@ impl protocol::ColdDiffAlgebra<RasterConfig> for RasterConfigDiff {
             brush_size: self.brush_size.map(|_| base.brush_size),
             brush_opacity: self.brush_opacity.map(|_| base.brush_opacity),
             brush_color: self.brush_color.as_ref().map(|_| base.brush_color.clone()),
+            secondary_color: self.secondary_color.as_ref().map(|_| base.secondary_color.clone()),
             brush_hardness: self.brush_hardness.map(|_| base.brush_hardness),
             paint_target: self.paint_target.as_ref().map(|_| base.paint_target.clone()),
             mask_value: self.mask_value.map(|_| base.mask_value),
             fill_tolerance: self.fill_tolerance.map(|_| base.fill_tolerance),
+            selection_radius: self.selection_radius.map(|_| base.selection_radius),
             filter_kind: self.filter_kind.as_ref().map(|_| base.filter_kind.clone()),
             filter_amount: self.filter_amount.map(|_| base.filter_amount),
             image_grid: self.image_grid.as_ref().map(|_| base.image_grid.clone()),
@@ -252,6 +271,10 @@ pub enum RasterConfigMutation {
     SetFilterOptions(SetFilterOptionsEdit),
     #[dsl(key = "image-grid")]
     SetImageGrid(RasterImageGrid),
+    #[dsl(key = "selection-radius")]
+    SetSelectionRadius(SetSelectionRadiusEdit),
+    #[dsl(key = "secondary-color")]
+    SetSecondaryColor(SetSecondaryColorEdit),
 }
 
 /// 📐️ Intrinsic dimensions, crop origin and sampling staged for the next image-grid edit.
@@ -326,6 +349,14 @@ pub struct SetBrushColorEdit {
     pub value: String,
 }
 
+/// 📦️ `SetSecondaryColor` payload record.
+#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[derive(semio_framework_value::RetainedClone,semio_framework_value::NativeReceive,semio_framework_dsl_record_derive::DslOwnedReceiving)]
+pub struct SetSecondaryColorEdit {
+    pub value: String,
+}
+
 /// 📦️ `SetBrushHardness` payload record, wire-identical to the former named variant.
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -364,6 +395,14 @@ pub struct SetPixelSelectionEdit {
 #[canonical_json(owner = semio_framework_pack_json)]
 #[derive(semio_framework_value::RetainedClone,semio_framework_value::NativeReceive,semio_framework_dsl_record_derive::DslOwnedReceiving)]
 pub struct SetFillToleranceEdit {
+    pub value: u32,
+}
+
+/// 📦️ `SetSelectionRadius` payload record.
+#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[derive(semio_framework_value::RetainedClone,semio_framework_value::NativeReceive,semio_framework_dsl_record_derive::DslOwnedReceiving)]
+pub struct SetSelectionRadiusEdit {
     pub value: u32,
 }
 
@@ -578,6 +617,28 @@ impl Mutation<RasterConfig> for RasterConfigMutation {
             composition: protocol::MutationComposition::Atomic,
             required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
         },
+        protocol::MutationLeafDescriptor {
+            schema_version: 1,
+            owner: "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🪄️selection-radius",
+            semantic_kind: "set-selection-radius", display_name: "Set Selection Radius", emoji: "🪄️", aggregate_variant: "SetSelectionRadius",
+            payload_schema: "🧬️schema/🔣️.json", text_opcode: None, binary_tag: None,
+            invertibility: protocol::MutationInvertibility::ExplicitMutation,
+            diff_participation: protocol::MutationDiffParticipation::Detect,
+            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
+            composition: protocol::MutationComposition::Atomic,
+            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
+        },
+        protocol::MutationLeafDescriptor {
+            schema_version: 1,
+            owner: "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🎨️secondary-color",
+            semantic_kind: "set-secondary-color", display_name: "Set Secondary Color", emoji: "🎨️", aggregate_variant: "SetSecondaryColor",
+            payload_schema: "🧬️schema/🔣️.json", text_opcode: None, binary_tag: None,
+            invertibility: protocol::MutationInvertibility::ExplicitMutation,
+            diff_participation: protocol::MutationDiffParticipation::Detect,
+            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
+            composition: protocol::MutationComposition::Atomic,
+            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
+        },
     ];
 
     fn descriptor(&self) -> &'static protocol::MutationLeafDescriptor {
@@ -592,6 +653,8 @@ impl Mutation<RasterConfig> for RasterConfigMutation {
             Self::SetFillTolerance(_) => &Self::DESCRIPTORS[7],
             Self::SetFilterOptions(_) => &Self::DESCRIPTORS[8],
             Self::SetImageGrid(_) => &Self::DESCRIPTORS[9],
+            Self::SetSelectionRadius(_) => &Self::DESCRIPTORS[10],
+            Self::SetSecondaryColor(_) => &Self::DESCRIPTORS[11],
         }
     }
 
@@ -660,6 +723,16 @@ impl protocol::ColdMutation<RasterConfig> for RasterConfigMutation {
             RasterConfigMutation::SetImageGrid(grid) => {
                 if grid.valid() && base.image_grid != *grid { diff.image_grid = Some(grid.clone()); }
             }
+            RasterConfigMutation::SetSelectionRadius(SetSelectionRadiusEdit { value }) => {
+                if valid_selection_radius(*value) && base.selection_radius != *value {
+                    diff.selection_radius = Some(*value);
+                }
+            }
+            RasterConfigMutation::SetSecondaryColor(SetSecondaryColorEdit { value }) => {
+                if valid_brush_color(value) && base.secondary_color != *value {
+                    diff.secondary_color = Some(value.clone());
+                }
+            }
         }
         protocol::MutationOutcome::new(diff)
     }
@@ -675,6 +748,8 @@ impl protocol::ColdMutation<RasterConfig> for RasterConfigMutation {
             RasterConfigMutation::SetFillTolerance(_) => vec![RasterConfigMutation::SetFillTolerance(SetFillToleranceEdit { value: base.fill_tolerance })],
             RasterConfigMutation::SetFilterOptions(_) => vec![RasterConfigMutation::SetFilterOptions(SetFilterOptionsEdit { filter: base.filter_kind.clone(), amount: base.filter_amount })],
             RasterConfigMutation::SetImageGrid(_) => vec![RasterConfigMutation::SetImageGrid(base.image_grid.clone())],
+            RasterConfigMutation::SetSelectionRadius(_) => vec![RasterConfigMutation::SetSelectionRadius(SetSelectionRadiusEdit { value: base.selection_radius })],
+            RasterConfigMutation::SetSecondaryColor(_) => vec![RasterConfigMutation::SetSecondaryColor(SetSecondaryColorEdit { value: base.secondary_color.clone() })],
         })
     }
 }

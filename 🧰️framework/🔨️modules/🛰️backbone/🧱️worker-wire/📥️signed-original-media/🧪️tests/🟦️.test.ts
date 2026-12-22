@@ -37,7 +37,7 @@ test("worker wire preserves scoped media and witness variants", () => {
  const reply = { kind: "signed-original-media-reply" as const, spaceId: fixture.spaceId, documentId: fixture.documentId, clientInstanceId: fixture.clientInstanceId, requestId: fixture.requestId, status: "accepted" as const, mutationCount: 1, hostEffects: [[1]], historyPatches: [[2]] };
  expect(responseValid(reply)).toBe(true);
  expect(decodeBackboneWorkerResponse(encodeBackboneWorkerResponse(reply))).toEqual(reply);
- const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "surface", appChannelVersion: 25, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 } as const;
+ const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "surface", appChannelVersion: 26, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 } as const;
  const answer = { kind: "browser-actor-witness-answer" as const, clientInstanceId: "client", owner, offerId: 1, accepted: true };
  const cancel = { kind: "browser-actor-witness-cancel" as const, clientInstanceId: "client", owner };
  const offer = { kind: "browser-actor-witness-offer" as const, clientInstanceId: "client", owner, offerId: 1, bytes: [1,2] };

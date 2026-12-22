@@ -54,6 +54,16 @@ pub mod standards {
                             pub mod inverse;
                         }
                         #[path = "."]
+                        pub mod restrict_slot {
+                            #[path = "../../../../🚧️restrict-slot/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../🚧️restrict-slot/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../🚧️restrict-slot/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
                         pub mod change_tile_weight {
                             #[path = "../../../../⚖️change-tile-weight/🦀️.rs"]
                             mod component;

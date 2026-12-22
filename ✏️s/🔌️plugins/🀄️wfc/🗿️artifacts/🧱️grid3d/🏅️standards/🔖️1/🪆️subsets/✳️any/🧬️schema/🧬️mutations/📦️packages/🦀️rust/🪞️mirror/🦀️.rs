@@ -174,6 +174,25 @@ pub mod standards {
                             pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::unmask_cell::inverse;
                         }
                         #[path = "."]
+                        pub mod restrict_cell {
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::restrict_cell::*;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::restrict_cell::diff;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::restrict_cell::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../🎚️restrict-cell/🧪️tests/🎚️narrows-the-far-cell-to-two-tiles/🦀️.rs"]
+                            pub mod tests_narrows_the_far_cell_to_two_tiles;
+                        }
+
+                        #[path = "."]
+                        pub mod unrestrict_cell {
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::unrestrict_cell::*;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::unrestrict_cell::diff;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::unrestrict_cell::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../🕊️unrestrict-cell/🧪️tests/🕊️lifts-the-far-cell-restriction/🦀️.rs"]
+                            pub mod tests_lifts_the_far_cell_restriction;
+                        }
+                        #[path = "."]
                         pub mod change_rule {
                             pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_rule::*;
                             pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_rule::diff;

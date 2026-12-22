@@ -1,4 +1,4 @@
-import {lstatSync,mkdirSync,mkdtempSync,rmSync} from "node:fs";
+import {lstatSync,mkdirSync,mkdtempSync,realpathSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {machinePathV1} from "../🏗️build/🏠️machine-state/🟦️.ts";
@@ -15,17 +15,21 @@ function checkoutOfV1(start:string):string|undefined{
  }
 }
 
+/** 🧱️ The physical path of an existing directory (every symbolic link and, on Windows, every short name resolved), the path itself when it cannot be resolved. A scratch home is physical because capture and observation of files below it bind every ancestor by its directory identity and refuse a symbolic-link ancestor (the operating system temporary directory is one on macOS, `/var` → `/private/var`).
+ * @see ../📦️artifacts/📤️publication/📥️sources/📦️capture/🟦️.ts */
+function physicalV1(path:string):string{try{return realpathSync.native(path);}catch{return path;}}
+
 /** 📏️ Whether a path lies inside a directory (or is it). */
 function insideV1(directory:string,path:string):boolean{
  const distance=relative(directory,resolve(path));
  return distance===""||distance!==".."&&!distance.startsWith(".."+sep)&&!isAbsolute(distance);
 }
 
-/** 🏠️ The machine-local `.cache/scratch` directory, budgeted and swept by `repo cache gc` (the area `scratch` of the cache ledger); outside a checkout, the operating system's temporary directory.
+/** 🏠️ The machine-local `.cache/scratch` directory, budgeted and swept by `repo cache gc` (the area `scratch` of the cache ledger); outside a checkout, the operating system's temporary directory. The checkout and the temporary directory are taken at their physical path (`physicalV1`), so a test or tool that works below its scratch never meets a symbolic-link ancestor, on macOS, Linux and Windows alike.
  * @see ./🔣️.json */
 export function scratchHomeV1(options:ScratchOptionsV1={}):string{
  const root=checkoutOfV1(options.root??process.cwd());
- return root===undefined?join(tmpdir(),protocol.fallbackDirectory):machinePathV1(root,protocol.root,protocol.directory);
+ return root===undefined?join(physicalV1(tmpdir()),protocol.fallbackDirectory):machinePathV1(physicalV1(root),protocol.root,protocol.directory);
 }
 
 /** 🆕️ Creates one scratch directory named `<pid>-<prefix>-<random>` below the home, so the sweep of the cache ledger knows which live process owns it; the caller removes it. */

@@ -9,7 +9,7 @@
   },
   "operation": 71,
   "generation": 3,
-  "channelVersion": 25,
+  "channelVersion": 26,
   "phases": [
     "Resources",
     "StartOpening",

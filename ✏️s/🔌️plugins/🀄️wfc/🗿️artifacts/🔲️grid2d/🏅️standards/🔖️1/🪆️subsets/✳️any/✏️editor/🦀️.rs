@@ -490,7 +490,7 @@ pub fn example_document(example_id: &str) -> Option<Grid2dSnapshot> {
     }
 }
 
-/// 🌱️ The mutation batch that turns `current` into `target`: unmask, drop every tile (cascading its rules and pins), set the scalars that differ, then create the example's tiles, rules, pins and masks. Applied as ONE tool transaction it is one undoable history row.
+/// 🌱️ The mutation batch that turns `current` into `target`: unmask, drop every tile (cascading its rules and pins), set the scalars and solver settings that differ, then create the example's tiles, rules, pins and masks. Applied as ONE tool transaction it is one undoable history row.
 pub fn example_load_mutations(current: &Grid2dSnapshot, target: &Grid2dSnapshot) -> Vec<Grid2dMutation> {
     let mut steps: Vec<Grid2dMutation> = Vec::new();
     steps.extend(current.masked.iter().map(|cell| unmask_cell(cell.x, cell.y)));
@@ -500,6 +500,9 @@ pub fn example_load_mutations(current: &Grid2dSnapshot, target: &Grid2dSnapshot)
     }
     if current.seed != target.seed {
         steps.push(change_seed(target.seed));
+    }
+    if current.solver != target.solver {
+        steps.push(change_solver(target.solver.clone()));
     }
     if (current.cell_width, current.cell_height) != (target.cell_width, target.cell_height) {
         steps.push(change_cell_size(target.cell_width, target.cell_height));

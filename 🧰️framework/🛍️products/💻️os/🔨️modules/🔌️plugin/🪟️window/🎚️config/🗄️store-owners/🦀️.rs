@@ -207,6 +207,8 @@ pub trait ErasedWindowConfigStoreOwner: Send {
     fn refresh_demands(&self,authority:&WindowConfigAuthority,body:usize)->Result<RetirementDemand,ValueError>;
     fn refresh(&mut self,authority:&mut WindowConfigAuthority,effect:&mut RetainedAllocationEffect<'_>)->Result<crate::window_mutation::WindowAuthorityRefreshStep,Fault>;
     fn packs<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<Vec<WindowConfigPack>, Fault>> + 'a>>;
+    /// 🔎️ Every window's decoded config as `(window id, window kind id, JSON)`.
+    fn values(&self) -> Result<Vec<(String, &'static str, String)>, Fault>;
     fn commit_retained_load(&mut self, registry_lifetime: u64, load: &mut dyn retained::ErasedWindowConfigPackLoad,effect:&mut RetainedAllocationEffect<'_>) -> Result<WindowConfigPackLoadStep, WindowConfigPackLoadDiagnostic>;
     fn retirement_demands(&self, body: usize) -> Result<RetirementDemand, ValueError>;
     fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, Fault>;
@@ -457,6 +459,10 @@ impl<O: WindowConfigOwner> ErasedWindowConfigStoreOwner for TypedWindowConfigSto
             }
             Ok(packs)
         })
+    }
+
+    fn values(&self) -> Result<Vec<(String, &'static str, String)>, Fault> {
+        self.partitions.iter().map(|(window_id, partition)| Ok((window_id.to_string(), O::WINDOW_KIND_ID, partition.store.snapshot_json().map_err(|error| error.into_fault())?))).collect()
     }
 
     fn commit_retained_load(&mut self, registry_lifetime: u64, load: &mut dyn retained::ErasedWindowConfigPackLoad,effect:&mut RetainedAllocationEffect<'_>) -> Result<WindowConfigPackLoadStep, WindowConfigPackLoadDiagnostic> {

@@ -67,7 +67,7 @@ test("retained Surface check executes as an explicit path relative to the retain
 });
 
 test("prepared renderer uses each authored Cargo producer",()=>{
- const db=new Database(":memory:");try{db.exec("create table producers(id text, producer text)");for(const row of fixture.producers)db.query("insert into producers values (?,?)").run(row.id,row.producer);const expected=db.query("select id,producer from producers order by id").all();const rows=preparedRendererRowsV1("cad");expect(rows.map(row=>({id:row.id,producer:row.producer})).sort((a,b)=>a.id.localeCompare(b.id))).toEqual(expected);expect(preparedRendererRowsV1("gis2d").every(row=>row.producer==="browser-canvas")).toBe(true);}finally{db.close();}
+ const db=new Database(":memory:");try{db.exec("create table producers(id text, producer text)");for(const row of fixture.producers)db.query("insert into producers values (?,?)").run(row.id,row.producer);const expected=db.query<{id:string;producer:string},[]>("select id,producer from producers order by id").all();const rows=preparedRendererRowsV1("cad");expect(rows.map(row=>({id:row.id,producer:row.producer})).sort((a,b)=>a.id.localeCompare(b.id))).toEqual(expected);expect(preparedRendererRowsV1("gis2d").every(row=>row.producer==="browser-canvas")).toBe(true);}finally{db.close();}
 });
 
 test("selected spatial producer fits the closed Cargo planner",async()=>{

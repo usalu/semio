@@ -53,15 +53,22 @@ CREATE TABLE shooting_shot (
  drawing_fill_color TEXT,drawing_fill_opacity REAL,
  drawing_visible_lines INTEGER CHECK(drawing_visible_lines IN (0,1)),drawing_hidden_lines INTEGER CHECK(drawing_hidden_lines IN (0,1)),drawing_outline_lines INTEGER CHECK(drawing_outline_lines IN (0,1)),
  drawing_visible_color TEXT,drawing_hidden_color TEXT,drawing_outline_color TEXT,drawing_visible_width REAL,drawing_hidden_width REAL,drawing_outline_width REAL,drawing_line_easing REAL,
- drawing_merge_lines INTEGER CHECK(drawing_merge_lines IN (0,1)),
+ drawing_crease_angle REAL,drawing_intersection_lines INTEGER CHECK(drawing_intersection_lines IN (0,1)),drawing_fill_style TEXT CHECK(drawing_fill_style IN ('shaded','flat','tones')),drawing_fill_tones INTEGER CHECK(drawing_fill_tones BETWEEN 2 AND 16),
  auto_fit INTEGER CHECK(auto_fit IN (0,1)),
  drawing_fill_opacity_bits INTEGER,drawing_fill_opacity_class TEXT CHECK(drawing_fill_opacity_class='finite'),
  drawing_visible_width_bits INTEGER,drawing_visible_width_class TEXT CHECK(drawing_visible_width_class='finite'),
  drawing_hidden_width_bits INTEGER,drawing_hidden_width_class TEXT CHECK(drawing_hidden_width_class='finite'),
  drawing_outline_width_bits INTEGER,drawing_outline_width_class TEXT CHECK(drawing_outline_width_class='finite'),
- drawing_line_easing_bits INTEGER,drawing_line_easing_class TEXT CHECK(drawing_line_easing_class='finite')
+ drawing_line_easing_bits INTEGER,drawing_line_easing_class TEXT CHECK(drawing_line_easing_class='finite'),
+ drawing_crease_angle_bits INTEGER,drawing_crease_angle_class TEXT CHECK(drawing_crease_angle_class='finite')
 );
 CREATE TABLE shooting_emblem (
  id INTEGER PRIMARY KEY CHECK(id>0),document_id INTEGER NOT NULL REFERENCES shooting_document(id) CHECK(document_id=1),
  child_id TEXT NOT NULL,artifact_id TEXT NOT NULL,artifact_kind TEXT NOT NULL,standard TEXT NOT NULL,subset TEXT NOT NULL
+);
+CREATE TABLE shooting_layer_mapping (
+ id INTEGER PRIMARY KEY CHECK(id>0),document_id INTEGER NOT NULL REFERENCES shooting_document(id) CHECK(document_id=1),
+ shot INTEGER NOT NULL REFERENCES shooting_shot(id),ordinal INTEGER NOT NULL CHECK(ordinal BETWEEN 0 AND 255),
+ source TEXT NOT NULL CHECK(length(source) BETWEEN 1 AND 256),target TEXT,color TEXT,width REAL,fill_color TEXT,visible INTEGER NOT NULL CHECK(visible IN (0,1)),
+ width_bits INTEGER,width_class TEXT CHECK(width_class='finite')
 );

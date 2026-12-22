@@ -1,0 +1,5 @@
+// 👁️ The evaluated program of a generation2d document.
+syntax = "proto3";
+package semio.procedural.generation2d.evaluation;
+import "google/protobuf/struct.proto";
+message Generation2dEvaluationInference { google.protobuf.Struct evaluation = 1; repeated google.protobuf.Struct layers = 2; }

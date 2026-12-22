@@ -516,7 +516,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(crate::schema::md_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::standards::v_commonmark::subsets::any::schema::inferences::md_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::standards::v_commonmark::subsets::any::schema::inferences::MdInference, _>(crate::standards::v_commonmark::subsets::any::schema::inferences::md_artifact_inference_descriptor())
         .composers(crate::standards::v_commonmark::subsets::any::io::io_registry::entries())
         .languages(pilot_languages())
         .document_codec_bare::<MdSnapshot, MdMutation>(STDIO_MD_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.md", standard: StandardId("commonmark"), subset: SubsetId("*") })

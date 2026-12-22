@@ -35,21 +35,32 @@ const parsePreview = (value: unknown, at: string): BimPreview => {
   const row = exact(value, at, ["marks"]);
   return { marks: list(row.marks, `${at}.marks`, parseMark) };
 };
+/** 🪜️ The step the gesture of one tool has reached. */
+export interface BimGestureStage {
+  utility: string;
+  stage: number;
+}
+const parseGesture = (value: unknown, at: string): BimGestureStage => {
+  const row = exact(value, at, ["utility", "stage"]);
+  return { utility: text(row.utility, `${at}.utility`), stage: count(row.stage, `${at}.stage`) };
+};
 /** 🎚️ Ephemeral local interaction state of one exact BIM window. */
 export interface BimWindowTransient {
   engagementInput: string;
   pointerGeneration: number;
   preview: BimPreview;
+  gesture: BimGestureStage;
 }
 /** 🧬️ The one `set` mutation of BimWindowTransient: every field. */
 export type BimWindowTransientMutation = { kind: "set" } & BimWindowTransient;
 /** 🚪️ Parses one exact BimWindowTransient. */
 export function parseBimWindowTransient(value: unknown): BimWindowTransient {
-  const row = exact(value, "$", ["engagementInput", "pointerGeneration", "preview"]);
+  const row = exact(value, "$", ["engagementInput", "pointerGeneration", "preview", "gesture"]);
   return {
     engagementInput: text(row.engagementInput, "$.engagementInput"),
     pointerGeneration: count(row.pointerGeneration, "$.pointerGeneration"),
     preview: parsePreview(row.preview, "$.preview"),
+    gesture: parseGesture(row.gesture, "$.gesture"),
   };
 }
 /** 🔁️ Applies one exact BimWindowTransient mutation. */

@@ -65,7 +65,7 @@ test("Law: keyed code reaches a scheduling domain only through its ports; the do
  }
 });
 
-const file=(path:string,text:string)=>({path,sha256:sha(text),base64:Buffer.from(text).toString("base64"),imports:{}});
+const file=(path:string,text:string)=>({path,sha256:sha(text),size:Buffer.byteLength(text),imports:{}});
 
 test("Law: an edit of any file of any scheduling domain moves 0 keyed identities, an edit of a keyed file moves exactly the identity that holds it",()=>{
  const domains=buildSchedulingV1().domains,entry="entry.ts",keyedFiles=["keyed-a.ts","keyed-b.ts"];

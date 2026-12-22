@@ -38,6 +38,8 @@ pub enum Grid3dMutation {
     ChangeTileLabel(crate::standards::v1::subsets::any::schema::mutations::change_tile_label::ChangeTileLabel),
     RenameTile(crate::standards::v1::subsets::any::schema::mutations::rename_tile::RenameTile),
     ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
+    RestrictCell(crate::standards::v1::subsets::any::schema::mutations::restrict_cell::RestrictCell),
+    UnrestrictCell(crate::standards::v1::subsets::any::schema::mutations::unrestrict_cell::UnrestrictCell),
 }
 
 //#region 🏷️Kinds
@@ -64,6 +66,8 @@ pub const KINDS: &[&str] = &[
     "change-tile-label",
     "rename-tile",
     "change-solver",
+    "restrict-cell",
+    "unrestrict-cell",
 ];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations
@@ -165,5 +169,15 @@ pub fn change_tile_label(id: String, label: Option<String>) -> Grid3dMutation {
 /// 🏗️ Builder of the `rename_tile` leaf for this aggregate; the leaf builder stays generic over its aggregate.
 pub fn rename_tile(id: String, new_id: String) -> Grid3dMutation {
     crate::standards::v1::subsets::any::schema::mutations::rename_tile::rename_tile::<Grid3dMutation>(id, new_id)
+}
+
+/// 🏗️ Builder of the `restrict_cell` leaf for this aggregate.
+pub fn restrict_cell(restricted: crate::schema::snapshot::Grid3dRestrictedCell) -> Grid3dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::restrict_cell::restrict_cell::<Grid3dMutation>(restricted)
+}
+
+/// 🏗️ Builder of the `unrestrict_cell` leaf for this aggregate.
+pub fn unrestrict_cell(x: u32, y: u32, z: u32) -> Grid3dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::unrestrict_cell::unrestrict_cell::<Grid3dMutation>(x, y, z)
 }
 //#endregion 🔖️ConcreteBuilders

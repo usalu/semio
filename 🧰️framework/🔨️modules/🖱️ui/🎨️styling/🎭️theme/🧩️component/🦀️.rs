@@ -41,6 +41,12 @@ impl Rgba {
         Self::new(c[0], c[1], c[2], c[3])
     }
 
+    /// ♻️ The sRGB8888 colour channels of this paint, the inverse of [`Rgba::from_srgb8`] without alpha.
+    pub fn to_srgb8(self) -> [u8; 3] {
+        let [r, g, b, _] = ui_styling::color::linear_to_rgba8(self.r, self.g, self.b, self.a);
+        [r, g, b]
+    }
+
     pub fn with_alpha(self, a: f32) -> Self {
         Self::new(self.r, self.g, self.b, a)
     }

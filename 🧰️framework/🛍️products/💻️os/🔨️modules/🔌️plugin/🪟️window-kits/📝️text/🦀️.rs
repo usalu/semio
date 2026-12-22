@@ -245,6 +245,6 @@ impl TextWindowKit {
         let settings_json = serde_json::to_string(&settings).map_err(|_| ui_assembly_error("text-window.draft-settings"))?;
         let mut scene = semio_ui_scene::TextEditorScene::base(view.text.clone(), view.language.clone(), None);
         scene.settings_json = Some(settings_json);
-        match requests { Some(requests) => semio_plugin_window_transient::scene_surface_with_resources(&view.surface_id, SurfaceKind::TextEditor, &scene, surface_name(locale, name_en, name_de), None, requests), None => scene_surface(&view.surface_id, SurfaceKind::TextEditor, &scene, surface_name(locale, name_en, name_de), None) }
+        match requests { Some(requests) => semio_plugin_window_transient::scene_surface_with_resources(&view.surface_id, SurfaceKind::TextEditor, scene, surface_name(locale, name_en, name_de), None, requests), None => scene_surface(&view.surface_id, SurfaceKind::TextEditor, &scene, surface_name(locale, name_en, name_de), None) }
     }
 }

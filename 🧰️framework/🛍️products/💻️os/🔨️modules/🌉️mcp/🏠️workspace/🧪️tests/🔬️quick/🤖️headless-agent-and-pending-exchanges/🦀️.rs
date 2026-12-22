@@ -1,18 +1,21 @@
 /// 🤖️ Headless agent and pending exchanges: the headless agent operations, abandoned exchange close, pending response grants and faults, the guest fault wire and the probe codec.
 
-/// 🪟️ LAW: a headless agent's transaction carries document operations and owned children only — a verb's config/draft view
-/// state beside a document change is omitted with a preview warning, a verb whose whole effect is view state is refused
-/// `interactive-job.agent-lane-uncarried` at prepare, and a verb with no view lane passes untouched.
+/// 🪟️ LAW: a headless agent keeps every lane of a previewed verb, and a verb whose whole effect is view state is marked
+/// for the headless view session instead of being refused.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
-fn a_headless_agent_carries_document_operations_and_leaves_view_state_in_the_shell() {
-    let ops = |document: usize, config: usize, draft: usize, children: &[u8]| PreparedOps { document: vec![vec![1]; document], config: vec![vec![2]; config], draft: vec![vec![3]; draft], children: children.to_vec() };
-    assert_eq!(headless_agent_ops("p.editor.rename", ops(2, 0, 0, &[])).expect("document only"), (ops(2, 0, 0, &[]), Vec::new()));
-    assert_eq!(headless_agent_ops("p.editor.addGeneration", ops(1, 1, 0, &[])).expect("document beside view state"), (ops(1, 0, 0, &[]), vec![VIEW_STATE_OMITTED_WARNING.to_string()]));
-    assert_eq!(headless_agent_ops("p.editor.addWidget", ops(0, 0, 1, &[9])).expect("children beside view state"), (ops(0, 0, 0, &[9]), vec![VIEW_STATE_OMITTED_WARNING.to_string()]));
-    let refused = headless_agent_ops("p.editor.setShowMode", ops(0, 1, 1, &[])).expect_err("view state alone");
-    assert_eq!(refused.code, AGENT_LANE_UNCARRIED_FAULT_CODE);
-    assert!(refused.message.contains("config and draft") && refused.message.contains("p.editor.setShowMode"), "{}", refused.message);
+fn a_headless_agent_keeps_every_lane_and_marks_view_only_verbs() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/view-lane-split.json")).expect("fixture");
+    let ops = |lanes: &serde_json::Value| {
+        let count = |lane: &str| usize::try_from(lanes[lane].as_u64().expect("lane count")).expect("lane count");
+        PreparedOps { document: vec![vec![1]; count("document")], config: vec![vec![2]; count("config")], draft: vec![vec![3]; count("draft")], children: vec![9; count("children")] }
+    };
+    for row in rows.as_array().expect("rows") {
+        let (kept, warnings) = headless_agent_ops(ops(&row["lanes"]));
+        assert_eq!(kept, ops(&row["kept"]), "{}", row["id"]);
+        let marked: Vec<&str> = warnings.iter().map(|warning| warning.split(':').next().unwrap_or_default()).collect();
+        assert_eq!(marked, row["warning"].as_str().into_iter().collect::<Vec<_>>(), "{}", row["id"]);
+    }
 }
 
 /// 🧹️ LAW: the exchange an abandoned command left on an instance (its wall budget ran out, or its turn faulted and the

@@ -43,7 +43,7 @@ fn set_geometry(snapshot:&mut ShootingSnapshot,value:f64){let a=&mut snapshot.as
 
 #[test]
 fn sqlite_snapshot_shooting_queryable_all_owned_fields_and_complete_optional_presence(){
- let expected=fixture();let d=database(&expected);assert_eq!(d.tables.len(),6);assert_eq!(restore(&import_sqlite_database(&file(&expected),SqliteDatabaseLimits::default(),&mut |_|true).unwrap()),expected);assert_eq!(semio_framework_pack_json::to_json_string(&restore(&d)),semio_framework_pack_json::to_json_string(&expected));
+ let expected=fixture();let d=database(&expected);assert_eq!(d.tables.len(),7);assert_eq!(restore(&import_sqlite_database(&file(&expected),SqliteDatabaseLimits::default(),&mut |_|true).unwrap()),expected);assert_eq!(semio_framework_pack_json::to_json_string(&restore(&d)),semio_framework_pack_json::to_json_string(&expected));
  let mut absent=expected.clone();absent.assets.clear();absent.saved_cameras.clear();absent.shots.clear();absent.emblem=None;assert_eq!(restore(&database(&absent)),absent);assert!(database(&absent).table("shooting_emblem").unwrap().rows.is_empty());
 }
 
@@ -70,8 +70,8 @@ fn sqlite_snapshot_shooting_independent_malformed_sql_refuses_owned_shapes(){
 
 #[test]
 fn sqlite_snapshot_shooting_exact_row_and_file_and_owned_limits_precede_all_construction(){
- let snapshot=fixture();let d=database(&snapshot);let limits=SqliteDatabaseLimits::default();assert!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits{max_rows:9,..limits},&mut |_|true,|sqlite_control|snapshot.to_sqlite_database(sqlite_control)).is_ok());assert!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits{max_rows:8,..limits},&mut |_|true,|sqlite_control|snapshot.to_sqlite_database(sqlite_control)).is_err());assert!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits{max_value_bytes:1,..limits},&mut |_|true,|sqlite_control|ShootingSnapshot::from_sqlite_database(&d, sqlite_control)).is_err());
- for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{for restricted in[SqliteDatabaseLimits{max_rows:8,..limits},SqliteDatabaseLimits{max_value_bytes:1,..limits},SqliteDatabaseLimits{max_file_bytes:1,..limits}]{assert!(original_owners::decode_native::<ShootingSnapshot>(&native(&snapshot,encoding),&mut SqliteSnapshotControl::new(&mut |_|true,restricted)).is_err());}assert!(snapshot.preflight_sqlite_snapshot_encoding(encoding,&mut SqliteSnapshotControl::new(&mut |_|true,SqliteDatabaseLimits{max_file_bytes:1024,..limits})).is_err());}
+ let snapshot=fixture();let d=database(&snapshot);let limits=SqliteDatabaseLimits::default();assert!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits{max_rows:11,..limits},&mut |_|true,|sqlite_control|snapshot.to_sqlite_database(sqlite_control)).is_ok());assert!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits{max_rows:10,..limits},&mut |_|true,|sqlite_control|snapshot.to_sqlite_database(sqlite_control)).is_err());assert!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits{max_value_bytes:1,..limits},&mut |_|true,|sqlite_control|ShootingSnapshot::from_sqlite_database(&d, sqlite_control)).is_err());
+ for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{for restricted in[SqliteDatabaseLimits{max_rows:10,..limits},SqliteDatabaseLimits{max_value_bytes:1,..limits},SqliteDatabaseLimits{max_file_bytes:1,..limits}]{assert!(original_owners::decode_native::<ShootingSnapshot>(&native(&snapshot,encoding),&mut SqliteSnapshotControl::new(&mut |_|true,restricted)).is_err());}assert!(snapshot.preflight_sqlite_snapshot_encoding(encoding,&mut SqliteSnapshotControl::new(&mut |_|true,SqliteDatabaseLimits{max_file_bytes:1024,..limits})).is_err());}
 }
 
 #[test]
@@ -113,8 +113,8 @@ function verify(){
   const values=rows.map((row,index)=>{
    ok(row.id>0n);deepStrictEqual(row.__rowid,row.id);
    if(ordered)deepStrictEqual(row.ordinal,BigInt(index));
-   let identity;if(table.name==='shooting_document'){deepStrictEqual(row.id,1n);identity='document';}else if(table.name==='shooting_scene'){deepStrictEqual(row.id,1n);identity='scene';}else if(table.name==='shooting_emblem')identity='emblem';else identity=({shooting_asset:'asset',shooting_saved_camera:'camera',shooting_shot:'shot'})[table.name]+row.ordinal;
-   return table.columns.map(column=>{const value=row[column];if(column==='id')return identity;if(column==='document_id'){deepStrictEqual(value,1n);return'document';}if(value===null)return null;if(column.endsWith('_bits'))return String(value);if(typeof value==='bigint')return Number(value);if(typeof value==='number'&&value===0)return 0;return value;});
+   let identity;if(table.name==='shooting_document'){deepStrictEqual(row.id,1n);identity='document';}else if(table.name==='shooting_scene'){deepStrictEqual(row.id,1n);identity='scene';}else if(table.name==='shooting_emblem')identity='emblem';else identity=({shooting_asset:'asset',shooting_saved_camera:'camera',shooting_shot:'shot',shooting_layer_mapping:'mapping'})[table.name]+row.ordinal;
+   return table.columns.map(column=>{const value=row[column];if(column==='id')return identity;if(column==='document_id'){deepStrictEqual(value,1n);return'document';}if(column==='shot'){deepStrictEqual(value,1n);return'shot0';}if(value===null)return null;if(column.endsWith('_bits'))return String(value);if(typeof value==='bigint')return Number(value);if(typeof value==='number'&&value===0)return 0;return value;});
   });
   deepStrictEqual(values,table.rows,table.name+' all semantic cells');totalRows+=rows.length;totalCells+=rows.length*table.columns.length;
  }

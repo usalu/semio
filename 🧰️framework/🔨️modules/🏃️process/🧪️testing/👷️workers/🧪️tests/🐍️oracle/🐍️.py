@@ -1,5 +1,11 @@
 """👷️ Independent Python oracle of the test worker policy: the facts of a process (its share of the admitted grant, else of the host) and the number of workers a runner may start. It shares no code with the TypeScript module and writes the language-agnostic vectors both read. Run `python3 🐍️.py` to regenerate `../🧫️fixtures/🔣️.json`; `python3 🐍️.py --check` compares the stored vectors with this model and exits 1 on any difference."""
+import importlib.util
+from pathlib import Path
 import itertools,json,math,os,sys
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 
 POLICY={
     "version":1,
@@ -111,15 +117,6 @@ def main():
     here=os.path.dirname(os.path.abspath(__file__))
     path=os.path.join(here,"..","🧫️fixtures","🔣️.json")
     corpus=build()
-    if "--check" in sys.argv:
-        stored=json.load(open(path,encoding="utf8"))
-        if stored!=corpus:
-            print("the stored vectors differ from the model")
-            sys.exit(1)
-        print(f"{len(corpus['cases'])} plan vectors and {len(corpus['facts'])} fact vectors equal the model")
-        return
-    json.dump(corpus,open(path,"w",encoding="utf8"),ensure_ascii=False,indent=1)
-    open(path,"a",encoding="utf8").write("\n")
-    print(f"wrote {len(corpus['cases'])} plan vectors and {len(corpus['facts'])} fact vectors")
+    print(f"{fixture_update.expect_fixture(path,json.dumps(corpus,ensure_ascii=False,indent=1)+chr(10))}: {len(corpus['cases'])} plan vectors and {len(corpus['facts'])} fact vectors equal the model")
 
 main()

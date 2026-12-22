@@ -618,7 +618,7 @@ impl Supervisor {
         let outcome = match spawned {
             Ok(pty) => {
                 self.waker.watch_pty(&pty);
-                live.info = SessionInfo { session_id: session_id.to_string(), incarnation, group: command.group.clone(), command, status: SessionStatus::Running, pid: Some(pty.pid()), code: None, started_ms: ipc::now_ms(), ended_ms: None, ready_url: None, title: None };
+                live.info = SessionInfo { session_id: session_id.to_string(), incarnation, group: command.group.clone(), command, status: SessionStatus::Running, pid: Some(pty.pid()), code: None, started_ms: ipc::now_ms(), ended_ms: None, ready_url: None, title: None, run_id: None };
                 live.pty = Some(pty);
                 Ok(())
             }

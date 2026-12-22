@@ -1,13 +1,14 @@
-/** ⭕️ Three SVGRenderer and Sharp verify exported ellipse coordinates and alpha. */
+/** ⭕️ The drawing exporter and Sharp verify exported ellipse coordinates and alpha. */
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import sharp from "sharp";
-import { Color, OrthographicCamera, Scene } from "three";
-import { SVGRenderer } from "three/examples/jsm/renderers/SVGRenderer.js";
+import { OrthographicCamera, Scene } from "three";
+import type { IconRenderRequest } from "@semio-tech/ui-styling";
 import { clipIconSvgMarkupToEllipse } from "@semio-tech/ui-react";
 import { describe, expect, it } from "vitest";
+import { drawIconSvg } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🟦️.ts";
 
 const host = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const fixture = JSON.parse(readFileSync(resolve(host, "🧪️tests/🧫️fixtures/⭕️svg-mask/🔣️.json"), "utf8"));
@@ -15,16 +16,16 @@ const fixture = JSON.parse(readFileSync(resolve(host, "🧪️tests/🧫️fixtu
 describe("⭕️ Icon SVG ellipse export", () => {
   
 
-  it("clips actual Three output and preserves centered, translated, and implicit view boxes", async () => {
+  it("clips actual drawing output and preserves centered, translated, and implicit view boxes", async () => {
     for (const row of fixture.cases) {
       let markup: string;
       if (row.id === "three-centered") {
-        const renderer = new SVGRenderer();
-        renderer.setSize(row.width, row.height);
-        const scene = new Scene();
-        scene.background = new Color(row.background);
-        renderer.render(scene, new OrthographicCamera(-1, 1, 1, -1, 0.1, 100));
-        markup = new XMLSerializer().serializeToString(renderer.domElement);
+        const request: IconRenderRequest = {
+          assetUrl: "fixture.glb", format: "svg", width: row.width, height: row.height, background: row.background,
+          camera: { position: [0, 0, 5], target: [0, 0, 0], up: [0, 1, 0], zoom: 1, projection: "orthographic" },
+          lights: { ambientIntensity: 1, ambientColor: "#ffffff", sunAzimuth: 0, sunElevation: 90, sunIntensity: 0, sunColor: "#ffffff" },
+        };
+        markup = await drawIconSvg(new Scene(), new OrthographicCamera(-1, 1, 1, -1, 0.1, 100), request, { stroke: null });
       } else {
         const box = row.viewBox ?? [0, 0, row.width, row.height];
         const viewBox = row.viewBox ? ` viewBox="${box.join(" ")}"` : "";

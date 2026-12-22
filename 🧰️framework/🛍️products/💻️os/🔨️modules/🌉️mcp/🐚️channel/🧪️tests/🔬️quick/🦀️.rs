@@ -71,6 +71,9 @@ fn every_gateway_to_shell_command_encodes_to_its_shared_fixture() {
     let action = semio_os_mcp_port::channel_port::FrameworkHistoryAction::CommitCheckpoint { message: Some("Review α".into()) };
     assert_eq!(encode_app_command(&AppCommand::FrameworkHistory { action }), fixture("frameworkCheckpoint"));
     assert_eq!(encode_app_command(&AppCommand::ReadArtifact), fixture("readArtifact"));
+    assert_eq!(encode_app_command(&AppCommand::ReadConfigState), fixture("readConfigState"));
+    assert_eq!(encode_app_command(&AppCommand::ReadDraftState), fixture("readDraftState"));
+    assert_eq!(encode_app_command(&AppCommand::ReadWindowConfigState), fixture("readWindowConfigState"));
     assert_eq!(encode_app_command(&AppCommand::PureCommand {  capability_id: "note.note.appendParagraph".to_string(), input: serde_json::json!({ "text": "hello" }), view_state: None }), fixture("pureCommand"));
     assert_eq!(
         encode_app_command(&AppCommand::TransactionPrepare { txn_id: "txn_1".to_string(), ops: PreparedOps { document: vec![vec![1, 2, 3]], config: Vec::new(), draft: Vec::new(), children: Vec::new() }, origin: agent_origin() }),
@@ -86,6 +89,7 @@ fn every_gateway_to_shell_command_encodes_to_its_shared_fixture() {
 #[test]
 fn every_shell_to_gateway_frame_decodes_from_its_shared_fixture() {
     assert_eq!(decode_app_frame(&fixture("historySnapshot")), Ok(AppFrame::HistorySnapshot(RevisionStamp { artifact_id: "note-1".to_string(), head_edit_id: "edit_7".to_string(), cursor: "7".to_string() })));
+    assert_eq!(decode_app_frame(&fixture("state")), Ok(AppFrame::State(serde_json::json!({ "activeModeId": "edit" }))));
     assert_eq!(decode_app_frame(&fixture("emit")), Ok(AppFrame::Emit { ops: PreparedOps { document: vec![vec![1, 2, 3]], config: Vec::new(), draft: Vec::new(), children: Vec::new() }, warnings: Vec::new(), output: None }));
     assert_eq!(decode_app_frame(&fixture("transactionPrepared")), Ok(AppFrame::TransactionPrepared { txn_id: "txn_1".to_string() }));
     assert_eq!(decode_app_frame(&fixture("transactionCommitted")), Ok(AppFrame::TransactionCommitted { txn_id: "txn_1".to_string(), edit_id: "edit_8".to_string(), relay: None, output: None }));
@@ -109,10 +113,11 @@ fn the_fixture_covers_every_variant_both_banks_must_speak() {
     assert_eq!(kinds("gateway_to_shell"), [
         "readHistory", "frameworkHistory", "readArtifact", "pureCommand", "transactionPrepare",
         "transactionCommit", "transactionRollback", "transactionUndo", "transactionRedo", "exportMedia",
+        "readViewState", "readConfigState", "readDraftState", "readWindowConfigState", "viewRun",
     ].into_iter().collect());
     assert_eq!(kinds("shell_to_gateway"), [
         "historySnapshot", "emit", "transactionPrepared", "transactionCommitted", "transactionRolledBack",
-        "transactionUndone", "transactionRedone", "artifact", "exported", "error",
+        "transactionUndone", "transactionRedone", "artifact", "exported", "error", "state",
     ].into_iter().collect());
     assert!(rows.iter().all(|row| row.get("payload").and_then(|payload| payload.get("version")).and_then(serde_json::Value::as_u64) == Some(u64::from(SHELL_CHANNEL_PAYLOAD_VERSION))), "every payload declares this codec's version");
 }

@@ -57,6 +57,7 @@ message Slot3d {
   double height = 6;
   double depth = 7;
   optional string pinned_tile_id = 8;
+  repeated string restricted_tile_ids = 9;
 }
 
 message SlotEdge {

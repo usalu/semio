@@ -38,33 +38,41 @@ async fn only_exactly_echoed_guest_results_are_publishable() {
         revision: request.revision,
         generation: request.generation,
         source_dialect: request.source_dialect.clone(),
-        policy: request.policy.clone(),
+        policy: request.policy.len() as u64,
         budgets: request.budgets.clone(),
         retained: request.retained,
         cancellation_id: request.cancellation_id.clone(),
-        previous_state: request.previous_state.clone(),
+        previous_state: None,
         requested_cache_mode: request.requested_cache_mode.clone(),
-        canonical_payload: Some(request.canonical_payload.clone()),
-        dependencies: request.dependencies.clone(),
+        canonical_payload: Some(request.canonical_payload.len() as u64),
+        dependencies: request.dependencies.iter().map(|(name, bytes)| (name.clone(), bytes.len() as u64)).collect(),
         complete: true,
         actual_cache_mode: request.requested_cache_mode.clone(),
     };
-    assert!(validate_inference_echo(&request, &valid).await.is_ok());
+    let body: Vec<u8> = [request.policy.as_slice(), request.canonical_payload.as_slice()].concat();
+    assert!(validate_inference_echo(&request, &valid, &body).await.is_ok());
+    assert!(validate_inference_echo(&request, &valid, &body[1..]).await.is_err());
+    let frame = encode_inference_request(&request).expect("request frames");
+    assert_eq!(decode_inference_request(&frame).expect("request unframes"), request);
+    assert!(decode_inference_request(&frame[..frame.len() - 1]).is_err());
+    let (header, _) = semio_framework::split_inference_frame(&frame).expect("framed");
     let corpus: serde_json::Value = serde_json::from_str(include_str!("./🔣️.json")).expect("inference corpus");
     for case in corpus["cases"].as_array().expect("cases") {
-        let mut wire = serde_json::to_value(&request).expect("third-party request oracle");
+        let mut wire: serde_json::Value = serde_json::from_slice(header).expect("third-party header oracle");
+        let payload: Option<Vec<u8>> = serde_json::from_value(case["canonicalPayload"].clone()).expect("case payload");
         wire["complete"] = case["complete"].clone();
         wire["actualCacheMode"] = serde_json::json!("cold");
-        wire["canonicalPayload"] = case["canonicalPayload"].clone();
-        let text = serde_json::to_string(&wire).expect("third-party result wire");
+        wire["canonicalPayload"] = serde_json::json!(payload.as_ref().map(Vec::len));
+        let text = serde_json::to_string(&wire).expect("third-party result header");
         let echoed: InferenceRouteResult = semio_framework_pack_json::from_json_str(&text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("native optional payload");
         let foreign: InferenceRouteResult = serde_json::from_str(&text).expect("third-party decoder");
         assert_eq!(echoed, foreign);
-        assert_eq!(validate_inference_echo(&request, &echoed).await.is_ok(), case["accepted"].as_bool().expect("accepted"), "{}", case["name"]);
+        let body: Vec<u8> = [request.policy.as_slice(), payload.as_deref().unwrap_or_default()].concat();
+        assert_eq!(validate_inference_echo(&request, &echoed, &body).await.is_ok(), case["accepted"].as_bool().expect("accepted"), "{}", case["name"]);
     }
-    let mut changed_wallet=valid.clone();changed_wallet.retained.maximum_release_bytes-=1;assert!(validate_inference_echo(&request,&changed_wallet).await.is_err());
+    let mut changed_wallet=valid.clone();changed_wallet.retained.maximum_release_bytes-=1;assert!(validate_inference_echo(&request,&changed_wallet,&body).await.is_err());
     let stale = InferenceRouteResult { generation: 8, ..valid };
-    assert!(matches!(validate_inference_echo(&request, &stale).await, Err(PluginHostError::Plugin(_))));
+    assert!(matches!(validate_inference_echo(&request, &stale, &body).await, Err(PluginHostError::Plugin(_))));
 }
 
 #[semio_framework_async_macros::async_test]

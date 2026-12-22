@@ -6,11 +6,10 @@
 pub mod config;
 
 use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
-use crate::editor::bim::kit::{canvas_surface, meta_record, path, path_record, text_record, Paint, Rgba};
+use crate::editor::bim::kit::{canvas_surface, meta_record, path, path_record, text_record, Paint, Colour, Ink, Medium};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_incremental_tests::standards::v1::subsets::any::io::export::sheets::ink::{sheet_marks, Mark, TitleLabels};
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::{PaperRect, PlacedViewport, SheetLayout};
-use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::ViewLinework;
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_plugin::DslValue;
@@ -25,12 +24,12 @@ pub const BODY_KEY: &str = "bim.edit.sheet";
 const SURFACE_ID: &str = "bim.edit.sheet2d/sheet";
 /// 🖼️ The air around the paper when the window frames a sheet, in pixels.
 const FRAMING_PADDING: f64 = 32.0;
-const PAPER: Rgba = [1.0, 1.0, 1.0, 1.0];
-const EDGE: Rgba = [0.55, 0.57, 0.62, 1.0];
-pub const INK: Rgba = [0.05, 0.05, 0.08, 1.0];
-const MUTED: Rgba = [0.27, 0.27, 0.3, 1.0];
-const ACCENT: Rgba = [0.1, 0.45, 0.95, 1.0];
-const WARNING: Rgba = [0.9, 0.2, 0.2, 1.0];
+const PAPER: Colour = Colour::Literal([1.0, 1.0, 1.0, 1.0]);
+const EDGE: Colour = Colour::Literal([0.55, 0.57, 0.62, 1.0]);
+pub const INK: Colour = Colour::Literal([0.05, 0.05, 0.08, 1.0]);
+const MUTED: Colour = Colour::Literal([0.27, 0.27, 0.3, 1.0]);
+const ACCENT: Colour = Colour::Literal([0.1, 0.45, 0.95, 1.0]);
+const WARNING: Colour = Colour::Literal([0.9, 0.2, 0.2, 1.0]);
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -105,7 +104,7 @@ fn rect_points(rect: &PaperRect) -> [[f64; 2]; 4] {
     [[rect.x, rect.y], [rect.right(), rect.y], [rect.right(), rect.bottom()], [rect.x, rect.bottom()]]
 }
 
-fn outline(id: &str, rect: &PaperRect, colour: Rgba, width: f64) -> DslValue {
+fn outline(id: &str, rect: &PaperRect, colour: Colour, width: f64) -> DslValue {
     path_record(id, "overlay", path(&rect_points(rect), true), Paint { fill: None, stroke: Some((colour, width)), dash: None })
 }
 
@@ -143,26 +142,6 @@ pub fn placed_records(records: Vec<DslValue>, placed: &PlacedViewport) -> Vec<Ds
         .collect()
 }
 
-/// ⬜️ The paper that lies in the canvas outside the window but inside `bounds` (the paper rectangle of the whole drawing), as up to four white strips: a cropped viewport shows only its window.
-fn masks(placed: &PlacedViewport, drawing: &ViewLinework) -> Vec<DslValue> {
-    let mm = placed.map.mm;
-    let b = drawing.lines.bounds;
-    let reach = PaperRect { x: placed.window.x + (b.min_x - placed.map.min_x) * mm, y: placed.window.y + (placed.map.max_y - b.max_y) * mm, width: (b.max_x - b.min_x) * mm, height: (b.max_y - b.min_y) * mm };
-    let w = &placed.window;
-    let strips = [
-        PaperRect { x: reach.x, y: reach.y, width: reach.width, height: (w.y - reach.y).max(0.0) },
-        PaperRect { x: reach.x, y: w.bottom(), width: reach.width, height: (reach.bottom() - w.bottom()).max(0.0) },
-        PaperRect { x: reach.x, y: w.y, width: (w.x - reach.x).max(0.0), height: w.height },
-        PaperRect { x: w.right(), y: w.y, width: (reach.right() - w.right()).max(0.0), height: w.height },
-    ];
-    strips
-        .iter()
-        .enumerate()
-        .filter(|(_, strip)| strip.width > 0.0 && strip.height > 0.0)
-        .map(|(index, strip)| path_record(&format!("{}:mask:{index}", placed.viewport), "node", path(&rect_points(strip), true), Paint { fill: Some(PAPER), stroke: None, dash: None }))
-        .collect()
-}
-
 fn mark_record(index: usize, mark: &Mark) -> DslValue {
     match mark {
         Mark::Rect { class, rect, width } => path_record(&format!("ink:{class}:{index}"), "node", path(&rect_points(rect), true), Paint { fill: None, stroke: Some((INK, *width)), dash: None }),
@@ -171,21 +150,20 @@ fn mark_record(index: usize, mark: &Mark) -> DslValue {
     }
 }
 
-/// 🎨️ The records of the sheet: the paper, the viewports (drawing and crop masks), the marks, the outlines of the selected viewports and of the viewports with findings, then the utility meta record. A sheet that is not there is a text.
+/// 🎨️ The records of the sheet: the paper, the viewports (drawing, cut at the window of a cropped one), the marks, the outlines of the selected viewports and of the viewports with findings, then the utility meta record. A sheet that is not there is a text.
 pub fn records(layout: Option<&SheetLayout>, inference: &ModelInference, selection: &[String], utility: &str, labels: &BimLabels) -> Vec<DslValue> {
     let mut records = vec![meta_record(utility)];
     let Some(layout) = layout else {
-        records.push(text_record("empty", (0.0, 0.0), labels.empty_sheet.as_str(), 6.0, MUTED));
+        records.push(text_record("empty", (0.0, 0.0), labels.empty_sheet.as_str(), 6.0, Colour::Ink(Ink::Muted, 1.0)));
         return records;
     };
     let paper = PaperRect { x: 0.0, y: 0.0, width: layout.width, height: layout.height };
     records.push(path_record("paper", "node", path(&rect_points(&paper), true), Paint { fill: Some(PAPER), stroke: Some((EDGE, 0.4)), dash: None }));
     for placed in &layout.viewports {
         let Some(drawing) = inference.view_linework.get(&placed.view) else { continue };
-        records.extend(placed_records(semio_s_artifact_bim_model_plan_linework::render::plan::layers(&drawing.lines, &[]), placed));
-        if placed.cropped {
-            records.extend(masks(placed, drawing));
-        }
+        let (map, window) = (&placed.map, &placed.window);
+        let cut = placed.cropped.then(|| semio_s_artifact_bim_model_plan_linework::render::plan::clipped(&drawing.lines, [map.min_x, map.max_y - window.height / map.mm, map.min_x + window.width / map.mm, map.max_y]));
+        records.extend(placed_records(semio_s_artifact_bim_model_plan_linework::render::plan::layers(cut.as_ref().unwrap_or(&drawing.lines), &[], Medium::Paper), placed));
     }
     let marks = sheet_marks(layout, &title_labels(labels));
     for (index, mark) in marks.frame.iter().chain(&marks.captions).chain(&marks.title_block).chain(&marks.revisions).enumerate() {

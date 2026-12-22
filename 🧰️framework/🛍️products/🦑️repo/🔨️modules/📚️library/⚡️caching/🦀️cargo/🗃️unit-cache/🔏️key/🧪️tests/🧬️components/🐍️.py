@@ -48,7 +48,9 @@ def components(input, extra):
         rows["determinism"] = part(fixture["determinism"])
     if "platform" in extra: rows["platform"] = part(extra["platform"])
     if "roots" in extra: rows["roots"] = part(extra["roots"])
-    for row in input["externs"]: rows["extern:" + row["name"]] = row["sha256"][:16] if re.fullmatch(r"[0-9a-f]{16,}", row["sha256"]) else part(row["sha256"])
+    artifacts = {}
+    for row in input["externs"]: artifacts.setdefault(row["name"], []).append(row["sha256"])
+    for name, found in artifacts.items(): rows["extern:" + name] = part(found) if len(found) > 1 else found[0][:16] if re.fullmatch(r"[0-9a-f]{16,}", found[0]) else part(found[0])
     for name, value in input["environment"]: rows["env:" + name] = part(value)
     for name, items in classes(input["normalized"]).items(): rows["args." + name] = part(items)
     return rows

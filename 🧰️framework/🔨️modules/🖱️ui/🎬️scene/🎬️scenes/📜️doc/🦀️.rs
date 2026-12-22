@@ -64,7 +64,15 @@ pub trait SceneDoc: Clone + Serialize + serde::de::DeserializeOwned {
     where
         Self: Sized,
     {
-        (self.clone(), Vec::new())
+        self.clone().into_lanes()
+    }
+
+    /// 🚛️ [`SceneDoc::split_lanes`] of a doc the caller gives up: every payload moves into its lane instead of being copied. A scene that declares lanes implements this.
+    fn into_lanes(self) -> (Self, Vec<SceneLanePayload>)
+    where
+        Self: Sized,
+    {
+        (self, Vec::new())
     }
 
     /// 🔀️ Re-attaches one lane's payload to a spine decoded from the surface doc — the exact inverse
@@ -84,11 +92,11 @@ pub trait SceneDoc: Clone + Serialize + serde::de::DeserializeOwned {
     }
 
     /// 📨️ The text the carrier rooted at `key` publishes for `payload`: the payload itself, or its [`scene_overlay_wire`] for an overlay lane.
-    fn carrier_text(key: &str, payload: &str) -> String
+    fn carrier_text(key: &str, payload: String) -> String
     where
         Self: Sized,
     {
-        if Self::overlay_lane(key) { scene_overlay_wire(payload) } else { payload.to_owned() }
+        if Self::overlay_lane(key) { scene_overlay_wire(&payload) } else { payload }
     }
 
     /// 📩️ Re-attaches the text a carrier rooted at `key` arrived with — the inverse of [`SceneDoc::carrier_text`]. An overlay carrier that has not fully arrived is refused (`false`) and leaves the scene unchanged.

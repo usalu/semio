@@ -666,6 +666,7 @@
       ],
       "units": [
         {
+          "profile": { "codegen_units": null },
           "pkg_id": "path+file:///w/comp-a#comp-a@0.1.0",
           "target": {
             "name": "comp_a",
@@ -684,6 +685,7 @@
           ]
         },
         {
+          "profile": { "codegen_units": null },
           "pkg_id": "path+file:///w/comp-b#comp-b@0.1.0",
           "target": {
             "name": "comp_b",
@@ -707,6 +709,7 @@
           ]
         },
         {
+          "profile": { "codegen_units": null },
           "pkg_id": "path+file:///w/base#base@0.1.0",
           "target": {
             "name": "base",
@@ -727,6 +730,7 @@
           ]
         },
         {
+          "profile": { "codegen_units": null },
           "pkg_id": "registry+https://github.com/rust-lang/crates.io-index#extra@1.0.0",
           "target": {
             "name": "extra",
@@ -741,6 +745,7 @@
           "dependencies": []
         },
         {
+          "profile": { "codegen_units": null },
           "pkg_id": "path+file:///w/base#base@0.1.0",
           "target": {
             "name": "build-script-build",
@@ -1015,6 +1020,7 @@
       ],
       "units": [
         {
+          "profile": { "codegen_units": 16 },
           "pkg_id": "path+file:///w/comp-a#comp-a@0.1.0",
           "target": {
             "name": "comp_a",
@@ -1036,6 +1042,7 @@
           ]
         },
         {
+          "profile": { "codegen_units": 16 },
           "pkg_id": "path+file:///w/comp-b#comp-b@0.1.0",
           "target": {
             "name": "comp_b",
@@ -1062,6 +1069,7 @@
           ]
         },
         {
+          "profile": { "codegen_units": 16 },
           "pkg_id": "path+file:///w/base#base@0.1.0",
           "target": {
             "name": "base",
@@ -1085,6 +1093,7 @@
           ]
         },
         {
+          "profile": { "codegen_units": null },
           "pkg_id": "registry+https://github.com/rust-lang/crates.io-index#extra@1.0.0",
           "target": {
             "name": "extra",
@@ -1102,6 +1111,7 @@
           "dependencies": []
         },
         {
+          "profile": { "codegen_units": null },
           "pkg_id": "path+file:///w/base#base@0.1.0",
           "target": {
             "name": "build-script-build",
@@ -1122,10 +1132,151 @@
         }
       ]
     },
+    "recorded": [
+      {
+        "name": "comp_a cdylib with codegen units",
+        "unit": {
+          "pkg_id": "path+file:///w/comp-a#comp-a@0.1.0",
+          "target": {
+            "name": "comp_a",
+            "kind": [
+              "cdylib"
+            ],
+            "src_path": "/w/comp-a/src/lib.rs",
+            "crate_types": [
+              "cdylib"
+            ]
+          },
+          "platform": "wasm32-wasip2",
+          "profile": {
+            "codegen_units": 16
+          },
+          "mode": "build",
+          "features": [],
+          "dependencies": []
+        },
+        "profile": "prototype+lto-off",
+        "request": {
+          "package": "comp-a",
+          "crate": "comp_a",
+          "version": "0.1.0",
+          "target": "wasm32-wasip2",
+          "crateTypes": [
+            "cdylib"
+          ],
+          "codegenUnits": 16
+        },
+        "key": "comp-a@comp_a|wasm32-wasip2|prototype+lto-off+cgu-16|cdylib"
+      },
+      {
+        "name": "host library with the development default",
+        "unit": {
+          "pkg_id": "registry+https://github.com/rust-lang/crates.io-index#syn@2.0.1",
+          "target": {
+            "name": "syn",
+            "kind": [
+              "lib"
+            ],
+            "src_path": "/r/syn/src/lib.rs",
+            "crate_types": [
+              "lib"
+            ]
+          },
+          "platform": null,
+          "profile": {
+            "codegen_units": 256
+          },
+          "mode": "build",
+          "features": [],
+          "dependencies": []
+        },
+        "profile": "prototype+lto-off",
+        "request": {
+          "package": "syn",
+          "crate": "syn",
+          "version": "2.0.1",
+          "target": "host",
+          "crateTypes": [
+            "lib"
+          ],
+          "codegenUnits": 256
+        },
+        "key": "syn@syn|host|prototype+lto-off+cgu-256|lib"
+      },
+      {
+        "name": "build script compiled per package version",
+        "unit": {
+          "pkg_id": "registry+https://github.com/rust-lang/crates.io-index#serde_json@1.0.149",
+          "target": {
+            "name": "build-script-build",
+            "kind": [
+              "custom-build"
+            ],
+            "src_path": "/r/serde_json/build.rs",
+            "crate_types": [
+              "bin"
+            ]
+          },
+          "platform": null,
+          "profile": {
+            "codegen_units": 256
+          },
+          "mode": "build",
+          "features": [],
+          "dependencies": []
+        },
+        "profile": "prototype+lto-off",
+        "request": {
+          "package": "serde_json",
+          "crate": "build_script_build",
+          "version": "1.0.149",
+          "target": "host",
+          "crateTypes": [
+            "bin"
+          ],
+          "codegenUnits": 256
+        },
+        "key": "serde_json#1.0.149@build_script_build|host|prototype+lto-off+cgu-256|bin"
+      },
+      {
+        "name": "package id that omits the name, compiler default codegen units",
+        "unit": {
+          "pkg_id": "path+file:///w/base#0.1.0",
+          "target": {
+            "name": "base",
+            "kind": [
+              "lib"
+            ],
+            "src_path": "/w/base/src/lib.rs",
+            "crate_types": [
+              "lib"
+            ]
+          },
+          "platform": "wasm32-wasip2",
+          "profile": {
+            "codegen_units": null
+          },
+          "mode": "build",
+          "features": [],
+          "dependencies": []
+        },
+        "profile": "release",
+        "request": {
+          "package": "base",
+          "crate": "base",
+          "version": "0.1.0",
+          "target": "wasm32-wasip2",
+          "crateTypes": [
+            "lib"
+          ]
+        },
+        "key": "base@base|wasm32-wasip2|release|lib"
+      }
+    ],
     "keys": [
-      "comp-a@comp_a|wasm32-wasip2|release|cdylib",
-      "comp-b@comp_b|wasm32-wasip2|release|cdylib",
-      "base@base|wasm32-wasip2|release|lib",
+      "comp-a@comp_a|wasm32-wasip2|release+cgu-16|cdylib",
+      "comp-b@comp_b|wasm32-wasip2|release+cgu-16|cdylib",
+      "base@base|wasm32-wasip2|release+cgu-16|lib",
       "extra@extra|wasm32-wasip2|release|lib",
       null
     ],
@@ -1217,10 +1368,10 @@
     },
     "histories": {
       "warm": {
-        "base@base|wasm32-wasip2|release|lib": [
+        "base@base|wasm32-wasip2|release+cgu-16|lib": [
           {
             "v": 1,
-            "key": "base@base|wasm32-wasip2|release|lib",
+            "key": "base@base|wasm32-wasip2|release+cgu-16|lib",
             "peakRssBytes": 1,
             "outputBytes": 90,
             "wallMs": 1,
@@ -1230,7 +1381,7 @@
           },
           {
             "v": 1,
-            "key": "base@base|wasm32-wasip2|release|lib",
+            "key": "base@base|wasm32-wasip2|release+cgu-16|lib",
             "peakRssBytes": 1,
             "outputBytes": 100,
             "wallMs": 1,
@@ -1239,10 +1390,10 @@
             "atMs": 1
           }
         ],
-        "comp-a@comp_a|wasm32-wasip2|release|cdylib": [
+        "comp-a@comp_a|wasm32-wasip2|release+cgu-16|cdylib": [
           {
             "v": 1,
-            "key": "comp-a@comp_a|wasm32-wasip2|release|cdylib",
+            "key": "comp-a@comp_a|wasm32-wasip2|release+cgu-16|cdylib",
             "peakRssBytes": 1,
             "outputBytes": 50,
             "wallMs": 1,
@@ -1251,10 +1402,10 @@
             "atMs": 1
           }
         ],
-        "comp-b@comp_b|wasm32-wasip2|release|cdylib": [
+        "comp-b@comp_b|wasm32-wasip2|release+cgu-16|cdylib": [
           {
             "v": 1,
-            "key": "comp-b@comp_b|wasm32-wasip2|release|cdylib",
+            "key": "comp-b@comp_b|wasm32-wasip2|release+cgu-16|cdylib",
             "peakRssBytes": 1,
             "outputBytes": 70,
             "wallMs": 1,

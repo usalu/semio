@@ -13,6 +13,8 @@ export type DerivedUtilitySpec = {
   readonly id: string;
   readonly label: string;
   readonly iconId: IconName;
+  /** ⌨️ The formatted chord, shown in the tooltip. */
+  readonly shortcut?: string;
   readonly group?: string;
   readonly groupLabel?: string;
   readonly category?: UtilityCategory;
@@ -31,7 +33,7 @@ export function deriveUtilityNodes(controllerId: string, utilities: readonly Der
     kind: "toggle",
     iconId: utility.iconId,
     label: utility.label,
-    title: utility.label,
+    title: utility.shortcut ? `${utility.label} (${utility.shortcut})` : utility.label,
     pressed: activeUtilityId === utility.id,
     category: utility.category,
     onChange: { controllerId, action: SET_ACTIVE_UTILITY_ACTION_ID, args: { utilityId: utility.id } },

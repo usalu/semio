@@ -7,6 +7,8 @@
 
 #[path = "📤️export/🦀️.rs"]
 pub mod export;
+#[path = "📄️natural-file/🦀️.rs"]
+pub mod natural;
 
 pub use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf;
 

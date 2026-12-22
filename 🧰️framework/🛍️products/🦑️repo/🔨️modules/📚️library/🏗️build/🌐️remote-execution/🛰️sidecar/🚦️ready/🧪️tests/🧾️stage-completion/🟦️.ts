@@ -181,7 +181,10 @@ posix("the readiness loop records the adopted physical terminal timing before co
    if(!row.receipt){expect(timedEnd).toBeGreaterThanOrEqual(ended);expect(timedEnd).toBeLessThanOrEqual(Date.now());}
    const oracle=spawnSync("python3",["-I","-c","import json,sys; r,s,e,d=json.load(sys.stdin); print(json.dumps(dict(stage='workspace',startedMs=s,endedMs=e,seconds=(e-s+500)//1000,exit=r['exit'] if r['receipt'] else None,outcome=r['outcome'],peakMegabytes=r['peak'],growthMegabytes=None,attempts=None,digest=d,endEvidence='exit-receipt' if r['receipt'] else 'observed',signal=None)))"],{input:JSON.stringify([row,prior.startedMs,timedEnd,digest]),encoding:"utf8"});
    expect(oracle.status).toBe(0);
-   expect(document.runs).toEqual([JSON.parse(oracle.stdout)]);
+   const [{cause,...timed}]=document.runs as [{cause?:{kind:string;en:string;de:string}}&Record<string,unknown>];
+   expect([timed]).toEqual([JSON.parse(oracle.stdout)]);
+   expect(cause===undefined,"a terminal run that is not ok carries its stage cause").toBe(row.outcome==="ok");
+   if(cause!==undefined){expect(cause.kind.length).toBeGreaterThan(0);expect(cause.en.length).toBeGreaterThan(0);expect(cause.de.length).toBeGreaterThan(0);}
    expect(readFileSync(f.runs,"utf8")).toBe("workspace\n");
   }finally{f.close();}
  }

@@ -4,11 +4,25 @@ import {readFileSync} from "node:fs";
 import {relative,sep} from "node:path";
 import {scopedSnapshotLockRootsV1,snapshotLockRootsV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔒️lock-settle/🟦️.ts";
 import {loadProductFunctionsV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧩️extracted-function/🟦️.ts";
+import {textV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {rootDevPlaygroundRequestV1} from "../../🌱️birth/📨️playground-request/🟦️.ts";
+import {DEV_TEXTS_V1} from "../../📖️texts/🟦️.ts";
 import fixture from "./xlsx-lock-scope.json" with {type:"json"};
+import fallbackTexts from "./xlsx-lock-fallback-texts.json" with {type:"json"};
 import integrated from "./xlsx-integrated-lock-scope.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 const reasonSchema=schema.$defs.XlsxLockFallbackReason;
+
+test("the lock settlement fallback renders in both declared languages",()=>{
+ const db=new Database(":memory:");
+ try{
+  const replaceReason=db.query("SELECT replace(?1, '{reason}', ?2) AS message");
+  for(const [language,template] of Object.entries(fallbackTexts.templates)){
+   const expected=replaceReason.get(template,fallbackTexts.reason) as {message:string};
+   expect(textV1(DEV_TEXTS_V1.catalog,"cut.xlsx-lock-fallback",language,{reason:fallbackTexts.reason})).toBe(expected.message);
+  }
+ }finally{db.close();}
+});
 
 test("the actual playground request selects its XLSX lock settlement mode",async()=>{
  const {xlsxSnapshotLockModeV1}=await loadProductFunctionsV1(new URL("../🟦️.ts",import.meta.url),["xlsxSnapshotLockModeV1"]);

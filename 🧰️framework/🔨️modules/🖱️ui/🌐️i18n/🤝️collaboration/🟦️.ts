@@ -224,6 +224,11 @@ export const collaborationDe = {
     useSelection: { label: { normal: "Aktuelle Auswahl verwenden", beginner: "Aktuelle Auswahl übernehmen" } },
     remove: { label: { normal: "{{item}} entfernen", beginner: "{{item}} entfernen" } },
     empty: { label: { normal: "Nichts ausgewählt", beginner: "Noch nichts ausgewählt" } },
+    search: { label: { normal: "Suchen", beginner: "Liste durchsuchen" } },
+    choose: { label: { normal: "Auswählen", beginner: "Eintrag auswählen" } },
+    loading: { label: { normal: "Liste wird geladen", beginner: "Die Liste wird gerade geladen" } },
+    unavailable: { label: { normal: "Liste nicht verfügbar. Tippen versucht es erneut.", beginner: "Die Liste kann gerade nicht geladen werden. Sie können die aktuelle Auswahl verwenden oder tippen, um es erneut zu versuchen." } },
+    unnamed: { label: { normal: "Eintrag {{number}}", beginner: "Gewählter Eintrag {{number}}" } },
   },
   colorInput: {
     hex: { label: { normal: "Hex", beginner: "Hex-Farbcode" } },
@@ -463,6 +468,11 @@ export const collaborationEn = {
     useSelection: { label: { normal: "Use current selection", beginner: "Use the current selection" } },
     remove: { label: { normal: "Remove {{item}}", beginner: "Remove {{item}}" } },
     empty: { label: { normal: "Nothing selected", beginner: "Nothing selected yet" } },
+    search: { label: { normal: "Search", beginner: "Search the list" } },
+    choose: { label: { normal: "Choose", beginner: "Choose an entry" } },
+    loading: { label: { normal: "Loading the list", beginner: "The list is being loaded" } },
+    unavailable: { label: { normal: "List not available. Type to try again.", beginner: "The list cannot be loaded right now. You can use the current selection, or type to try again." } },
+    unnamed: { label: { normal: "Entry {{number}}", beginner: "Chosen entry {{number}}" } },
   },
   colorInput: {
     hex: { label: { normal: "Hex", beginner: "Hex colour code" } },

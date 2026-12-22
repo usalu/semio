@@ -268,8 +268,9 @@ fn rewrite_local_sheet_references(expr: &str, from: &str, to: Option<&str>, shee
     out
 }
 
+/// 🔖️ Spells a sheet name as a reference qualifier, quoted only where the bare name would not parse.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn sheet_name_token(name: &str) -> String {
+pub fn sheet_name_token(name: &str) -> String {
     let lower = name.to_lowercase();
     let r1c1 = |rest: &str, marker: char| {
         let rest = rest.trim_start_matches(|c: char| c.is_ascii_digit());

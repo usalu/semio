@@ -5,7 +5,7 @@ use crate::schema::mutations::{
     change_tile_weight::ChangeTileWeight, connect_slots::ConnectSlots, create_rule::CreateRule,
     create_slot::CreateSlot, create_tile::CreateTile, delete_rule::DeleteRule, delete_slot::DeleteSlot,
     delete_tile::DeleteTile, disconnect_slots::DisconnectSlots, drag_slots::DragSlots,
-    move_slot::MoveSlot, pin_slot::PinSlot, resize_slot::ResizeSlot,
+    move_slot::MoveSlot, pin_slot::PinSlot, resize_slot::ResizeSlot, restrict_slot::RestrictSlot,
     set_slot_positions::{SetSlotPositions, Wfc2dSlotPosition}, unpin_slot::UnpinSlot,
 };
 use crate::schema::snapshot::{Wfc2dTile, Wfc2dTileMedia};
@@ -107,6 +107,7 @@ pub enum Wfc2dWireOperation {
     ChangeRule { id: String, tile_a_id: String, tile_b_id: String, relation: Option<String>, allowed: bool },
     ChangeEdgeRelation { id: String, relation: String },
     ChangeSolver { heuristic: String, max_backtracks: Option<u64>, restart_kind: String, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
+    RestrictSlot { id: String, tile_ids: Vec<String> },
 }
 
 impl protocol::OpBinary for Wfc2dWireOperation {
@@ -146,6 +147,7 @@ fn move_operation(operation: Wfc2dWireOperation) -> Result<Wfc2dMutation, ValueE
         Wire::ChangeTileLabel { tile_id, label } => Wfc2dMutation::ChangeTileLabel(ChangeTileLabel { tile_id, label }),
         Wire::ChangeRule { id, tile_a_id, tile_b_id, relation, allowed } => Wfc2dMutation::ChangeRule(ChangeRule { id, tile_a_id, tile_b_id, relation, allowed }),
         Wire::ChangeEdgeRelation { id, relation } => Wfc2dMutation::ChangeEdgeRelation(ChangeEdgeRelation { id, relation }),
+        Wire::RestrictSlot { id, tile_ids } => Wfc2dMutation::RestrictSlot(RestrictSlot { id, tile_ids }),
         Wire::SetSlotPositions { .. } => unreachable!("grouped positions use the retained row converter"),
     })
 }

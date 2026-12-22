@@ -126,6 +126,7 @@ pub fn inference_run_output_shape() -> serde_json::Value {
             "pluginId": { "type": "string" },
             "cancellationId": { "type": "string" },
             "complete": { "type": "boolean" },
+            "contentStamp": snapshot_content_stamp_shape(),
             "payload": {},
             "payloadBytes": { "type": "integer", "minimum": 0 },
         },

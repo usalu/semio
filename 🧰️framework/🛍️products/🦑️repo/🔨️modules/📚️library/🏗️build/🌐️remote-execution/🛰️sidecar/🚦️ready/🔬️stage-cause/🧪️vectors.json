@@ -1,0 +1,727 @@
+{
+ "description": "EN: Stage run outputs of round 11 (real tails of the store logs, cut to the lines that matter) and hand-made runs, with the cause each must give; pairs of runs whose blockers must or must not be one. DE: Ausgaben von Stufenläufen aus Runde 11 (echte Enden der Speicherprotokolle, auf die nötigen Zeilen gekürzt) und von Hand gebaute Läufe mit der Ursache, die jeder ergeben muss; Paare von Läufen, deren Blocker einer oder zwei sein müssen.",
+ "causes": [
+  {
+   "name": "g1-m16 R8: a stall the supervisor stopped after only waiting for the repo install names the stopper and the wait",
+   "input": {
+    "lines": [
+     "stage repo-mcp (process 35266) started 2026-12-21T00:52:22.026Z by supervisor 34371, adopted by supervisor 1271 at 2026-12-21T01:12:13.266Z / Stufe repo-mcp (Prozess 35266) gestartet 2026-12-21T00:52:22.026Z von Aufseher 34371, übernommen von Aufseher 1271 um 2026-12-21T01:12:13.266Z",
+     "Waiting for the repo install, 1600 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 1600 s vergangen (Strg-C bricht ab).",
+     "Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 1610 s vergangen (Strg-C bricht ab).",
+     "The repo install was cancelled. / Die Installation von repo wurde abgebrochen.",
+     "Stopped by this readiness supervisor (process 1271) at 2026-12-21T01:19:20.506Z: stall. The reason was recorded in the stage record before the signal was sent. / Von diesem Bereitschafts-Aufseher (Prozess 1271) um 2026-12-21T01:19:20.506Z gestoppt: stall. Der Grund wurde vor dem Senden des Signals im Stufenprotokoll vermerkt.",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/Users/ueli/Documents/semio: 26888 of 233752, inodes 275335600 of 280607984",
+     "/Users/ueli/Documents/semio/.cache/b/o/m: 2038 of 2047, inodes 20878640 of 20878646"
+    ],
+    "exit": 130,
+    "signal": null,
+    "outcome": "stalled",
+    "sender": "supervisor",
+    "stopReason": "stall",
+    "warden": null,
+    "seconds": 1618
+   },
+   "expected": {
+    "kind": "stalled",
+    "firstError": null,
+    "stoppedBy": "supervisor",
+    "summary": "Stopped by the supervisor while waiting: Waiting for the repo install",
+    "en": "stopped by supervisor after 1618 s while waiting: Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels).",
+    "de": "vom Aufseher nach 1618 s gestoppt beim Warten: Waiting for the repo install, 1610 s elapsed (Ctrl-C cancels)."
+   }
+  },
+  {
+   "name": "g1-m03 R8: the same wait on another worker after other seconds is the same summary",
+   "input": {
+    "lines": [
+     "stage repo-mcp (process 34004) started 2026-12-20T12:06:49.243Z and watched by supervisor 30939 / Stufe repo-mcp (Prozess 34004) gestartet 2026-12-20T12:06:49.243Z und von Aufseher 30939 überwacht",
+     "Waiting for the repo install, 700 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 700 s vergangen (Strg-C bricht ab).",
+     "Waiting for the repo install, 710 s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, 710 s vergangen (Strg-C bricht ab).",
+     "The repo install was cancelled. / Die Installation von repo wurde abgebrochen.",
+     "Stopped by this readiness supervisor (process 30939) at 2026-12-20T12:18:42.428Z: stall. The reason was recorded in the stage record before the signal was sent. / Von diesem Bereitschafts-Aufseher (Prozess 30939) um 2026-12-20T12:18:42.428Z gestoppt: stall. Der Grund wurde vor dem Senden des Signals im Stufenprotokoll vermerkt.",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/Users/ueli/Documents/semio: 42687 of 233752, inodes 437116880 of 442602009",
+     "/Users/ueli/Documents/semio/.cache/b/g/m: 5595 of 6143, inodes 57295480 of 57302517"
+    ],
+    "exit": 130,
+    "signal": null,
+    "outcome": "stalled",
+    "sender": "supervisor",
+    "stopReason": "stall",
+    "warden": null,
+    "seconds": 713
+   },
+   "expected": {
+    "kind": "stalled",
+    "firstError": null,
+    "stoppedBy": "supervisor",
+    "summary": "Stopped by the supervisor while waiting: Waiting for the repo install"
+   }
+  },
+  {
+   "name": "g1-m07: a restart stop after capacity waits names the memory wait, not the run ending",
+   "input": {
+    "lines": [
+     "[capacity] waiting 1082s for run: not enough free memory (need 2048 MB; 1093 MB spare = 7014 MB available - 1228 MB charged for compressed and swapped memory - 3276 MB floor - 707 MB reserved but not yet resident - 0 MB admitted ahead - 710 MB unavailable under the managed budget, short by 955 MB; load 6.28; 9 running, 2 ahead); behind mcp staging @semio-tech/framework-os-mcp-rs:build:prototype (r",
+     "[capacity] waiting 1090s for run: not enough free memory (need 2048 MB; 1044 MB spare = 7370 MB available - 1228 MB charged for compressed and swapped memory - 3276 MB floor - 769 MB reserved but not yet resident - 0 MB admitted ahead - 1053 MB unavailable under the managed budget, short by 1004 MB; load 6.61; 10 running, 2 ahead); behind root:dev mcp stdio (running, 1 job(s), 1516 MB), mcp stagin",
+     "[capacity] waiting 1102s for run: not enough free memory (need 2048 MB; 801 MB spare = 7001 MB available - 1228 MB charged for compressed and swapped memory - 3276 MB floor - 771 MB reserved but not yet resident - 0 MB admitted ahead - 925 MB unavailable under the managed budget, short by 1247 MB; load 6.23; 9 running, 1 ahead); behind mcp staging @semio-tech/framework-os-mcp-rs:build:prototype (r",
+     "Run 20261221T020843867Z-15054-w6wfhq ended with exit code 143: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261221T020843867Z-15054-w6wfhq / Lauf 20261221T020843867Z-15054-w6wfhq endete mit Exit-Code 143: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261221T020843867Z-15054-w6wfhq",
+     "The repo install failed (exit status: 143); its last output follows. Fix it and retry, or set SEMIO_REPO_SELF_REINSTALL=off for the plain refusal. / Die Installation von repo ist fehlgeschlagen (exit status: 143); ihre letzte Ausgabe folgt. Beheben und erneut versuchen, oder SEMIO_REPO_SELF_REINSTALL=off für die einfache Ablehnung.",
+     "Stopped by this readiness supervisor (process 29161) at 2026-12-21T02:38:02.653Z: restart. The reason was recorded in the stage record before the signal was sent. / Von diesem Bereitschafts-Aufseher (Prozess 29161) um 2026-12-21T02:38:02.653Z gestoppt: restart. Der Grund wurde vor dem Senden des Signals im Stufenprotokoll vermerkt.",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/Users/ueli/Documents/semio: 24698 of 233752, inodes 252913800 of 260087670",
+     "/Users/ueli/Documents/semio/.cache/b/p/m: 24480 of 24575, inodes 250679960 of 250680036"
+    ],
+    "exit": 143,
+    "signal": null,
+    "outcome": "stalled",
+    "sender": "supervisor",
+    "stopReason": "restart",
+    "warden": null,
+    "seconds": 1754
+   },
+   "expected": {
+    "kind": "stalled",
+    "firstError": null,
+    "stoppedBy": "supervisor",
+    "summary": "Stopped by the supervisor while waiting: [capacity] waiting: not enough free memory"
+   }
+  },
+  {
+   "name": "a run without any output carries no output and its exit",
+   "input": {
+    "lines": [],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "sender": null,
+    "stopReason": null,
+    "warden": null,
+    "seconds": null
+   },
+   "expected": {
+    "kind": "no-output",
+    "firstError": null,
+    "stoppedBy": null,
+    "summary": "No output; exit 1",
+    "en": "no output; exit 1",
+    "de": "keine Ausgabe; Exit 1"
+   }
+  },
+  {
+   "name": "a run with only wrapper lines carries no output and its exit",
+   "input": {
+    "lines": [
+     "repo:install failed with exit code 2",
+     "repository:command failed with exit code 2",
+     "Run 20261220T153934161Z-34312-96fp81 ended with exit code 2: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261220T153934161Z-34312-96fp81 / Lauf 20261220T153934161Z-34312-96fp81 endete mit Exit-Code 2: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261220T153934161Z-34312-96fp81",
+     "The repo install failed (exit status: 2); its last output follows. Fix it and retry, or set SEMIO_REPO_SELF_REINSTALL=off for the plain refusal. / Die Installation von repo ist fehlgeschlagen (exit status: 2); ihre letzte Ausgabe folgt. Beheben und erneut versuchen, oder SEMIO_REPO_SELF_REINSTALL=off für die einfache Ablehnung.",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/Users/ueli/Documents/semio: 22546 of 233752, inodes 230871120 of 234761133",
+     "/Users/ueli/Documents/semio/.cache/b/g/m: 3631 of 6143, inodes 37181880 of 37193175",
+     "/Users/ueli/Documents/semio/.cache/b/o/m: 2038 of 2047, inodes 20878640 of 20878646",
+     "/Users/ueli/Documents/semio/.cache/b/p/m: 21260 of 21705, inodes 217707640 of 217724609"
+    ],
+    "exit": 2,
+    "signal": null,
+    "outcome": "stage-failed",
+    "sender": null,
+    "stopReason": null,
+    "warden": null,
+    "seconds": null
+   },
+   "expected": {
+    "kind": "no-output",
+    "firstError": null,
+    "stoppedBy": null,
+    "summary": "No output; exit 2",
+    "en": "no output; exit 2",
+    "de": "keine Ausgabe; Exit 2"
+   }
+  },
+  {
+   "name": "g1-m02 R1: the install door's signing refusal, not its Cause echo or the run ending",
+   "input": {
+    "lines": [
+     "[green] installing the green generation e0a8b1d36da6 of darwin-arm64 (source cced550615ed) instead of compiling the live tree",
+     "Shared worktree replica: take back deletes, confirm held-back deletes, show the state and run the daemon",
+     "Usage:",
+     "  replica",
+     "Commands:",
+     "  undo                 Take back the deletes of one origin inside a time window from the store (ISO 8601 time or epoch milliseconds); --dry-run only counts",
+     "  restore              Restore deleted files by path or deletion batch",
+     "  quarantine           Put the content back that old republished puts of the named origins replaced (stale bytes go to lost, one audit row per path); --release instead queues the genuine puts of held origins and keeps their stale tree held",
+     "  intend               Declare an intended batch of deletions",
+     "  confirm              Confirm the paused own deletes, or with --origin the quarantined deletes of a peer (--discard drops them)",
+     "  status               Show the daemon, synchronisation, health and converge records of this worktree",
+     "  run                  Run the Rust replica daemon in this process; --handover takes the lock from the daemon that holds it; Ctrl+C or SIGTERM stops it after it saved its state",
+     "  conflicts            List the edits lost to a newer write, write the lost bytes of one conflict to a file, or acknowledge the notice",
+     "  snapshot             Write the snapshot of the folded store",
+     "  compact              Compact the own part of the store: old segments, snapshots and, on request, unreferenced blobs",
+     "  compaction           Plan or apply the compaction of the whole store: snapshot, journal segments, blobs, old snapshots",
+     "  seed                 Seed the store from this machine: publish the whole shared tree",
+     "  join                 Join this machine to the store: keep matching files, apply the rest; a differing existing tree joins receive-only and keeps its bytes under .cache/f/lost",
+     "  verify               Compare the shared tree, the local state and the folded store",
+     "  relocate             Move this machine to another worktree of the same repository, joining the store there",
+     "  self-check           Prove that this binary can be the daemon: validate its texts and schemas and boot two daemons on scratch directories; prints one JSON line, exit 1 on failure",
+     "Repository installation unavailable / Repository-Installation nicht verfügbar: Native release does not satisfy the machine signing requirement / Das native Release erfüllt die Signaturanforderung dieses Rechners nicht",
+     "repo:install failed with exit code 2",
+     "repository:command failed with exit code 2",
+     "Run 20261220T153934161Z-34312-96fp81 ended with exit code 2: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261220T153934161Z-34312-96fp81 / Lauf 20261220T153934161Z-34312-96fp81 endete mit Exit-Code 2: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261220T153934161Z-34312-96fp81",
+     "The repo install failed (exit status: 2); its last output follows. Fix it and retry, or set SEMIO_REPO_SELF_REINSTALL=off for the plain refusal. / Die Installation von repo ist fehlgeschlagen (exit status: 2); ihre letzte Ausgabe folgt. Beheben und erneut versuchen, oder SEMIO_REPO_SELF_REINSTALL=off für die einfache Ablehnung.",
+     "Cause: Repository installation unavailable / Repository-Installation nicht verfügbar: Native release does not satisfy the machine signing requirement / Das native Release erfüllt die Signaturanforderung dieses Rechners nicht",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/Users/ueli/Documents/semio: 22546 of 233752, inodes 230871120 of 234761133",
+     "/Users/ueli/Documents/semio/.cache/b/g/m: 3631 of 6143, inodes 37181880 of 37193175",
+     "/Users/ueli/Documents/semio/.cache/b/o/m: 2038 of 2047, inodes 20878640 of 20878646",
+     "/Users/ueli/Documents/semio/.cache/b/p/m: 21260 of 21705, inodes 217707640 of 217724609"
+    ],
+    "exit": 2,
+    "signal": null,
+    "outcome": "stage-failed",
+    "sender": null,
+    "stopReason": null,
+    "warden": null,
+    "seconds": null
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "Repository installation unavailable: Native release does not satisfy the machine signing requirement",
+    "stoppedBy": null,
+    "summary": "Repository installation unavailable: Native release does not satisfy the machine signing requirement",
+    "en": "Repository installation unavailable: Native release does not satisfy the machine signing requirement (exit 2)"
+   }
+  },
+  {
+   "name": "g1-m16 R1: Verified native release receipt required, from the fault detail before the internal error",
+   "input": {
+    "lines": [
+     "[green] installing the green generation da7d9cb571f6 of darwin-arm64 (source a71f94f120f3) instead of compiling the live tree",
+     "[script] build:neutral-child · Running the neutral build child",
+     "Shared worktree replica: take back deletes, confirm held-back deletes, show the state and run the daemon",
+     "Usage:",
+     "  replica",
+     "Commands:",
+     "  undo                 Take back the deletes of one origin inside a time window from the store (ISO 8601 time or epoch milliseconds); --dry-run only counts",
+     "  restore              Restore deleted files by path or deletion batch",
+     "  quarantine           Put the content back that old republished puts of the named origins replaced (stale bytes go to lost, one audit row per path); --release instead queues the genuine puts of held origins and keeps their stale tree held",
+     "  intend               Declare an intended batch of deletions",
+     "  confirm              Confirm the paused own deletes, or with --origin the quarantined deletes of a peer (--discard drops them)",
+     "  status               Show replica status; --local reads only bounded daemon, supervisor, readiness and staging records and cannot be combined with --store",
+     "  run                  Run the Rust replica daemon in this process; --handover takes the lock from the daemon that holds it; Ctrl+C or SIGTERM stops it after it saved its state",
+     "  conflicts            List the edits lost to a newer write, write the lost bytes of one conflict to a file, or acknowledge the notice",
+     "  snapshot             Write the snapshot of the folded store",
+     "  compact              Compact the own part of the store: old segments, snapshots and, on request, unreferenced blobs",
+     "  compaction           Plan or apply the compaction of the whole store: snapshot, journal segments, blobs, old snapshots",
+     "  seed                 Seed the store from this machine: publish the whole shared tree",
+     "  join                 Join this machine to the store: keep matching files, apply the rest; a differing existing tree joins receive-only and keeps its bytes under .cache/f/lost",
+     "  verify               Compare the shared tree, the local state and the folded store",
+     "  relocate             Move this machine to another worktree of the same repository, joining the store there",
+     "  self-check           Prove that this binary can be the daemon: validate its texts and schemas and boot two daemons on scratch directories; prints one JSON line, exit 1 on failure",
+     "[DATA] Fault detail / Fehlerdetail 3acdec74 [{\"name\":\"Error\",\"message\":\"Verified native release receipt required / Verifizierter nativer Release-Nachweis erforderlich\",\"stack\":[\"at observeReleasePairV1 (semio-source:/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/✅️verification/📦️release/🟦️.ts:21:11)\",\"at async <anonymous> (semio-source:/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/✅️verification/📦️release/🟦️.ts:47:13)\",\"at async withResourceLeases (semio-source:/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🔒️leases/🟦️.ts:1889:18)\",\"at async run (semio-source:/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🟦️.ts:72:21)\",\"at async installNativeRepoV1 (semio-source:/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🟦️.ts:151:174)\",\"at processTicksAndRejections (native:7:39)\"]},{\"name\":\"Error\",\"message\":\"Verified native repo installation required: file changed while reading /Users/ueli/Documents/semio/.🧬semio/🦑️repo/⚡️cache/🗃️bin/release/repo/repo\",\"stack\":[\"at readPhysical (semio-source:/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs:49:13)\",\"at observeReleasePairV1 (semio-source:/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/✅️verification/📦️release/🟦️.ts:10:351)\",\"at async <anonymous> (semio-source:/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/✅️verification/📦️release/🟦️.ts:47:13)\",\"at async withResourceLeases (semio-source:/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🔒️leases/🟦️.ts:1889:18)\",\"at async run (semio-source:/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🟦️.ts:72:21)\",\"at async installNativeRepoV1 (semio-source:/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🟦️.ts:151:174)\",\"at processTicksAndRejections (native:7:39)\"]}]",
+     "Internal error: Verified native release receipt required / Verifizierter nativer Release-Nachweis erforderlich (reference 3acdec74)",
+     "repository:command failed with exit code 1",
+     "Run 20261220T220737063Z-79079-0l2aki ended with exit code 1: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261220T220737063Z-79079-0l2aki / Lauf 20261220T220737063Z-79079-0l2aki endete mit Exit-Code 1: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261220T220737063Z-79079-0l2aki",
+     "The repo install failed (exit status: 1); its last output follows. Fix it and retry, or set SEMIO_REPO_SELF_REINSTALL=off for the plain refusal. / Die Installation von repo ist fehlgeschlagen (exit status: 1); ihre letzte Ausgabe folgt. Beheben und erneut versuchen, oder SEMIO_REPO_SELF_REINSTALL=off für die einfache Ablehnung.",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/Users/ueli/Documents/semio: 25367 of 233752, inodes 259762680 of 265040363",
+     "/Users/ueli/Documents/semio/.cache/b/o/m: 2038 of 2047, inodes 20878520 of 20878537",
+     "/Users/ueli/Documents/semio/.cache/b/r/m: 25367 of 98304, inodes 259762520 of 259875617"
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "sender": null,
+    "stopReason": null,
+    "warden": null,
+    "seconds": null
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "Verified native release receipt required",
+    "stoppedBy": null,
+    "summary": "Verified native release receipt required"
+   }
+  },
+  {
+   "name": "the same refusal on another worker with only the internal error line left is the same summary",
+   "input": {
+    "lines": [
+     "[green] installing the green generation 0aa1bb2cc3dd of darwin-arm64 (source 1a2b3c4d5e6f) instead of compiling the live tree",
+     "Internal error: Verified native release receipt required / Verifizierter nativer Release-Nachweis erforderlich (reference 9f00aa11)",
+     "repository:command failed with exit code 1",
+     "Run 20261221T101010101Z-4242-zzzzzz ended with exit code 1: output and log in /Users/other/semio/.cache/f/runs/20261221T101010101Z-4242-zzzzzz / Lauf 20261221T101010101Z-4242-zzzzzz endete mit Exit-Code 1"
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "sender": null,
+    "stopReason": null,
+    "warden": null,
+    "seconds": null
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "Verified native release receipt required",
+    "stoppedBy": null,
+    "summary": "Verified native release receipt required"
+   }
+  },
+  {
+   "name": "g1-m12 R5: the Bun error line is the first error, its code frame and stack are skipped",
+   "input": {
+    "lines": [
+     "[implementation] repo run repo-mcp:install could not promote the current live tree (status unstable; The current command requires one complete captured source without held files or unresolved holes.); it runs the newest sound snapshot 7786fe84a8b2 to adopt a published green generation and compiles nothing.",
+     "121 |   });",
+     "122 | }",
+     "123 | function captureOnce(path, maximumBytes, retainText) {",
+     "124 |   const expected = capturedSources?.sources.get(path);",
+     "125 |   if (capturedSources && !expected) {",
+     "126 |     throw refusal.scope === \"workspace\" ? staleImplementationV1(message) : Error(message);",
+     "                                                                                 ^",
+     "error: Undeclared compiler-captured physical Source read refused: {\"version\":1,\"scope\":\"outside\",\"path\":null,\"sourceCount\":4615}",
+     "      at captureOnce (semio-source:/Users/ueli/.l/3f08/s/repo/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔏️revision/🟨️.mjs:121:76)",
+     "      at <anonymous> (semio-source:/Users/ueli/.l/3f08/s/repo/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔏️revision/🟨️.mjs:113:19)",
+     "      at retryOnConcurrentEditSyncV1 (semio-source:/Users/ueli/.l/3f08/s/repo/🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts:251:14)",
+     "      at captureRevisionV1 (semio-source:/Users/ueli/.l/3f08/s/repo/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔏️revision/🟨️.mjs:286:17)",
+     "      at readNativeRepoRecoveryPlanV1 (semio-source:/Users/ueli/.l/3f08/s/repo/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🟦️.ts:70:130)",
+     "      at ownsSourceBoundaryV1 (semio-source:/Users/ueli/.l/3f08/s/repo/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🚪️door/🟦️.ts:36:140)",
+     "      at async snapshotDoorV1 (semio-source:/Users/ueli/.l/3f08/s/repo/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🚪️door/🟦️.ts:92:138)",
+     "Bun v1.4.2 (macOS arm64)",
+     "First failure (bun test): error: Undeclared compiler-captured physical Source read refused: {\"version\":1,\"scope\":\"outside\",\"path\":null,\"sourceCount\":4615} / Erster Fehler (bun test): error: Undeclared compiler-captured physical Source read refused: {\"version\":1,\"scope\":\"outside\",\"path\":null,\"sourceCount\":4615}",
+     "Run 20261220T172007668Z-60393-u5syns ended with exit code 1: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261220T172007668Z-60393-u5syns / Lauf 20261220T172007668Z-60393-u5syns endete mit Exit-Code 1: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261220T172007668Z-60393-u5syns",
+     "The repo install failed (exit status: 1); its last output follows. Fix it and retry, or set SEMIO_REPO_SELF_REINSTALL=off for the plain refusal. / Die Installation von repo ist fehlgeschlagen (exit status: 1); ihre letzte Ausgabe folgt. Beheben und erneut versuchen, oder SEMIO_REPO_SELF_REINSTALL=off für die einfache Ablehnung.",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/Users/ueli/Documents/semio: 31486 of 233752, inodes 322426400 of 329894043",
+     "/Users/ueli/Documents/semio/.cache/b/g/m: 5646 of 6143, inodes 57817920 of 57826345",
+     "/Users/ueli/Documents/semio/.cache/b/o/m: 2038 of 2047, inodes 20878640 of 20878651",
+     "/Users/ueli/Documents/semio/.cache/b/p/m: 24221 of 24575, inodes 248025680 of 248034007",
+     "/Users/ueli/Documents/semio/.cache/b/t/m: 5643 of 8191, inodes 57793240 of 57863282"
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "sender": null,
+    "stopReason": null,
+    "warden": null,
+    "seconds": null
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "error: Undeclared compiler-captured physical Source read refused: {\"version\":1,\"scope\":\"outside\",\"path\":null,\"sourceCount\":4615}",
+    "stoppedBy": null
+   }
+  },
+  {
+   "name": "g1-m17 R6: the TypeError of the fault detail, with its class",
+   "input": {
+    "lines": [
+     "   Compiling serde_core v1.0.229",
+     "   Compiling zmij v1.0.23",
+     "[cargo-provenance] reading build records: 7 file operation(s), 0 of 0 bytes",
+     "[DATA] Fault detail / Fehlerdetail 7e8386ce [{\"name\":\"TypeError\",\"message\":\"undefined is not an object (evaluating 'policy.labels[language]')\",\"stack\":[\"at <anonymous> (semio-source:/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📣️diagnostics/🟦️.ts:13:125)\",\"at map (native:1:11)\",\"at event (semio-source:/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📣️diagnostics/🟦️.ts:13:100)\",\"at <anonymous> (semio-source:/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts:1858:68)\",\"at async <anonymous> (semio-source:/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts:1143:26)\",\"at async settle (semio-source:/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts:610:19)\",\"at processTicksAndRejections (native:7:39)\"]}]",
+     "Internal error: undefined is not an object (evaluating 'policy.labels[language]') (reference 7e8386ce)",
+     "repository:command failed with exit code 1",
+     "build:neutral-child failed with exit code 1",
+     "repository:command failed with exit code 1",
+     "Run 20261220T145340917Z-16968-fuql7t ended with exit code 1: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261220T145340917Z-16968-fuql7t / Lauf 20261220T145340917Z-16968-fuql7t endete mit Exit-Code 1: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261220T145340917Z-16968-fuql7t",
+     "The repo install failed (exit status: 1); its last output follows. Fix it and retry, or set SEMIO_REPO_SELF_REINSTALL=off for the plain refusal. / Die Installation von repo ist fehlgeschlagen (exit status: 1); ihre letzte Ausgabe folgt. Beheben und erneut versuchen, oder SEMIO_REPO_SELF_REINSTALL=off für die einfache Ablehnung.",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/Users/ueli/Documents/semio: 57562 of 233752, inodes 589442640 of 593364399",
+     "/Users/ueli/Documents/semio/.cache/b/d/m: 15918 of 27825, inodes 163003440 of 163447604",
+     "/Users/ueli/Documents/semio/.cache/b/l/m: 57 of 62, inodes 585280 of 585478",
+     "/Users/ueli/Documents/semio/.cache/b/o/m: 2038 of 2047, inodes 20878640 of 20878651",
+     "/Users/ueli/Documents/semio/.cache/b/p/m: 20726 of 20821, inodes 212234400 of 212234459",
+     "/Users/ueli/Documents/semio/.cache/b/t/m: 6764 of 8191, inodes 69267920 of 69293871"
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "sender": null,
+    "stopReason": null,
+    "warden": null,
+    "seconds": null
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "TypeError: undefined is not an object (evaluating 'policy.labels[language]')",
+    "stoppedBy": null,
+    "summary": "TypeError: undefined is not an object (evaluating 'policy.labels[language]')"
+   }
+  },
+  {
+   "name": "g1-m07 rustc E0599 wins over the Cargo preflight that only names exit 101",
+   "input": {
+    "lines": [
+     "[script] build:neutral-child · Running the neutral build child",
+     "[DATA] Fault detail / Fehlerdetail 8c2e9220 [{\"name\":\"Error\",\"message\":\"Frozen release Cargo preflight failed: Held Cargo check failed with exit 101\",\"stack\":[\"at <anonymous> (semio-source:/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts:338:17)\",\"at unknown\",\"at async <anonymous> (semio-source:/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts:1064:20)\",\"at async withGenerationV1 (semio-source:/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts:161:18)\",\"at processTicksAndRejections (native:7:39)\"]},{\"name\":\"Error\",\"message\":\"Held Cargo check failed with exit 101\",\"stack\":[\"at <anonymous> (semio-source:/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🟦️.ts:43:15)\",\"at unknown\",\"at unknown\",\"at unknown\",\"at async holdHostGrantV1 (unknown)\",\"at processTicksAndRejections (native:7:39)\"]}]",
+     "Internal error: Frozen release Cargo preflight failed: Held Cargo check failed with exit 101 (reference 8c2e9220)",
+     "repository:command failed with exit code 1",
+     "build:neutral-child failed with exit code 1",
+     "repository:command failed with exit code 1",
+     "First failure (rustc) in semio-framework-repo-cli-build-request: error[E0599]: no method named `sync` found for struct `Log` in the current scope / Erster Fehler (rustc) in semio-framework-repo-cli-build-request: error[E0599]: no method named `sync` found for struct `Log` in the current scope",
+     "Run 20261220T223309232Z-50065-cbs5gw ended with exit code 1: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261220T223309232Z-50065-cbs5gw / Lauf 20261220T223309232Z-50065-cbs5gw endete mit Exit-Code 1: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261220T223309232Z-50065-cbs5gw",
+     "The repo install failed (exit status: 1); its last output follows. Fix it and retry, or set SEMIO_REPO_SELF_REINSTALL=off for the plain refusal. / Die Installation von repo ist fehlgeschlagen (exit status: 1); ihre letzte Ausgabe folgt. Beheben und erneut versuchen, oder SEMIO_REPO_SELF_REINSTALL=off für die einfache Ablehnung.",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/Users/ueli/Documents/semio: 24156 of 233752, inodes 247361960 of 254538477",
+     "/Users/ueli/Documents/semio/.cache/b/p/m: 24156 of 24575, inodes 247363200 of 247363276"
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "sender": null,
+    "stopReason": null,
+    "warden": null,
+    "seconds": null
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "error[E0599]: no method named `sync` found for struct `Log` in the current scope",
+    "stoppedBy": null,
+    "summary": "error[E0599]: no method named `sync` found for struct `Log` in the current scope"
+   }
+  },
+  {
+   "name": "g1-m15 R3: with the rustc text cut off, the crate that did not compile beats the preflight exit 101",
+   "input": {
+    "lines": [
+     "[script] build:neutral-child · Running the neutral build child",
+     "[DATA] Fault detail / Fehlerdetail 8c2e9220 [{\"name\":\"Error\",\"message\":\"Frozen release Cargo preflight failed: Held Cargo check failed with exit 101\",\"stack\":[\"at <anonymous> (semio-source:/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts:338:17)\",\"at unknown\",\"at async <anonymous> (semio-source:/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts:1064:20)\",\"at async withGenerationV1 (semio-source:/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts:161:18)\",\"at processTicksAndRejections (native:7:39)\"]},{\"name\":\"Error\",\"message\":\"Held Cargo check failed with exit 101\",\"stack\":[\"at <anonymous> (semio-source:/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🟦️.ts:43:15)\",\"at unknown\",\"at unknown\",\"at unknown\",\"at async holdHostGrantV1 (unknown)\",\"at processTicksAndRejections (native:7:39)\"]}]",
+     "Internal error: Frozen release Cargo preflight failed: Held Cargo check failed with exit 101 (reference 8c2e9220)",
+     "repository:command failed with exit code 1",
+     "build:neutral-child failed with exit code 1",
+     "repository:command failed with exit code 1",
+     "First failure (rustc) in semio-framework-value-derive: error: could not compile `semio-framework-value-derive` (lib) / Erster Fehler (rustc) in semio-framework-value-derive: error: could not compile `semio-framework-value-derive` (lib)",
+     "Run 20261220T213451511Z-85997-ufq6ed ended with exit code 1: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261220T213451511Z-85997-ufq6ed / Lauf 20261220T213451511Z-85997-ufq6ed endete mit Exit-Code 1: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261220T213451511Z-85997-ufq6ed",
+     "The repo install failed (exit status: 1); its last output follows. Fix it and retry, or set SEMIO_REPO_SELF_REINSTALL=off for the plain refusal. / Die Installation von repo ist fehlgeschlagen (exit status: 1); ihre letzte Ausgabe folgt. Beheben und erneut versuchen, oder SEMIO_REPO_SELF_REINSTALL=off für die einfache Ablehnung.",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/Users/ueli/Documents/semio: 23089 of 233752, inodes 236436520 of 242446011"
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "sender": null,
+    "stopReason": null,
+    "warden": null,
+    "seconds": null
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "error: could not compile `semio-framework-value-derive` (lib)",
+    "stoppedBy": null
+   }
+  },
+  {
+   "name": "g1-m03 R4: the line limit refusal",
+   "input": {
+    "lines": [
+     "[script] repository:command · Reading sources: 240/582 semio-framework-repo-cli · 1950 reads · 1485 files · 27674009 bytes",
+     "Rust crate semio-framework-repo-cli has 18714 active source lines before compilation. The limit is 18500.",
+     "repository:command failed with exit code 1",
+     "build:neutral-child failed with exit code 1",
+     "repository:command failed with exit code 1",
+     "Run 20261220T062213644Z-37672-wwov6p ended with exit code 1: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261220T062213644Z-37672-wwov6p / Lauf 20261220T062213644Z-37672-wwov6p endete mit Exit-Code 1: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261220T062213644Z-37672-wwov6p",
+     "The repo install failed (exit status: 1); its last output follows. Fix it and retry, or set SEMIO_REPO_SELF_REINSTALL=off for the plain refusal. / Die Installation von repo ist fehlgeschlagen (exit status: 1); ihre letzte Ausgabe folgt. Beheben und erneut versuchen, oder SEMIO_REPO_SELF_REINSTALL=off für die einfache Ablehnung.",
+     "Cause: Rust crate semio-framework-repo-cli has 18714 active source lines before compilation. The limit is 18500.",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/Users/ueli/Documents/semio: 25632 of 233752, inodes 262480600 of 268388548",
+     "/Users/ueli/Documents/semio/.cache/b/p/m: 24515 of 24575, inodes 251043640 of 251043649"
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "sender": null,
+    "stopReason": null,
+    "warden": null,
+    "seconds": null
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "Rust crate semio-framework-repo-cli has 18714 active source lines before compilation. The limit is 18500.",
+    "stoppedBy": null
+   }
+  },
+  {
+   "name": "g1-m11 R2: the green adoption refusal of the fault detail",
+   "input": {
+    "lines": [
+     "[green-heal] contract set 8a5942fed9f14b3a124be4c4: the claim ended without a usable generation; this install builds the generation itself / [green-heal] Vertragssatz 8a5942fed9f14b3a124be4c4: die Beanspruchung endete ohne nutzbare Generation; diese Installation baut die Generation selbst",
+     "[DATA] Fault detail / Fehlerdetail 32a542f3 [{\"name\":\"Error\",\"message\":\"[green] the live tree could not be promoted and no green generation of darwin-arm64 could be adopted (unrestorable); nothing is compiled from a tree that cannot be loaded\",\"stack\":[\"at requireGreenAdoptionV1 (semio-source:/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🟦️.ts:232:9)\",\"at <anonymous> (semio-source:/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts:248:11)\",\"at unknown\",\"at unknown\",\"at async withRegisteredExistingNativeImageReadV1 (unknown)\",\"at processTicksAndRejections (native:7:39)\"]}]",
+     "Internal error: [green] the live tree could not be promoted and no green generation of darwin-arm64 could be adopted (unrestorable); nothing is compiled from a tree that cannot be loaded (reference 32a542f3)",
+     "repository:command failed with exit code 1",
+     "build:neutral-child failed with exit code 1",
+     "repository:command failed with exit code 1",
+     "Run 20261221T024750441Z-95050-ynt2u1 ended with exit code 1: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261221T024750441Z-95050-ynt2u1 / Lauf 20261221T024750441Z-95050-ynt2u1 endete mit Exit-Code 1: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261221T024750441Z-95050-ynt2u1",
+     "The repo install failed (exit status: 1); its last output follows. Fix it and retry, or set SEMIO_REPO_SELF_REINSTALL=off for the plain refusal. / Die Installation von repo ist fehlgeschlagen (exit status: 1); ihre letzte Ausgabe folgt. Beheben und erneut versuchen, oder SEMIO_REPO_SELF_REINSTALL=off für die einfache Ablehnung.",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/Users/ueli/Documents/semio: 37225 of 233752, inodes 381189440 of 388038853",
+     "/Users/ueli/Documents/semio/.cache/b/g/m: 5533 of 6143, inodes 56660040 of 56660152",
+     "/Users/ueli/Documents/semio/.cache/b/p/m: 23701 of 24575, inodes 242707400 of 242708254"
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "sender": null,
+    "stopReason": null,
+    "warden": null,
+    "seconds": null
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "[green] the live tree could not be promoted and no green generation of darwin-arm64 could be adopted (unrestorable); nothing is compiled from a tree that cannot be loaded",
+    "stoppedBy": null
+   }
+  },
+  {
+   "name": "g1-m08: a Rust panic with its message on the next line, not the backtrace note",
+   "input": {
+    "lines": [
+     "Checked 111 packages in 53ms",
+     "Run 20261221T024523117Z-68903-yu9ouu ended with exit code 0: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261221T024523117Z-68903-yu9ouu / Lauf 20261221T024523117Z-68903-yu9ouu endete mit Exit-Code 0: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261221T024523117Z-68903-yu9ouu",
+     "thread 'main' (9681923) panicked at 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/📦️packages/🦀️rust/../../🔁️reinstall/🦀️.rs:46:52:",
+     "reinstall policy number",
+     "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+     "Cause: note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/Users/ueli/Documents/semio: 33412 of 233752, inodes 342148840 of 347079331",
+     "/Users/ueli/Documents/semio/.cache/b/d/m: 12005 of 27825, inodes 122935880 of 123397273",
+     "/Users/ueli/Documents/semio/.cache/b/g/m: 2022 of 6143, inodes 20715240 of 20736729",
+     "/Users/ueli/Documents/semio/.cache/b/l/m: 57 of 62, inodes 584000 of 584333",
+     "/Users/ueli/Documents/semio/.cache/b/o/m: 2038 of 2047, inodes 20878640 of 20878651",
+     "/Users/ueli/Documents/semio/.cache/b/p/m: 24502 of 24575, inodes 250903760 of 250903821",
+     "/Users/ueli/Documents/semio/.cache/b/r/m: 26527 of 28049, inodes 271645080 of 271710980",
+     "/Users/ueli/Documents/semio/.cache/b/t/m: 5754 of 8191, inodes 58926640 of 58997012"
+    ],
+    "exit": 101,
+    "signal": null,
+    "outcome": "stage-failed",
+    "sender": null,
+    "stopReason": null,
+    "warden": null,
+    "seconds": null
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "thread 'main' panicked at 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/📦️packages/🦀️rust/../../🔁️reinstall/🦀️.rs:46:52: reinstall policy number",
+    "stoppedBy": null
+   }
+  },
+  {
+   "name": "a full rustc log: the first specific error, not the umbrella lines after it",
+   "input": {
+    "lines": [
+     "   Compiling semio-framework-value v0.1.0",
+     "error[E0308]: mismatched types",
+     "  --> /w/a/b.rs:10:5",
+     "   |",
+     "10 |     let x: u8 = \"a\";",
+     "error[E0599]: no method named `sync` found for struct `Log` in the current scope",
+     "error: aborting due to 2 previous errors",
+     "error: could not compile `semio-framework-value` (lib) due to 2 previous errors"
+    ],
+    "exit": 101,
+    "signal": null,
+    "outcome": "stage-failed",
+    "sender": null,
+    "stopReason": null,
+    "warden": null,
+    "seconds": null
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "error[E0308]: mismatched types",
+    "stoppedBy": null,
+    "summary": "error[E0308]: mismatched types"
+   }
+  },
+  {
+   "name": "a warden cancel names the warden, its level and the megabytes",
+   "input": {
+    "lines": [
+     "stage workspace (process 4711) started 2026-12-20T17:00:00.000Z and watched by supervisor 4700 / Stufe workspace (Prozess 4711) gestartet 2026-12-20T17:00:00.000Z und von Aufseher 4700 überwacht",
+     "[script] build:neutral-child · Running the neutral build child",
+     "the stage process was ended by signal SIGTERM / Der Stufenprozess wurde durch das Signal SIGTERM beendet"
+    ],
+    "exit": null,
+    "signal": "SIGTERM",
+    "outcome": "interrupted",
+    "sender": "warden",
+    "stopReason": null,
+    "warden": {
+     "reason": "danger",
+     "megabytes": 71
+    },
+    "seconds": 509
+   },
+   "expected": {
+    "kind": "warden",
+    "firstError": null,
+    "stoppedBy": "warden",
+    "summary": "Stopped by the host warden (danger) last line: [script] build:neutral-child · Running the neutral build child",
+    "en": "stopped by the host warden (danger, 71 MB) after 509 s last line: [script] build:neutral-child · Running the neutral build child",
+    "de": "vom Host-Wächter gestoppt (danger, 71 MB) nach 509 s letzte Zeile: [script] build:neutral-child · Running the neutral build child"
+   }
+  },
+  {
+   "name": "a deadline stop is the timeout's",
+   "input": {
+    "lines": [
+     "Reading the project graph slice (412 s): waiting for host capacity (not enough free memory); 2 active grants, 1 queued requests;"
+    ],
+    "exit": null,
+    "signal": "SIGTERM",
+    "outcome": "stage-timeout",
+    "sender": "deadline",
+    "stopReason": "timeout",
+    "warden": null,
+    "seconds": 3600
+   },
+   "expected": {
+    "kind": "timeout",
+    "firstError": null,
+    "stoppedBy": "timeout",
+    "summary": "Stopped by the deadline while waiting: Reading the project graph slice: waiting for host capacity"
+   }
+  },
+  {
+   "name": "a cancel by the supervisor after an error names the cancel and the error",
+   "input": {
+    "lines": [
+     "error: task norm-din4108-rs:build failed (KNOWN-TEXT-ONE)",
+     "[script] still running"
+    ],
+    "exit": null,
+    "signal": "SIGTERM",
+    "outcome": "interrupted",
+    "sender": "supervisor",
+    "stopReason": "cancel",
+    "warden": null,
+    "seconds": 12
+   },
+   "expected": {
+    "kind": "cancelled",
+    "firstError": "error: task norm-din4108-rs:build failed (KNOWN-TEXT-ONE)",
+    "stoppedBy": "cancel",
+    "summary": "Cancelled after the error: error: task norm-din4108-rs:build failed (KNOWN-TEXT-ONE)",
+    "en": "cancelled after 12 s after the error: error: task norm-din4108-rs:build failed (KNOWN-TEXT-ONE)",
+    "de": "nach 12 s abgebrochen nach dem Fehler: error: task norm-din4108-rs:build failed (KNOWN-TEXT-ONE)"
+   }
+  },
+  {
+   "name": "a SIGKILL from outside the supervisor",
+   "input": {
+    "lines": [
+     "before the kill",
+     "the stage process was ended by signal SIGKILL / Der Stufenprozess wurde durch das Signal SIGKILL beendet"
+    ],
+    "exit": null,
+    "signal": "SIGKILL",
+    "outcome": "interrupted",
+    "sender": "outside",
+    "stopReason": null,
+    "warden": null,
+    "seconds": 3
+   },
+   "expected": {
+    "kind": "signal",
+    "firstError": null,
+    "stoppedBy": "outside",
+    "summary": "Ended from outside the supervisor (signal SIGKILL) last line: before the kill",
+    "en": "ended from outside the supervisor (signal SIGKILL) after 3 s last line: before the kill"
+   }
+  },
+  {
+   "name": "an exit without an error line names the exit and the last line that says something",
+   "input": {
+    "lines": [
+     "[script] repository:command · Reading sources: 591/594 semio-ui-tui-frame · 4920 reads",
+     "repository:command failed with exit code 1",
+     "Run 20261220T145340917Z-16968-fuql7t ended with exit code 1: output / Lauf"
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "sender": null,
+    "stopReason": null,
+    "warden": null,
+    "seconds": null
+   },
+   "expected": {
+    "kind": "exit",
+    "firstError": null,
+    "stoppedBy": null,
+    "en": "exit 1 after: [script] repository:command · Reading sources: 591/594 semio-ui-tui-frame · 4920 reads",
+    "de": "Exit 1 nach: [script] repository:command · Reading sources: 591/594 semio-ui-tui-frame · 4920 reads"
+   }
+  },
+  {
+   "name": "g1-m11 R7: a vanished stage process without exit and signal says so",
+   "input": {
+    "lines": [
+     "the process of the stage vanished without an exit status / der Prozess der Stufe verschwand ohne Exit-Status"
+    ],
+    "exit": null,
+    "signal": null,
+    "outcome": "stage-failed",
+    "sender": null,
+    "stopReason": null,
+    "warden": null,
+    "seconds": null
+   },
+   "expected": {
+    "kind": "exit",
+    "firstError": null,
+    "stoppedBy": null,
+    "summary": "Ended with no exit status after: the process of the stage vanished without an exit status",
+    "en": "no exit status after: the process of the stage vanished without an exit status"
+   }
+  },
+  {
+   "name": "ANSI colours never hide an error",
+   "input": {
+    "lines": [
+     "\u001b[31merror\u001b[0m: DEEP-CAUSE task"
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "sender": null,
+    "stopReason": null,
+    "warden": null,
+    "seconds": null
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "error: DEEP-CAUSE task",
+    "stoppedBy": null
+   }
+  }
+ ],
+ "pairs": [
+  {
+   "name": "two workers stalled in the same install wait are one blocker",
+   "first": 0,
+   "second": 1,
+   "same": true
+  },
+  {
+   "name": "two workers refused by the same receipt door are one blocker",
+   "first": 6,
+   "second": 7,
+   "same": true
+  },
+  {
+   "name": "two different compile errors are two blockers",
+   "first": 10,
+   "second": 15,
+   "same": false
+  },
+  {
+   "name": "a stall in a memory wait is not the install wait",
+   "first": 0,
+   "second": 2,
+   "same": false
+  }
+ ]
+}

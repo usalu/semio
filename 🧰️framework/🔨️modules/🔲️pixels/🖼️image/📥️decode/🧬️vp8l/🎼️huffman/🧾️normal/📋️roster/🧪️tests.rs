@@ -63,3 +63,37 @@
             match result { Err(error) => assert_eq!(actual, Err(error)), Ok(expected) => { assert!(actual.is_ok()); assert_eq!(output, expected); } }
         }
     }
+
+    #[test]
+    fn paged_normal_roster_matches_imageio() {
+        use semio_framework_value::paged::PagedBytes;
+        use super::super::PagedNormalPreludeCursor;
+        let payload = [0x2f,0,0,0,0,0,0x01,0x12,0x09,0x11,0xfd,0x0f];
+        let mut bytes = vec![0u8; 4110]; bytes[4094..4106].copy_from_slice(&payload);
+        let mut source = PagedBytes::<8192>::try_from_slice(&bytes).unwrap();
+        let grant = RetainedCloneGrant { maximum_items: 32, maximum_copy_bytes: 32768, maximum_capacity_bytes: 32768, maximum_release_bytes: 8192, maximum_depth: 64 };
+        let mut wallet = AuthoringWallet::new(grant, 1_000_000);
+        {
+            let base = 4094 * 8;
+            let (mut prelude, _) = wallet.run(grant, size_of::<PagedNormalPreludeCursor<'_,8192>>() as u64, |effect| PagedNormalPreludeCursor::admit(&source, base + 44, base + 96, 256, false, effect)).unwrap().unwrap().output.unwrap().unwrap().unwrap();
+            while prelude.outcome().is_none() { wallet.run(grant, prelude.work_demand().unwrap(), |effect| prelude.advance(false, effect)).unwrap().unwrap().output.unwrap().unwrap().unwrap(); }
+            let header = prelude.outcome().unwrap().unwrap();
+            let (mut meta, _) = wallet.run(grant, size_of::<Vp8lHuffman<'_>>() as u64, |effect| Vp8lHuffman::admit(prelude.meta_lengths().unwrap(), false, effect)).unwrap().unwrap().output.unwrap().unwrap().unwrap();
+            while !meta.ready() { wallet.run(grant, 2, |effect| meta.advance(false, effect)).unwrap().unwrap().output.unwrap().unwrap().unwrap(); }
+            let mut output = [0xffu8; 256];
+            let (mut cursor, _) = wallet.run(grant, 1, |effect| PagedNormalRosterCursor::admit(&source, header.end_bit, base + 96, &meta, &mut output, header.max_symbol as usize, false, effect)).unwrap().unwrap().output.unwrap().unwrap().unwrap();
+            let mut denied_source = false;
+            while cursor.outcome().is_none() {
+                if !denied_source && cursor.demand().unwrap().depth > 1 {
+                    let before = cursor.position_bits(); let denied = RetainedCloneGrant { maximum_depth: 1, ..grant };
+                    assert!(wallet.run(denied, 4, |effect| cursor.advance(false, effect)).unwrap().unwrap().output.unwrap().unwrap().is_none());
+                    assert_eq!(cursor.position_bits(), before); denied_source = true;
+                }
+                wallet.run(grant, cursor.work_demand().unwrap(), |effect| cursor.advance(false, effect)).unwrap().unwrap().output.unwrap().unwrap().unwrap();
+            }
+            assert!(denied_source);
+            let summary = cursor.outcome().unwrap().unwrap(); assert_eq!((summary.written, summary.tokens), (5, 3));
+            drop(cursor); assert_eq!(&output[..5], &[1,0,0,0,1]); assert!(output[5..].iter().all(|length| *length == 0));
+        }
+        while !source.cold_retire_page(usize::MAX).unwrap().terminal {}
+    }

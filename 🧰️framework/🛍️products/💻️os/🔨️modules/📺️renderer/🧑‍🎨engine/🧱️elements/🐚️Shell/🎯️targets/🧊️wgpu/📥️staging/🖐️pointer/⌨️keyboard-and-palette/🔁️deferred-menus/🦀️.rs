@@ -336,7 +336,7 @@ impl<'ctx> PointerCtx<'ctx> {
         self.as_session().sync_dock();
         let scope = self.settle.take_owed_refresh();
         let view_state = semio_renderer_wgpu_shell_session::LiveViewState(self.as_session().live_view_state(&session));
-        for kind in session.app.window_kinds.iter().filter(|kind| kind.surface_kind == ui_contract::SurfaceKind::Canvas2d) {
+        for kind in session.app.window_kinds.iter().filter(|kind| kind.surface_kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d) {
             self.plugins.admit_verified_draw_roster_instance(&program, &session.plugin_id, session.instance_id, &session.app, &kind.id, &kind.body_key);
         }
         let mut jobs = Vec::new();
@@ -349,7 +349,7 @@ impl<'ctx> PointerCtx<'ctx> {
                 let mut window_view = semio_renderer_wgpu_shell_session::LiveViewState(window_view);
                 #[cfg(not(target_arch = "wasm32"))]
                 semio_renderer_wgpu_shell_dock::advertise_native_scene_resources(&mut window_view, &window_id, &kind.body_key, kind.surface_kind, self.plugins.permits_draw_authored_raster_render(&program,&session.plugin_id,session.instance_id,&session.app,&kind.id,&kind.body_key));
-                let authored = kind.surface_kind == ui_contract::SurfaceKind::Canvas2d && self.plugins.permits_draw_authored_raster_render(&program, &session.plugin_id, session.instance_id, &session.app, &kind.id, &kind.body_key);
+                let authored = kind.surface_kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d && self.plugins.permits_draw_authored_raster_render(&program, &session.plugin_id, session.instance_id, &session.app, &kind.id, &kind.body_key);
                 jobs.push((window_id, kind.body_key.clone(), window_view, authored));
             }
         }
@@ -371,7 +371,7 @@ impl<'ctx> PointerCtx<'ctx> {
                 session.instance_id, jobs.len(), matches!(&scope, UiDirtyScope::Full)
             ));
         }
-        let authored_roster_component = session.app.window_kinds.iter().find(|kind| kind.surface_kind == ui_contract::SurfaceKind::Canvas2d && self.plugins.permits_draw_authored_raster_render(&program, &session.plugin_id, session.instance_id, &session.app, &kind.id, &kind.body_key)).and_then(|_| self.plugins.trusted_draw_roster_digest(session.instance_id));
+        let authored_roster_component = session.app.window_kinds.iter().find(|kind| kind.surface_kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d && self.plugins.permits_draw_authored_raster_render(&program, &session.plugin_id, session.instance_id, &session.app, &kind.id, &kind.body_key)).and_then(|_| self.plugins.trusted_draw_roster_digest(session.instance_id));
         self.settle.settle_pump.rendering = Some((scope, ShellDetached::spawn(render_refresh_detached(program, session.instance_id, authored_roster_component, jobs, sections, panel_view, view_state))));
     }
 

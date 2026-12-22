@@ -1,6 +1,7 @@
 /** 🖍️ Canvas2dHost layer paint: the JSON layer record, the layer colours and bounds, the rounded and bounds layer drawing, the board colour reader and the infinite grid. */
 import { type CanvasSceneNode } from "../🎨️paint/🟦️.ts";
-import { currentStylingAppearanceName, STYLING_BOARD_PALETTES, STYLING_METRICS, STYLING_STROKES } from "@semio-tech/ui-styling";
+import { STYLING_METRICS, STYLING_STROKES } from "@semio-tech/ui-styling";
+import { activeCanvasPalettes } from "../🖋️ink/🟦️.ts";
 import type { CanvasCamera } from "../📷️camera-math/🟦️.ts";
 
 //#region 🔖️Canvas2dHost
@@ -16,6 +17,12 @@ export type CanvasLayerRecord = CanvasSceneNode & {
   readonly releaseAfterMove?: boolean;
   /** 🧲️ The utility's left drag is previewed by the host alone (its shape): no press and no move reach the app, the one release carries the whole path. */
   readonly localDrag?: "rectangle" | "lasso";
+  /** ✏️ On the meta layer: a gesture is in progress, so Escape, Backspace and Tab belong to it. */
+  readonly gesture?: boolean;
+  /** 🔁️ On the meta layer: Tab has a target, so the focused drawing surface sends it as `gestureNext`. */
+  readonly gestureCycle?: boolean;
+  /** 💤️ On the meta layer: `false` says the app wants no pointer moves while the selection utility is armed, nothing is pressed and no gesture runs. */
+  readonly hover?: boolean;
   readonly localSelect?: boolean;
   readonly name?: string;
   readonly color?: string;
@@ -127,11 +134,10 @@ function boardChannelsToCss(channels: readonly number[]): string {
 
 /** 🌓️ Theme-aware canvas-2d surface paints — same board `rasterClear` / grid tokens as flow and infinite boards. */
 export function readCanvas2dSurfaceColors(): { readonly clear: string; readonly grid: string } {
-  const appearance = currentStylingAppearanceName();
-  const board = STYLING_BOARD_PALETTES[appearance];
+  const { board } = activeCanvasPalettes();
   return {
-    clear: boardChannelsToCss(board.rasterClear),
-    grid: boardChannelsToCss(board.gridMinorStroke),
+    clear: boardChannelsToCss(board.rasterClear!),
+    grid: boardChannelsToCss(board.gridMinorStroke!),
   };
 }
 

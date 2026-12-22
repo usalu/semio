@@ -28,9 +28,9 @@ fn source_fault_required(matches:bool,publishing:Option<JobPublicationKind>)->Re
 mod authority_tests;
 
 fn pay_export_work(effect: &mut RetainedAllocationEffect<'_>, work: u128) -> Result<(), ValueError> {
-    let units = u64::try_from(work).map_err(|_| ValueError::literal(ValueRefusalKind::WorkLimit, "Raster export work exceeds its ceiling"))?;
+    let units = u64::try_from(work).map_err(|_| ValueError::literal(ValueRefusalKind::WorkLimit, "raster.export.work-limit"))?;
     if units == 0 || effect.performed(units)? { return Ok(()); }
-    Err(ValueError::literal(ValueRefusalKind::WorkLimit, "Raster export work exceeds its ceiling"))
+    Err(ValueError::literal(ValueRefusalKind::WorkLimit, "raster.export.work-limit"))
 }
 use semio_plugin::{ArtifactMediaExportJobRequest,ArtifactReservedJob,ArtifactReservedToolJob,ArtifactToolPublicationContract,ArtifactToolPublicationLane,EditorApp,Fault,MediaClass,MediaForm,MediaType};
 use semio_plugin::app::{ArtifactMediaExportCompletion,ArtifactMediaExportCredit,ArtifactMediaExportResult,ArtifactOutputChunks,ArtifactSnapshotCloseLease};
@@ -43,7 +43,9 @@ const MEDIA_SCHEMA:&str="2d.image";
 thread_local!{static RASTER_EXPORT_DIAGNOSTIC_STEPS:std::cell::Cell<u64>=const{std::cell::Cell::new(0)};}
 
 pub const BASE64_INPUT_BYTES:usize=ArtifactOutputChunks::CHUNK_BYTES/4*3;
-pub const RASTER_IMAGE_EXPORT_CONTRACT:ToolExecutionContract=ToolExecutionContract::resumable(4096,4096,BASE64_INPUT_BYTES.div_ceil(3) as u64,ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES,2000,64,1);
+/// ⛽️ Compositing units one export turn may spend, matching the raster turn item grant.
+pub const RASTER_EXPORT_WORK_UNITS:u64=4096;
+pub const RASTER_IMAGE_EXPORT_CONTRACT:ToolExecutionContract=ToolExecutionContract::resumable(4096,4096,RASTER_EXPORT_WORK_UNITS,ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES,2000,64,1);
 
 pub fn base64_output_page(bytes:&[u8])->Result<Vec<u8>,String> {
     if bytes.len()>BASE64_INPUT_BYTES {return Err("raster.export-page-limit".into());}

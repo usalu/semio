@@ -63,5 +63,31 @@
     ],
     "received": false,
     "guarded": false
+  },
+  {
+    "name": "retained layout prototype",
+    "argv": [
+      "dev",
+      "playground",
+      "layout",
+      "react",
+      "prototype",
+      "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "received": false,
+    "guarded": false
+  },
+  {
+    "name": "fresh layout prototype",
+    "argv": [
+      "dev",
+      "playground",
+      "layout",
+      "react",
+      "prototype",
+      "--source-cut"
+    ],
+    "received": false,
+    "guarded": true
   }
 ]

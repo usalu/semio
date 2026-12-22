@@ -39,7 +39,7 @@ test("the admitted and the compiler runtime scope capture a command that satisfi
    expect(validateJsonSchemaSubset(schema.definitions.Command,command,schema),role+" validation problems").toEqual([]);
    expect(command.arguments).toHaveLength(2);expect(command.arguments[0]).toEndWith(command.loader+".loader.js");expect(command.arguments[1]).toBe(command.implementation);
    expect(hash(readFileSync(command.arguments[0]!,"utf8"))).toBe(command.loader);expect(hash(command.input)).toBe(command.implementation);
-   expect(Object.keys(command.environment)).toEqual(["BUN_RUNTIME_TRANSPILER_CACHE_PATH"]);
+   expect(Object.keys(command.environment)).toEqual(["BUN_RUNTIME_TRANSPILER_CACHE_PATH","SEMIO_CONTENTS_DIRECTORY"]);
   });
  }
 }),560000);

@@ -192,7 +192,7 @@ pub fn reduce(state: &ShellState, command: &ShellCommand, now_ms: u64) -> Result
             next.tree_open_states.insert(tree_id.clone(), *open);
         }
         ShellCommand::HydrateDockUi { dock } => {
-            next.dock_override = dock.as_ref().and_then(|d| d.layout.clone());
+            next.dock_override = dock.as_ref().and_then(|d| d.dock.clone());
             if let Some(d) = dock {
                 next.panels_visible = d.panels_visible.clone();
             }
@@ -251,6 +251,8 @@ pub fn reduce(state: &ShellState, command: &ShellCommand, now_ms: u64) -> Result
             require_non_empty(key, "key")?;
             if !next.introduction_auto_started_keys.iter().any(|k| k == key) {
                 next.introduction_auto_started_keys.push(key.clone());
+                next.introduction_step_index = Some(0);
+                next.introduction_completed_interactions.clear();
             }
         }
         ShellCommand::SetIntroductionStep { step_index } => {
@@ -291,6 +293,16 @@ pub fn reduce(state: &ShellState, command: &ShellCommand, now_ms: u64) -> Result
             next.active_tutorial_id = tutorial_id.clone();
         }
 
+        ShellCommand::SetUiLocale { locale } => {
+            next.ui_locale = Some(*locale);
+        }
+        ShellCommand::SetUiThemeId { theme_id } => {
+            require_non_empty(theme_id, "theme_id")?;
+            next.ui_theme_id = Some(theme_id.clone());
+        }
+        ShellCommand::SetUiAppearance { appearance } => {
+            next.ui_appearance = Some(*appearance);
+        }
         ShellCommand::SetUiDriverDraft { draft } => {
             next.ui_driver_draft = draft.clone();
         }
@@ -340,6 +352,16 @@ pub fn reduce(state: &ShellState, command: &ShellCommand, now_ms: u64) -> Result
                 }
             }
             next.selected_conflict_id = conflict_id.clone();
+        }
+        ShellCommand::ResolveConflict { conflict_id, .. } => {
+            require_non_empty(conflict_id, "conflict_id")?;
+            if !next.conflicts.iter().any(|c| &c.conflict_id == conflict_id) {
+                return Err(ShellError::UnknownConflict { conflict_id: conflict_id.clone() });
+            }
+            next.conflicts.retain(|c| &c.conflict_id != conflict_id);
+            if next.selected_conflict_id.as_deref() == Some(conflict_id.as_str()) {
+                next.selected_conflict_id = None;
+            }
         }
 
         ShellCommand::SetStorageScope { scope } => {

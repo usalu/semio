@@ -55,6 +55,7 @@ pub(super) async fn arm_transaction_publication<PA: PluginApp>(
             protocol::AppCommand::TransactionCommit { .. } => arm_transaction_commit(runtime, instance_id, authority, frames, flags, command).await,
             protocol::AppCommand::TransactionUndo { .. } => arm_transaction_undo(runtime, instance_id, authority, frames, flags, command).await,
             protocol::AppCommand::TransactionRedo { .. } => arm_transaction_redo(runtime, instance_id, authority, frames, flags, command).await,
+            protocol::AppCommand::ApplyViewOps { .. } => arm_apply_view_ops(runtime, instance_id, authority, frames, flags, command).await,
             _ => unreachable!("only transaction publication commands borrow identity work"),
         }
     };
@@ -63,6 +64,32 @@ pub(super) async fn arm_transaction_publication<PA: PluginApp>(
     } else {
         publish(identity).await
     }
+}
+
+/// 🪟️ Applies the previewed view lanes of a committed agent verb.
+pub(super) async fn arm_apply_view_ops<PA: PluginApp>(
+    runtime: &PluginRuntime<PA>,
+    instance_id: u32,
+    identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,
+    frames: &mut Vec<protocol::AppFrame>,
+    flags: &mut ExchangeFlags,
+    command: &mut protocol::AppCommand,
+) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+    let protocol::AppCommand::ApplyViewOps { seq, held, config_ops, draft_ops } = command else { unreachable!("arm_apply_view_ops is dispatched only for its own command") };
+    let (seq, held)=(*seq, *held);
+    let meta = ActionMeta { expected_document_revision:None, actor: instance_actor(runtime, instance_id).await?.into(), instance_id, view_state: None };
+    let outcome = with_instances_mut(runtime, |list| {
+        let mut instance = find_instance(list, instance_id)?;
+        ::semio_framework_async::poll::resolve_ready(instance.app.apply_view_ops(held, std::mem::take(config_ops), std::mem::take(draft_ops), &meta, identity))
+    });
+    match outcome.await {
+        Ok(()) => {
+            flags.mutated = true;
+            frames.push(protocol::AppFrame::Done { in_reply_to: seq });
+        }
+        Err(fault) => push_app_fault(frames, Some(seq), fault).await,
+    }
+    Ok(())
 }
 
 /// 💾️ Commits a prepared transaction.

@@ -132,3 +132,17 @@ fn reopen_above_the_former_ceiling_matches_the_language_neutral_law() {
     let tight = DocumentArchiveIngressLimits { pack_bytes: pack.len() - 1, ..limits };
     assert_eq!(reopen(&archive, digest, tight, None, None), Outcome::Refused);
 }
+
+#[test]
+fn folder_identity_keeps_the_exact_document_and_witness() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("identity.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let pair = |key: &str| (row[key][0].as_u64().unwrap(), row[key][1].as_u64().unwrap());
+        let identity = FolderDocumentIdentity::from_label(row["label"].as_str().unwrap(), pair("witness")).unwrap();
+        let matches = identity.matches(row["probe"].as_str().unwrap()) && identity.matches_witness(Some(pair("other")));
+        assert_eq!(matches, row["matches"].as_bool().unwrap());
+        assert!(!identity.matches_witness(None));
+    }
+    assert!(FolderDocumentIdentity::from_label("", (7, 9)).is_none());
+    assert!(FolderDocumentIdentity::from_label("invalid\nname", (7, 9)).is_none());
+}

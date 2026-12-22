@@ -5,7 +5,7 @@
     "items": 0,
     "work": 1,
     "neededItems": 1,
-    "neededWork": 1
+    "neededWork": "slot-bytes-plus-one"
   },
   {
     "name": "prepare-no-items",
@@ -16,19 +16,27 @@
     "neededWork": 1
   },
   {
-    "name": "parser-one-item",
+    "name": "lease-no-items",
     "turns": 2,
-    "items": 1,
-    "work": 2,
-    "neededItems": 2,
-    "neededWork": 2
+    "items": 0,
+    "work": 1,
+    "neededItems": 1,
+    "neededWork": 1
   },
   {
-    "name": "parser-one-work",
-    "turns": 2,
-    "items": 2,
+    "name": "parser-no-items",
+    "turns": 3,
+    "items": 0,
     "work": 1,
-    "neededItems": 2,
-    "neededWork": 2
+    "neededItems": 1,
+    "neededWork": 1
+  },
+  {
+    "name": "parser-no-work",
+    "turns": 3,
+    "items": 1,
+    "work": 0,
+    "neededItems": 1,
+    "neededWork": 1
   }
 ]

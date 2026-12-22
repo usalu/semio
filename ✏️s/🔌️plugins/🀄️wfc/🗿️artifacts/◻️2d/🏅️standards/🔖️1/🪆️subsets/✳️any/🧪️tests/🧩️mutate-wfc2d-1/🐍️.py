@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""🀄️ An INDEPENDENT second implementation of the `s.wfc.wfc2d` document and its twenty typed
+"""🀄️ An INDEPENDENT second implementation of the `s.wfc.wfc2d` document and its twenty-two typed
 mutations, in Python, serving as this case's differential oracle.
 
 **Why a second implementation and not a third-party library.** A `wfc2d` document is the INPUT to a
@@ -12,15 +12,15 @@ carrier shape.
 
 **What it was written from.**
 
-* `🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json` — the six members of the snapshot.
-* `…/🧬️schema/🧬️mutations/🔣️.json` — the twenty externally tagged payload shapes.
+* `🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json` — the seven members of the snapshot.
+* `…/🧬️schema/🧬️mutations/🔣️.json` — the twenty-two externally tagged payload shapes.
 * the twenty-one committed `(before, mutation, diff, outcome, after)` quintets, for the verbs, their
   argument lists, and the four things only they state: that this subset tags its mutations
   EXTERNALLY (`{"CreateSlot": {…}}`, a PascalCase variant name as the single key); that every create
   inserts at the CANONICAL ASCENDING-`id` position rather than at the end, which is what makes a
   create/delete pair point-invertible; that `delete-slot` cascades into the edges naming the slot and
-  `delete-tile` cascades into BOTH the rules naming the tile and the slot pins holding it, each
-  saying so with one `info`-level `mutation.cascade`; and that a diff is TOTAL — every lane is an
+  `delete-tile` cascades into the rules naming the tile, the slot pins holding it and the slot
+  restrictions allowing it, each saying so with one `info`-level `mutation.cascade`; and that a diff is TOTAL — every lane is an
   explicit key, an untouched one carrying `null` or `[]`, never an omitted key.
 
 **No Rust was read to write this.** Run it directly (`python3 🐍️.py`) to replay every committed
@@ -31,6 +31,7 @@ quintet under this subset's `🧫️fixtures/🧬️mutations/` tree; it exits n
 from __future__ import annotations
 
 import copy
+import itertools
 import json
 import math
 import pathlib
@@ -41,7 +42,7 @@ import sys
 
 
 # region 🔖️Vocabulary
-MEMBERS = ("schema", "seed", "slots", "edges", "tiles", "rules")
+MEMBERS = ("schema", "seed", "solver", "slots", "edges", "tiles", "rules")
 """🗂️ The members the snapshot declares — and the cross-language projection."""
 
 KINDS = (
@@ -65,6 +66,8 @@ KINDS = (
     "change-tile-label",
     "change-rule",
     "change-edge-relation",
+    "change-solver",
+    "restrict-slot",
 )
 """🏷️ Every kind the catalog declares, in its declared order — also the binary tag order."""
 
@@ -72,7 +75,7 @@ COLLECTIONS = {"slots": "slots", "edges": "edges", "tiles": "tiles", "rules": "r
 """🗃️ The four ordered id-keyed collections, each with its own removed/added/patched diff rows."""
 
 PATCH_FIELDS = {
-    "slots": (("x", False), ("y", False), ("width", False), ("height", False), ("pinnedTileId", True)),
+    "slots": (("x", False), ("y", False), ("width", False), ("height", False), ("pinnedTileId", True), ("allowedTileIds", False)),
     "edges": (("fromSlotId", False), ("toSlotId", False), ("relation", False)),
     "tiles": (("weight", False), ("media", False), ("label", True)),
     "rules": (("tileAId", False), ("tileBId", False), ("allowed", False), ("relation", True)),
@@ -85,7 +88,7 @@ def rows(removed=None, added=None, patched=None):
     return {"removed": removed or [], "added": added or [], "patched": patched or []}
 
 
-EMPTY_DIFF = {"schema": None, "seed": None, "slots": rows(), "edges": rows(), "tiles": rows(), "rules": rows()}
+EMPTY_DIFF = {"schema": None, "seed": None, "solver": None, "slots": rows(), "edges": rows(), "tiles": rows(), "rules": rows()}
 """🔺️ A diff is TOTAL: every lane is present, an untouched one empty."""
 
 
@@ -143,6 +146,23 @@ def distinct(identifiers):
     return len(identifiers) > 0 and len(set(identifiers)) == len(identifiers)
 
 
+def canonical(identifiers):
+    """🧮️ The canonical form of an allowed tile list: ascending and unique."""
+    return sorted(set(identifiers))
+
+
+def solver_refused(solver):
+    """🛂️ The solver settings invariant: a positive attempt count and restart parameters that match the schedule."""
+    kind, base, factor = solver["restart"]["kind"], solver["restart"].get("base"), solver["restart"].get("factor")
+    if solver["maxAttempts"] < 1 or (base is not None and base < 1):
+        return True
+    if kind == "never":
+        return base is not None or factor is not None
+    if kind == "geometric":
+        return base is None or factor is None or not factor > 1
+    return base is None or factor is not None
+
+
 def finite(*values):
     return all(isinstance(value, (int, float)) and math.isfinite(value) for value in values)
 
@@ -182,6 +202,11 @@ def legacy_mutate(document, mutation):
         if not moved:
             return diff_of(), partial(missing) + [{"level": "warning", "code": "mutation.no-op"}]
         return diff_of(slots=rows(patched=moved)), partial(missing)
+    if variant == "ChangeSolver":
+        solver = payload["solver"]
+        if solver_refused(solver):
+            return refuse("fatal", "mutation.invariant")
+        return noop() if document["solver"] == solver else (diff_of(solver=solver), [])
     if variant == "ChangeSeed":
         return noop() if document["seed"] == payload["seed"] else (diff_of(seed=payload["seed"]), [])
     if variant == "CreateSlot":
@@ -192,7 +217,11 @@ def legacy_mutate(document, mutation):
             return refuse("fatal", "mutation.invariant")
         if "pinnedTileId" in slot and find(document["tiles"], slot["pinnedTileId"])[0] == -1:
             return refuse("fatal", "mutation.invariant")
-        return diff_of(slots=rows(added=[slot])), []
+        allowed = canonical(slot.get("allowedTileIds", []))
+        if any(find(document["tiles"], tile_id)[0] == -1 for tile_id in allowed):
+            return refuse("fatal", "mutation.invariant")
+        added = {name: value for name, value in slot.items() if name != "allowedTileIds"}
+        return diff_of(slots=rows(added=[{**added, **({"allowedTileIds": allowed} if allowed else {})}])), []
     if variant == "DeleteSlot":
         identifier = payload["id"]
         if find(document["slots"], identifier)[0] == -1:
@@ -239,6 +268,16 @@ def legacy_mutate(document, mutation):
         if slot.get("pinnedTileId") == payload["tileId"]:
             return noop()
         return diff_of(slots=rows(patched=[patch("slots", slot["id"], pinnedTileId=payload["tileId"])])), []
+    if variant == "RestrictSlot":
+        index, slot = find(document["slots"], payload["id"])
+        if index == -1:
+            return refuse("error", "mutation.target-missing")
+        allowed = canonical(payload["tileIds"])
+        if any(find(document["tiles"], tile_id)[0] == -1 for tile_id in allowed):
+            return refuse("fatal", "mutation.invariant")
+        if slot.get("allowedTileIds", []) == allowed:
+            return noop()
+        return diff_of(slots=rows(patched=[patch("slots", slot["id"], allowedTileIds=allowed)])), []
     if variant == "UnpinSlot":
         index, slot = find(document["slots"], payload["id"])
         if index == -1:
@@ -258,7 +297,15 @@ def legacy_mutate(document, mutation):
         if find(document["tiles"], identifier)[0] == -1:
             return refuse("error", "mutation.target-missing")
         orphaned = [rule["id"] for rule in document["rules"] if identifier in (rule["tileAId"], rule["tileBId"])]
-        released = [patch("slots", slot["id"], pinnedTileId=None) for slot in document["slots"] if slot.get("pinnedTileId") == identifier]
+        released = []
+        for slot in document["slots"]:
+            fields = {}
+            if slot.get("pinnedTileId") == identifier:
+                fields["pinnedTileId"] = None
+            if identifier in slot.get("allowedTileIds", []):
+                fields["allowedTileIds"] = [tile_id for tile_id in slot["allowedTileIds"] if tile_id != identifier]
+            if fields:
+                released.append(patch("slots", slot["id"], **fields))
         messages = [] if not orphaned and not released else [{"level": "info", "code": "mutation.cascade"}]
         return diff_of(tiles=rows(removed=[identifier]), rules=rows(removed=orphaned), slots=rows(patched=released)), messages
     if variant == "ChangeTileWeight":
@@ -385,6 +432,8 @@ def apply_collection(base, delta, collection):
                     row.pop(name, None)
                 else:
                     row[name] = value["value"]
+            elif name == "allowedTileIds" and not value:
+                row.pop(name, None)
             else:
                 row[name] = value
         result[at] = row
@@ -398,6 +447,8 @@ def apply_diff(document, diff):
         result["schema"] = diff["schema"]
     if diff["seed"] is not None:
         result["seed"] = diff["seed"]
+    if diff["solver"] is not None:
+        result["solver"] = diff["solver"]
     for member in COLLECTIONS:
         result[member] = apply_collection(result[member], diff[member], member)
     return result
@@ -418,6 +469,11 @@ def inverse(document, mutation):
         moved = [slot for slot in document["slots"] if any(position["id"] == slot["id"] and (position["x"], position["y"]) != (slot["x"], slot["y"]) for position in requested)]
         positions = [{"id": slot["id"], "x": slot["x"], "y": slot["y"]} for slot in moved]
         return [{"SetSlotPositions": {"positions": positions}}] if positions else []
+    if variant == "ChangeSolver":
+        return [{"ChangeSolver": {"solver": document["solver"]}}]
+    if variant == "RestrictSlot":
+        _, slot = find(document["slots"], payload["id"])
+        return [] if slot is None else [{"RestrictSlot": {"id": slot["id"], "tileIds": slot.get("allowedTileIds", [])}}]
     if variant == "ChangeSeed":
         return [{"ChangeSeed": {"seed": document["seed"]}}]
     if variant == "CreateSlot":
@@ -461,6 +517,7 @@ def inverse(document, mutation):
         steps = [{"CreateTile": {"tile": tile}}]
         steps += [{"CreateRule": {"rule": rule}} for rule in document["rules"] if identifier in (rule["tileAId"], rule["tileBId"])]
         steps += [{"PinSlot": {"id": slot["id"], "tileId": identifier}} for slot in document["slots"] if slot.get("pinnedTileId") == identifier]
+        steps += [{"RestrictSlot": {"id": slot["id"], "tileIds": slot["allowedTileIds"]}} for slot in document["slots"] if identifier in slot.get("allowedTileIds", [])]
         return steps
     if variant == "ChangeTileWeight":
         _, tile = find(document["tiles"], payload["tileId"])
@@ -553,10 +610,38 @@ def adapter():
 
 # region 🔖️Replay
 FIXTURES = pathlib.Path(__file__).resolve().parents[1] / "🧫️fixtures" / "🧬️mutations"
+SOLVES = FIXTURES.parent / "🚧️restricted-solve" / "🔣️.json"
 
 
 def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def solutions(document):
+    """🧮️ Every complete assignment the restrictions, pins and deny rules admit, by exhaustive enumeration."""
+    slots, tiles = document["slots"], [tile["id"] for tile in document["tiles"]]
+    domains = [[tile for tile in tiles if tile in (slot.get("allowedTileIds") or tiles) and tile == slot.get("pinnedTileId", tile)] for slot in slots]
+    denied = [(rule["tileAId"], rule["tileBId"], rule.get("relation")) for rule in document["rules"] if not rule["allowed"]]
+    for choice in itertools.product(*domains):
+        assigned = {slot["id"]: tile for slot, tile in zip(slots, choice)}
+        pairs = [(assigned[edge["fromSlotId"]], assigned[edge["toSlotId"]], edge["relation"]) for edge in document["edges"]]
+        if not any({a, b} == {left, right} and relation in (None, name) for left, right, name in pairs for a, b, relation in denied):
+            yield assigned
+
+
+def replay_solves():
+    """🚧️ Holds every restricted-solve case to the single assignment brute force finds, or to none."""
+    fixture = read(SOLVES)
+    problems = []
+    for case in fixture["cases"]:
+        document = copy.deepcopy(fixture["snapshot"])
+        for slot in document["slots"]:
+            if slot["id"] in case["allowedTileIds"]:
+                slot["allowedTileIds"] = case["allowedTileIds"][slot["id"]]
+        found = list(solutions(document))
+        if found != ([] if case["assignments"] is None else [case["assignments"]]):
+            problems.append(f"restricted solve {case['name']!r}: brute force finds {found}")
+    return problems
 
 
 def replay():
@@ -601,7 +686,7 @@ def replay():
 
 
 def main():
-    problems = replay()
+    problems = replay() + replay_solves()
     for problem in problems:
         print(f"✗ {problem}")
     print(f"{'✗' if problems else '✓'} wfc2d oracle: {len(KINDS)} kinds, {len(problems)} divergence(s)")

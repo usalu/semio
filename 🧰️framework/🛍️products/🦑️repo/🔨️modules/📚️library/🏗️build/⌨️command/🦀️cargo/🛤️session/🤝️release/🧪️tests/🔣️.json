@@ -1,0 +1,70 @@
+[
+  {
+    "name": "check then build, checkpointed around each",
+    "failingCheckpoint": null,
+    "failingPhase": null,
+    "code": null,
+    "calls": [
+      "checkpoint",
+      "check",
+      "checkpoint",
+      "build",
+      "checkpoint"
+    ]
+  },
+  {
+    "name": "a refused admission runs nothing",
+    "failingCheckpoint": 1,
+    "failingPhase": null,
+    "code": 7,
+    "calls": [
+      "checkpoint"
+    ]
+  },
+  {
+    "name": "a failed check never builds",
+    "failingCheckpoint": null,
+    "failingPhase": "check",
+    "code": 101,
+    "calls": [
+      "checkpoint",
+      "check"
+    ]
+  },
+  {
+    "name": "a change seen after the check never builds",
+    "failingCheckpoint": 2,
+    "failingPhase": null,
+    "code": 7,
+    "calls": [
+      "checkpoint",
+      "check",
+      "checkpoint"
+    ]
+  },
+  {
+    "name": "a failed build is the result",
+    "failingCheckpoint": null,
+    "failingPhase": "build",
+    "code": 101,
+    "calls": [
+      "checkpoint",
+      "check",
+      "checkpoint",
+      "build"
+    ]
+  },
+  {
+    "name": "a change seen after the build refuses the artifacts",
+    "failingCheckpoint": 3,
+    "failingPhase": null,
+    "code": 7,
+    "calls": [
+      "checkpoint",
+      "check",
+      "checkpoint",
+      "build",
+      "checkpoint"
+    ]
+  }
+]

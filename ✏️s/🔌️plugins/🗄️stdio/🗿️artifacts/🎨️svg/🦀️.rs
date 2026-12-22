@@ -79,7 +79,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
         .schema(standards::v1_1::subsets::base::schema::svg_artifact_schema_descriptor())
         .formats(formats)
         .schema_documents(semio_framework_schema_registry::ScopeSchemaExports { scope: "s.stdio.svg", exports: &[semio_framework_schema_registry::SchemaExport { id: "xml-document", leaves: semio_s_artifact_stdio_xml::schema::XML_DOCUMENT_SCHEMA_LEAVES }] })
-        .inferences([standards::v1_1::subsets::base::schema::inferences::svg_artifact_inference_descriptor()])
+        .snapshot_inference::<standards::v1_1::subsets::base::schema::inferences::SvgInference, _>(standards::v1_1::subsets::base::schema::inferences::svg_artifact_inference_descriptor())
         .composers(io_registry::v1_1::entries())
         .subset_validators(declared_subset_validators())
         .languages(pilot_languages())

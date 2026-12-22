@@ -55670,13 +55670,9 @@ dependencies = [
  "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin",
- "semio-s-artifact-stdio-bmp",
- "semio-s-artifact-stdio-gif",
- "semio-s-artifact-stdio-jpg",
  "semio-s-artifact-stdio-png",
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-image",
- "semio-s-artifact-stdio-tiff",
 ]
 
 [[package]]
@@ -55688,13 +55684,9 @@ dependencies = [
  "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin",
- "semio-s-artifact-stdio-bmp",
- "semio-s-artifact-stdio-gif",
- "semio-s-artifact-stdio-jpg",
  "semio-s-artifact-stdio-png",
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-image",
- "semio-s-artifact-stdio-tiff",
 ]
 
 [[package]]

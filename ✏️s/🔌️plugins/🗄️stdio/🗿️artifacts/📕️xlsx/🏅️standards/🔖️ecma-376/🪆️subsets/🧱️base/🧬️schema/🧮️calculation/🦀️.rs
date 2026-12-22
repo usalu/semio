@@ -642,7 +642,7 @@ impl<'a> Calc<'a> {
                 for value in values { if let Val::Num(number) = literal_value(value)? { result = fold(result, number); } }
                 continue;
             }
-            if let Some(expression @ Expr::Call(name, _)) = argument && is_shaped_worksheet_function(name) {
+            if let Some(expression @ Expr::Call(..)) = argument.as_ref().filter(|expr| matches!(expr, Expr::Call(name, _) if is_shaped_worksheet_function(name))) {
                 let (_, _, values) = array_calculation::worksheet_array_values(self, home, expression)?;
                 for value in values {
                     if let Val::Num(number) = value? { result = fold(result, number); }
@@ -1061,13 +1061,13 @@ pub fn numeric_scalar_unary(percent: bool, value: NumericScalar) -> Result<f64, 
 }
 
 /// 🔢 Applies the workbook calculator's scalar decimal rounding without allocation.
-pub(super) fn numeric_scalar_round(mode: &str, number: f64, digits: f64) -> Result<f64, NumericScalarFailure> {
+pub(crate) fn numeric_scalar_round(mode: &str, number: f64, digits: f64) -> Result<f64, NumericScalarFailure> {
     let mode = match mode { "ROUND" => numeric::Rounding::Nearest, "ROUNDUP" => numeric::Rounding::AwayFromZero, "ROUNDDOWN" => numeric::Rounding::TowardZero, _ => return Err(NumericScalarFailure::Unsupported) };
     numeric_scalar_result(finite(numeric::decimal_round(number, digits, mode)))
 }
 
 /// 🧮️ Applies the workbook calculator's allocation-free scalar functions.
-pub(super) fn numeric_scalar_function(name: &str, values: &[f64]) -> Result<f64, NumericScalarFailure> {
+pub(crate) fn numeric_scalar_function(name: &str, values: &[f64]) -> Result<f64, NumericScalarFailure> {
     numeric_scalar_result(if matches!(name, "ERF" | "ERF.PRECISE" | "ERFC" | "ERFC.PRECISE" | "PHI" | "GAUSS") { distributions::error_function(name, values) } else { numeric::scalar_function(name, values) })
 }
 
@@ -1085,10 +1085,10 @@ fn median_numeric(numbers: &mut [f64]) -> Eval<Val> {
 }
 
 /// 🔢 Applies the calculator's fused sum-of-squares step.
-pub(super) fn numeric_scalar_sumsq(sum: f64, value: f64) -> Result<f64, NumericScalarFailure> { numeric_scalar_result(finite(sumsq_step(sum, value))) }
+pub(crate) fn numeric_scalar_sumsq(sum: f64, value: f64) -> Result<f64, NumericScalarFailure> { numeric_scalar_result(finite(sumsq_step(sum, value))) }
 
 /// 📊️ Selects the calculator's median from caller-owned numbers.
-pub(super) fn numeric_scalar_median(numbers: &mut [f64]) -> Result<f64, NumericScalarFailure> { numeric_scalar_result(median_numeric(numbers)) }
+pub(crate) fn numeric_scalar_median(numbers: &mut [f64]) -> Result<f64, NumericScalarFailure> { numeric_scalar_result(median_numeric(numbers)) }
 
 fn compare_value(operator: &str, left: Val, right: Val) -> Eval<Val> {
     let ordering = compare(&left, &right);

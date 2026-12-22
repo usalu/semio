@@ -1,11 +1,18 @@
 """🐍️ Independent oracle of the seed's registry authority projection: Python's own JSON parser, never the Rust or JavaScript code under test.
 
-`python3 -I 🐍️oracle.py --check` fails when the shared vectors in `🔣️.json` differ from what this file computes; `--write` regenerates them.
+`python3 -I 🐍️oracle.py` fails with the diff when the shared vectors in `🔣️.json` differ from what this file computes; `SEMIO_FIXTURES_UPDATE=1` regenerates them.
 """
 
 import json
 import sys
 from pathlib import Path
+import importlib.util
+import pathlib
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixtures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixtures)
 
 DEPTH = 32
 HERE = Path(__file__).resolve().parent
@@ -174,11 +181,10 @@ def cases():
 def main():
     fixture = HERE / "🔣️.json"
     expected = json.dumps(cases(), ensure_ascii=False, indent=2) + "\n"
-    if "--write" in sys.argv:
-        fixture.write_text(expected, encoding="utf-8")
-        return 0
-    if fixture.read_text(encoding="utf-8") != expected:
-        print("The authority vectors differ from the Python oracle.", file=sys.stderr)
+    try:
+        fixtures.expect_fixture(fixture, expected)
+    except fixtures.FixtureMismatch as mismatch:
+        print(mismatch, file=sys.stderr)
         return 1
     return 0
 

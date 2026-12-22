@@ -1,0 +1,6 @@
+[
+  {"name": "bounded-per-stream", "limit": 4, "stdout": ["abc", "defgh"], "stderr": ["12", "345"], "expected": "efgh2345"},
+  {"name": "short-empty-error", "limit": 8, "stdout": ["tokens ready"], "stderr": [], "expected": "ns ready"},
+  {"name": "discarded", "limit": 0, "stdout": ["123"], "stderr": ["456"], "expected": ""},
+  {"name": "many-small-chunks", "limit": 5, "stdout": ["1234", "5", "67", "8"], "stderr": ["abc", "de", "f"], "expected": "45678bcdef"}
+]

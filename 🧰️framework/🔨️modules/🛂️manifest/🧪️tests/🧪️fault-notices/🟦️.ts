@@ -15,7 +15,9 @@ const ajv = semioSchemaAjvV1({ allErrors: true });
 ajv.addSchema(toolRunSchema);
 const validateTable = ajv.getSchema(`${MANIFEST_SCHEMA}#/$defs/FaultNoticeTable`)!;
 const tables = fixture.tables as unknown as readonly { readonly id: string; readonly schemaValid: boolean; readonly notices: readonly FaultNoticeDefinition[]; readonly errors: readonly FaultNoticeError[] }[];
-const appNotices = tables.find((table) => table.id === fixture.appNotices)!.notices;
+const noticesOf = (id: string): readonly FaultNoticeDefinition[] => tables.find((table) => table.id === id)!.notices;
+const appNotices = noticesOf(fixture.appNotices);
+const publishedNotices = [...appNotices, ...noticesOf("carried table")];
 
 /** 🌍️ One i18next instance per terminology namespace whose resources are the framework rows and the app notices. */
 const oracle = i18next.createInstance();
@@ -28,7 +30,7 @@ await oracle.init({
   keySeparator: false,
   nsSeparator: false,
   interpolation: { prefix: "{", suffix: "}", escapeValue: false },
-  resources: Object.fromEntries(SHELL_LOCALES.map((locale) => [locale, Object.fromEntries(SHELL_TERMINOLOGIES.map((terminology) => [terminology, Object.fromEntries([...HISTORY_NOTICE_LABELS.map((row) => [row.code, row[locale]]), ...FRAMEWORK_FAULT_NOTICE_LABELS.map((row) => [row.code, row[locale]]), ...appNotices.map((notice) => [notice.code, notice.label[terminology][locale]])])]))])),
+  resources: Object.fromEntries(SHELL_LOCALES.map((locale) => [locale, Object.fromEntries(SHELL_TERMINOLOGIES.map((terminology) => [terminology, Object.fromEntries([...HISTORY_NOTICE_LABELS.map((row) => [row.code, row[locale]]), ...FRAMEWORK_FAULT_NOTICE_LABELS.map((row) => [row.code, row[locale]]), ...publishedNotices.map((notice) => [notice.code, notice.label[terminology][locale]])])]))])),
 });
 
 const translate = oracle.t.bind(oracle) as unknown as (key: string, options: Readonly<Record<string, unknown>>) => string;
@@ -49,10 +51,10 @@ describe("📢️ app fault notices", () => {
 
   test("every fault resolves to its corpus notice, framework first, and i18next fills the same text", () => {
     for (const row of fixture.resolutions) {
-      const fault = row.fault as { readonly code: string; readonly causes?: readonly { readonly code: string }[]; readonly params?: Readonly<Record<string, string>> };
+      const fault = row.fault as { readonly code: string; readonly message?: string; readonly causes?: readonly { readonly code: string }[]; readonly params?: Readonly<Record<string, string>> };
       const terminology = row.terminology as ShellTerminology;
       const locale = row.locale as ShellLocale;
-      const actual = faultNotice(fault, appNotices, terminology, locale);
+      const actual = faultNotice(fault, "appNotices" in row ? noticesOf(row.appNotices as string) : appNotices, terminology, locale);
       expect(actual, row.id).toEqual(row.expected);
       if (actual !== null) expect(translate(actual.code, { lng: locale, ns: terminology, replace: fault.params ?? {} }), `${row.id} (i18next)`).toBe(actual.text);
     }

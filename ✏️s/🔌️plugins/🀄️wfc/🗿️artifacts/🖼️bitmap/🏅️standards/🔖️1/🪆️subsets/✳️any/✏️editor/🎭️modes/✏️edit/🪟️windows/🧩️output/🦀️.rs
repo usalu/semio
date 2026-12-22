@@ -140,7 +140,7 @@ pub fn render_with_resources(document: &BitmapSnapshot, transient: &BitmapTransi
         Some(pages) => pages,
         None => {
             let scene = Canvas2dScene::base(0.0, 0.0, config.zoom, render_layers_fingerprint(document, transient, config, payload.as_ref().map(|(payload, revision)| (payload, *revision)), current_revision));
-            let pages = std::rc::Rc::new(semio_plugin::prepare_scene_pages(SURFACE_ID, &scene, requests.window_id)?);
+            let pages = std::rc::Rc::new(semio_plugin::prepare_scene_pages(SURFACE_ID, scene, requests.window_id)?);
             let memo = key.filter(|_| pages.payload_bytes() >= 512 * 1024).map(|(revision, digest)| PagedOutputMemo { revision, transient: digest, config: config.clone(), pages: pages.clone() });
             PAGED_OUTPUT.with(|slot| *slot.borrow_mut() = memo);
             pages

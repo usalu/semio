@@ -39,7 +39,7 @@ async fn every_utility_has_an_english_and_a_german_label_and_the_hotkeys_are_a_l
         assert!(!english.as_str().is_empty() && !german.as_str().is_empty(), "{}", row.id);
         assert_eq!(row.keys.is_some(), row.arm.is_some(), "{}: a hotkey and its arming command come together", row.id);
         assert!(row.keys.is_none_or(|keys| {
-            let letter = keys.strip_prefix("shift+").or_else(|| keys.strip_prefix("alt+")).unwrap_or(keys);
+            let letter = ["shift+", "alt+", "mod+"].iter().find_map(|prefix| keys.strip_prefix(prefix)).unwrap_or(keys);
             letter.len() == 1 && letter.chars().all(|ch| ch.is_ascii_lowercase())
         }), "{}", row.id);
     }

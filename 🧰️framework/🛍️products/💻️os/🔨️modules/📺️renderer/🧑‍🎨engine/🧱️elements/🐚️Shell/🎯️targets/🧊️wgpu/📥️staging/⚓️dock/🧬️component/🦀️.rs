@@ -43,6 +43,10 @@ pub struct ShellDockState {
     pub dock_tabs: ShellDock,
     /// 🗄️ The persisted arrangement override, `None` while the dock equals its computed default.
     pub dock_override: Option<DockSkeleton>,
+    /// 🧠️ Per branch tab, the child last open under it — React's `panelPathMemory`.
+    pub panel_path_memory: HashMap<String, String>,
+    /// 🪟️ The params each agent-opened extra window was given.
+    pub extra_window_params: HashMap<String, serde_json::Value>,
     /// 🌳️ Branch ids folded shut in an anchor's tab bar, keyed `{anchor}/{branchId}`.
     pub dock_collapsed_branches: HashMap<String, bool>,
     /// 🎯️ The tab id a pointer is dragging between anchors, plus the anchor it started in.

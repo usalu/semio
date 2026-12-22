@@ -157,7 +157,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(crate::schema::deflate_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::schema::inferences::deflate_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::schema::inferences::DeflateInference, _>(crate::schema::inferences::deflate_artifact_inference_descriptor())
         .composers(crate::standards::v_rfc1950::subsets::any::io::io_registry::entries())
         .languages(pilot_languages())
         .document_codec_bare::<DeflateSnapshot, DeflateMutation>(STDIO_DEFLATE_DOCUMENT_SCHEMA, semio_framework_artifact_reference::Dialect { artifact_kind: "s.stdio.deflate", standard: semio_framework_artifact_reference::StandardId("rfc1950"), subset: semio_framework_artifact_reference::SubsetId("*") })

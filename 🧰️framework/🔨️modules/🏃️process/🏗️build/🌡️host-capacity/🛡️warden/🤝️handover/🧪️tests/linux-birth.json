@@ -1,0 +1,51 @@
+[
+  {
+    "name": "exact exiting owner remains pending until gone",
+    "sequence": [
+      "exiting",
+      "gone"
+    ],
+    "claim": true
+  },
+  {
+    "name": "exiting process with reused birth refuses",
+    "sequence": [
+      "reused",
+      "gone"
+    ],
+    "claim": false
+  },
+  {
+    "name": "same birth on a different boot refuses",
+    "sequence": [
+      "rebooted",
+      "gone"
+    ],
+    "claim": false
+  },
+  {
+    "name": "missing observation cannot authorize settlement",
+    "sequence": [
+      "unknown",
+      "gone"
+    ],
+    "claim": false
+  },
+  {
+    "name": "an exiting process cannot make the initial proof",
+    "sequence": [
+      "gone"
+    ],
+    "initial": "exiting",
+    "claim": false
+  },
+  {
+    "name": "reused during arming cannot authorize settlement",
+    "sequence": [
+      "gone"
+    ],
+    "initial": "live",
+    "atArm": "reused",
+    "claim": false
+  }
+]

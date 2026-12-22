@@ -632,16 +632,17 @@ fn run_capacity_worker(runtime: &dyn Runtime, args: &[OsString], graph: bool) ->
 }
 
 pub(super) fn dispatch(runtime:&dyn Runtime,args:&[OsString])->Option<i32>{
+    let report=|label:&str,reason:&str|{let _=runtime.diagnostic()(format!("{label}: {reason}\n").as_bytes());2};
     if args.first().is_some_and(|arg| arg.as_encoded_bytes().starts_with(b"--run-capacity-graph") && arg==admission::graph_plan::worker()) {
-        return Some(run_capacity_worker(runtime,&args[1..],true).unwrap_or_else(|e|{eprintln!("Graph capacity / Graphkapazität: {e}");2}));
+        return Some(run_capacity_worker(runtime,&args[1..],true).unwrap_or_else(|e|report("Graph capacity / Graphkapazität",&e)));
     }
     if args.first().is_some_and(|arg| arg.as_encoded_bytes().starts_with(b"--hold-capacity-") && arg==LedgerTransaction::growth_worker()) {
-        return Some(run_capacity_worker(runtime,&args[1..],false).unwrap_or_else(|e|{eprintln!("Capacity growth / Kapazitätserweiterung: {e}");2}));
+        return Some(run_capacity_worker(runtime,&args[1..],false).unwrap_or_else(|e|report("Capacity growth / Kapazitätserweiterung",&e)));
     }
     if let Some(code)=unit_history::dispatch(args){return Some(code);}
     let arg=args.first()?;
     if !arg.as_encoded_bytes().starts_with(b"--execute-scheduled-capacity") || arg!=protocol("worker"){return None;}
-    Some(match run(&args[1..]){Ok(code)=>code,Err(reason)=>{eprintln!("Capacity execution failed / Kapazitätsausführung fehlgeschlagen: {reason}");2}})
+    Some(match run(&args[1..]){Ok(code)=>code,Err(reason)=>report("Capacity execution failed / Kapazitätsausführung fehlgeschlagen",&reason)})
 }
 
 mod schedule;

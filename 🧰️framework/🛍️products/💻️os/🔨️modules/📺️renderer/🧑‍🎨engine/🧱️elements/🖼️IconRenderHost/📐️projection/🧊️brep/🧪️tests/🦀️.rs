@@ -47,6 +47,19 @@ fn validates_payload_and_rejects_duplicate_or_unknown_fields() {
 }
 
 #[test]
+fn edge_layers_follow_the_shared_vectors() {
+    let data: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    for case in data["layers"].as_array().unwrap() {
+        let input = serde_json::to_vec(&serde_json::json!({"version": 1, "edges": [case["edge"]]})).unwrap();
+        let decoded = super::decode_payload(&input);
+        assert_eq!(decoded.is_ok(), case["valid"].as_bool().unwrap(), "{case}");
+        if let Ok(payload) = decoded {
+            assert_eq!(payload.edges[0].layer, case["edge"]["layer"].as_str().unwrap_or(""));
+        }
+    }
+}
+
+#[test]
 fn line_crossing_eye_does_not_require_projection() {
     use super::{Sampler, SampleStep};
     let curve = TrimmedCurve { curve: Curve::Line { origin: [0.0, 0.0, -1.0], direction: [0.0, 0.0, 1.0] }, range: [0.0, 2.0] };

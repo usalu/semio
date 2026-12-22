@@ -79,7 +79,8 @@ pub fn compute_semio_flow_topology(snapshot: &SemioFlowSnapshot) -> SemioFlowTop
     }
 
     let cycle_free = topo_order.len() as u32 == node_count;
-    depth.retain(|id, _| topo_order.iter().any(|ordered| ordered == id));
+    let ordered: std::collections::BTreeSet<&String> = topo_order.iter().collect();
+    depth.retain(|id, _| ordered.contains(id));
     SemioFlowTopology { topo_order, depth, cycle_free, node_count }
 }
 //#endregion 🔖️Topology

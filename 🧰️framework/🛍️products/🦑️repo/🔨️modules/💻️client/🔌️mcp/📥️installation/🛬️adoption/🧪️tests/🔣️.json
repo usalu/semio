@@ -1,0 +1,583 @@
+{
+  "cases": [
+    {
+      "name": "no record builds",
+      "records": [],
+      "expect": {
+        "action": "build",
+        "sha256": null,
+        "reason": "noPromoted"
+      }
+    },
+    {
+      "name": "an unpromoted record is never adopted",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 2,
+          "promoted": false,
+          "withdrawn": false,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "trusted": true
+        }
+      ],
+      "expect": {
+        "action": "build",
+        "sha256": null,
+        "reason": "noPromoted"
+      }
+    },
+    {
+      "name": "a withdrawn record is never adopted",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 2,
+          "promoted": true,
+          "withdrawn": true,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "trusted": true
+        }
+      ],
+      "expect": {
+        "action": "build",
+        "sha256": null,
+        "reason": "noPromoted"
+      }
+    },
+    {
+      "name": "the promoted record whose inputs have the digest of the tree is adopted",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 2,
+          "promoted": true,
+          "withdrawn": false,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "trusted": true
+        }
+      ],
+      "expect": {
+        "action": "adopt",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reason": null
+      }
+    },
+    {
+      "name": "a tree that differs from the build builds",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 2,
+          "promoted": true,
+          "withdrawn": false,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "trusted": true
+        }
+      ],
+      "expect": {
+        "action": "build",
+        "sha256": null,
+        "reason": "treeDiffers"
+      }
+    },
+    {
+      "name": "a record without release members builds",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 2,
+          "promoted": true,
+          "withdrawn": false,
+          "release": false,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "trusted": true
+        }
+      ],
+      "expect": {
+        "action": "build",
+        "sha256": null,
+        "reason": "noRelease"
+      }
+    },
+    {
+      "name": "a receipt that does not bind the record builds",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 2,
+          "promoted": true,
+          "withdrawn": false,
+          "release": true,
+          "receiptSource": null,
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "trusted": true
+        }
+      ],
+      "expect": {
+        "action": "build",
+        "sha256": null,
+        "reason": "receiptRefused"
+      }
+    },
+    {
+      "name": "unreadable inputs build",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 2,
+          "promoted": true,
+          "withdrawn": false,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": null,
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "trusted": true
+        }
+      ],
+      "expect": {
+        "action": "build",
+        "sha256": null,
+        "reason": "inputsUnreadable"
+      }
+    },
+    {
+      "name": "inputs of another source cut than the receipt build",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 2,
+          "promoted": true,
+          "withdrawn": false,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "6666666666666666666666666666666666666666666666666666666666666666",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "trusted": true
+        }
+      ],
+      "expect": {
+        "action": "build",
+        "sha256": null,
+        "reason": "sourceMismatch"
+      }
+    },
+    {
+      "name": "an older promoted record that matches is adopted when the newest does not",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 3,
+          "promoted": true,
+          "withdrawn": false,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "trusted": true
+        },
+        {
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "publishedAtMs": 2,
+          "promoted": true,
+          "withdrawn": false,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "trusted": true
+        }
+      ],
+      "expect": {
+        "action": "adopt",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "reason": null
+      }
+    },
+    {
+      "name": "the newest matching record wins",
+      "records": [
+        {
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "publishedAtMs": 2,
+          "promoted": true,
+          "withdrawn": false,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "trusted": true
+        },
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 3,
+          "promoted": true,
+          "withdrawn": false,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "trusted": true
+        }
+      ],
+      "expect": {
+        "action": "adopt",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reason": null
+      }
+    },
+    {
+      "name": "equal publication times pick the smaller sha256",
+      "records": [
+        {
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "publishedAtMs": 2,
+          "promoted": true,
+          "withdrawn": false,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "trusted": true
+        },
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 2,
+          "promoted": true,
+          "withdrawn": false,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "trusted": true
+        }
+      ],
+      "expect": {
+        "action": "adopt",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reason": null
+      }
+    },
+    {
+      "name": "the reason of the newest eligible record is said",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 3,
+          "promoted": true,
+          "withdrawn": false,
+          "release": false,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "trusted": true
+        },
+        {
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "publishedAtMs": 2,
+          "promoted": true,
+          "withdrawn": false,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "trusted": true
+        },
+        {
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "publishedAtMs": 4,
+          "promoted": false,
+          "withdrawn": false,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "trusted": true
+        }
+      ],
+      "expect": {
+        "action": "build",
+        "sha256": null,
+        "reason": "noRelease"
+      }
+    },
+    {
+      "name": "a withdrawn newer match is passed over for an older match",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 3,
+          "promoted": true,
+          "withdrawn": true,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "trusted": true
+        },
+        {
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "publishedAtMs": 2,
+          "promoted": true,
+          "withdrawn": false,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "trusted": true
+        }
+      ],
+      "expect": {
+        "action": "adopt",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "reason": null
+      }
+    },
+    {
+      "name": "a promoted record of a worker is never adopted, whatever its receipt says",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 2,
+          "promoted": true,
+          "withdrawn": false,
+          "trusted": false,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      ],
+      "expect": {
+        "action": "build",
+        "sha256": null,
+        "reason": "untrustedPublisher"
+      }
+    },
+    {
+      "name": "an older record of the group server is adopted when the newest one comes from a worker",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 3,
+          "promoted": true,
+          "withdrawn": false,
+          "trusted": false,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        {
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "publishedAtMs": 2,
+          "promoted": true,
+          "withdrawn": false,
+          "trusted": true,
+          "release": true,
+          "receiptSource": "5555555555555555555555555555555555555555555555555555555555555555",
+          "inputs": {
+            "source": "5555555555555555555555555555555555555555555555555555555555555555",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "tree": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      ],
+      "expect": {
+        "action": "adopt",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "reason": null
+      }
+    }
+  ],
+  "green": [
+    {
+      "name": "a server release whose native record is promoted is trusted",
+      "publisher": "g1-server",
+      "binary": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "server": "g1-server",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publisher": "g1-server",
+          "promoted": true,
+          "withdrawn": false
+        }
+      ],
+      "expect": null
+    },
+    {
+      "name": "a generation a worker published is never trusted, whatever its receipt says",
+      "publisher": "g1-m12",
+      "binary": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "server": "g1-server",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publisher": "g1-server",
+          "promoted": true,
+          "withdrawn": false
+        }
+      ],
+      "expect": "untrustedPublisher"
+    },
+    {
+      "name": "a generation of another group's server is not trusted",
+      "publisher": "g2-server",
+      "binary": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "server": "g1-server",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publisher": "g1-server",
+          "promoted": true,
+          "withdrawn": false
+        }
+      ],
+      "expect": "untrustedPublisher"
+    },
+    {
+      "name": "a server release without any native record is trusted: the signed receipt is the release",
+      "publisher": "g1-server",
+      "binary": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "server": "g1-server",
+      "records": [],
+      "expect": null
+    },
+    {
+      "name": "a native record of the same binary by another publisher changes nothing",
+      "publisher": "g1-server",
+      "binary": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "server": "g1-server",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publisher": "g1-m12",
+          "promoted": true,
+          "withdrawn": false
+        }
+      ],
+      "expect": null
+    },
+    {
+      "name": "a server release without a daemon promotion is trusted",
+      "publisher": "g1-server",
+      "binary": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "server": "g1-server",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publisher": "g1-server",
+          "promoted": false,
+          "withdrawn": false
+        }
+      ],
+      "expect": null
+    },
+    {
+      "name": "a withdrawn native record is not trusted",
+      "publisher": "g1-server",
+      "binary": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "server": "g1-server",
+      "records": [
+        {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publisher": "g1-server",
+          "promoted": true,
+          "withdrawn": true
+        }
+      ],
+      "expect": "withdrawn"
+    },
+    {
+      "name": "a record of another binary changes nothing",
+      "publisher": "g1-server",
+      "binary": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "server": "g1-server",
+      "records": [
+        {
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "publisher": "g1-server",
+          "promoted": true,
+          "withdrawn": false
+        }
+      ],
+      "expect": null
+    }
+  ]
+}

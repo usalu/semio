@@ -1,0 +1,11 @@
+//! 🖼️ Two-turn funded reservation of the original JPEG raster pages.
+use super::*;
+impl JpegDecodeJob{
+ pub(super) fn raster_reservation_demand(&self)->(RetirementDemand,u64){let list=&self.paged_output.as_ref().unwrap().samples;if let Some(selected)=self.raster_selection.as_ref(){if list.reservation_selection_matches(selected){return(selected.demand(),selected.reserve_work_demand())}return(RetirementDemand{copy_bytes:size_of::<Option<semio_framework_value::PagedListReservationSelection>>(),depth:1,..Default::default()},16)}(RetirementDemand{copy_bytes:size_of::<Option<semio_framework_value::PagedListReservationSelection>>(),depth:1,..Default::default()},semio_framework_value::PagedList::<[u8;4],{usize::MAX}>::reservation_selection_work_demand())}
+ pub(super) fn reserve_raster_turn(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<(),JpegDecodeError>{
+  let list=&mut self.paged_output.as_mut().unwrap().samples;
+  if self.raster_selection.as_ref().is_some_and(|s|!list.reservation_selection_matches(s)){Self::record(effect,16)?;self.work+=16;self.raster_selection=None;self.last_items=1;self.last_copy=size_of::<Option<semio_framework_value::PagedListReservationSelection>>();return Ok(())}
+  if let Some(selected)=self.raster_selection.take(){let turn=list.reserve_selected(&selected,effect.grant(),effect.remaining_work_units().map_err(|_|JpegDecodeError::WorkLimit)?,effect.actual());return match turn{Ok(p)=>{Self::record(effect,p.work)?;self.work=self.work.saturating_add(p.work);self.last_items=usize::from(p.progressed);self.last_copy=p.placed_bytes;self.last_capacity=p.allocated_bytes;Ok(())},Err(error)=>{let _=effect.performed(error.work);self.last_capacity=error.allocated_bytes;Err(invalid("JPEG raster allocation refused"))}}}
+  let turn=list.select_reservation(usize::MAX,effect.remaining_work_units().map_err(|_|JpegDecodeError::WorkLimit)?);let work=u64::try_from(turn.work).map_err(|_|JpegDecodeError::WorkLimit)?;Self::record(effect,work)?;self.work=self.work.saturating_add(work);self.raster_selection=turn.result.map_err(|_|invalid("JPEG raster selection refused"))?;if self.raster_selection.is_none(){return Err(invalid("JPEG raster selection missing"))}self.last_items=1;self.last_copy=size_of::<Option<semio_framework_value::PagedListReservationSelection>>();Ok(())
+ }
+}

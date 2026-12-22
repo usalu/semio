@@ -4,14 +4,14 @@
  "family": "wasm",
  "workspace": "Cargo.toml",
  "status": "broken",
- "revision": "tree-20261220T1200",
+ "revision": "tree-20261222T0000",
  "origin": "g1-m02",
- "atMs": 1797813136361,
- "digest": "940673932600a272",
+ "atMs": 1797919789768,
+ "digest": "e0c65c28a2ba7b8a",
  "firstError": {
   "target": "lib:semio_framework_process_lease_transaction",
   "message": "SQLite byte-range locking is defined for 64-bit macOS, 64-bit Linux and Windows",
-  "file": "🧰️framework/🔨️modules/🏃️process/🔒️leases/🗃️transaction/🔐️byte-range-lock/🦀️.rs",
+  "file": "🧰️framework/🔨️modules/🏃️process/🔒️leases/🗃️transaction/📦️packages/🦀️rust/../../🔐️byte-range-lock/🦀️.rs",
   "line": 112
  }
 }

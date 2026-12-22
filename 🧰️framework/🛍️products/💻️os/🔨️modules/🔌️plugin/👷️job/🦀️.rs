@@ -138,6 +138,27 @@ pub struct EmitWire {
     pub children: Vec<u8>,
 }
 
+/// 🧷️ The lanes of one previewed verb that never travel as operation bytes: the previewing instance keeps them under
+/// `ticket` with the caller's view state, and applies them once the verb's transaction committed (`ApplyViewOps`).
+pub struct HeldViewLanes<A: ArtifactApp> {
+    pub ticket: u64,
+    pub view_state: Option<std::sync::Arc<semio_framework::manifest::ViewModel>>,
+    pub window_config: Vec<semio_plugin_window_config::WindowConfigMutation>,
+    pub interaction_writes: Vec<semio_plugin_decl_emission::InteractionWrite>,
+    pub interaction_verbs: Vec<(String, Option<DslValue>)>,
+    pub presence: Vec<A::PresenceMutation>,
+    pub transient: Vec<A::TransientMutation>,
+    pub window_transient: Vec<semio_plugin_window_transient::window_transient::EphemeralWrite>,
+}
+
+/// 🗄️ How many previewed verbs' held lanes one instance keeps; the oldest goes first.
+pub const HELD_VIEW_LANES_MAXIMUM: usize = 8;
+
+/// 🧷️ The lanes that follow a carried verb's commit instead of refusing it: its notices are reported, the other lanes are
+/// held in the previewing instance ([`HeldViewLanes`]) and applied after the commit.
+#[doc(hidden)]
+pub const AGENT_LANE_HELD_LANES: [&str; 6] = ["a notice", "selection changes", "window configuration changes", "presence changes", "transient state changes", "window transient state changes"];
+
 /// 🔀️ A `dispatch_emit` gesture whose `artifact_mutations` carried foreign steps (contract
 /// §5.1) — stashed instead of applied, drained by `plugin_exchange` via
 /// `PluginApp::take_pending_transaction_proposal` and framed as `AppFrame::TransactionProposal`.
@@ -431,6 +452,13 @@ pub fn agent_lane_uncarried_fault(verb: &str, lanes: &str) -> Fault {
     Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.agent-lane-uncarried"), format!("action '{verb}' publishes {lanes} that an agent transaction cannot carry; it runs only from the shell"))
 }
 
+/// 🪟️ The answer for a verb that publishes no document operation and only view lanes a transaction cannot carry: a host
+/// holding a view session runs it statefully there, every other host refuses it.
+#[doc(hidden)]
+pub fn agent_lane_view_only_fault(verb: &str, lanes: &str) -> Fault {
+    Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.agent-lane-view-only"), format!("action '{verb}' changes only view state ({lanes}); it runs in a view session and commits no transaction"))
+}
+
 /// 🫥️ The refusal for a verb whose previewed result carries no operation and only presents something to the human who
 /// ran it (a notice, a selection): in this state the command changes nothing. Each notice the app would have shown
 /// rides the fault as its own structured cause (`app.notice`), never concatenated into the message, so a host renders
@@ -450,6 +478,9 @@ pub enum AgentLaneCarriage {
     Carried,
     /// 🫥️ It carries no operation and only presents something to the human who ran it — refused `app.command.no-effect`.
     NoEffect,
+    /// 🪟️ No document operation or owned child, and every uncarried lane is one of [`AGENT_LANE_VIEW_LANES`] — answered
+    /// `interactive-job.agent-lane-view-only`.
+    ViewOnly(Vec<&'static str>),
     /// 🚧️ It publishes these lanes the transaction cannot carry — refused `interactive-job.agent-lane-uncarried`.
     Uncarried(Vec<&'static str>),
 }
@@ -461,8 +492,10 @@ pub fn agent_lane_carriage(publication: &AgentLanePublication<'_>) -> AgentLaneC
     let lanes = agent_lane_uncarried_lanes(publication);
     if lanes.is_empty() {
         AgentLaneCarriage::Carried
-    } else if publication.carried_ops == 0 && lanes.iter().all(|lane| AGENT_LANE_PRESENTATION_LANES.contains(lane)) {
+    } else if !publication.carries() && lanes.iter().all(|lane| AGENT_LANE_PRESENTATION_LANES.contains(lane)) {
         AgentLaneCarriage::NoEffect
+    } else if publication.document_ops == 0 && !publication.replaces_document() && lanes.iter().all(|lane| AGENT_LANE_VIEW_LANES.contains(lane)) {
+        AgentLaneCarriage::ViewOnly(lanes)
     } else {
         AgentLaneCarriage::Uncarried(lanes)
     }
@@ -474,6 +507,7 @@ pub fn agent_lane_carriage(publication: &AgentLanePublication<'_>) -> AgentLaneC
 #[doc(hidden)]
 pub struct AgentLanePublication<'a> {
     pub carried_ops: usize,
+    pub document_ops: usize,
     pub effects: &'a [Effect],
     pub window_config_ops: usize,
     pub extension_calls: usize,
@@ -486,10 +520,16 @@ pub struct AgentLanePublication<'a> {
 }
 
 /// 🪞️ The lanes that only present a command's result to the human who ran it — a notice, a selection of what it made.
-/// Beside operations the transaction carries they are omitted (an agent reads its result from the prepared report);
-/// on their own they are the command's whole effect, and the agent lane refuses them like any other uncarried lane.
+/// Beside operations the transaction carries they are not refusals (see [`AGENT_LANE_HELD_LANES`]); on their own they are the command's whole effect, and the agent lane refuses them like any
+/// other uncarried lane.
 #[doc(hidden)]
 pub const AGENT_LANE_PRESENTATION_LANES: [&str; 2] = ["a notice", "selection changes"];
+
+/// 🔭️ The uncarried lanes that change nothing durable or outside the instance: a stateful run in a view session may
+/// publish them. A document replacement, a follow-up, a host request, an extension call and an app event are not among
+/// them, because each can change a document outside its transaction.
+#[doc(hidden)]
+pub const AGENT_LANE_VIEW_LANES: [&str; 10] = ["a file download", "a dialog", "a notice", "a clipboard write", "a shell change", "selection changes", "window configuration changes", "presence changes", "transient state changes", "window transient state changes"];
 
 /// 🏷️ Every lane an agent transaction cannot carry, in the order a refusal names them.
 #[doc(hidden)]
@@ -513,17 +553,30 @@ pub const AGENT_LANE_UNCARRIED_LANES: [&str; 17] = [
     "window transient state changes",
 ];
 
+impl AgentLanePublication<'_> {
+    /// 📄️ Whether the run's document change is exactly one whole-document replacement, which the agent lane carries to a
+    /// human approval. A replacement beside document operations, or a second one, stays uncarried.
+    pub fn replaces_document(&self) -> bool {
+        self.document_ops == 0 && self.effects.iter().filter(|effect| matches!(effect, Effect::LoadDocument { .. })).count() == 1
+    }
+
+    /// 🚚️ Whether anything of the run rides the gateway's commit.
+    pub fn carries(&self) -> bool {
+        self.carried_ops != 0 || self.replaces_document()
+    }
+}
+
 /// 🚧️ The agent lane fails closed: the lanes of one previewed command its transaction cannot carry, each once, in
 /// [`AGENT_LANE_UNCARRIED_LANES`] order. The carried set is enumerated, not inferred — only document, config, draft and
-/// owned-child ops ride an agent transaction — so every host effect is named by an exhaustive match (a new [`Effect`]
+/// owned-child ops ride an agent transaction, and the [`AGENT_LANE_HELD_LANES`] follow its commit — so every host effect is named by an exhaustive match (a new [`Effect`]
 /// variant does not compile until it is classified; a guest-emitted interaction verb, [`is_inline_interaction_verb`], is
 /// a selection change whichever effect carries it) and every other non-empty lane is named too, except the
-/// [`AGENT_LANE_PRESENTATION_LANES`] beside carried operations. The preview settles only on an empty answer; anything
+/// [`AGENT_LANE_HELD_LANES`] beside carried operations. The preview settles only on an empty answer; anything
 /// else is refused `interactive-job.agent-lane-uncarried`, so an agent is never told "done" for a verb whose shell run
 /// acts where its transaction would do nothing. Language-agnostic fixture: `🧫️fixtures/🤖️agent-lane-carriage.json`.
 #[doc(hidden)]
 pub fn agent_lane_uncarried_lanes(publication: &AgentLanePublication<'_>) -> Vec<&'static str> {
-    let effect_lanes = publication.effects.iter().map(|effect| match effect {
+    let effect_lanes = publication.effects.iter().filter(|effect| !(publication.replaces_document() && matches!(effect, Effect::LoadDocument { .. }))).map(|effect| match effect {
         _ if is_inline_interaction_verb(effect) => "selection changes",
         Effect::LoadDocument { .. } => "a whole-document replacement",
         Effect::LoadOperationDocument { .. } => "a whole-document replacement",
@@ -595,7 +648,7 @@ pub fn agent_lane_uncarried_lanes(publication: &AgentLanePublication<'_>) -> Vec
     .filter(|(_, count)| *count != 0)
     .map(|(lane, _)| lane);
     let found = effect_lanes.chain(counted).collect::<BTreeSet<_>>();
-    AGENT_LANE_UNCARRIED_LANES.into_iter().filter(|lane| found.contains(lane) && (publication.carried_ops == 0 || !AGENT_LANE_PRESENTATION_LANES.contains(lane))).collect()
+    AGENT_LANE_UNCARRIED_LANES.into_iter().filter(|lane| found.contains(lane) && (!publication.carries() || !AGENT_LANE_HELD_LANES.contains(lane))).collect()
 }
 
 /// 🏃️ Drives one previewed job on the calling turn through the SAME [`semio_framework_job_worker::BatchJobSession`] step,

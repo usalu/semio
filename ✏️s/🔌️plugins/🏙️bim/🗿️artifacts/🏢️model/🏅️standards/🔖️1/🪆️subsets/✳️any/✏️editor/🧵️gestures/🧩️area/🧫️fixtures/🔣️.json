@@ -1,0 +1,6 @@
+{
+  "back": [
+    { "name": "backspace takes the last corner back", "corners": [[0, 0], [4, 0], [4, 3], [9, 9]], "backs": 1, "then": [[0, 3]], "boundary": [[0, 0], [4, 0], [4, 3], [0, 3]] },
+    { "name": "backspace on every corner starts over", "corners": [[7, 7], [8, 8]], "backs": 3, "then": [[0, 0], [4, 0], [4, 3]], "boundary": [[0, 0], [4, 0], [4, 3]] }
+  ]
+}

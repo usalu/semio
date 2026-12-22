@@ -10,6 +10,12 @@ extern crate semio_os_kernel as vcs;
 
 
 
+#[path = "🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/💡️inferences/📊️statics/🦀️.rs"]
+pub mod statics_inference;
+
+#[path = "🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/💡️inferences/🎵️modes/🦀️.rs"]
+pub mod modes_inference;
+
 // #region 🔖️Register
 /// 🧩️ Application wrappers supported by this artifact declaration.
 pub trait ArtifactApps:
@@ -32,6 +38,8 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         ("s.fem.fem2d.standard.v1", "standard", "1", &[], None),
         ("s.fem.fem2d.standard.v1.profile.any", "profile", "any", &[], None),
         ("s.fem.fem2d.schema.artifact", "schema", "s.fem.fem2d", &[("schema", "s.fem.fem2d")], None),
+        ("s.fem.fem2d.inference.statics", "inference", "s.fem.fem2d.statics", &[("schema", "s.fem.fem2d.statics")], None),
+        ("s.fem.fem2d.inference.modes", "inference", "s.fem.fem2d.modes", &[("schema", "s.fem.fem2d.modes")], None),
         ("s.fem.fem2d.inference.artifact", "inference", "s.fem.fem2d.inference", &[("schema", "s.fem.fem2d.inference")], None),
         ("s.fem.fem2d.composer.fem2d", "composer", "s.fem.fem2d@1/*", &[("dialect", "s.fem.fem2d@1/*")], None),
         ("s.fem.fem2d.composer.csv", "composer", "s.stdio.csv@rfc4180/*", &[("dialect", "s.stdio.csv@rfc4180/*")], None),

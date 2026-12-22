@@ -841,7 +841,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
 pub async fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     semio_plugin::ArtifactDeclaration::builder(definition()?)
         .schema(crate::standards::v1::subsets::any::schema::home_artifact_schema_descriptor())
-        .inferences([crate::standards::v1::subsets::any::schema::inferences::home_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::standards::v1::subsets::any::schema::inferences::SHomeInference, _>(crate::standards::v1::subsets::any::schema::inferences::home_artifact_inference_descriptor())
         .composers(crate::standards::v1::subsets::any::io::io_registry::entries())
         .document_codec::<semio_plugin::EditorApp<crate::editor::home::HomeApp>>()
         .try_build()

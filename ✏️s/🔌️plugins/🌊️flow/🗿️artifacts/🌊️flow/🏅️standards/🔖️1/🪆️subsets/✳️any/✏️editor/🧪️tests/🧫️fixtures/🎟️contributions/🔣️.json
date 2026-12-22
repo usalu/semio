@@ -370,6 +370,8 @@
   },
   "instanceOwnerFields": [
     "eval_session",
+    "catalogue",
+    "scene_cache",
     "closing"
   ],
   "aliasPolicies": [

@@ -20,3 +20,7 @@ Feature: Dashboard-Owned Source Workspace
     Given an opened directory with multiple physical children
     When its name is rebound to another directory during listing
     Then the listing reports a conflict before delivering a result
+  Scenario: A Manifest Is Looked Up Without Reading It
+    Given a physical workspace with one bounded regular file
+    When optional file facts are observed for a present, absent, oversized or non-file path
+    Then absence is reported as missing and every other refusal keeps its own category

@@ -1,4 +1,5 @@
 import { useCallback } from "../../../⚛️react-port/🟦️.ts";
+import { createInstanceUnderActorV1 } from "../../🪪️hub-actor/🟦️.ts";
 import { type AppDefinition } from "@semio-tech/framework";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { buildSpacePanelState, parsePanelState, viewStateWithSpacePanel, type SpacePanelState, type SpawnedAppEntry } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
@@ -87,7 +88,7 @@ export function useSwitchSpawnedRole({ shellStateRef, loadedPluginsRef, openDocu
               if (!await settleRoleDocumentV1(ensureBackboneWorker(), scope, owner.clientInstanceId, attached)) throw new Error("surface-document.shared-head-unconfirmed");
               return null;
             },
-            create: () => handle.createApp(app.id),
+            create: () => createInstanceUnderActorV1(handle, app.id, owner.hubActor),
             restore: async (instanceId, archive) => { if (archive !== null) await restoreDocumentSurfaceV1(documentTransfer().trackDocumentTransfer(documentFile, source.pluginId), (captured, signal, progress) => loadAppDocumentArchive!(instanceId, captured, signal, progress), archive); },
             attach: async (instanceId) => {
               const session: ActiveSession = { pluginId: source.pluginId, instanceId, app, viewState: targetState, ...(scope === undefined ? { documentInitialized: true } : {}) };

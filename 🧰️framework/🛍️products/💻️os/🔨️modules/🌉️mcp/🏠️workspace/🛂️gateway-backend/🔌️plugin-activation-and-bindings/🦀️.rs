@@ -62,6 +62,12 @@ impl HeadlessWorkspace {
         let _ = self.root_actions.set(actions);
     }
 
+    /// 🎬️ The root-owned `ActionAdapter` of a serving gateway, for a read that computes on demand.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn root_action_adapter(&self) -> Option<Arc<ActionAdapter>> {
+        self.root_actions.get().cloned()
+    }
+
     /// 📖️ `plugin_id`'s LIVE headless session document, off the root adapter's own guest instance —
     /// the one a committed `action_invoke` mutated. `None` when no adapter is bound (a bare
     /// workspace in a unit test) or when this workspace's catalog gives the plugin no instance slot.
@@ -88,6 +94,19 @@ impl HeadlessWorkspace {
         self.read_artifact_bytes(artifact_id)
     }
 
+    /// 🪆️ `artifact_id`'s owned members for an inference binding, read from the session guest that holds the document. A document
+    /// no headless plugin session owns (a shell, probe or hub row) carries none here; a guest inference that needs one refuses.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn artifact_children(&self, artifact_id: &str) -> Result<Vec<(String, Vec<u8>)>, GatewayError> {
+        let Some(binding) = self.plugin_artifact_binding(artifact_id) else { return Ok(Vec::new()) };
+        if self.shell_route.get().is_some_and(|(route, _)| route.resolve() == ChannelKind::Shell) {
+            return Ok(Vec::new());
+        }
+        let Some(actions) = self.root_actions.get() else { return Ok(Vec::new()) };
+        let Some(instance) = actions.artifact_instance(artifact_id, &binding.plugin_id, &binding.app_id)? else { return Ok(Vec::new()) };
+        actions.read_session_child_heads(instance)
+    }
+
     /// ⏳️ [`Self::create_plugin_artifact`] as a job — see [`Self::run_activation_job`].
     #[cfg(not(target_arch = "wasm32"))]
     pub fn create_plugin_artifact_cancellably(self: &Arc<Self>, artifact_id: &str, kind: &InstalledArtifactKind, initial: Option<serde_json::Value>, scope: ActivationScope) -> Result<(usize, usize), GatewayError> {
@@ -101,6 +120,17 @@ impl HeadlessWorkspace {
     pub fn bind_artifact_document_cancellably(self: &Arc<Self>, artifact_id: &str, scope: ActivationScope) -> Result<Option<(Vec<u8>, Vec<u8>)>, GatewayError> {
         let artifact_id = artifact_id.to_string();
         self.run_activation_job(scope, move |workspace, scope| workspace.bind_artifact_document(&artifact_id, scope))
+    }
+
+    /// 🪆️ The whole composition of `artifact_id` for an inference binding: its pair and every owned member, as one job.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn bind_artifact_composition_cancellably(self: &Arc<Self>, artifact_id: &str, scope: ActivationScope) -> Result<Option<semio_os_mcp_port::channel_port::ArtifactDocumentBinding>, GatewayError> {
+        let artifact_id = artifact_id.to_string();
+        self.run_activation_job(scope, move |workspace, scope| {
+            let Some((pack, spr)) = workspace.bind_artifact_document(&artifact_id, scope)? else { return Ok(None) };
+            let children = workspace.artifact_children(&artifact_id)?;
+            Ok(Some(semio_os_mcp_port::channel_port::ArtifactDocumentBinding { pack, spr, children }))
+        })
     }
 
     /// 🔌️ Activates `plugin_id`'s headless session — the first half of every binding — as a job, so a

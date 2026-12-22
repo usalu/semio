@@ -45,7 +45,7 @@ fn io_declaration(routes: &'static [semio_os_kernel::io::io_mechanism::IoEntry])
 pub fn subset<PA: crate::ArtifactApps>(routes: &'static [semio_os_kernel::io::io_mechanism::IoEntry]) -> SubsetDeclaration<PA> {
     SubsetDeclaration {
         dialect: PUZZLE2D_DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::puzzle2d_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::Puzzle2dInference, _>(PUZZLE2D_DIALECT.artifact_kind, schema::puzzle2d_artifact_schema_descriptor(), inference_descriptors()),
         io: io_declaration(routes),
         viewer: viewer_surface::<viewer::Puzzle2dViewer, PA>(viewer::create_puzzle2d_viewer()),
         editor: editor_surface::<editor::Puzzle2dPlayApp, PA>(editor::create_puzzle2d_app()),

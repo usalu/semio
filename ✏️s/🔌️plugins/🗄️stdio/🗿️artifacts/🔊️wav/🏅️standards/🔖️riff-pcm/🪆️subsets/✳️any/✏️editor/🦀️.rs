@@ -660,7 +660,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(crate::standards::riff_pcm::subsets::any::schema::wav_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::standards::riff_pcm::subsets::any::schema::inferences::wav_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::standards::riff_pcm::subsets::any::schema::inferences::WavInference, _>(crate::standards::riff_pcm::subsets::any::schema::inferences::wav_artifact_inference_descriptor())
         .composers(crate::standards::riff_pcm::subsets::any::io::io_registry::entries())
         .document_codec_bare::<WavSnapshot, WavMutation>(STDIO_WAV_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.wav", standard: StandardId("riff-pcm"), subset: SubsetId("*") })
         .try_build()

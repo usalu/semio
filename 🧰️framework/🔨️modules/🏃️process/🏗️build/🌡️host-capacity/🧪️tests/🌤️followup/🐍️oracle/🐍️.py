@@ -1,9 +1,14 @@
 """🌤️ Independent Python oracle of the quiet follow-up: a run that follows a finished run of its class is forecast quiet (the earlier run left its results cached), quiet grants ignore the soft stops (raised memory pressure, load, open files; the hard stops still hold), declared envelopes size multi-worker targets (end-to-end suites) at what their workers hold, the test-worker policy counts on the admitted envelope, and a declared host profile shrinks the machine every planner sees. It replays the exact sequence of gate-g row 4c from the recorded classes (`../🧫️fixtures/📼️recorded.json`): the hot no-op sized `200% of the default from 12 earlier runs` that waited 165+ s for 7168 MB. It reuses the repo oracles of the decision and the forecast (`../../🔼️upgrade/🐍️oracle/🐍️.py`, which uses the estimates oracle, whose weighted quantile is cross-checked against numpy). Run `python3 🐍️.py` to regenerate `../🧫️fixtures/🔣️.json`, `python3 🐍️.py --check` to prove the stored vectors are what it produces."""
+from pathlib import Path
 import importlib.util,json,math,os,random,re,sys
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 TESTS=os.path.join(HERE,"..","..")
 TARGET=os.path.join(HERE,"..","🧫️fixtures","🔣️.json")
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 RECORDED=os.path.join(HERE,"..","🧫️fixtures","📼️recorded.json")
 DECISION=os.path.join(TESTS,"🧫️fixtures","🔣️.json")
 WORKER_RUNNERS=[
@@ -196,8 +201,4 @@ def dump(value):return json.dumps(value,separators=(",",":"),ensure_ascii=False)
 
 if __name__=="__main__":
     value=generate();text=dump(value)
-    if sys.argv[1:]==["--check"]:
-        stored=open(TARGET,encoding="utf8").read()
-        print("vectors equal the oracle" if stored==text else "STALE vectors");sys.exit(0 if stored==text else 1)
-    with open(TARGET,"w",encoding="utf8") as handle:handle.write(text)
-    print("wrote",len(value["decisions"]),"decisions,",len(value["forecasts"]),"forecasts,",len(value["envelopes"]),"envelope cases,",len(value["profiles"]),"profiles; flag changed",value["decisionsChangedByTheFlag"],"decisions;",value["forecastCoverage"])
+    print(fixture_update.expect_fixture(TARGET,text),len(value["decisions"]),"decisions,",len(value["forecasts"]),"forecasts,",len(value["envelopes"]),"envelope cases,",len(value["profiles"]),"profiles; flag changed",value["decisionsChangedByTheFlag"],"decisions;",value["forecastCoverage"])

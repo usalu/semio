@@ -40,6 +40,7 @@ pub enum Wfc2dMutation {
     ChangeRule(crate::standards::v1::subsets::any::schema::mutations::change_rule::ChangeRule),
     ChangeEdgeRelation(crate::standards::v1::subsets::any::schema::mutations::change_edge_relation::ChangeEdgeRelation),
     ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
+    RestrictSlot(crate::standards::v1::subsets::any::schema::mutations::restrict_slot::RestrictSlot),
 }
 #[path = "🎯️history-target/🦀️.rs"]
 mod history_target;
@@ -71,6 +72,7 @@ pub const KINDS: &[&str] = &[
     "change-rule",
     "change-edge-relation",
     "change-solver",
+    "restrict-slot",
 ];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations
@@ -159,6 +161,11 @@ pub fn move_slot(id: String, x: f64, y: f64) -> Wfc2dMutation {
 /// 🏗️ Builder of the `pin_slot` leaf for this aggregate; the leaf builder stays generic over its aggregate.
 pub fn pin_slot(id: String, tile_id: String) -> Wfc2dMutation {
     crate::standards::v1::subsets::any::schema::mutations::pin_slot::pin_slot::<Wfc2dMutation>(id, tile_id)
+}
+
+/// 🚧️ Builder of the `restrict_slot` leaf for this aggregate; an empty list lifts the restriction.
+pub fn restrict_slot(id: String, tile_ids: Vec<String>) -> Wfc2dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::restrict_slot::restrict_slot::<Wfc2dMutation>(id, tile_ids)
 }
 
 /// 🏗️ Builder of the `resize_slot` leaf for this aggregate; the leaf builder stays generic over its aggregate.

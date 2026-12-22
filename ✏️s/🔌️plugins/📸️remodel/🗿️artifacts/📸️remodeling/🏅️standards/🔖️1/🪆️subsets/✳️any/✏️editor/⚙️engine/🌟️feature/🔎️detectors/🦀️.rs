@@ -190,9 +190,9 @@ pub(super) fn intensity_centroid_angle(level: &ImageGray, cx: f32, cy: f32, radi
     centroid_orientation(m01, m10)
 }
 
-/// 🧿️ Orientation in radians of the intensity centroid with first moments `(m10, m01)`.
+/// 🧿️ Orientation in radians of the intensity centroid with first moments `(m10, m01)`. Evaluated in `f64` and rounded once, because host `atan2f` implementations differ in the last bit and that bit decides descriptor comparisons.
 pub(super) fn centroid_orientation(m01: f32, m10: f32) -> f32 {
-    m01.atan2(m10)
+    f64::from(m01).atan2(f64::from(m10)) as f32
 }
 
 /// 🎯️ Oriented-FAST keypoint detector across a pyramid: runs [`fast_corners`] per level, rescoring survivors with [`harris_response`] (dropping edge/flat responses), distributes `target_count` across levels proportional to pixel area, applies a grid-bucketed top-k (à la [`shi_tomasi_grid`]) for spatial spread, and assigns an orientation via the intensity centroid `atan2(sum(y I), sum(x I))` over a circular neighbourhood.

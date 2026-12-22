@@ -15,6 +15,9 @@ pub fn diff(payload: &super::PinCell, base: &Grid3dSnapshot) -> protocol::Mutati
     if masked_index(base, payload.pinned.x, payload.pinned.y, payload.pinned.z).is_some() {
         return protocol::MutationOutcome::fatal("mutation.invariant", format!("Cell {key} is masked out and cannot be pinned."), [key]);
     }
+    if restricted_index(base, payload.pinned.x, payload.pinned.y, payload.pinned.z).is_some() {
+        return protocol::MutationOutcome::fatal("mutation.invariant", format!("Cell {key} is restricted; release it before pinning."), [key]);
+    }
     if base.pinned.iter().any(|cell| cell == &payload.pinned) {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Cell {key} already carries that pin."));
     }

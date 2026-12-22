@@ -154,3 +154,13 @@ async fn split_cuts_a_slab_along_the_line_of_two_clicks() {
     assert_eq!(rig.snapshot.slabs.len(), 2);
     assert_eq!(rig.snapshot.slabs["sl-1"].boundary.len(), 4);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn a_typed_distance_offsets_the_held_wall_to_the_side_of_the_pointer() {
+    let mut rig = Rig::plan("offset", room());
+    rig.down(4.0, 0.0);
+    rig.mv(4.0, 1.0);
+    let step = rig.typed("0.3");
+    let [ModelMutation::OffsetWall(offset)] = step.mutations.as_slice() else { panic!("one offset-wall: {step:?}") };
+    assert_eq!((offset.id.as_str(), offset.distance), ("w-south", 0.3));
+}

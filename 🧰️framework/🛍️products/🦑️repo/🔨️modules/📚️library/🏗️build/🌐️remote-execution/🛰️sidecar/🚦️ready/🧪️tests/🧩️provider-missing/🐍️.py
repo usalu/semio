@@ -1,5 +1,11 @@
 """🐍️ Independent Python oracle of the missing-provider rules of the readiness loop: which failure lines of the stage tools name a package missing from the dependency store (and which package, range and declaring manifest), how often the same fault met the same digest, and when the loop stops with one typed refusal. Reads the limit from the schema. `python3 🐍️.py` rewrites the vectors, `--check` fails when they are stale."""
 import json,os,sys
+import importlib.util,pathlib
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixtures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixtures)
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 SCHEMA=os.path.join(HERE,"..","..","🧬️schema","🔣️.json")
@@ -90,6 +96,7 @@ def build():
 
 if __name__=="__main__":
     text=json.dumps(build(),indent=1,ensure_ascii=False)+"\n"
-    if "--check" in sys.argv:
-        sys.exit(0 if os.path.exists(TARGET) and open(TARGET).read()==text else 1)
-    open(TARGET,"w").write(text)
+    try:
+        fixtures.expect_fixture(TARGET, text)
+    except fixtures.FixtureMismatch as mismatch:
+        sys.exit(str(mismatch))

@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rm, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { captureNxAuthorizerSourcesV1, nxAuthorizerCapturedBase64V1 } from "../../🟦️.ts";
+import { captureNxAuthorizerSourcesV1, nxAuthorizerCapturedImageV1 } from "../../🟦️.ts";
 import { nxAuthorizerMemoDirectoriesV1, nxAuthorizerMemoImplementationV1, replayNxAuthorizerMemoV1, type NxAuthorizerMemoV1 } from "../../🧊️memo/🟦️.ts";
 import { buildSourceSnapshotRowBytesV1 } from "../../../../../../🏗️build/📥️source/🔏️closure/📏️capacity/🟦️.ts";
 import { createNxAuthorizerReadSessionV1, withNxAuthorizerReadSessionV1 } from "../../🔒️read-session/🟦️.ts";
@@ -25,7 +25,7 @@ test("capture starts the next required companion ahead of the unneeded read back
       probe: (kind, path) => { if (kind === "read" && path !== "entry.ts") opened.push(path); },
     });
     expect(result.manifest.sources).toHaveLength(paths.length + 1);
-    expect(Buffer.from(nxAuthorizerCapturedBase64V1(result, "entry.ts"), "base64").toString("utf8")).toBe("export {};");
+    expect(nxAuthorizerCapturedImageV1(result, "entry.ts").toString("utf8")).toBe("export {};");
     expect(opened.indexOf(paths.at(-1)!)).toBeLessThanOrEqual(cases.readAhead.maximumBeforeRequired);
     expect(new Set(opened)).toEqual(new Set(paths));
   } finally { await rm(root, { force: true, recursive: true }); }
@@ -72,10 +72,9 @@ test.each(cases.aggregate)("memo replay accounts for aggregate source bytes $fil
   } finally { await rm(root,{force:true,recursive:true}); }
 });
 
-test.each(cases.encoded)("snapshot wire footprint covers escaping and base64 padding $bytes", row => {
+test.each(cases.encoded)("snapshot manifest row footprint covers escaping and the file size $bytes", row => {
   using oracle = new Database(":memory:");
   const file={path:row.path,sha256:"a".repeat(64),imports:{"./ß🙂.ts":row.path}};
-  const base64=Buffer.alloc(row.bytes).toString("base64");
-  const actual=oracle.query<{ bytes:number },[string]>("SELECT length(CAST(? AS BLOB)) AS bytes").get(JSON.stringify({...file,base64}))!.bytes;
+  const actual=oracle.query<{ bytes:number },[string,string,number,string]>("SELECT length(CAST(json_object('path',?,'sha256',?,'size',?,'imports',json(?)) AS BLOB)) AS bytes").get(file.path,file.sha256,row.bytes,JSON.stringify(file.imports))!.bytes;
   expect(buildSourceSnapshotRowBytesV1(file,row.bytes)).toBe(actual);
 });

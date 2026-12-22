@@ -3,6 +3,7 @@ import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️proces
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
+import {expectFixtureV1, fixtureModeV1} from "../../../../../../../../🔨️modules/🧪️test/🧫️fixture-update/🟦️.ts";
 import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
 import Ajv from "ajv";
@@ -79,8 +80,8 @@ function fixtureHost(tree: Record<string, string> = files, options: {receipts?: 
 }
 
 const oracle = JSON.parse(spawnSync(testPythonV1()??"python3", ["-I", join(here, "🐍️oracle/🐍️.py"), join(here, "🔣️.json")], {encoding: "utf8", maxBuffer: 64 * 1024 * 1024}).stdout);
-const frozen = fixture.expect as Record<string, any>, freezing = process.env.SEMIO_FREEZE === "1", next: Record<string, unknown> = {};
-afterAll(() => { if (freezing) writeFileSync(join(here, "🔣️.json"), JSON.stringify({...fixture, expect: next}, null, 1) + "\n"); });
+const frozen = fixture.expect as Record<string, any>, freezing = fixtureModeV1() === "update", next: Record<string, unknown> = {};
+afterAll(() => { if (freezing) expectFixtureV1(join(here, "🔣️.json"), JSON.stringify({...fixture, expect: next}, null, 1) + "\n"); });
 const document = readInputPrecisionV1(fixture.document);
 
 test("the fixture satisfies its closed schema and the document its derivation schema", () => {

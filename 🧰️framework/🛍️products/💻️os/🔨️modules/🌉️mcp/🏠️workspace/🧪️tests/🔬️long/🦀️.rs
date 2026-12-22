@@ -689,3 +689,111 @@ fn a_headless_geometry_obj_export_replays_the_example_fixture_through_the_gatewa
 }
 
 //#endregion 🔖️HeadlessGeometryExport
+
+//#region 🔖️ReplacementDeclarations
+/// 🧾️ Every verb of every editor app of every registered plugin, driven from their descriptors through the guest's preview: a verb that
+/// replaces the document is declared destructive, so a caller learns it before running it. The gateway's gate does not
+/// depend on it. Needs built plugin components; a verb whose preview needs other arguments is counted as unprobed.
+#[test]
+#[ignore = "previews every editor verb of every built plugin component"]
+fn every_verb_that_replaces_a_document_is_declared_destructive() {
+    let repo_root = find_repo_root().expect("repo root");
+    let registry = load_plugin_registry(&repo_root).expect("generated plugin registry");
+    let descriptors = registry.iter().filter_map(|entry| semio_os_mcp_catalog::plugin_paths_and_descriptor::load_registry_plugin_descriptor(&repo_root, entry).ok()).collect::<Vec<_>>();
+    let catalog = compile(&CatalogSource { descriptors, ..CatalogSource::default() }, semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native).expect("catalog compiles");
+    let editors = registry.iter().filter_map(|entry| Some((entry, semio_os_mcp_catalog::plugin_paths_and_descriptor::load_registry_plugin_descriptor(&repo_root, entry).ok()?))).flat_map(|(entry, descriptor)| descriptor.manifest.apps.iter().filter(|app| app.role == semio_framework::AppRole::Editor).map(|app| (entry.plugin_id.clone(), app.id.clone())).collect::<Vec<_>>()).collect::<std::collections::BTreeSet<_>>();
+    let source = semio_os_mcp_routing::routing_and_shell_routed::PluginComponentSource::Repo(repo_root.clone());
+    let driver_policy: semio_plugin_host::GuestRelayDriverPolicy = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("explicit host test policy");
+    let (mut channels, mut probed, mut unprobed, mut undeclared) = (std::collections::BTreeMap::new(), 0_usize, 0_usize, Vec::new());
+    for capability in &catalog.entries {
+        let semio_os_mcp_catalog::catalog::CapabilityOwner::Plugin { plugin_id, app_id: Some(app_id), .. } = &capability.owner else { continue };
+        let editor = (plugin_id.clone(), app_id.clone());
+        if !editors.contains(&editor) { continue }
+        let channel = channels.entry(editor).or_insert_with(|| semio_os_mcp_routing::routing_and_shell_routed::open_plugin_artifact_channel(Some(&source), plugin_id, Some(app_id), "agent:replacement-conformance", driver_policy, serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).ok());
+        let Some(channel) = channel else { unprobed += 1; continue };
+        let mut input = serde_json::Map::new();
+        for (name, schema) in capability.input_schema["properties"].as_object().into_iter().flatten() {
+            if let Some(value) = schema.get("default").or_else(|| schema["enum"].get(0)) {
+                input.insert(name.clone(), value.clone());
+            }
+        }
+        let command = AppCommand::PureCommand { capability_id: capability.id.to_string(), input: serde_json::Value::Object(input), view_state: None };
+        match exchange_blocking(channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![command]).map(|frames| frames.into_iter().next()) {
+            Ok(Some(AppFrame::Replacement { .. })) => {
+                probed += 1;
+                if !capability.effects.destructive {
+                    undeclared.push(capability.id.to_string());
+                }
+            }
+            Ok(Some(AppFrame::Emit { .. })) => probed += 1,
+            _ => unprobed += 1,
+        }
+    }
+    let opened = channels.values().filter(|channel| channel.is_some()).count();
+    eprintln!("replacement conformance: {probed} verbs previewed, {unprobed} unprobed, {opened} of {} editor apps opened", editors.len());
+    assert!(probed > 0, "no editor verb could be previewed; build the plugin components first");
+    assert!(undeclared.is_empty(), "these verbs replace the document without being declared destructive: {undeclared:#?}");
+}
+//#endregion 🔖️ReplacementDeclarations
+
+//#region 🔖️HistoryGuestPath
+
+/// ⏪️ LAW: on `🗒️note`'s real compiled guest the history tools list two edits, read the decoded document at an earlier edit
+/// without moving the head, revert to a command, and bring the withdrawn edit back.
+///
+/// Ignored by default because it needs the built `note` component; run explicitly, a missing component fails it.
+#[test]
+#[ignore = "needs the built `note` component: run with --ignored"]
+fn a_plugin_artifact_history_reads_past_states_reverts_to_a_command_and_restores() {
+    let repo_root = find_repo_root().expect("repo root");
+    let registry = load_plugin_registry(&repo_root).expect("generated plugin registry");
+    let entry = find_plugin_entry(&registry, "note").expect("`note` in the plugin registry");
+    resolve_plugin_wasm_path(&repo_root, entry).expect("`note` component is not built");
+    let capability_id = note_mutation_capability_id().expect("the compiled catalog publishes `note.….addBlock`");
+    let dir = semio_os_store_test_support::tempdir().expect("tempdir");
+    let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:history-test".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("folder workspace");
+    let kind = workspace.installed_artifact_kinds().expect("installed kinds").into_iter().find(|kind| kind.plugin_id == "note").expect("note declares a kind");
+    let scope = ActivationScope::detached();
+    workspace.create_plugin_artifact("history-note", &kind, None, &scope).expect("create");
+    let principal = workspace.agent_principal();
+    let session = semio_os_mcp_foundation::handles::SessionHandle::new("history-guest");
+    let caller = crate::artifact_history::HistoryCaller { principal: &principal, session: &session, scope: &scope, now_ms: semio_os_mcp_foundation::clock::now_ms() };
+    let history = || workspace.artifact_history(&caller, "history-note", None, None).expect("history");
+    let document = |at: Option<serde_json::Value>| {
+        workspace.artifact_state(&caller, "history-note", &["document".to_string()], at.as_ref(), None, None, |_, _| {}).expect("state")["untrusted"]["content"]["facets"]["document"].clone()
+    };
+    let empty = document(None);
+    assert_eq!(empty["available"], true, "{empty}");
+    let add = |ordinal: u64| {
+        let adapter = workspace.action_adapter().expect("adapter");
+        let exchange = |command: AppCommand| adapter.artifact_exchange(&principal, &session, "history-note", command, &scope, caller.now_ms).expect("guest exchange");
+        let AppFrame::Emit { ops, .. } = exchange(AppCommand::PureCommand { capability_id: capability_id.clone(), input: serde_json::json!({ "kind": "text", "x": 40 * ordinal, "y": 40 }), view_state: None }) else { panic!("the verb previews operations") };
+        let txn_id = format!("history-txn-{ordinal}");
+        exchange(AppCommand::TransactionPrepare { txn_id: txn_id.clone(), ops, origin: MutationOrigin::Agent { principal: "agent:history-test".to_string(), invocation_id: txn_id.clone() } });
+        exchange(AppCommand::TransactionCommit { txn_id });
+    };
+    add(1);
+    let one = document(None)["value"]["json"].clone();
+    add(2);
+    let two = document(None)["value"]["json"].clone();
+    assert_ne!(one, two, "the second block changes the document");
+    let listed = history();
+    assert_eq!(listed["totalEntries"], 2, "{listed}");
+    let past = document(Some(serde_json::json!({ "editOrdinal": 1 })));
+    assert_eq!(past["value"]["json"], one, "{past}");
+    assert_eq!(document(None)["value"]["json"], two, "a past read leaves the head alone");
+    let first_entry = listed["untrusted"]["content"]["entries"].as_array().unwrap().last().expect("oldest entry").clone();
+    let reverted = workspace.apply_artifact_history(&caller, "history-note", "revertToCommand", serde_json::json!({ "entrySeq": first_entry["seq"] }), None).expect("revert");
+    assert_eq!(reverted["changed"], true, "{reverted}");
+    assert_eq!(document(None)["value"]["json"], one);
+    let withdrawn = history()["untrusted"]["content"]["entries"].as_array().unwrap().iter().find(|entry| entry["applied"] == false).expect("a withdrawn entry")["editId"].clone();
+    let restored = workspace.apply_artifact_history(&caller, "history-note", "restore", serde_json::json!({ "editId": withdrawn }), None).expect("restore");
+    assert_eq!(restored["changed"], true, "{restored}");
+    assert_eq!(document(None)["value"]["json"], two);
+    let config = workspace.artifact_state(&caller, "history-note", &["config".to_string(), "windowConfigs".to_string(), "children".to_string(), "conflicts".to_string()], None, None, None, |_, _| {}).expect("state");
+    for facet in ["config", "windowConfigs", "children", "conflicts"] {
+        assert_eq!(config["untrusted"]["content"]["facets"][facet]["available"], true, "{facet}: {config}");
+    }
+}
+
+//#endregion 🔖️HistoryGuestPath

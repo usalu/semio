@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Strict parse of the sealed Node loader",
+  "description": "🔬️ How a file is admitted into a sealed tree only when the sealed Node loader can compile it: the runtime and arguments of the check child, the code extensions the loader compiles as modules, the bounds of one check and the bilingual texts of a refused file and of a check that did not run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "runtime", "arguments", "extensions", "timeoutMilliseconds", "progressEvery", "maximumRows", "maximumOutputBytes", "texts"],
+  "properties": {
+    "version": {"const": 1},
+    "runtime": {"description": "🟢️ The registered runtime the sealed loader runs on; the check child runs on the same one.", "const": "node"},
+    "arguments": {"description": "🚩️ The runtime arguments before the program text: module compilation without evaluation needs `--experimental-vm-modules`.", "type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^--[a-z-]+(=[A-Za-z]+)?$"}, "contains": {"const": "--experimental-vm-modules"}},
+    "extensions": {"description": "📄️ The file extensions the sealed loader compiles as modules (every other captured file is JSON or data).", "type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^\\.[a-z]+$"}},
+    "timeoutMilliseconds": {"description": "⏳️ The longest one check may take before it counts as not run.", "type": "integer", "minimum": 1000},
+    "progressEvery": {"description": "📈️ The child reports how many files it compiled after every this many files.", "type": "integer", "minimum": 1},
+    "maximumRows": {"description": "📏️ The most refused files one check reports.", "type": "integer", "minimum": 1},
+    "maximumOutputBytes": {"description": "📦️ The most bytes the child may write before the check counts as not run.", "type": "integer", "minimum": 4096},
+    "texts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["refused", "unavailable", "progress"],
+      "properties": {
+        "refused": {"$ref": "#/definitions/Text", "description": "🚫️ A file the loader cannot compile; `{message}` is the error of V8 or of the type stripper."},
+        "unavailable": {"$ref": "#/definitions/Text", "description": "🕳️ The check did not run; `{reason}` names why."},
+        "progress": {"$ref": "#/definitions/Text", "description": "📈️ A long check compiled `{done}` of `{total}` files."}
+      }
+    }
+  },
+  "definitions": {
+    "Text": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}}
+  }
+}

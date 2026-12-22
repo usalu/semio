@@ -876,7 +876,7 @@ async function snapshotPrepareRunV1(asked:SnapshotRunRequestV1,ports:SnapshotAdv
   }catch(error){for(const language of languages)notice(snapshotTextV1(language,"output.failed",{reason:String((error as Error)?.message??error).slice(0,200),lane:taken.lane}));publishFailed=true;}
   if(adoption!==undefined&&adoption.adopted.size)for(const language of languages)notice(snapshotTextV1(language,"own.adopted",{files:[...adoption.adopted.keys()].join(", ")}));
   if(adoption!==undefined&&adoption.conflicts.length)for(const language of languages)notice(snapshotTextV1(language,"own.conflict",{files:adoption.conflicts.join(", ")}));
-  const blessed=await import("./🥂️bless/🟦️.ts"),blessSwitch=code===0&&!asked.isolated?blessed.snapshotBlessSwitchV1(environment,limits):undefined;
+  const blessed=await import("./🥂️bless/🟦️.ts"),blessSwitch=code===0&&!asked.isolated?blessed.snapshotBlessSwitchV1(environment):undefined;
   if(blessSwitch!==undefined)try{
    const result=blessed.snapshotBlessWritebackV1({liveRoot:receipt.liveRoot,snapshotRoot:receipt.snapshotRoot,heavyMembers:heavy,sinceMs:startedMs,frozen:admittedCut().prints,roots:[...snapshotEffectiveLimitsV1(receipt.liveRoot,limits).roots,...limits.rustRoots]},limits);
    for(const [path,hash] of result.published)written.set(path,hash);

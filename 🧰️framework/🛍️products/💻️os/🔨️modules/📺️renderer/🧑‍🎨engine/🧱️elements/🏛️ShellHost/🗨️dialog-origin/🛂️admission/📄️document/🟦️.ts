@@ -3,6 +3,8 @@ import { latestWins } from "@semio-tech/framework";
 /** 📄️ The exact route and worker admission owned by one document-opening attempt. */
 export interface DocumentOpeningAttemptV1 {
   readonly current: () => boolean;
+  /** ⏭️ Whether a successor took this attempt's place; what it throws from then on is not a failure. */
+  readonly superseded: () => boolean;
   readonly socket: () => Promise<unknown>;
   readonly attach: () => Promise<void>;
   readonly commit: () => void;
@@ -139,6 +141,9 @@ export async function runDocumentOpeningAttemptV1(port: DocumentOpeningAttemptV1
     port.commit();
     committed = true;
     return true;
+  } catch (error) {
+    if (!committed && port.superseded()) return false;
+    throw error;
   } finally {
     if (timer !== undefined) clearTimeout(timer);
     try {
@@ -413,21 +418,26 @@ export interface FolderReadBackPortsV1<Archive> {
  * attached and written. A folder found empty at the attach makes the program's document the folder's content. After a merge the folder is written exactly when the program is ahead of it
  * ({@link FolderArchivePersistenceV1.merged}). One read-back is driven at a time and only the newest one waits: a folder
  * holds one archive, so a read-back a newer one replaced before it was driven is skipped, and the writer rule brings its
- * events back. Corpus `🧫️fixtures/🧫️folder-read-back/🔣️.json`. */
+ * events back. A program that already holds the document's content when it attaches (`holdsDocument`: an imported archive)
+ * MERGES from the first read-back on and is never loaded over: a first archive it cannot merge detaches the folder. Corpus `🧫️fixtures/🧫️folder-read-back/🔣️.json`. */
 export class FolderReadBackRouteV1<Archive> {
   readonly #persistence: FolderArchivePersistenceV1;
   readonly #readBacks = new LatestDocumentReplacementV1<Archive>();
-  #adopted = false;
+  #adopted: boolean;
+  #unread: boolean;
   #detached = false;
 
-  constructor(persistence: FolderArchivePersistenceV1) {
+  constructor(persistence: FolderArchivePersistenceV1, holdsDocument = false) {
     this.#persistence = persistence;
+    this.#adopted = holdsDocument;
+    this.#unread = holdsDocument;
   }
 
   /** 🫙️ The bind's first folder read found no archive. */
   absent(): Promise<void> {
     if (this.#detached) return Promise.resolve();
     this.#adopted = true;
+    this.#unread = false;
     return this.#persistence.absent();
   }
 
@@ -445,10 +455,16 @@ export class FolderReadBackRouteV1<Archive> {
     if (this.#adopted) {
       const merge = await ports.merge(archive);
       if (merge.kind === "merged") {
+        this.#unread = false;
         if (!current()) return "superseded";
         if (merge.merged > 0) await Promise.all([ports.history(), ports.refresh()]);
         await this.#persistence.merged(merge.ahead);
         return current() ? "held" : "superseded";
+      }
+      if (this.#unread) {
+        this.#detached = true;
+        await ports.detach({ error: new Error("document-backbone.archive-unmergeable") });
+        return "detached";
       }
     }
     const declined: { load: Readonly<{ error: unknown; cancelled: boolean }> | null } = { load: null };

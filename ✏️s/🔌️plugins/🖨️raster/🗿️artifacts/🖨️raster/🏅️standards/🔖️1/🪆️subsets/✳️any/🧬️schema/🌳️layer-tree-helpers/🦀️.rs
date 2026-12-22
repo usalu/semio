@@ -49,9 +49,9 @@ pub fn layer_opacity(layer: &RasterLayerNode) -> f32 {
     }
 }
 
-pub fn layer_blend_mode(layer: &RasterLayerNode) -> &str {
+pub fn layer_blend_mode(layer: &RasterLayerNode) -> RasterBlendMode {
     match layer {
-        RasterLayerNode::Pixel { blend_mode, .. } | RasterLayerNode::Group { blend_mode, .. } | RasterLayerNode::Adjustment { blend_mode, .. } => blend_mode,
+        RasterLayerNode::Pixel { blend_mode, .. } | RasterLayerNode::Group { blend_mode, .. } | RasterLayerNode::Adjustment { blend_mode, .. } => *blend_mode,
     }
 }
 
@@ -108,7 +108,7 @@ pub fn flatten_raster_layers(layers: &[RasterLayerNode]) -> Vec<&RasterLayerNode
 }
 //#endregion 🔖️Tree
 fn create_group_layer() -> RasterLayerNode {
-    RasterLayerNode::Group { id: create_raster_id("group"), name: "Group".into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), mask: None, children: Vec::new() }
+    RasterLayerNode::Group { id: create_raster_id("group"), name: "Group".into(), visible: true, locked: false, opacity: 1.0, blend_mode: RasterBlendMode::Normal, transform: RasterTransform::default(), mask: None, children: Vec::new() }
 }
 
 fn create_adjustment_layer() -> RasterLayerNode {
@@ -117,7 +117,7 @@ fn create_adjustment_layer() -> RasterLayerNode {
         name: "Adjustment".into(),
         visible: true, locked: false,
         opacity: 1.0,
-        blend_mode: "normal".into(),
+        blend_mode: RasterBlendMode::Normal,
         transform: RasterTransform::default(),
         adjustment_kind: "brightnessContrast".into(),
         params: RasterOwnedMap::new(),
@@ -144,7 +144,7 @@ pub fn clone_layer(layer: &RasterLayerNode) -> RasterLayerNode {
             visible: *visible,
             locked: *locked,
             opacity: *opacity,
-            blend_mode: blend_mode.clone(),
+            blend_mode: *blend_mode,
             transform: transform.clone(),
             mask: mask.clone(),
             width: *width,
@@ -157,7 +157,7 @@ pub fn clone_layer(layer: &RasterLayerNode) -> RasterLayerNode {
             visible: *visible,
             locked: *locked,
             opacity: *opacity,
-            blend_mode: blend_mode.clone(),
+            blend_mode: *blend_mode,
             transform: transform.clone(),
             mask: mask.clone(),
             children: children.iter().map(clone_layer).collect(),
@@ -168,7 +168,7 @@ pub fn clone_layer(layer: &RasterLayerNode) -> RasterLayerNode {
             visible: *visible,
             locked: *locked,
             opacity: *opacity,
-            blend_mode: blend_mode.clone(),
+            blend_mode: *blend_mode,
             transform: transform.clone(),
             adjustment_kind: adjustment_kind.clone(),
             params: params.clone(),
@@ -176,5 +176,5 @@ pub fn clone_layer(layer: &RasterLayerNode) -> RasterLayerNode {
     }
 }
 pub fn create_pixel_layer(name: &str, width: u32, height: u32) -> RasterLayerNode {
-    RasterLayerNode::Pixel { id: create_raster_id("layer"), name: name.into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), mask: None, width: Some(width), height: Some(height), image_key: None }
+    RasterLayerNode::Pixel { id: create_raster_id("layer"), name: name.into(), visible: true, locked: false, opacity: 1.0, blend_mode: RasterBlendMode::Normal, transform: RasterTransform::default(), mask: None, width: Some(width), height: Some(height), image_key: None }
 }

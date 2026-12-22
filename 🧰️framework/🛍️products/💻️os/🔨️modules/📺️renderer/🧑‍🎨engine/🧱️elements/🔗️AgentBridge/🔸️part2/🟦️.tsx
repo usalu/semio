@@ -4,11 +4,11 @@ import { useEffect } from "../../⚛️react-port/🟦️.ts";
 import { BRIDGE_VERSION, decodeGatewayToShell, encodeShellToGateway, type GatewayToShell } from "@semio-tech/framework/mcp/bridge";
 import { decodeShellAppCommand, encodeShellAppFrame, shellAppFault } from "@semio-tech/framework/mcp/channel";
 import type { useDiscoveredState } from "../🔶️discovered/🟦️.tsx";
-import { BRIDGE_HANDSHAKE_DEADLINE_MS, BRIDGE_UNANSWERED_ATTEMPTS, PING_INTERVAL_MS, RECONNECT_BASE_MS, RECONNECT_MAX_MS, answerAgentAppCommand, appendConversationEntry, applyInboundShellCommand, buildShellStateFrame, interruptConversation, updateConversationEntry } from "../🟢️shared/🟦️.tsx";
+import { BRIDGE_HANDSHAKE_DEADLINE_MS, BRIDGE_UNANSWERED_ATTEMPTS, PING_INTERVAL_MS, RECONNECT_BASE_MS, RECONNECT_MAX_MS, answerAgentAppCommand, appendConversationEntry, applyInboundShellCommand, interruptConversation, updateConversationEntry } from "../🟢️shared/🟦️.tsx";
 import type { AgentAppCommandRequest, AgentBridgeVersionMismatch } from "../🟢️shared/🟦️.tsx";
 
 /** 🔹 Runs the effects and registrations of useAgentBridge. */
-export function usePart2({ setVersionMismatch, reconnectAttemptRef, config, setStatus, socketRef, reconnectTimerRef, pingTimerRef, setLastError, send, shellStateRef, instancesRef, setShellState, onCommandAppliedRef, admitShellCommandRef, setPendingApprovals, setConversation, setPresence, onAppCommandRef, shellKind, shellSessionId, principalActor, flags }: Pick<ReturnType<typeof useDiscoveredState>, "setVersionMismatch" | "reconnectAttemptRef" | "config" | "setStatus" | "socketRef" | "reconnectTimerRef" | "pingTimerRef" | "setLastError" | "send" | "shellStateRef" | "instancesRef" | "setShellState" | "onCommandAppliedRef" | "admitShellCommandRef" | "setPendingApprovals" | "setConversation" | "setPresence" | "onAppCommandRef" | "shellKind" | "shellSessionId" | "principalActor" | "flags">) {
+export function usePart2({ setVersionMismatch, reconnectAttemptRef, config, setStatus, socketRef, reconnectTimerRef, pingTimerRef, setLastError, send, shellPortRef, publishShellState, instancesRef, setPendingApprovals, setConversation, setPresence, onAppCommandRef, shellKind, shellSessionId, principalActor, flags }: Pick<ReturnType<typeof useDiscoveredState>, "setVersionMismatch" | "reconnectAttemptRef" | "config" | "setStatus" | "socketRef" | "reconnectTimerRef" | "pingTimerRef" | "setLastError" | "send" | "shellPortRef" | "publishShellState" | "instancesRef" | "setPendingApprovals" | "setConversation" | "setPresence" | "onAppCommandRef" | "shellKind" | "shellSessionId" | "principalActor" | "flags">) {
   useEffect(() => {
     setVersionMismatch(null);
     reconnectAttemptRef.current = 0;
@@ -82,19 +82,14 @@ export function usePart2({ setVersionMismatch, reconnectAttemptRef, config, setS
           setVersionMismatch(null);
           setStatus("open");
           setLastError(null);
-          send(buildShellStateFrame(shellStateRef.current));
+          publishShellState(true);
           send({ variant: "instances", entries: [...instancesRef.current] });
           break;
         }
         case "shellCommand": {
-          const { command, result, resultFrame } = applyInboundShellCommand(shellStateRef.current, frame.seq, frame.command, Date.now(), admitShellCommandRef.current);
-          if (result?.ok) {
-            shellStateRef.current = result.state;
-            setShellState(result.state);
-          }
-          onCommandAppliedRef.current?.(command, result);
+          const { resultFrame } = applyInboundShellCommand(shellPortRef.current, frame.seq, frame.command);
+          if (resultFrame.ok) publishShellState(true);
           send(resultFrame);
-          if (result?.ok) send(buildShellStateFrame(result.state));
           break;
         }
         case "approvalRequested": {

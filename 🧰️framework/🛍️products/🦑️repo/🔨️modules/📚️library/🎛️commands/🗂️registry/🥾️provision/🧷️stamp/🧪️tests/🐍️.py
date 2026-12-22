@@ -1,8 +1,14 @@
 """🐍️ Recomputes every key of the language-agnostic fixture with Python's hashlib, independent of the TypeScript implementation.
 
-Usage: python3 🐍️.py [--write]
+Usage: python3 🐍️.py (`SEMIO_FIXTURES_UPDATE=1` rewrites the keys)
 """
 import hashlib, json, os, sys
+import importlib.util, pathlib
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixtures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixtures)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURE = os.path.join(HERE, "🔣️.json")
@@ -20,18 +26,12 @@ def keys(parts):
 
 def main():
     data = json.load(open(FIXTURE, encoding="utf-8"))
-    bad = 0
     for case in data["cases"]:
-        key, source = keys(case["parts"])
-        if "--write" in sys.argv:
-            case["key"], case["source"] = key, source
-        elif (case["key"], case["source"]) != (key, source):
-            bad += 1
-            print("MISMATCH", case["name"])
-    if "--write" in sys.argv:
-        json.dump(data, open(FIXTURE, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-        open(FIXTURE, "a").write("\n")
-    sys.exit(1 if bad else 0)
+        case["key"], case["source"] = keys(case["parts"])
+    try:
+        fixtures.expect_fixture(FIXTURE, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    except fixtures.FixtureMismatch as mismatch:
+        sys.exit(str(mismatch))
 
 
 if __name__ == "__main__":

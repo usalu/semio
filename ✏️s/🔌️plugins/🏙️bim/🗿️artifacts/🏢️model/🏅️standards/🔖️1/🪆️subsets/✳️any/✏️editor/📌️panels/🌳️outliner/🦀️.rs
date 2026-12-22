@@ -133,7 +133,7 @@ fn sheet_children(snapshot: &ModelSnapshot, sheet: &str) -> Vec<(&'static Entity
 }
 
 fn element_row(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, row: &'static EntityKind, id: &str) -> UiAssemblyResult<BuiltNode> {
-    let length = inference.wall_layout.get(id).map(|layout| format!("{:.2} m", layout.length)).or_else(|| inference.sheet_layouts.get(id).map(|layout| format!("{} · {}", layout.number, layout.paper))).or_else(|| inference.zone_totals.get(id).map(|zone| format!("{} · {:.2} m²", zone.spaces, zone.net_area))).or_else(|| inference.scheme_totals.get(id).map(|scheme| format!("{} · {:.2} m²", scheme.spaces, scheme.area)));
+    let length = inference.wall_layout.get(id).map(|layout| format!("{:.2} m", layout.length)).or_else(|| snapshot.sheets.get(id).map(|sheet| format!("{} · {}", sheet.number, sheet.paper.name()))).or_else(|| inference.zone_totals.get(id).map(|zone| format!("{} · {:.2} m²", zone.spaces, zone.net_area))).or_else(|| inference.scheme_totals.get(id).map(|scheme| format!("{} · {:.2} m²", scheme.spaces, scheme.area)));
     let mut builder = entity_item(snapshot, row, id, length.as_deref())?;
     if movable(row) {
         builder = movable_item(builder, labels, id)?;
@@ -176,7 +176,7 @@ fn storey_row(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, inference: &M
     semio_plugin::tree_window_indexed_item(windows, builder, id, true, groups.len(), |index| group_row(windows, snapshot, inference, labels, id, groups[index].0, &groups[index].1))
 }
 
-fn building_row(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, id: &str) -> UiAssemblyResult<BuiltNode> {
+fn building_row(windows: &TreeWindows<'_>, view: &semio_plugin::ViewModel, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, id: &str) -> UiAssemblyResult<BuiltNode> {
     let building = kind_of("building").unwrap_or(&ENTITIES[0]);
     let grid = kind_of("grid").unwrap_or(building);
     let builder = entity_item(snapshot, building, id, None)?;
@@ -189,18 +189,18 @@ fn building_row(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, inference: 
     semio_plugin::tree_window_indexed_item(windows, builder, id, true, total, |index| match storeys.get(index) {
         Some(storey) => storey_row(windows, snapshot, inference, labels, storey),
         None if index < storeys.len() + grids.len() => leaf(entity_item(snapshot, grid, grids[index - storeys.len()], None)?),
-        None => views::views_row(windows, snapshot, labels, id).unwrap_or_else(|| Err(semio_s_artifact_bim_model_kit::editor::bim::kit::ui_capacity_error())),
+        None => views::views_row(windows, view, snapshot, labels, id).unwrap_or_else(|| Err(semio_s_artifact_bim_model_kit::editor::bim::kit::ui_capacity_error())),
     })
 }
 
-fn site_row(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, id: &str) -> UiAssemblyResult<BuiltNode> {
+fn site_row(windows: &TreeWindows<'_>, view: &semio_plugin::ViewModel, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, id: &str) -> UiAssemblyResult<BuiltNode> {
     let site = kind_of("site").unwrap_or(&ENTITIES[0]);
     let builder = entity_item(snapshot, site, id, None)?;
     let buildings: Vec<&String> = snapshot.buildings.iter().filter(|(_, building)| building.site == id).map(|(building, _)| building).collect();
     if buildings.is_empty() {
         return leaf(builder);
     }
-    semio_plugin::tree_window_indexed_item(windows, builder, id, true, buildings.len(), |index| building_row(windows, snapshot, inference, labels, buildings[index]))
+    semio_plugin::tree_window_indexed_item(windows, builder, id, true, buildings.len(), |index| building_row(windows, view, snapshot, inference, labels, buildings[index]))
 }
 
 fn project_group(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, kind: &str) -> UiAssemblyResult<BuiltNode> {
@@ -215,12 +215,12 @@ fn empty_row(labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
 
 //#region 🔖️Render
 /// 🌳️ Renders the outliner.
-pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, view: &semio_plugin::ViewModel, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let model = roster(snapshot);
     let title = if snapshot.project.name.is_empty() { labels.panel_outliner.as_str() } else { snapshot.project.name.as_str() };
     let build = |row: &Row<'_>| match row {
         Row::Empty => empty_row(labels),
-        Row::Site(id) => site_row(windows, snapshot, inference, labels, id),
+        Row::Site(id) => site_row(windows, view, snapshot, inference, labels, id),
         Row::Project(kind) => project_group(windows, snapshot, inference, labels, kind),
     };
     let mut builder = PanelTreeBuilder::new(ROOT)?;

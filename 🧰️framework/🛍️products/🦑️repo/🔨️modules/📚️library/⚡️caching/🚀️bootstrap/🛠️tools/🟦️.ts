@@ -310,11 +310,12 @@ export function withNxToolingHeadroomRecoveryV1<T>(workspace:string,invocation:i
 /** 🏡️ Publishes with genuine compiler custody, then retains tooling custody through the full resident lifetime. */
 export function withRepositoryResidentWatcherV1<T>(workspace:string,invocation:RepositoryToolingStoreV1["invocation"],phaseControl:ResourceLeaseControl,body:(binary:string,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
  return withNxToolingHeadroomRecoveryV1(workspace,invocation,phaseControl,actual=>{return withRepositoryToolingStoreV1(workspace,invocation,actual,async(store,control)=>{
-  const installed=await residentWatcherInstalledV1(workspace,store);const binary=installed?await withManagedToolingProvisionV1(workspace,store,control,{version:1,minimumAvailableBytes:retentionSchema.definitions.Protocol.const.minimumInstallerAvailableBytes},(publisher,actual)=>provisionResidentWatcherV1(workspace,store,publisher,actual,store.environment,tmpdir())):await withRepositoryCompilerStoreV1(workspace,"release",control,store.environment,async(compiler,compilerControl)=>{
+  const direct=()=>withManagedToolingProvisionV1(workspace,store,control,{version:1,minimumAvailableBytes:retentionSchema.definitions.Protocol.const.minimumInstallerAvailableBytes},(publisher,actual)=>provisionResidentWatcherV1(workspace,store,publisher,actual,store.environment,tmpdir()));
+  const binary=await residentWatcherInstalledV1(workspace,store)?await direct():await withImageDegradedDirectLaneV1(()=>withRepositoryCompilerStoreV1(workspace,"release",control,store.environment,async(compiler,compilerControl)=>{
    requireRepositoryCompilerStoreV1(compiler,workspace,invocation,compilerControl);
    const native=await repositoryNativeCompilerConfigurationV1(compiler.storage,compiler.environment,{host:compiler.toolchain.host,target:compiler.toolchain.host,configuredLinker:false,configuredHostLinker:false,configuredEnvironment:[]});await native.recheck();
    const binary=await withManagedToolingProvisionV1(workspace,store,compilerControl,{version:1,minimumAvailableBytes:retentionSchema.definitions.Protocol.const.minimumInstallerAvailableBytes},(publisher,actual)=>provisionResidentWatcherV1(workspace,store,publisher,actual,native.environment,compiler.captureDirectory));await native.recheck();return binary;
-  });
+  }),direct);
   if(isToolingHeadroomRefusalV1(binary))return binary;checkResourceLeaseControl(control);await store.recheck();const result=await body(binary,control);checkResourceLeaseControl(control);await store.recheck();return result;
  });});
 }

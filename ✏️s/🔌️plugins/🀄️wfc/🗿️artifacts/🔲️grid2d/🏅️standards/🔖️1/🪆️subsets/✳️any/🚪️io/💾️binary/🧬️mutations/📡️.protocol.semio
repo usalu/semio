@@ -47,3 +47,5 @@ record change-tile-symmetry tag=16
 field body bytes
 record change-solver tag=17
 field body bytes
+record assign-cells tag=18
+field body bytes

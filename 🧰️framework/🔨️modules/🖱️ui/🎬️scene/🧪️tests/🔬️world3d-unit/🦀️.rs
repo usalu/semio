@@ -145,7 +145,7 @@ fn a_selection_change_moves_no_spine_byte_and_publishes_only_the_overlay_lane() 
     let changed_carriers: Vec<&str> = first_lanes
         .iter()
         .zip(&selection_lanes)
-        .filter(|(before, after)| World3dScene::carrier_text(before.key, &before.payload) != World3dScene::carrier_text(after.key, &after.payload))
+        .filter(|(before, after)| World3dScene::carrier_text(before.key, before.payload.clone()) != World3dScene::carrier_text(after.key, after.payload.clone()))
         .map(|(before, _)| before.key)
         .collect();
     assert_eq!(changed_carriers, vec![World3dSceneLane::Selection.body_key()]);
@@ -159,9 +159,9 @@ fn an_overlay_carrier_is_self_describing_and_refuses_a_partial_arrival() {
     let assembled = world3d_scene_from_json(&contract["roundTrip"]["assembled"]);
     let (spine, lanes) = assembled.split_lanes();
     let selection = lanes.iter().find(|lane| lane.key == World3dSceneLane::Selection.body_key()).expect("the selection publishes a carrier");
-    let text = World3dScene::carrier_text(selection.key, &selection.payload);
+    let text = World3dScene::carrier_text(selection.key, selection.payload.clone());
     assert_eq!(text, format!("{}\n{}", selection.payload.len(), selection.payload));
-    assert_eq!(World3dScene::carrier_text(World3dSceneLane::Meshes.body_key(), "x"), "x", "a structure lane stays raw");
+    assert_eq!(World3dScene::carrier_text(World3dSceneLane::Meshes.body_key(), "x".into()), "x", "a structure lane stays raw");
     let mut merged = spine.clone();
     assert!(merged.merge_carrier(selection.key, &text));
     assert_eq!(merged.selection_json, selection.payload);

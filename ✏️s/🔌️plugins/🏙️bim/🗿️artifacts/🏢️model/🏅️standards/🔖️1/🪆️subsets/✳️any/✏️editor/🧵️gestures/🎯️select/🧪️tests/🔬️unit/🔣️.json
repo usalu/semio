@@ -1,0 +1,318 @@
+{
+  "cases": [
+    {
+      "name": "a press-drag on a selected wall moves the whole selection",
+      "utility": "select",
+      "selected": [
+        "w-south",
+        "w-east"
+      ],
+      "hidden": [],
+      "steps": [
+        [
+          "down",
+          2,
+          0
+        ],
+        [
+          "move",
+          2,
+          -3
+        ],
+        [
+          "up",
+          2,
+          -3
+        ]
+      ],
+      "expect": [
+        {
+          "mutations": [],
+          "picked": null
+        },
+        {
+          "mutations": [],
+          "picked": null
+        },
+        {
+          "mutations": [
+            "MoveElements"
+          ],
+          "picked": null
+        }
+      ]
+    },
+    {
+      "name": "ctrl during the drag copies the selection",
+      "utility": "select",
+      "selected": [
+        "w-south",
+        "w-east"
+      ],
+      "hidden": [],
+      "steps": [
+        [
+          "down",
+          2,
+          0
+        ],
+        [
+          "move",
+          2,
+          -3,
+          "ctrl"
+        ],
+        [
+          "up",
+          2,
+          -3,
+          "ctrl"
+        ]
+      ],
+      "expect": [
+        {
+          "mutations": [],
+          "picked": null
+        },
+        {
+          "mutations": [],
+          "picked": null
+        },
+        {
+          "mutations": [
+            "CopyElements"
+          ],
+          "picked": 2
+        }
+      ]
+    },
+    {
+      "name": "alt during the drag copies the selection",
+      "utility": "select",
+      "selected": [
+        "w-south"
+      ],
+      "hidden": [],
+      "steps": [
+        [
+          "down",
+          2,
+          0
+        ],
+        [
+          "up",
+          2,
+          -3,
+          "alt"
+        ]
+      ],
+      "expect": [
+        {
+          "mutations": [],
+          "picked": null
+        },
+        {
+          "mutations": [
+            "CopyElements"
+          ],
+          "picked": 1
+        }
+      ]
+    },
+    {
+      "name": "releasing a selected element without a drag collapses the selection to it",
+      "utility": "select",
+      "selected": [
+        "w-south",
+        "w-east"
+      ],
+      "hidden": [],
+      "steps": [
+        [
+          "down",
+          2,
+          0
+        ],
+        [
+          "up",
+          2,
+          0
+        ]
+      ],
+      "expect": [
+        {
+          "mutations": [],
+          "picked": null
+        },
+        {
+          "mutations": [],
+          "picked": 1
+        }
+      ]
+    },
+    {
+      "name": "a box to the right selects what it contains",
+      "utility": "select",
+      "selected": [],
+      "hidden": [],
+      "steps": [
+        [
+          "down",
+          2,
+          -1
+        ],
+        [
+          "up",
+          6,
+          1
+        ]
+      ],
+      "expect": [
+        {
+          "mutations": [],
+          "picked": 0
+        },
+        {
+          "mutations": [],
+          "picked": 0
+        }
+      ]
+    },
+    {
+      "name": "a box to the left selects what it touches",
+      "utility": "select",
+      "selected": [],
+      "hidden": [],
+      "steps": [
+        [
+          "down",
+          6,
+          1
+        ],
+        [
+          "up",
+          2,
+          -1
+        ]
+      ],
+      "expect": [
+        {
+          "mutations": [],
+          "picked": 0
+        },
+        {
+          "mutations": [],
+          "picked": 1
+        }
+      ]
+    },
+    {
+      "name": "a hidden wall is not boxed",
+      "utility": "select",
+      "selected": [],
+      "hidden": [
+        "w-south"
+      ],
+      "steps": [
+        [
+          "down",
+          6,
+          1
+        ],
+        [
+          "up",
+          2,
+          -1
+        ]
+      ],
+      "expect": [
+        {
+          "mutations": [],
+          "picked": 0
+        },
+        {
+          "mutations": [],
+          "picked": 0
+        }
+      ]
+    },
+    {
+      "name": "backspace in a wall chain deletes the segment it wrote and nothing else",
+      "utility": "wall",
+      "selected": [
+        "w-south"
+      ],
+      "hidden": [],
+      "steps": [
+        [
+          "down",
+          1,
+          1
+        ],
+        [
+          "down",
+          4,
+          1
+        ],
+        [
+          "key",
+          "back"
+        ]
+      ],
+      "expect": [
+        {
+          "mutations": [],
+          "picked": null
+        },
+        {
+          "mutations": [
+            "CreateWall"
+          ],
+          "picked": null
+        },
+        {
+          "mutations": [
+            "DeleteWall"
+          ],
+          "picked": null
+        }
+      ]
+    },
+    {
+      "name": "backspace with only the first point forgets it",
+      "utility": "wall",
+      "selected": [],
+      "hidden": [],
+      "steps": [
+        [
+          "down",
+          1,
+          1
+        ],
+        [
+          "key",
+          "back"
+        ],
+        [
+          "down",
+          4,
+          1
+        ]
+      ],
+      "expect": [
+        {
+          "mutations": [],
+          "picked": null
+        },
+        {
+          "mutations": [],
+          "picked": null
+        },
+        {
+          "mutations": [],
+          "picked": null
+        }
+      ]
+    }
+  ]
+}

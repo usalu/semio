@@ -18,6 +18,28 @@
     }
 
     #[semio_framework_async_macros::async_test]
+    async fn build_definition_binds_every_declared_shortcut_and_keeps_explicit_bindings() {
+        use semio_framework::CommandDefinition;
+        let definition = minimal_app("declared-shortcut-app")
+            .await
+            .mutation("addLayer", LocalizedLabel::data("Add Layer"))
+            .await
+            .keybinding("mod+l", "addLayer")
+            .await
+            .command(CommandDefinition::bounded_catalog("removeLayer", LocalizedLabel::data("Remove Layer"), "layer", ActionKind::Mutation).with_keys("delete").with_keys("backspace").with_keys("mod+l"))
+            .await
+            .action_with(ActionDefinition { keys: Some("shift+1".into()), ..ActionDefinition::new("fitLayer", LocalizedLabel::data("Fit Layer"), ActionKind::View, "camera") })
+            .await
+            .interactive_jobs(semio_framework::InteractiveJobClassification::Migrated)
+            .await
+            .build_definition();
+        for (keys, action) in [("delete", "removeLayer"), ("backspace", "removeLayer"), ("mod+l", "addLayer"), ("shift+1", "fitLayer")] {
+            let bound: Vec<&str> = definition.keybindings.iter().filter(|binding| binding.keys == keys).map(|binding| binding.action.action.as_str()).collect();
+            assert_eq!(bound, [action], "{keys}");
+        }
+    }
+
+    #[semio_framework_async_macros::async_test]
     async fn build_definition_auto_injects_the_history_panel_tab_and_filter_action() {
         let definition = minimal_app("history-panel-app").await.build_definition();
         let mut history_panel_tab_ids: Vec<&str> = Vec::new();

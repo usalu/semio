@@ -77,3 +77,29 @@
             assert_eq!(cursor.outcome(), Some(Ok(SimpleCode { first:symbol, second:None })));
         }
     }
+
+    #[test]
+    fn paged_simple_codes_match_neutral_fixture() {
+        use semio_framework_value::paged::PagedBytes;
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🔣️simple-prefix.json")).unwrap();
+        let grant = RetainedCloneGrant { maximum_items: 16, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 8192, maximum_depth: 64 };
+        let mut wallet = AuthoringWallet::new(grant, 100000);
+        for valid in [true, false] {
+            for case in fixture[if valid { "valid" } else { "invalid" }].as_array().unwrap() {
+                let bits = case["bits"].as_array().unwrap();
+                let mut encoded = vec![0u8; 4098];
+                let start = 4095 * 8 + 5;
+                for (i, bit) in bits.iter().enumerate() { let at = start + i; encoded[at / 8] |= (bit.as_u64().unwrap() as u8) << (at % 8); }
+                let mut source = PagedBytes::<8192>::try_from_slice(&encoded).unwrap();
+                {
+                    let (mut cursor, _) = wallet.run(grant, 1, |effect| PagedSimpleCodeCursor::admit(&source, start, start + bits.len(), case["alphabet"].as_u64().unwrap() as u16, false, effect)).unwrap().unwrap().output.unwrap().unwrap().unwrap();
+                    let denied = RetainedCloneGrant { maximum_depth: 1, ..grant };
+                    assert!(wallet.run(denied, 2, |effect| cursor.advance(false, effect)).unwrap().unwrap().output.unwrap().unwrap().is_none());
+                    assert_eq!(cursor.position_bits(), start);
+                    while cursor.outcome().is_none() { wallet.run(grant, cursor.work_demand().unwrap(), |effect| cursor.advance(false, effect)).unwrap().unwrap().output.unwrap().unwrap().unwrap(); }
+                    if valid { let code = cursor.outcome().unwrap().unwrap(); let expected = case["symbols"].as_array().unwrap(); assert_eq!(u64::from(code.first), expected[0].as_u64().unwrap()); assert_eq!(code.second.map(u64::from), expected.get(1).map(|value| value.as_u64().unwrap())); } else { assert!(cursor.outcome().unwrap().is_err()); }
+                }
+                while !source.cold_retire_page(usize::MAX).unwrap().terminal {}
+            }
+        }
+    }

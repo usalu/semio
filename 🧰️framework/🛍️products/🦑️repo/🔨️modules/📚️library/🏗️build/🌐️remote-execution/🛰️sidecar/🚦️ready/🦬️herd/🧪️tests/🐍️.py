@@ -1,5 +1,11 @@
 """🐍️ Independent Python oracle of the fleet single-flight of a readiness stage: for scenarios of 1 to 16 workers (one builder already running, nobody running, a failed or silent builder, ready peers, other digests, other stages, stale records, patience spent) it names who builds and who waits. Reads the policy from the schema. `python3 🐍️.py` rewrites the vectors, `--check` fails when they are stale."""
 import hashlib,json,os,sys
+import importlib.util,pathlib
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixtures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixtures)
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 SCHEMA=os.path.join(HERE,"..","🧬️schema","🔣️.json")
@@ -60,11 +66,10 @@ def build():
 
 def main():
     text=json.dumps(build(),indent=1,ensure_ascii=False)+"\n"
-    if "--check" in sys.argv:
-        if not os.path.exists(TARGET) or open(TARGET,encoding="utf8").read()!=text:
-            print("stale vectors: run python3 🐍️.py");sys.exit(1)
-        print("vectors current");return
-    open(TARGET,"w",encoding="utf8").write(text)
-    print("wrote",len(build()["cases"]),"cases")
+    try:
+        fixtures.expect_fixture(TARGET, text)
+    except fixtures.FixtureMismatch as mismatch:
+        sys.exit(str(mismatch))
+    print("vectors current")
 
 main()

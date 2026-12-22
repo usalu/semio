@@ -1,7 +1,7 @@
 //! 🚚️ The transform tools: move and rotate the selection (or the element under the first press when nothing is selected). Move: press the base point and drag, or click the base
 //! point and click the target; one `move-elements` writes the vector. Rotate: click the pivot, click the reference direction, click the target direction; one `rotate-elements`
-//! writes the turn between the two directions, quantised to 15 degrees while shift is held. Both show the plan outline of what moves as a ghost; openings follow their host by
-//! inference, so they are never part of the set.
+//! writes the turn between the two directions, quantised to 15 degrees while shift is held, or the angle typed once the pivot stands. Both show the plan outline of what moves as a
+//! ghost, with the openings of a moved wall, exactly as the commit will place it; openings follow their host by inference, so they are never part of the set.
 
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Modifiers;
 use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{angle, dist, flatten, point2, quantised, rotate_about, same, translate, P};
@@ -34,11 +34,12 @@ pub struct Transform {
     reference: Option<P>,
     current: P,
     held: bool,
+    quantise: bool,
 }
 
 impl Transform {
     pub fn new(kind: Kind) -> Self {
-        Self { kind, ids: Vec::new(), base: None, reference: None, current: [0.0, 0.0], held: false }
+        Self { kind, ids: Vec::new(), base: None, reference: None, current: [0.0, 0.0], held: false, quantise: false }
     }
 
     fn reset(&mut self) {
@@ -74,18 +75,17 @@ impl Transform {
 
     fn commit_move(&mut self, ctx: &mut ToolContext<'_>, to: P) -> Step {
         let Some(base) = self.base else { return Step::default() };
-        let vector = [to[0] - base[0], to[1] - base[1]];
-        if vector[0].hypot(vector[1]) < 1e-9 {
-            self.reset();
-            return Step::default();
-        }
-        let step = Step::write(ctx, ModelMutation::MoveElements(semio_s_artifact_bim_model_mut_any_133::standards::v1::subsets::any::schema::mutations::move_elements::MoveElements { ids: self.ids.clone(), vector: point2(vector) }));
+        let step = move_step(ctx, &self.ids, [to[0] - base[0], to[1] - base[1]]);
         self.reset();
         step
     }
 
     fn commit_rotate(&mut self, ctx: &mut ToolContext<'_>, to: P, quantise: bool) -> Step {
         let Some((pivot, turn)) = self.turn(to, quantise) else { return Step::default() };
+        self.commit_turn(ctx, pivot, turn)
+    }
+
+    fn commit_turn(&mut self, ctx: &mut ToolContext<'_>, pivot: P, turn: f64) -> Step {
         if turn.abs() < 1e-9 {
             self.reset();
             return Step::default();
@@ -133,6 +133,14 @@ impl Transform {
     }
 }
 
+/// 🚚️ The step that moves `ids` by `vector`; nothing for a vector without length.
+pub fn move_step(ctx: &ToolContext<'_>, ids: &[String], vector: P) -> Step {
+    if vector[0].hypot(vector[1]) < 1e-9 {
+        return Step::default();
+    }
+    Step::write(ctx, ModelMutation::MoveElements(semio_s_artifact_bim_model_mut_any_133::standards::v1::subsets::any::schema::mutations::move_elements::MoveElements { ids: ids.to_vec(), vector: point2(vector) }))
+}
+
 /// 👻️ The plan outlines of `ids` with every point mapped by `map`, drawn as ghosts: what a tool shows of the elements it would move, copy or mirror.
 pub fn ghost(ctx: &ToolContext<'_>, ids: &[String], map: &dyn Fn(P) -> P) -> Vec<Mark> {
     traced(ctx, ids, map, Style::Ghost)
@@ -154,8 +162,10 @@ fn traced(ctx: &ToolContext<'_>, ids: &[String], map: &dyn Fn(P) -> P, style: St
         }
         points
     };
-    let regions = linework.regions.iter().filter(|region| ids.contains(&region.element)).map(|region| Mark::path(&path(&region.outer, true), true, style));
-    let lines = linework.polylines.iter().filter(|line| ids.contains(&line.element)).map(|line| Mark::path(&path(&line.vertices, line.closed), line.closed, style));
+    let hosted: Vec<&String> = ctx.snapshot.openings.iter().filter(|(id, opening)| ids.contains(&opening.host) && !ids.contains(id)).map(|(id, _)| id).collect();
+    let shown = |element: &String| ids.contains(element) || hosted.contains(&element);
+    let regions = linework.regions.iter().filter(|region| shown(&region.element)).map(|region| Mark::path(&path(&region.outer, true), true, style));
+    let lines = linework.polylines.iter().filter(|line| shown(&line.element)).map(|line| Mark::path(&path(&line.vertices, line.closed), line.closed, style));
     regions.chain(lines).collect()
 }
 
@@ -164,10 +174,25 @@ impl Tool for Transform {
         self.base
     }
 
+    fn dimensioned(&self) -> bool {
+        self.kind == Kind::Move
+    }
+
+    fn stage(&self) -> u8 {
+        u8::from(self.base.is_some()) + u8::from(self.reference.is_some())
+    }
+
+    fn line(&mut self, ctx: &mut ToolContext<'_>, line: &str) -> Option<Step> {
+        let pivot = self.base.filter(|_| self.kind == Kind::Rotate)?;
+        let degrees = crate::editor::bim::gestures::typed::number(line)?;
+        Some(self.commit_turn(ctx, pivot, degrees.to_radians()))
+    }
+
     fn event(&mut self, ctx: &mut ToolContext<'_>, event: &ToolEvent) -> Step {
         match event {
             ToolEvent::Down(pointer) => self.down(ctx, pointer),
             ToolEvent::Move(pointer) => {
+                self.quantise = pointer.modifiers.shift;
                 self.current = self.target(ctx, pointer);
                 Step::default()
             }
@@ -181,6 +206,10 @@ impl Tool for Transform {
                     Some(base) if dist(base, to) > DRAG_PIXELS * pointer.tolerance => self.commit_move(ctx, to),
                     _ => Step::default(),
                 }
+            }
+            ToolEvent::Escape if self.reference.is_some() => {
+                self.reference = None;
+                Step::default()
             }
             ToolEvent::Escape | ToolEvent::Lost => {
                 self.reset();
@@ -205,7 +234,7 @@ impl Tool for Transform {
                 if let Some(reference) = self.reference {
                     marks.push(Mark::path(&[base, reference], false, Style::Guide));
                     marks.push(Mark::path(&[base, self.current], false, Style::Ghost));
-                    if let Some((_, turn)) = self.turn(self.current, false) {
+                    if let Some((_, turn)) = self.turn(self.current, self.quantise) {
                         marks.extend(ghost(ctx, &self.ids, &|p| rotate_about(p, base, turn)));
                         marks.push(Mark::label(self.current, format!("{:.1}°", turn.to_degrees())));
                     }

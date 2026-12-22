@@ -62,7 +62,7 @@ export async function registerViewModelSurfacesTests(vitest: PluginRuntimeVitest
       const [window, panel, section] = uiRefreshSurfaceEvents(7, request).map((event: { payload: { viewState: Uint8Array } }) => decodePackValue(event.payload.viewState));
       const uint = (value: bigint) => ({ kind: "uint", value });
       const requestedPage = { ...page, offset: uint(2n), rows: uint(1n) };
-      expect(window).toMatchObject({ windowId: "first", treeWindows: [requestedPage, { bodyKey: "canvas-body", nodeKey: support, offset: uint(0n), rows: uint(0n) }] });
+      expect(window).toMatchObject({ windowId: "first", treeWindows: [requestedPage, { bodyKey: "canvas-body", nodeKey: support, offset: uint(1n), rows: uint(0n) }] });
       expect(panel).toMatchObject({ treeWindows: [requestedPage] });
       expect(section).toMatchObject({ treeWindows: [requestedPage] });
       const saturated = [...Array.from({ length: 127 }, (_, index) => ({ bodyKey: "other-body", nodeKey: `row-${index}`, offset: 0, rows: 1 })), page];
@@ -70,7 +70,7 @@ export async function registerViewModelSurfacesTests(vitest: PluginRuntimeVitest
       const { treeWindows } = decodePackValue(event.payload.viewState) as { treeWindows: unknown[] };
       expect(treeWindows).toHaveLength(128);
       expect(treeWindows.at(-2)).toMatchObject(requestedPage);
-      expect(treeWindows.at(-1)).toMatchObject({ bodyKey: "canvas-body", nodeKey: support, offset: uint(0n), rows: uint(0n) });
+      expect(treeWindows.at(-1)).toMatchObject({ bodyKey: "canvas-body", nodeKey: support, offset: uint(1n), rows: uint(0n) });
     });
 
     it("binds two instances of one body to distinct surfaces and mints no synthetic window alias", () => {

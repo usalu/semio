@@ -225,6 +225,15 @@ impl WindowConfigOwnerRegistry {
     pub fn refresh_demands(&self,authority:&WindowConfigAuthority,body:usize)->Result<RetirementDemand,ValueError>{self.owners.get(authority.window_kind_id.as_str()).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original window config owner unavailable"))?.refresh_demands(authority,body)}
     #[doc(hidden)]
     pub fn refresh(&mut self,authority:&mut WindowConfigAuthority,effect:&mut RetainedAllocationEffect<'_>)->Result<crate::window_mutation::WindowAuthorityRefreshStep,Fault>{self.owners.get_mut(authority.window_kind_id.as_str()).ok_or_else(||Fault::new(FaultOrigin::Framework,FaultCode::new("window-config.owner"),"original window config owner unavailable"))?.refresh(authority,effect)}
+    /// 🔎️ Every registered owner's decoded window configs.
+    pub fn values(&self) -> Result<Vec<(String, &'static str, String)>, Fault> {
+        let mut values = Vec::new();
+        for owner in self.owners.values() {
+            values.extend(owner.values()?);
+        }
+        Ok(values)
+    }
+
     pub async fn packs(&self) -> Result<Vec<WindowConfigPack>, Fault> {
         let mut packs = Vec::new();
         for owner in self.owners.values() {

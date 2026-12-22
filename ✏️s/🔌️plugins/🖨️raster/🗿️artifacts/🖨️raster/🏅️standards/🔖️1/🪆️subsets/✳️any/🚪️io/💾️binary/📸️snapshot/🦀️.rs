@@ -58,12 +58,13 @@ impl pack::snapshot::ArtifactPack for RasterSnapshot {
     }
 }
 impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for RasterSnapshot {
+    fn paged_snapshot_birth_demand()->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(paged::RasterPagedSnapshotReceiver::birth_demand())}
+    fn admit_paged_snapshot(source:&dyn store::RetainedWireByteSource,limits:store::PackLimits,native:&semio_framework_value::NativeDecodeControl<'_>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<Option<(Box<dyn store::os_store::serialization::PagedSnapshotReceiver<Self>>,semio_framework_value::RetainedCloneProgress)>,semio_framework_value::ValueError>{paged::RasterPagedSnapshotReceiver::admit(source,limits,native,effect)}
     fn reference_snapshot_codec()->Option<::semio_os_kernel::os_store::serialization::ArtifactReferenceSnapshotCodec<Self>>{Some(::semio_os_kernel::os_store::serialization::reference_snapshot_codec::<Self>())}
 
 fn sqlite_snapshot_codec()->Option<store::os_store::serialization::ArtifactSqliteSnapshotCodec>{Some(<Self as store::os_store::ArtifactSqliteSnapshotOperations>::sqlite_codec())}
 }
 }
 #[cfg(test)] pub use snapshot_codec::*;
-#[cfg(test)]
 #[path="🛬️paged/🦀️.rs"]
 mod paged;

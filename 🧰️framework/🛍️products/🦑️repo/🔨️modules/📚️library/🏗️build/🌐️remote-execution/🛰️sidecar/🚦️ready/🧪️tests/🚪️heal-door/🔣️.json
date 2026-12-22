@@ -1,0 +1,35 @@
+{
+ "description": "EN: Loop scenarios of one readiness role with the green heal watcher and the installing stage `repo-mcp`. `start.current`: the stage is current (else a contract edit made it stale); `start.orphan`: the fleet store holds an open claim of this origin with no flight record (an earlier role died, or left a detached install). Each role runs the loop until its runs are spent and no claim is held, or until a run is `detach`ed (the role stops while its stage goes on). A run is `stall` (stopped by the supervisor, exit 130), `publish` (clean exit, the generation is published), `fail` (a compile error) or `detach`. The trace: every stage run with whether it carried the install source `heal`, every claim outcome, the stage stops after the first claim, the most installs at once, whether the worker stayed ready during a heal run of a current stage, and whether a flight record is left. DE: Schleifenszenarien einer Bereitschaftsrolle mit dem Heilungs-Wächter und der installierenden Stufe `repo-mcp`; die Spur nennt jeden Stufenlauf mit seiner Installationsquelle, jedes Ergebnis einer Beanspruchung, die Stufenstopps nach der ersten Beanspruchung, die meisten gleichzeitigen Installationen, ob der Worker während eines Heillaufs einer aktuellen Stufe bereit blieb, und ob ein Flugvermerk zurückbleibt.",
+ "scenarios": [
+  {
+   "name": "replay of g1-m16 12-20 21:03: the stage stalls behind an unknown holder, the heal claims in the 30 s back-off gap, and the next run of the stage is the heal run: one install, no further stop",
+   "start": {"current": false, "orphan": false},
+   "roles": [{"runs": ["stall", "publish"]}],
+   "expected": {"runs": [{"stage": "repo-mcp", "heal": false}, {"stage": "repo-mcp", "heal": true}], "outcomes": [{"number": 1, "state": "published"}], "stopsAfterClaim": 0, "maxInstalls": 1, "readyDuringHeal": false, "flightLeft": false}
+  },
+  {
+   "name": "a heal claim while the worker is idle gives a heal run of the stage, never a second process, and the worker stays ready while it runs",
+   "start": {"current": true, "orphan": false},
+   "roles": [{"runs": ["publish"]}],
+   "expected": {"runs": [{"stage": "repo-mcp", "heal": true}], "outcomes": [{"number": 1, "state": "published"}], "stopsAfterClaim": 0, "maxInstalls": 1, "readyDuringHeal": true, "flightLeft": false}
+  },
+  {
+   "name": "a role restart during the heal run: the next role adopts the stage as the heal run, keeps beating and writes exactly one outcome",
+   "start": {"current": true, "orphan": false},
+   "roles": [{"runs": ["detach"]}, {"runs": ["publish"]}],
+   "expected": {"runs": [{"stage": "repo-mcp", "heal": true}, {"stage": "repo-mcp", "heal": true}], "outcomes": [{"number": 1, "state": "published"}], "stopsAfterClaim": 0, "maxInstalls": 1, "readyDuringHeal": true, "flightLeft": false}
+  },
+  {
+   "name": "the 21:14 orphan: an open claim of this origin that no flight record names is ended as abandoned at the first look, and the next claim heals",
+   "start": {"current": true, "orphan": true},
+   "roles": [{"runs": ["publish"]}],
+   "expected": {"runs": [{"stage": "repo-mcp", "heal": true}], "outcomes": [{"number": 1, "state": "cancelled"}, {"number": 2, "state": "published"}], "stopsAfterClaim": 0, "maxInstalls": 1, "readyDuringHeal": true, "flightLeft": false}
+  },
+  {
+   "name": "a heal run that stalls once is restarted as the heal run under the same claim, and a failing one ends the claim as failed without a second install",
+   "start": {"current": false, "orphan": false},
+   "roles": [{"runs": ["stall", "stall", "fail"]}],
+   "expected": {"runs": [{"stage": "repo-mcp", "heal": false}, {"stage": "repo-mcp", "heal": true}, {"stage": "repo-mcp", "heal": true}], "outcomes": [{"number": 1, "state": "failed"}], "stopsAfterClaim": 1, "maxInstalls": 1, "readyDuringHeal": false, "flightLeft": false}
+  }
+ ]
+}

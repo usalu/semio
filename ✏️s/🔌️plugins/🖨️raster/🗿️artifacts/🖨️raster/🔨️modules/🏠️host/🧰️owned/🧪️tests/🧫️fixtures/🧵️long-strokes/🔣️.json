@@ -1,0 +1,10 @@
+{
+  "$comment": "Serpentine strokes past the 2048-point chunk on a blank square canvas. Preview (one tick at a time) and commit must equal the unbroken stroke exactly; chunks are the point counts the rasterizer walks, consecutive chunks sharing one point.",
+  "side": 64,
+  "tick": 700,
+  "cases": [
+    { "name": "well past the limit, opaque", "samples": 9000, "size": 1, "hardness": 1, "opacity": 1, "chunks": [2048, 2048, 2048, 2048, 812] },
+    { "name": "across the limit, translucent", "samples": 2100, "size": 1, "hardness": 1, "opacity": 0.5, "chunks": [2048, 53] },
+    { "name": "across the limit, soft and translucent", "samples": 2100, "size": 8, "hardness": 0.5, "opacity": 0.5, "chunks": [2048, 53] }
+  ]
+}

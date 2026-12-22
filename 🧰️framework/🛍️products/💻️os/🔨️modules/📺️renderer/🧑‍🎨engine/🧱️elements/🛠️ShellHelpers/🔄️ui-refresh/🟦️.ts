@@ -6,6 +6,7 @@
 // #region 🔌️Adapters
 import {
   FRAMEWORK_HISTORY_BODY_KEY,
+  FRAMEWORK_PANEL_TAB_TOOL_RUN_ID,
   type PanelTabKind,
   panelTabKindId,
   type PluginUiRefreshRequest,
@@ -16,7 +17,7 @@ import {
   type UiDirtyScope
 } from "@semio-tech/framework";
 // #endregion 🔌️Adapters
-import { elementIdSegment } from "@semio-tech/ui-react";
+import { elementIdSegment, findPanelTabNode, type PanelTabNode } from "@semio-tech/ui-react";
 import {
   mergeUiDirtyScopes,
   uiDirtyScopeWantsCatalogue,
@@ -433,6 +434,47 @@ export function sessionWindowInstances(
 /** 🪺️ Splits a session's declared windows against its known mounted layout. An empty live layout skips every window. */
 export function partitionSessionWindows<T extends { readonly id: string }>(declared: readonly T[], mounted: ReadonlySet<string>): { readonly fetched: readonly T[]; readonly skipped: readonly T[] } {
   return mounted.size === 0 ? { fetched: [], skipped: declared } : partitionRefreshWindowInstancesV1(declared, mounted);
+}
+
+/** 🗄️ One place that puts app panel bodies on screen: a dock anchor or the mobile sheet, with its open state and active tab path. */
+export interface PanelSurfaceV1 {
+  readonly visible: boolean;
+  readonly tabs: readonly PanelTabNode[];
+  readonly path: readonly string[] | undefined;
+}
+
+/** 👁️ The panel tab ids on screen: the tree units of the active leaf of every open surface (a path that stops above a leaf counts its first one). A unit is named after the tab whose body it hosts, wherever it was docked. */
+export function shownPanelTabIdsV1(surfaces: readonly PanelSurfaceV1[]): ReadonlySet<string> {
+  return new Set(
+    surfaces.flatMap((surface) => {
+      if (!surface.visible) return [];
+      let node = findPanelTabNode(surface.tabs, surface.path ?? []) ?? surface.tabs[0];
+      while (node?.kind === "branch") node = node.children[0];
+      return node ? node.trees.map((unit) => unit.id.replace(/\.tree$/u, "")) : [];
+    }),
+  );
+}
+
+/** 🧾️ Panel tabs whose body the shell itself reads while they are closed: the tool-run panel reveals itself and feeds the task manager. */
+const PANEL_TABS_READ_WHILE_HIDDEN_V1: ReadonlySet<string> = new Set([FRAMEWORK_PANEL_TAB_TOOL_RUN_ID]);
+
+/** 🙈️ The panel leaves a pass may ask the guest for: the ones on screen or read by the shell (`null`: not known yet, ask for all). A hidden leaf the pass would have refreshed, or never fetched, is noted in `held` by tab id until it is shown. */
+export function holdHiddenPanelsV1<T extends { readonly kind: PanelTabKind; readonly bodyKey?: string }>(leaves: readonly T[], shown: ReadonlySet<string> | null, scope: UiDirtyScope, cache: UiRefreshCache, held: Map<string, string>): readonly T[] {
+  return leaves.filter((leaf) => {
+    const id = panelTabKindId(leaf.kind);
+    const wanted = leaf.bodyKey !== undefined && uiRefreshWantsPanel(scope, leaf.bodyKey);
+    if (shown === null || shown.has(id) || PANEL_TABS_READ_WHILE_HIDDEN_V1.has(id)) {
+      if (wanted) held.delete(id);
+      return true;
+    }
+    if (leaf.bodyKey !== undefined && (wanted || !cache.has(`panel:${id}`))) held.set(id, leaf.bodyKey);
+    return false;
+  });
+}
+
+/** 📬️ The body keys of held panels that are on screen now and must be fetched. */
+export function duePanelBodiesV1(shown: ReadonlySet<string>, held: ReadonlyMap<string, string>): readonly string[] {
+  return [...held].filter(([id]) => shown.has(id)).map(([, bodyKey]) => bodyKey);
 }
 
 /** 🎯️ The focused window id when it is one of the fetched (mounted) windows, otherwise undefined so the caller falls back to a mounted window. */

@@ -1,0 +1,5 @@
+// 🏃️ The run of a procedure document.
+syntax = "proto3";
+package semio.imperative.procedure.run;
+import "google/protobuf/struct.proto";
+message ProcedureRunInference { google.protobuf.Struct scope = 1; repeated google.protobuf.Struct effects = 2; bool succeeded = 3; }

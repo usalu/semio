@@ -32,14 +32,14 @@ fn examples() -> &'static [ExampleSource] {
 
 fn inference_descriptors() -> &'static [::semio_framework_schema_registry::ArtifactInferenceDescriptor] {
     static DESCRIPTORS: OnceLock<Vec<::semio_framework_schema_registry::ArtifactInferenceDescriptor>> = OnceLock::new();
-    DESCRIPTORS.get_or_init(|| vec![fem3d_artifact_inference_descriptor()]).as_slice()
+    DESCRIPTORS.get_or_init(|| vec![fem3d_artifact_inference_descriptor(), crate::statics_inference::fem3d_statics_inference_descriptor(), crate::modes_inference::fem3d_modes_inference_descriptor()]).as_slice()
 }
 
 /// 🌳️ `standard "1" / subset "any"`'s complete declaration — the only subset this artifact has.
 pub fn subset<PA: crate::ArtifactApps>() -> SubsetDeclaration<PA> {
     SubsetDeclaration {
         dialect: FEM3D_DIALECT,
-        schema: SchemaDeclaration { descriptor: fem3d_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::Fem3dInference, _>(FEM3D_DIALECT.artifact_kind, fem3d_artifact_schema_descriptor(), inference_descriptors()).and_snapshot_inference::<crate::statics_inference::Fem3dStaticsInference, semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::snapshot::Fem3dSnapshot>(FEM3D_DIALECT.artifact_kind).and_snapshot_inference::<crate::modes_inference::Fem3dModesInference, semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::snapshot::Fem3dSnapshot>(FEM3D_DIALECT.artifact_kind),
         io: io::io(),
         viewer: viewer_surface::<viewer::Fem3dViewer, PA>(viewer::create_fem3d_viewer()),
         editor: editor_surface::<editor::Fem3dPlayApp, PA>(editor::create_fem3d_app()),

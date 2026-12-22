@@ -1,0 +1,218 @@
+{
+  "legible": [
+    {
+      "name": "a legible ink is kept",
+      "ink": [
+        247,
+        243,
+        227
+      ],
+      "surface": [
+        12,
+        28,
+        33
+      ],
+      "expected": [
+        247,
+        243,
+        227
+      ]
+    },
+    {
+      "name": "near black ink on a dark canvas turns light",
+      "ink": [
+        26,
+        26,
+        31
+      ],
+      "surface": [
+        12,
+        28,
+        33
+      ],
+      "expected": [
+        141,
+        141,
+        143
+      ]
+    },
+    {
+      "name": "pale ink on a light canvas turns dark",
+      "ink": [
+        201,
+        200,
+        189
+      ],
+      "surface": [
+        240,
+        236,
+        221
+      ],
+      "expected": [
+        101,
+        100,
+        95
+      ]
+    },
+    {
+      "name": "the accent on a light canvas is deepened",
+      "ink": [
+        255,
+        52,
+        79
+      ],
+      "surface": [
+        240,
+        236,
+        221
+      ],
+      "expected": [
+        191,
+        39,
+        59
+      ]
+    },
+    {
+      "name": "an ink equal to the surface still reads",
+      "ink": [
+        128,
+        128,
+        128
+      ],
+      "surface": [
+        128,
+        128,
+        128
+      ],
+      "expected": [
+        16,
+        16,
+        16
+      ]
+    },
+    {
+      "name": "a mid-grey custom surface keeps text readable",
+      "ink": [
+        91,
+        120,
+        200
+      ],
+      "surface": [
+        119,
+        119,
+        119
+      ],
+      "expected": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "customSurfaces": [
+    [
+      255,
+      255,
+      255
+    ],
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      119,
+      119,
+      119
+    ],
+    [
+      0,
+      90,
+      160
+    ],
+    [
+      255,
+      220,
+      0
+    ]
+  ],
+  "records": {
+    "valid": [
+      [
+        {
+          "id": "a",
+          "fill": {
+            "kind": "solid",
+            "ink": {
+              "role": "foreground"
+            }
+          }
+        }
+      ],
+      [
+        {
+          "id": "b",
+          "stroke": {
+            "ink": {
+              "role": "accent",
+              "alpha": 0.35
+            },
+            "width": 1
+          }
+        }
+      ],
+      [
+        {
+          "id": "c",
+          "stroke": {
+            "color": [
+              0,
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ]
+    ],
+    "invalid": [
+      [
+        {
+          "id": "d",
+          "fill": {
+            "ink": {
+              "role": "paper"
+            }
+          }
+        }
+      ],
+      [
+        {
+          "id": "e",
+          "stroke": {
+            "ink": {
+              "role": "muted",
+              "alpha": 2
+            }
+          }
+        }
+      ],
+      [
+        {
+          "id": "f",
+          "fill": {
+            "color": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "ink": {
+              "role": "muted"
+            }
+          }
+        }
+      ]
+    ]
+  }
+}

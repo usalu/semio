@@ -352,6 +352,9 @@ pub use app::{
     inference_child,
     inference_child_dependency,
     inference_child_dependency_parts,
+    require_inference_children,
+    InferenceChildren,
+    RequestChildren,
     list_artifact_inference_services,
     node_graph_delete_selection_spec,
     nothing_selected,
@@ -364,6 +367,11 @@ pub use app::{
     ScenePageSegment,
     ScenePageSource,
     prepare_scene_pages,
+    prepare_scene_pages_with_content,
+    SceneContent,
+    scene_pages_once,
+    ScenePageCensus,
+    ScenePageSlots,
     scene_surface,
     scene_surface_from_pages,
     scene_surface_with_resources,
@@ -443,6 +451,7 @@ pub use app::{
     ArtifactInferenceServiceKey,
     ArtifactInferenceServiceMetadata,
     ArtifactInferenceServiceRegistry,
+    snapshot_inference_service,
     RetainedArtifactInference,
     ArtifactInstanceOperationOwner,
     ArtifactInstanceOperationOwnerHandle,
@@ -651,8 +660,8 @@ pub use semio_ui_contract::{
 pub use world3d_host::{
     apply_world3d_projection_action, apply_world3d_sun_action, default_world3d_selection, merge_world_selection_ids, mesh_kind_from_json, scene_lane_hash, world3d_camera_projection_json, world3d_default_camera, world3d_environment_json,
     world3d_mesh_id_from_url, world3d_meshes_json_from_kinds, world3d_meshes_json_from_kinds_and_urls, world3d_meshes_json_from_urls, world3d_projection_action_moves_pose, world3d_projection_measures, world3d_projection_pose,
-    world3d_projection_spec_json, world3d_scene, world3d_selection_json, world3d_selection_json_with_granularity, world3d_selection_json_with_hovered_ids, world3d_sun_measures, SceneLanePayload, SceneLaneRef, SelectionSet, World3dScene, World3dSceneLane, WorldProjectionConfig,
-    World3dAngle, World3dAnnotation, World3dAnnotationLayer, World3dColorRamp, World3dDimension, World3dHighlight, World3dLeader, World3dLegendTick, World3dMarker, World3dMarkerShape, World3dModellingOptions, World3dPickGranularity, World3dPickTargets, World3dScalarDomain, World3dScalarField, World3dScalarLegend, World3dScalarRange, World3dSection, World3dSectionCap, World3dSubElementStyle, World3dText, World3dTone, WORLD3D_ANNOTATIONS_MAX, WorldSunConfig, WORLD3D_SCENE_LANE_BODY_KEYS, WORLD3D_SCENE_LANE_FIELDS, WORLD3D_SCENE_LANE_KEY_PREFIX, WORLD3D_SCENE_LANE_NAMES, WORLD3D_SCENE_LANE_OPTIONAL,
+    world3d_projection_spec_json, world3d_scene, world3d_selection_json, world3d_selection_json_engaged, world3d_selection_json_engaged_on_selection, world3d_selection_json_with_granularity, world3d_selection_json_with_hovered_ids, world3d_sun_measures, SceneLanePayload, SceneLaneRef, SelectionSet, World3dScene, World3dSceneLane, WorldProjectionConfig,
+    World3dAngle, World3dAnnotation, World3dAnnotationLayer, World3dColorRamp, World3dDimension, World3dHighlight, World3dLeader, World3dLegendTick, World3dMarker, World3dMarkerShape, World3dModellingOptions, World3dPickGranularity, World3dPickTargets, World3dScalarDomain, World3dScalarField, World3dScalarLegend, World3dScalarRange, World3dSection, World3dSectionCap, World3dSubElementStyle, World3dText, World3dTone, World3dWorkingPlane, WORLD3D_ANNOTATIONS_MAX, WorldSunConfig, WORLD3D_SCENE_LANE_BODY_KEYS, WORLD3D_SCENE_LANE_FIELDS, WORLD3D_SCENE_LANE_KEY_PREFIX, WORLD3D_SCENE_LANE_NAMES, WORLD3D_SCENE_LANE_OPTIONAL,
 };
 /// 📐️ The renderer-neutral window, engagement, measure, context-menu and panel-tab vocabulary plugins name through this
 /// crate, re-exported from its owner `semio-ui-layout`.

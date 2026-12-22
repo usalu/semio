@@ -30,4 +30,18 @@ message BimWorldWindowConfig {
   bool framed = 9;
   bool energy_overlay = 10;
   string energy_mode = 11;
+  repeated string isolated_elements = 12;
+  repeated string hidden_elements = 13;
+  repeated OptionSelection selected_options = 14;
+  repeated WorksetVisibility workset_visibility = 15;
+  repeated double section_box = 16;
+  bool structural_overlay = 17;
+}
+message OptionSelection {
+  string group = 1;
+  string option = 2;
+}
+message WorksetVisibility {
+  string workset = 1;
+  bool visible = 2;
 }

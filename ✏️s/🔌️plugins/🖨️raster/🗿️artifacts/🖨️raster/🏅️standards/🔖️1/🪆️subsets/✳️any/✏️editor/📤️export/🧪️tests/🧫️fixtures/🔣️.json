@@ -5,7 +5,7 @@
   "pngBytesPerGrant": 4096,
   "base64InputBytesPerGrant": 3072,
   "outputChunkBytes": 4096,
-  "workerMaxWorkUnitsPerStep": 1024,
+  "workerMaxWorkUnitsPerStep": 4096,
   "compositePreparationMaxWorkUnits": 3,
   "sourceAuthorityCases": [
     { "matches": true, "publication": "none", "expected": "continue" },
@@ -13,7 +13,18 @@
     { "matches": false, "publication": "fault", "expected": "continue" },
     { "matches": false, "publication": "checkpoint", "expected": "refuse" }
   ],
-  "multiPageImage": { "width": 32, "height": 32, "multiplier": 73, "divisor": 31 },
+  "multiPageImage": { "width": 48, "height": 48, "note": "Opaque noise: colour bytes are the low byte of successive xorshift32(13,17,5) states seeded with 1, so the PNG cannot compress into one page." },
+  "oddImage": { "width": 7, "height": 5, "note": "Channel byte i = (i*37 + i/5) % 256, every alpha value non-zero." },
+  "largeCanvas": {
+    "note": "Twenty pixel layers in a 5 by 4 grid. Layer n at column c and row r holds (x % 256, (y / 8) % 256, n * 12, alpha) at its own x and y; alpha is 255 except on the translucent layer.",
+    "columns": 5,
+    "rows": 4,
+    "layerWidth": 1600,
+    "layerHeight": 1500,
+    "translucentLayer": 7,
+    "translucentAlpha": 128,
+    "probe": { "x": 3, "y": 8 }
+  },
   "stages": [
     "prepare",
     "composite",

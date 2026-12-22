@@ -89,6 +89,28 @@ pub fn solver_job_config(solver: &Wfc2dSolver) -> Result<semio_s_plugin_wfc_engi
     })
 }
 
+/// 🎛️ One slot's starting domain over the `pattern_count` patterns (pattern index = tile index): its allowed tiles, or every pattern when the slot is unrestricted.
+fn slot_domain(slot: &crate::schema::snapshot::Wfc2dSlot, pattern_count: usize, pattern_of: &BTreeMap<String, semio_s_plugin_wfc_engine::ids::PatternId>) -> semio_s_plugin_wfc_engine::bitset::PatternSet {
+    use semio_s_plugin_wfc_engine::bitset::PatternSet;
+    if slot.allowed_tile_ids.is_empty() {
+        return PatternSet::new_full(pattern_count);
+    }
+    let mut domain = PatternSet::new_empty(pattern_count);
+    for pattern in slot.allowed_tile_ids.iter().filter_map(|id| pattern_of.get(id)) {
+        domain.set(*pattern, true);
+    }
+    domain
+}
+
+/// 🚧️ The engine's `initial_domains` for a snapshot's slot restrictions, one per slot in slot order over the tiles in tile order; `None` when no slot is restricted.
+pub fn slot_initial_domains(snapshot: &Wfc2dSnapshot) -> Option<Vec<semio_s_plugin_wfc_engine::bitset::PatternSet>> {
+    if snapshot.slots.iter().all(|slot| slot.allowed_tile_ids.is_empty()) {
+        return None;
+    }
+    let pattern_of: BTreeMap<String, semio_s_plugin_wfc_engine::ids::PatternId> = snapshot.tiles.iter().enumerate().map(|(index, tile)| (tile.id.clone(), semio_s_plugin_wfc_engine::ids::PatternId::from_index(index))).collect();
+    Some(snapshot.slots.iter().map(|slot| slot_domain(slot, snapshot.tiles.len(), &pattern_of)).collect())
+}
+
 #[derive(Clone, Debug, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
 #[value(rename_all = "camelCase")]
 pub struct Wfc2dInferenceRequest {
@@ -151,6 +173,8 @@ pub struct Wfc2dInferenceJob {
     pub(crate) topology_build: Option<semio_s_plugin_wfc_engine::topology::GraphTopologyBuild>,
     pub(crate) topology: Option<semio_s_plugin_wfc_engine::topology::GraphTopology>,
     pub(crate) fixed: Vec<(semio_s_plugin_wfc_engine::ids::NodeId, semio_s_plugin_wfc_engine::ids::PatternId)>,
+    pub(crate) domains: Vec<semio_s_plugin_wfc_engine::bitset::PatternSet>,
+    pub(crate) restricted: bool,
     pub(crate) checkpoint: Option<Vec<u8>>,
     pub(crate) restore: Option<semio_s_plugin_wfc_engine::job::WfcRestore<semio_s_plugin_wfc_engine::topology::GraphTopology>>,
     pub(crate) child: Option<semio_s_plugin_wfc_engine::job::WfcJob<semio_s_plugin_wfc_engine::topology::GraphTopology>>,
@@ -199,6 +223,8 @@ impl Wfc2dInferenceJob {
             topology_build: None,
             topology: None,
             fixed: Vec::new(),
+            domains: Vec::new(),
+            restricted: false,
             checkpoint: request.checkpoint,
             restore: None,
             child: None,
@@ -366,6 +392,13 @@ impl Wfc2dInferenceJob {
                     if let Some(pinned) = &slot.pinned_tile_id {
                         Self::validate_id(pinned)?;
                     }
+                    if slot.allowed_tile_ids.len() > MAX_WFC_2D_TILES {
+                        return Err("wfc2d-inference-admission-exceeded".into());
+                    }
+                    for allowed in &slot.allowed_tile_ids {
+                        Self::validate_id(allowed)?;
+                    }
+                    self.restricted |= !slot.allowed_tile_ids.is_empty();
                     self.node_of.insert(slot.id.clone(), semio_s_plugin_wfc_engine::ids::NodeId::from_index(self.cursor));
                     self.cursor += 1;
                 } else {
@@ -403,17 +436,21 @@ impl Wfc2dInferenceJob {
                             self.fixed.push((node, pattern));
                         }
                     }
+                    if self.restricted {
+                        self.domains.push(slot_domain(slot, self.snapshot.tiles.len(), &self.pattern_of));
+                    }
                     self.cursor += 1;
                 } else {
                     let model = self.model.take().ok_or("wfc2d-compiled-model-missing")?;
                     let topology = self.topology.take().ok_or("wfc2d-compiled-topology-missing")?;
                     let fixed = std::mem::take(&mut self.fixed);
                     let config = solver_job_config(&self.snapshot.solver)?;
+                    let domains = self.restricted.then(|| std::mem::take(&mut self.domains));
                     if let Some(checkpoint) = self.checkpoint.take() {
-                        self.restore = Some(semio_s_plugin_wfc_engine::job::WfcRestore::new(self.operation, model, topology, config, None, fixed, checkpoint)?);
+                        self.restore = Some(semio_s_plugin_wfc_engine::job::WfcRestore::new(self.operation, model, topology, config, domains, fixed, checkpoint)?);
                         self.stage = Wfc2dInferenceStage::Restore;
                     } else {
-                        self.child = Some(semio_s_plugin_wfc_engine::job::WfcJob::new(self.operation, model, topology, config, None, fixed));
+                        self.child = Some(semio_s_plugin_wfc_engine::job::WfcJob::new(self.operation, model, topology, config, domains, fixed));
                         self.stage = Wfc2dInferenceStage::Solve;
                     }
                     self.cursor = 0;
@@ -906,6 +943,11 @@ impl store::InferredField<Wfc2dSnapshot> for Wfc2dEntropy {
         let mut bytes = Vec::new();
         let pinned = snapshot.slots.iter().find(|slot| &slot.id == key).and_then(|slot| slot.pinned_tile_id.clone());
         bytes.extend_from_slice(pinned.unwrap_or_default().as_bytes());
+        bytes.push(0);
+        for allowed in snapshot.slots.iter().filter(|slot| &slot.id == key).flat_map(|slot| &slot.allowed_tile_ids) {
+            bytes.extend_from_slice(allowed.as_bytes());
+            bytes.push(0);
+        }
         bytes.push(0);
         for tile in &snapshot.tiles {
             bytes.extend_from_slice(tile.id.as_bytes());

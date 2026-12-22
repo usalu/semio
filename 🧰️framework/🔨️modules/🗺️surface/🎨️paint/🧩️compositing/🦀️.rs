@@ -1,17 +1,17 @@
 //! 🧩️ Retained document composites shared by browser and native raster surfaces.
 use super::*;
-use semio_framework_pixels::{compositing::{layers::{RasterStackContent,RasterStackInput,RasterStackJob,RasterStackLayer,RasterStackMask,RasterStackResult,RasterStackTransform},CompositeBlend},editing::PixelProgress,RasterImage as PixelImage};
+use semio_framework_pixels::{compositing::{layers::{RasterStackContent,RasterStackInput,RasterStackJob,RasterStackLayer,RasterStackMask,RasterStackTransform},tiles::{tile_rect,CompositePlan,CompositeRefresh},CompositeBlend},editing::PixelProgress,retirement::{MaskLease,RasterLease,RasterSourceLease},RasterImage as PixelImage};
 use std::collections::BTreeMap;
 use semio_framework_value::{work::RetainedWorkLedger,RetainedCloneGrant};
 
 const TURN_WORK:u64=1_000_000_000;
 
-/// 🧮️ One composite step is one pixel of one compositing command (one layer node while planning); a frame advances at most this many.
-pub(super) const FRAME_COMPOSITE_STEPS:usize=65536;
-/// 🎞️ The slice a scene build advances itself, a few milliseconds of pixel work.
-pub(super) const SCENE_COMPOSITE_STEPS:usize=16384;
+/// 🧮️ One composite step is one pixel of one compositing command inside a tile it covers (one layer node, mask chunk or compared pixel run while planning); a frame advances at most this many.
+pub(super) const FRAME_COMPOSITE_STEPS:usize=1<<19;
+/// 🎞️ The slice a scene build advances itself.
+pub(super) const SCENE_COMPOSITE_STEPS:usize=1<<18;
 
-const STOCK:RetainedCloneGrant=RetainedCloneGrant {maximum_items:1<<22,maximum_copy_bytes:1<<28,maximum_capacity_bytes:1<<25,maximum_release_bytes:1<<26,maximum_depth:256};
+const STOCK:RetainedCloneGrant=RetainedCloneGrant {maximum_items:1<<22,maximum_copy_bytes:1<<28,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:256};
 
 fn transform(value:&TransformJson)->RasterStackTransform {RasterStackTransform {x:value.x,y:value.y,a:value.a,b:value.b,c:value.c,d:value.d}}
 fn mask(value:&Option<MaskJson>)->Option<RasterStackMask>{value.as_ref().map(|m|RasterStackMask {enabled:m.enabled,linked:m.linked,invert:m.invert,width:m.width,height:m.height,image_key:m.image_key.clone(),transform:transform(&m.transform)})}
@@ -74,6 +74,9 @@ impl PartialEq for Revision {
 /// 🖼️ A finished composite whose pixels are shared, never copied, with the scene image drawn from them.
 pub(super) struct CompositeOutput {pub width:u32,pub height:u32,pub origin:[f64;2],pub pixels:Arc<Vec<u8>>}
 
+/// 🧾️ What the shown pixels are: every tile outside `stale` equals the composite of `plan`.
+struct Base {plan:CompositePlan,stale:Vec<u32>}
+
 #[derive(Default)]
 pub(super) struct RetainedComposite {
     pub output:Option<CompositeOutput>,
@@ -85,6 +88,13 @@ pub(super) struct RetainedComposite {
     progress:Option<PixelProgress>,
     target:Option<Revision>,
     built:Option<Revision>,
+    /// 🔭️ World rectangle in view, composited first.
+    pub priority:Option<[f64;4]>,
+    base:Option<Base>,
+    canvas:Vec<u8>,
+    masks:Vec<(RasterSourceLease,MaskLease)>,
+    shown:usize,
+    adopted:bool,
 }
 impl RetainedComposite {
     fn revision(&self,stack:&Arc<Vec<RasterStackLayer>>,buffers:&HashMap<String,Arc<PixelImage>>)->Revision{
@@ -96,10 +106,16 @@ impl RetainedComposite {
         let revision=self.revision(stack,buffers);
         let current=if self.pending{self.target.as_ref()}else{self.built.as_ref()};
         if self.error.is_none()&&current==Some(&revision){return;}
-        self.job=None;self.pending=true;self.error=None;self.progress=None;self.target=Some(revision);
+        self.abandon();self.pending=true;self.error=None;self.progress=None;self.target=Some(revision);
     }
-    pub fn select(&mut self,view:View){if self.view!=view{self.view=view;self.output=None;self.image=None;self.built=None;self.target=None;self.job=None;self.pending=true;self.error=None;self.progress=None;}}
-    pub fn cancel(&mut self){self.job=None;self.target=None;self.pending=false;self.error=None;self.progress=None;}
+    /// ♻️ Drops the job in flight and keeps what the next one can reuse; published tiles stay.
+    fn abandon(&mut self){
+        let Some(mut job)=self.job.take() else{return};
+        if !job.masks().is_empty(){self.masks=job.masks().to_vec();}
+        if let Some(composite)=job.composite_mut(){self.canvas=composite.take_canvas();}
+    }
+    pub fn select(&mut self,view:View){if self.view!=view{self.abandon();self.view=view;self.output=None;self.image=None;self.base=None;self.built=None;self.target=None;self.pending=true;self.error=None;self.progress=None;}}
+    pub fn cancel(&mut self){self.abandon();self.target=None;self.pending=false;self.error=None;self.progress=None;}
     pub fn progress_json(&self)->String{serde_json::json!({"pending":self.pending,"completed":self.progress.as_ref().map_or(0,|p|p.completed),"total":self.progress.as_ref().map_or(0,|p|p.total),"error":self.error}).to_string()}
     fn input(&self,source:&[RasterStackLayer],buffers:&HashMap<String,Arc<PixelImage>>)->Result<RasterStackInput,String>{
         fn isolated(layers:&[RasterStackLayer],id:&str)->Option<RasterStackLayer>{
@@ -152,27 +168,90 @@ impl RetainedComposite {
         let result:Result<PixelProgress,String>=(||{
             if self.job.is_none(){
                 if self.target.is_none(){self.target=Some(self.revision(layers,buffers));}
-                self.job=Some(RasterStackJob::new(self.input(layers,buffers)?));
+                let mut job=RasterStackJob::new(self.input(layers,buffers)?);
+                self.masks.retain(|(image,_)|matches!(image,RasterSourceLease::Contiguous(RasterLease(image)) if buffers.values().any(|current|Arc::ptr_eq(current,image))));
+                job.seed_masks(self.masks.clone());
+                job.refresh(CompositeRefresh {plan:self.base.as_ref().map(|base|base.plan.clone()),stale:self.base.as_ref().map_or_else(Vec::new,|base|base.stale.clone()),view:self.priority,canvas:std::mem::take(&mut self.canvas)});
+                self.job=Some(job);self.shown=0;self.adopted=false;
             }
             let job=self.job.as_mut().ok_or_else(||String::from("Compositing lost its job"))?;
-            let (mut progress,mut worked)=(job.progress(),0);
-            for _ in 0..budget{progress=job.advance(1,&mut RetainedWorkLedger::new(STOCK),&mut None).map_err(|e|e.to_string())?;worked+=job.last_turn_work();if progress.done{break;}}
+            if let (Some(view),Some(composite))=(self.priority,job.composite_mut()){composite.prioritize(view);}
+            let (mut progress,mut left,mut worked)=(job.progress(),budget,0);
+            while left>0&&!progress.done{
+                progress=job.advance(left,&mut RetainedWorkLedger::new(STOCK),&mut None).map_err(|e|e.to_string())?;
+                let work=job.last_turn_work();if work==0{break;}
+                worked+=work;left=left.saturating_sub(work as usize);
+            }
             if !progress.done&&worked==0{return Err("Compositing made no progress under its ledger".into());}
+            self.publish(progress.done)?;
             if progress.done{
-                let output=self.job.take().ok_or_else(||String::from("Compositing lost its job"))?.into_result(&mut semio_framework_pixels::BlockingTurns::new(TURN_WORK)).map_err(|e|e.to_string())?;
-                let RasterStackResult {image,origin,empty}=output;let (width,height)=(image.width,image.height);let pixels=Arc::new(image.pixels);
-                self.image=(!empty).then(||Arc::new(RasterImage::rgba8(width,height,Arc::clone(&pixels))));
-                self.output=Some(CompositeOutput {width,height,origin,pixels});self.built=self.target.take();self.pending=false;
+                let job=self.job.take().ok_or_else(||String::from("Compositing lost its job"))?;
+                self.masks=job.masks().to_vec();
+                self.canvas=job.into_result(&mut semio_framework_pixels::BlockingTurns::new(TURN_WORK)).map_err(|e|e.to_string())?.image.pixels;
+                self.built=self.target.take();self.pending=false;
             }
             self.progress=Some(progress);Ok(progress)
         })();
         if let Err(error)=&result{self.error=Some(error.clone());self.pending=false;self.job=None;self.target=None;}result
     }
+    /// 🖼️ Moves the finished tiles of the job in flight onto the shown picture. The first and the last picture of a new canvas appear whole;
+    /// a changed canvas keeps the old pixels where both sample the same world points.
+    fn publish(&mut self,done:bool)->Result<(),String>{
+        let Some(job)=self.job.as_ref() else{return Ok(())};
+        let Some(composite)=job.composite().filter(|composite|composite.tiling()) else{return Ok(())};
+        let (finished,total)=(composite.finished_tiles(),composite.tiles());
+        if !done&&(finished==self.shown||finished==total){return Ok(());}
+        let source:&[u8]=if done{&job.result().map_err(|e|e.to_string())?.image.pixels}else{composite.canvas()};
+        let (origin,width,height)=composite.geometry();
+        let same=self.output.as_ref().is_some_and(|output|output.origin==origin&&output.width==width&&output.height==height);
+        if !same{
+            let offset=self.base.as_ref().and_then(|base|base.plan.carry(origin));
+            if !done&&self.output.is_some()&&offset.is_none(){return Ok(());}
+            let mut pixels=vec![0;width as usize*height as usize*4];
+            if let (Some(old),Some([dx,dy]))=(&self.output,offset){carry(&old.pixels,[old.width,old.height],&mut pixels,[width,height],[dx,dy]);}
+            self.image=None;self.output=Some(CompositeOutput {width,height,origin,pixels:Arc::new(pixels)});
+        }
+        let empty=job.is_empty_stack();
+        if finished>self.shown||self.image.is_none()!=empty{
+            self.image=None;
+            let output=self.output.as_mut().ok_or_else(||String::from("Compositing lost its picture"))?;
+            if finished>self.shown{
+                let target=Arc::make_mut(&mut output.pixels);
+                for at in self.shown..finished{
+                    let [left,top,right,bottom]=tile_rect(composite.tile(at),width,height);
+                    for y in top..bottom{let row=(y as usize*width as usize+left as usize)*4..(y as usize*width as usize+right as usize)*4;target[row.clone()].copy_from_slice(&source[row]);}
+                }
+            }
+            self.image=(!empty).then(||Arc::new(RasterImage::rgba8(width,height,Arc::clone(&output.pixels))));
+        }
+        self.shown=finished;
+        let stale=(finished..total).map(|at|composite.tile(at)).collect();
+        match self.base.as_mut(){
+            Some(base) if self.adopted=>base.stale=stale,
+            _=>{self.base=Some(Base {plan:composite.plan(),stale});self.adopted=true;}
+        }
+        if !done{self.built=None;}
+        Ok(())
+    }
     pub fn close_step(&mut self)->bool{
         if self.job.take().is_some(){return false;}
+        if self.base.take().is_some()||!std::mem::take(&mut self.canvas).is_empty()||!std::mem::take(&mut self.masks).is_empty(){return false;}
         if self.image.take().is_some(){return false;}
         if self.output.take().is_some(){return false;}
         if self.target.take().is_some()||self.built.take().is_some(){return false;}
         self.error=None;self.progress=None;self.pending=false;self.view=View::Composite;true
+    }
+}
+
+/// 🚚️ Copies the part of the old picture that stays on the new canvas, `offset` being where its first pixel lands.
+fn carry(old:&[u8],from:[u32;2],new:&mut [u8],to:[u32;2],offset:[i64;2]){
+    let low=|axis:usize|offset[axis].clamp(0,i64::from(to[axis]));
+    let high=|axis:usize|(offset[axis]+i64::from(from[axis])).clamp(0,i64::from(to[axis]));
+    let (left,right)=(low(0),high(0));
+    if left>=right{return;}
+    let length=(right-left) as usize*4;
+    for y in low(1)..high(1){
+        let target=(y*i64::from(to[0])+left) as usize*4;let source=((y-offset[1])*i64::from(from[0])+left-offset[0]) as usize*4;
+        new[target..target+length].copy_from_slice(&old[source..source+length]);
     }
 }

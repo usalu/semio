@@ -5,12 +5,20 @@ use super::*;
 //#region 🔖️ScopeSchemaExports
 /// 🍃 The three format leaves `os.mcp` publishes. One `🧬️schema/` module carries every named
 /// export, so all of them resolve to the same documents; this scope ships no GraphQL or proto leaf.
-const LEAVES: FacetLeaves = FacetLeaves { rust: concat!(include_str!("../🦀️.rs"), include_str!("../🧭️core-and-mutation-tool-schemas/🦀️.rs"), include_str!("../🛡️untrusted-content-schemas/🦀️.rs"), include_str!("../📄️artifact-tool-schemas/🦀️.rs"), include_str!("../🖥️ui-and-catalog-tool-schemas/🦀️.rs"), include_str!("../💡️inference-tool-schemas/🦀️.rs"), include_str!("../📡️artifact-inference-wire/🦀️.rs"), include_str!("../📚️schema-catalog/🦀️.rs"), include_str!("🦀️.rs")), typescript: include_str!("../🟦️.ts"), graphql: "", json_schema: SCHEMA_MIRROR_JSON, proto: "" };
+const LEAVES: FacetLeaves = FacetLeaves { rust: concat!(include_str!("../🦀️.rs"), include_str!("../🧭️core-and-mutation-tool-schemas/🦀️.rs"), include_str!("../🛡️untrusted-content-schemas/🦀️.rs"), include_str!("../📄️artifact-tool-schemas/🦀️.rs"), include_str!("../🕰️history-tool-schemas/🦀️.rs"), include_str!("../🎥️view-tool-schemas/🦀️.rs"), include_str!("../🖥️ui-and-catalog-tool-schemas/🦀️.rs"), include_str!("../💡️inference-tool-schemas/🦀️.rs"), include_str!("../📡️artifact-inference-wire/🦀️.rs"), include_str!("../📚️schema-catalog/🦀️.rs"), include_str!("🦀️.rs")), typescript: include_str!("../🟦️.ts"), graphql: "", json_schema: SCHEMA_MIRROR_JSON, proto: "" };
 
 /// 🏷️ `$defs` of `🔣️.json`, which `🧪️Tests::the_json_mirror_publishes_exactly_the_registry_exports`
 /// pins to [`schemas`]; `🧪️Tests::the_scope_export_declaration_matches_the_registry` pins this list to
 /// the same set, so a new registry entry cannot be published without being resolvable.
-const EXPORTS: [SchemaExport; 73] = [
+const EXPORTS: [SchemaExport; 89] = [
+    SchemaExport { id: "ArtifactStateInput", leaves: LEAVES },
+    SchemaExport { id: "ArtifactStateOutput", leaves: LEAVES },
+    SchemaExport { id: "HistoryGetInput", leaves: LEAVES },
+    SchemaExport { id: "HistoryGetOutput", leaves: LEAVES },
+    SchemaExport { id: "HistoryApplyInput", leaves: LEAVES },
+    SchemaExport { id: "HistoryApplyOutput", leaves: LEAVES },
+    SchemaExport { id: "ConflictResolveInput", leaves: LEAVES },
+    SchemaExport { id: "ConflictResolveOutput", leaves: LEAVES },
     SchemaExport { id: "ActionInvokeInput", leaves: LEAVES },
     SchemaExport { id: "ArtifactInferenceBudgetV1", leaves: LEAVES },
     SchemaExport { id: "ArtifactInferenceCacheModeV1", leaves: LEAVES },
@@ -77,11 +85,19 @@ const EXPORTS: [SchemaExport; 73] = [
     SchemaExport { id: "SearchHit", leaves: LEAVES },
     SchemaExport { id: "Tool", leaves: LEAVES },
     SchemaExport { id: "TransactionBeginInput", leaves: LEAVES },
+    SchemaExport { id: "UiCommandInput", leaves: LEAVES },
+    SchemaExport { id: "UiCommandOutput", leaves: LEAVES },
     SchemaExport { id: "UiDialogOpenInput", leaves: LEAVES },
     SchemaExport { id: "UiFocusInput", leaves: LEAVES },
     SchemaExport { id: "UiFocusOutput", leaves: LEAVES },
     SchemaExport { id: "UiRevealInput", leaves: LEAVES },
     SchemaExport { id: "UiRevealOutput", leaves: LEAVES },
+    SchemaExport { id: "UiStateInput", leaves: LEAVES },
+    SchemaExport { id: "UiStateOutput", leaves: LEAVES },
+    SchemaExport { id: "ViewGetInput", leaves: LEAVES },
+    SchemaExport { id: "ViewGetOutput", leaves: LEAVES },
+    SchemaExport { id: "ViewApplyInput", leaves: LEAVES },
+    SchemaExport { id: "ViewApplyOutput", leaves: LEAVES },
     SchemaExport { id: "UntrustedContentV1", leaves: LEAVES },
     SchemaExport { id: "UntrustedProvenanceV1", leaves: LEAVES },
 ];

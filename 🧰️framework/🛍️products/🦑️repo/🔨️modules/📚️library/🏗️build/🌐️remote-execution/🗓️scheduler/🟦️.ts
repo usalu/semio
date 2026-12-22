@@ -10,7 +10,7 @@ import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../🌡️host-capacity/🎛️c
 import {OFFLOAD_PREPARATION_FULL_V1,OFFLOAD_REFUSAL_PREFIX_V1,schedulerPreparationFailureV1,type OffloadFailurePhaseV1} from "../🚀️offload/🩺️failure/🟦️.ts";
 import {OFFLOAD_POLICY_V1} from "../🚀️offload/📐️policy/🟦️.ts";
 import retainedRustTransport from "../../🦀️test-rust/📸️retained/🚚️transport/🔣️.json" with {type:"json"};
-import {REMOTE_OPERATION_PROPERTY_V1} from "../🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts";
+import {REMOTE_OPERATION_POLICY_V1,REMOTE_OPERATION_PROPERTY_V1} from "../🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts";
 import type {SchedulerJournalRowV1} from "./📓️journal/🟦️.ts";
 import type {CounterGroupsV1,CounterLedgerV1} from "../../📈️counter-ledger/🟦️.ts";
 import {OperationInputLeasesV1} from "./🔐️input-leases/🟦️.ts";
@@ -562,13 +562,18 @@ export class RemoteExecutionSchedulerV1{
   return answer;
  }
 
- /** 🗣️ The decline of an operation whose worker refused it after it was accepted: a pinned operation names the standing counts and the predicate of the refusal with the measured and the needed megabytes in the closed form that the requester reads (`<origin> refused by <predicate>: <measured> of <needed> MB`), any other keeps the worker's own message.
+ /** 💬️ A worker's own refusal message as the closed decline carries it: one line without quotes and control characters, at most `limits.maximumRefusalMessageCharacters` characters; empty when nothing is left.
+  * @see ../🚀️offload/🛰️remote-operation/🧬️schema/🔣️.json */
+ private static said(message:string):string{return message.replace(/[\u0000-\u001f\u007f-\u009f"]+/gu," ").replace(/\s+/gu," ").trim().slice(0,REMOTE_OPERATION_POLICY_V1.limits.maximumRefusalMessageCharacters).trim();}
+
+ /** 🗣️ The decline of an operation whose worker refused it after it was accepted: a pinned operation names the standing counts and the predicate of the refusal with the measured and the needed megabytes and the worker's own message in the closed form that the requester reads (`<origin> refused by <predicate>: <measured> of <needed> MB saying "<message>"`), any other keeps the worker's own message.
   * @see ../🚀️offload/🛰️remote-operation/🧬️schema/🔣️.json */
  private refusedMessage(operation:Operation,name:string,result:RemoteExecutionTaskResultV1):string{
   const view=this.view(operation),workers=this.views(),now=this.clock(),standing=placementStandingV1(view,workers,this.load,now),pinned=standing.pin;
   if(pinned===undefined||result.refusal===undefined||result.refusal===null)return `${DECLINED.message} (${name}: ${result.status.message})`;
   const megabytes=result.refusalMegabytes,amounts=megabytes===undefined||!Number.isSafeInteger(megabytes.measured)||!Number.isSafeInteger(megabytes.needed)||megabytes.measured<0||megabytes.needed<0?"":`: ${megabytes.measured} of ${megabytes.needed} MB`;
-  return `No compatible worker can accept this action (${standing.workers} workers, ${standing.compatible} compatible (pinned to ${pinned}), ${standing.headroom} with headroom, ${placementIdleCountV1(view,workers,this.load,now).candidates} eligible; ${pinned} refused by ${result.refusal}${amounts})`;
+  const said=RemoteExecutionSchedulerV1.said(result.status.message);
+  return `No compatible worker can accept this action (${standing.workers} workers, ${standing.compatible} compatible (pinned to ${pinned}), ${standing.headroom} with headroom, ${placementIdleCountV1(view,workers,this.load,now).candidates} eligible; ${pinned} refused by ${result.refusal}${amounts}${said===""?"":` saying "${said}"`})`;
  }
 
  /** 🏁️ Takes a worker's report of a task. */
@@ -579,9 +584,9 @@ export class RemoteExecutionSchedulerV1{
   if(worker&&result.outcome==="completed")this.cooldowns.succeed(placementKeyV1({origin:worker.registration.origin,name:worker.registration.name}));
   const bytes=result.actionResult===null?null:new Uint8Array(Buffer.from(result.actionResult,"base64")),name=worker?.registration.name??"";
   if(result.outcome==="refused"){
-   const cause=result.refusal??"load",key=worker===undefined?undefined:placementKeyV1({origin:worker.registration.origin,name:worker.registration.name}),momentary=gateOf(operation)!==undefined&&remoteExecutionNeedMomentaryV1(cause),cooled=key===undefined?undefined:this.cooldowns.refuse(key,cause,operation.peakMegabytes??0,momentary);
+   const cause=result.refusal??"load",said=RemoteExecutionSchedulerV1.said(result.status.message),key=worker===undefined?undefined:placementKeyV1({origin:worker.registration.origin,name:worker.registration.name}),momentary=gateOf(operation)!==undefined&&remoteExecutionNeedMomentaryV1(cause),cooled=key===undefined?undefined:this.cooldowns.refuse(key,cause,operation.peakMegabytes??0,momentary);
    if(worker){worker.refused++;this.load.count(worker.registration.origin,"refused");if(cooled?.scope==="worker")this.load.refuse(worker.registration.origin);if(momentary)this.load.refuseGate(worker.registration.origin);}
-   this.counters.refused++;this.emit("refused",`${this.label(operation)} by ${name}: ${result.refusal??"headroom"}${/\(.+\)$/u.test(result.status.message)?" "+result.status.message.replace(/^.*?(\(.+\))$/u,"$1"):""}${cooled===undefined?"":`, cool-down ${Math.round((cooled.untilMs-this.clock())/1000)}s (${cooled.scope}, ${cooled.streak} in a row)`}`);
+   this.counters.refused++;this.emit("refused",`${this.label(operation)} by ${name}: ${result.refusal??"headroom"}${said===""?"":` (${said})`}${cooled===undefined?"":`, cool-down ${Math.round((cooled.untilMs-this.clock())/1000)}s (${cooled.scope}, ${cooled.streak} in a row)`}`);
    if(worker&&key!==undefined&&cooled===undefined){
     this.hold(operation,key);
     if(!operation.platform.some(row=>row.name===OFFLOAD_POLICY_V1.property.pin)&&placementAnyCandidateV1(this.view(operation,false),this.views(),this.load))this.requeue(operation,`Worker ${name} refused the action (${cause}), asking again in ${this.cooldowns.policy.replicaWaitSeconds}s`,false);

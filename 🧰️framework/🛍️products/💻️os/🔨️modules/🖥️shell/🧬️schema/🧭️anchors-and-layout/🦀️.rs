@@ -3,54 +3,68 @@
 use super::*;
 
 //#region 🧭️Anchor
-/// 🧭️ The four docking edges a panel can attach to.
+/// 🧭️ The eight dock anchors a panel can attach to, clockwise from the top left.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema, ToValue, FromValue)]
-#[serde(rename_all = "camelCase")]
-#[value(crate = "::protocol::value", rename_all = "camelCase")]
+#[serde(rename_all = "kebab-case")]
+#[value(crate = "::protocol::value", rename_all = "kebab-case")]
 pub enum Anchor {
-    Left,
-    Right,
-    Top,
-    Bottom,
+    TopLeft,
+    TopMiddle,
+    TopRight,
+    RightMiddle,
+    BottomRight,
+    BottomMiddle,
+    BottomLeft,
+    LeftMiddle,
 }
 
 impl Anchor {
-    pub const ALL: [Anchor; 4] = [Anchor::Left, Anchor::Right, Anchor::Top, Anchor::Bottom];
+    pub const ALL: [Anchor; 8] = [Anchor::TopLeft, Anchor::TopMiddle, Anchor::TopRight, Anchor::RightMiddle, Anchor::BottomRight, Anchor::BottomMiddle, Anchor::BottomLeft, Anchor::LeftMiddle];
 }
 
-/// 🧭️ One value per [`Anchor`] — `Anchor` is a small closed set (4 edges), so a fixed struct
-/// avoids the "enum as HashMap key" JSON-serialization pitfall (serde_json map keys must reduce
-/// to strings; a 4-field struct sidesteps the question entirely and is simpler to reason about).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, schemars::JsonSchema, ToValue, FromValue)]
-#[serde(rename_all = "camelCase")]
-#[value(crate = "::protocol::value", rename_all = "camelCase")]
+/// 🧭️ One value per [`Anchor`], a fixed struct so the wire keys are the anchor names.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema, ToValue, FromValue)]
+#[serde(rename_all = "kebab-case")]
+#[value(crate = "::protocol::value", rename_all = "kebab-case")]
 pub struct ByAnchor<T> {
-    pub left: T,
-    pub right: T,
-    pub top: T,
-    pub bottom: T,
+    pub top_left: T,
+    pub top_middle: T,
+    pub top_right: T,
+    pub right_middle: T,
+    pub bottom_right: T,
+    pub bottom_middle: T,
+    pub bottom_left: T,
+    pub left_middle: T,
 }
 
 impl<T: Clone> ByAnchor<T> {
     pub fn uniform(value: T) -> Self {
-        Self { left: value.clone(), right: value.clone(), top: value.clone(), bottom: value }
+        Self { top_left: value.clone(), top_middle: value.clone(), top_right: value.clone(), right_middle: value.clone(), bottom_right: value.clone(), bottom_middle: value.clone(), bottom_left: value.clone(), left_middle: value.clone() }
     }
 
     pub fn get(&self, anchor: Anchor) -> &T {
         match anchor {
-            Anchor::Left => &self.left,
-            Anchor::Right => &self.right,
-            Anchor::Top => &self.top,
-            Anchor::Bottom => &self.bottom,
+            Anchor::TopLeft => &self.top_left,
+            Anchor::TopMiddle => &self.top_middle,
+            Anchor::TopRight => &self.top_right,
+            Anchor::RightMiddle => &self.right_middle,
+            Anchor::BottomRight => &self.bottom_right,
+            Anchor::BottomMiddle => &self.bottom_middle,
+            Anchor::BottomLeft => &self.bottom_left,
+            Anchor::LeftMiddle => &self.left_middle,
         }
     }
 
     pub fn set(&mut self, anchor: Anchor, value: T) {
         match anchor {
-            Anchor::Left => self.left = value,
-            Anchor::Right => self.right = value,
-            Anchor::Top => self.top = value,
-            Anchor::Bottom => self.bottom = value,
+            Anchor::TopLeft => self.top_left = value,
+            Anchor::TopMiddle => self.top_middle = value,
+            Anchor::TopRight => self.top_right = value,
+            Anchor::RightMiddle => self.right_middle = value,
+            Anchor::BottomRight => self.bottom_right = value,
+            Anchor::BottomMiddle => self.bottom_middle = value,
+            Anchor::BottomLeft => self.bottom_left = value,
+            Anchor::LeftMiddle => self.left_middle = value,
         }
     }
 }
@@ -66,28 +80,40 @@ pub enum SplitOrientation {
     Vertical,
 }
 
-/// 🧱️ Minimal local mirror of the real `WindowLayoutNode`/`DockSkeleton` tree types (audit
-/// `📓️luna-shellstate-audit.md` §1, `shellLayout`/`dockOverride` rows). The canonical types live
-/// in the React/wgpu shells' own modules, which this crate must not depend on (§4 of the packet:
-/// "if depending on `semio-framework` drags in a mid-rewrite crate, define the minimal local
-/// mirror and say so"). `dockOverride` and `shellLayout` are structurally the same kind of tree
-/// (window ids at the leaves, nested splits), so one recursive type serves both; reconciling this
-/// with the real tree types is later-packet adoption work.
+/// 🧱️ The window arrangement: windows at the leaves, tab stacks and nested splits above them.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, schemars::JsonSchema, ToValue, FromValue)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 #[value(crate = "::protocol::value", tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum LayoutNode {
     Leaf { window_id: String },
+    Stack { active_window_id: Option<String>, children: Vec<LayoutNode> },
     Split { orientation: SplitOrientation, children: Vec<LayoutNode>, sizes: Vec<f32> },
 }
 
-/// 🗂️ Restored dock UI state (`HYDRATE_DOCK_UI` row) — a layout tree plus per-anchor visibility,
-/// the shape the audit's `DockUiState` payload carries.
+/// 🐳️ One tab of a docked panel: a leaf lists its `trees`, a branch its `children`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema, ToValue, FromValue)]
+#[serde(rename_all = "camelCase")]
+#[value(crate = "::protocol::value", rename_all = "camelCase")]
+pub struct DockTab {
+    pub id: String,
+    pub children: Vec<DockTab>,
+    pub trees: Vec<String>,
+}
+
+/// 🦴️ A user's dock arrangement, one tab tree per anchor.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema, ToValue, FromValue)]
+#[serde(rename_all = "camelCase")]
+#[value(crate = "::protocol::value", rename_all = "camelCase")]
+pub struct DockSkeleton {
+    pub anchors: ByAnchor<Vec<DockTab>>,
+}
+
+/// 🗂️ Restored dock UI state: the user's dock arrangement plus per-anchor visibility.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, schemars::JsonSchema, ToValue, FromValue)]
 #[serde(rename_all = "camelCase")]
 #[value(crate = "::protocol::value", rename_all = "camelCase")]
 pub struct DockUiState {
-    pub layout: Option<LayoutNode>,
+    pub dock: Option<DockSkeleton>,
     pub panels_visible: ByAnchor<bool>,
 }
 //#endregion 🧱️LayoutNode

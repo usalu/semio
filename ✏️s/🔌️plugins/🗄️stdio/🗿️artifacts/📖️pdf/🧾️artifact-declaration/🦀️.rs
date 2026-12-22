@@ -51,7 +51,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     let builder = builder.schema(standards::v1_7::subsets::base::schema::pdf_artifact_schema_descriptor());
     let builder = builder.formats(formats);
     let builder = builder.schemas([standards::v1_4::subsets::base::schema::pdf_artifact_schema_descriptor()]);
-    let builder = builder.inferences([standards::v1_7::subsets::base::schema::inferences::pdf17_artifact_inference_descriptor(), standards::v1_4::subsets::base::schema::inferences::pdf_artifact_inference_descriptor()]);
+    let builder = builder.snapshot_inference::<standards::v1_7::subsets::base::schema::inferences::Pdf17Inference, _>(standards::v1_7::subsets::base::schema::inferences::pdf17_artifact_inference_descriptor()).snapshot_inference::<standards::v1_4::subsets::base::schema::inferences::PdfInference, _>(standards::v1_4::subsets::base::schema::inferences::pdf_artifact_inference_descriptor());
     let builder = builder.composers(standards::v1_7::io_registry::entries());
     let builder = builder.composers(standards::v1_4::io_registry::entries());
     let builder = builder.subset_validators(pdf_1_7_subset_validators());

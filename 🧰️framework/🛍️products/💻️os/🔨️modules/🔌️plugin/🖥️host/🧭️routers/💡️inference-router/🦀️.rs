@@ -101,16 +101,122 @@ pub(super) struct InferenceRouteResult {
     pub(super) revision: u64,
     pub(super) generation: u64,
     pub(super) source_dialect: String,
-    pub(super) policy: Vec<u8>,
+    pub(super) policy: u64,
     pub(super) budgets: InferenceRouteBudget,
     pub(super) retained: semio_framework_value::retained_clone::RetainedCloneGrant,
     pub(super) cancellation_id: String,
-    pub(super) previous_state: Option<Vec<u8>>,
+    pub(super) previous_state: Option<u64>,
     pub(super) requested_cache_mode: InferenceRouteCacheMode,
-    pub(super) canonical_payload: Option<Vec<u8>>,
-    pub(super) dependencies: Vec<(String, Vec<u8>)>,
+    pub(super) canonical_payload: Option<u64>,
+    pub(super) dependencies: Vec<(String, u64)>,
     pub(super) complete: bool,
     pub(super) actual_cache_mode: InferenceRouteCacheMode,
+}
+
+/// 🖼️ The header of one request frame: the route request with every byte field replaced by its length. The body holds
+/// `policy`, `previousState`, `canonicalPayload` and each dependency, in that order.
+///
+/// @see `semio_framework::split_inference_frame`
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, ToValue, serde::Deserialize, FromValue)]
+#[serde(rename_all = "camelCase")]
+#[value(rename_all = "camelCase")]
+pub(super) struct InferenceRouteRequestHeader {
+    pub(super) wire_version: u32,
+    pub(super) owner: String,
+    pub(super) artifact_kind: String,
+    pub(super) artifact_schema: String,
+    pub(super) artifact_schema_version: u32,
+    pub(super) inference_schema: String,
+    pub(super) inference_schema_version: u32,
+    pub(super) algorithm_version: u32,
+    pub(super) policy_version: u32,
+    pub(super) revision: u64,
+    pub(super) generation: u64,
+    pub(super) source_dialect: String,
+    pub(super) policy: u64,
+    pub(super) budgets: InferenceRouteBudget,
+    pub(super) retained: semio_framework_value::retained_clone::RetainedCloneGrant,
+    pub(super) cancellation_id: String,
+    pub(super) previous_state: Option<u64>,
+    pub(super) requested_cache_mode: InferenceRouteCacheMode,
+    pub(super) canonical_payload: u64,
+    pub(super) dependencies: Vec<(String, u64)>,
+}
+
+/// 📥️ Splits one frame into its decoded JSON header and body.
+fn decode_inference_header<T: semio_framework_value::FromValue>(frame: &[u8]) -> Result<(T, &[u8]), PluginHostError> {
+    let (header, body) = semio_framework::split_inference_frame(frame).ok_or_else(|| PluginHostError::Plugin("inference frame is truncated or unframed".into()))?;
+    let header = std::str::from_utf8(header).map_err(|error| PluginHostError::Json(error.to_string()))?;
+    let header = semio_framework_pack_json::from_json_str(header, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| PluginHostError::Json(error.to_string()))?;
+    Ok((header, body))
+}
+
+/// ✂️ Takes the next declared segment of a frame body.
+fn inference_segment<'a>(body: &mut &'a [u8], length: u64) -> Result<&'a [u8], PluginHostError> {
+    semio_framework::take_inference_segment(body, length).ok_or_else(|| PluginHostError::Plugin("inference frame body is shorter than its header declares".into()))
+}
+
+/// 📥️ Decodes one request frame into the route request it carries.
+pub(super) fn decode_inference_request(frame: &[u8]) -> Result<InferenceRouteRequest, PluginHostError> {
+    let (header, mut body): (InferenceRouteRequestHeader, &[u8]) = decode_inference_header(frame)?;
+    let policy = inference_segment(&mut body, header.policy)?.to_vec();
+    let previous_state = header.previous_state.map(|length| inference_segment(&mut body, length).map(<[u8]>::to_vec)).transpose()?;
+    let canonical_payload = inference_segment(&mut body, header.canonical_payload)?.to_vec();
+    let dependencies = header.dependencies.into_iter().map(|(name, length)| Ok((name, inference_segment(&mut body, length)?.to_vec()))).collect::<Result<Vec<_>, PluginHostError>>()?;
+    if !body.is_empty() {
+        return Err(PluginHostError::Plugin("inference frame body is longer than its header declares".into()));
+    }
+    Ok(InferenceRouteRequest {
+        wire_version: header.wire_version,
+        owner: header.owner,
+        artifact_kind: header.artifact_kind,
+        artifact_schema: header.artifact_schema,
+        artifact_schema_version: header.artifact_schema_version,
+        inference_schema: header.inference_schema,
+        inference_schema_version: header.inference_schema_version,
+        algorithm_version: header.algorithm_version,
+        policy_version: header.policy_version,
+        revision: header.revision,
+        generation: header.generation,
+        source_dialect: header.source_dialect,
+        policy,
+        budgets: header.budgets,
+        retained: header.retained,
+        cancellation_id: header.cancellation_id,
+        previous_state,
+        requested_cache_mode: header.requested_cache_mode,
+        canonical_payload,
+        dependencies,
+    })
+}
+
+/// 📤️ Encodes one route request as its frame.
+pub(super) fn encode_inference_request(route: &InferenceRouteRequest) -> Result<Vec<u8>, PluginHostError> {
+    let header = InferenceRouteRequestHeader {
+        wire_version: route.wire_version,
+        owner: route.owner.clone(),
+        artifact_kind: route.artifact_kind.clone(),
+        artifact_schema: route.artifact_schema.clone(),
+        artifact_schema_version: route.artifact_schema_version,
+        inference_schema: route.inference_schema.clone(),
+        inference_schema_version: route.inference_schema_version,
+        algorithm_version: route.algorithm_version,
+        policy_version: route.policy_version,
+        revision: route.revision,
+        generation: route.generation,
+        source_dialect: route.source_dialect.clone(),
+        policy: route.policy.len() as u64,
+        budgets: route.budgets.clone(),
+        retained: route.retained,
+        cancellation_id: route.cancellation_id.clone(),
+        previous_state: route.previous_state.as_ref().map(|bytes| bytes.len() as u64),
+        requested_cache_mode: route.requested_cache_mode.clone(),
+        canonical_payload: route.canonical_payload.len() as u64,
+        dependencies: route.dependencies.iter().map(|(name, bytes)| (name.clone(), bytes.len() as u64)).collect(),
+    };
+    let mut segments: Vec<&[u8]> = vec![&route.policy, route.previous_state.as_deref().unwrap_or_default(), &route.canonical_payload];
+    segments.extend(route.dependencies.iter().map(|(_, bytes)| bytes.as_slice()));
+    semio_framework::encode_inference_frame(semio_framework_pack_json::to_json_string(&header).as_bytes(), &segments).ok_or_else(|| PluginHostError::Plugin("inference request header cannot be framed".into()))
 }
 
 pub struct ArtifactInferenceRouter {
@@ -183,8 +289,7 @@ impl ArtifactInferenceRouter {
     }
 
     pub async fn infer(&self, request: &[u8], drivers: PluginCallDrivers<'_>) -> Result<Vec<u8>, PluginHostError> {
-        let request_text = std::str::from_utf8(request).map_err(|error| PluginHostError::Json(error.to_string()))?;
-        let identity: InferenceRouteRequest = semio_framework_pack_json::from_json_str(request_text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| PluginHostError::Json(error.to_string()))?;
+        let (identity, _): (InferenceRouteRequestHeader, &[u8]) = decode_inference_header(request)?;
         self.admit_live_identity(&identity.cancellation_id,identity.revision,identity.generation)?;
         let result = Box::pin(self.infer_with_visited(request, &mut Vec::new(), drivers)).await;
         let live = self
@@ -230,8 +335,7 @@ impl ArtifactInferenceRouter {
     /// await real plugin-runtime I/O via `call_plugin` below, so R9 does not apply);
     /// `Box::pin` breaks the otherwise-infinite future size, per rustc's own E0733 hint.
     async fn infer_with_visited(&self, request: &[u8], visited: &mut Vec<String>, drivers: PluginCallDrivers<'_>) -> Result<Vec<u8>, PluginHostError> {
-        let request_text = std::str::from_utf8(request).map_err(|error| PluginHostError::Json(error.to_string()))?;
-        let mut route: InferenceRouteRequest = semio_framework_pack_json::from_json_str(request_text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| PluginHostError::Json(error.to_string()))?;
+        let mut route = decode_inference_request(request)?;
         if visited.contains(&route.inference_schema) {
             return Err(PluginHostError::Plugin(format!("inference dependency cycle at call time: {} -> {}", visited.join(" -> "), route.inference_schema)));
         }
@@ -255,7 +359,7 @@ impl ArtifactInferenceRouter {
                         .ok_or_else(|| PluginHostError::Plugin(format!("inference `{}` declares depends_on `{dependency_schema}` which is not registered for artifact kind `{}`", route.inference_schema, route.artifact_kind)))?
                 };
                 let dependency_request = build_dependency_inference_request(&route, &dependency_metadata).await;
-                let dependency_request_bytes = semio_framework_pack_json::to_json_string(&dependency_request).into_bytes();
+                let dependency_request_bytes = encode_inference_request(&dependency_request)?;
                 let dependency_result_bytes = Box::pin(self.infer_with_visited(&dependency_request_bytes, visited, drivers)).await?;
                 dependencies.push((dependency_schema.clone(), dependency_result_bytes));
             }
@@ -263,12 +367,11 @@ impl ArtifactInferenceRouter {
             route.dependencies = routed_inference_dependencies(std::mem::take(&mut route.dependencies), dependencies);
         }
 
-        let request = semio_framework_pack_json::to_json_string(&route).into_bytes();
+        let request = if own_metadata.depends_on.is_empty() { std::borrow::Cow::Borrowed(request) } else { std::borrow::Cow::Owned(encode_inference_request(&route)?) };
         let registration = self.runtimes.lock().map_err(|_| PluginHostError::LockPoisoned("artifact inference runtimes"))?.get(&owner).cloned().ok_or_else(|| PluginHostError::Plugin(format!("inference owner `{owner}` is not loaded")))?;
         let result = Box::pin(call_plugin(&registration, JOB_KIND_INFER, &request, drivers().map_err(|error|PluginHostError::NativeIo(error))?)).await?;
-        let result_text = std::str::from_utf8(&result).map_err(|error| PluginHostError::Json(error.to_string()))?;
-        let echoed: InferenceRouteResult = semio_framework_pack_json::from_json_str(result_text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| PluginHostError::Json(error.to_string()))?;
-        validate_inference_echo(&route, &echoed).await?;
+        let (echoed, body): (InferenceRouteResult, &[u8]) = decode_inference_header(&result)?;
+        validate_inference_echo(&route, &echoed, body).await?;
         Ok(result)
     }
 
@@ -367,7 +470,13 @@ pub(super) fn routed_inference_dependencies(requested: Vec<(String, Vec<u8>)>, r
     requested.into_iter().chain(resolved).collect()
 }
 
-pub(super) async fn validate_inference_echo(request: &InferenceRouteRequest, result: &InferenceRouteResult) -> Result<(), PluginHostError> {
+pub(super) async fn validate_inference_echo(request: &InferenceRouteRequest, result: &InferenceRouteResult, mut body: &[u8]) -> Result<(), PluginHostError> {
+    let policy = inference_segment(&mut body, result.policy)?;
+    let previous_state = result.previous_state.map(|length| inference_segment(&mut body, length)).transpose()?;
+    let payload = result.canonical_payload.map(|length| inference_segment(&mut body, length)).transpose()?;
+    if !body.is_empty() {
+        return Err(PluginHostError::Plugin("inference result frame body is longer than its header declares".into()));
+    }
     if result.wire_version != request.wire_version
         || result.owner != request.owner
         || result.artifact_kind != request.artifact_kind
@@ -380,18 +489,18 @@ pub(super) async fn validate_inference_echo(request: &InferenceRouteRequest, res
         || result.revision != request.revision
         || result.generation != request.generation
         || result.source_dialect != request.source_dialect
-        || result.policy != request.policy
+        || policy != request.policy
         || result.budgets != request.budgets
         || result.retained != request.retained
         || result.cancellation_id != request.cancellation_id
-        || result.previous_state != request.previous_state
+        || previous_state != request.previous_state.as_deref()
         || result.requested_cache_mode != request.requested_cache_mode
-        || result.dependencies != request.dependencies
+        || !result.dependencies.iter().map(|(name, length)| (name, *length)).eq(request.dependencies.iter().map(|(name, bytes)| (name, bytes.len() as u64)))
         || result.actual_cache_mode != request.requested_cache_mode
     {
         return Err(PluginHostError::Plugin("guest inference result did not exactly echo its request metadata".into()));
     }
-    if result.complete && result.canonical_payload.is_none() {
+    if result.complete && payload.is_none() {
         return Err(PluginHostError::Plugin("complete guest inference result has no canonical payload".into()));
     }
     Ok(())

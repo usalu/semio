@@ -66,7 +66,8 @@ impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for Rast
             (RasterMutation::PaintStroke(value), [7, row]) => Ok(FieldProjectionView::Float(value.points.get(*row).ok_or_else(projection_path_error)?.x)),
             (RasterMutation::PaintStroke(value), [8, row]) => Ok(FieldProjectionView::Float(value.points.get(*row).ok_or_else(projection_path_error)?.y)),
             (RasterMutation::PaintStroke(value), [9, rest @ ..]) => selection(&value.selection, rest),
-            (RasterMutation::FillRegion(_), []) | (RasterMutation::WritePixelRegion(_), []) => Ok(FieldProjectionView::Record(&[0, 1, 2, 3, 4, 5, 6])),
+            (RasterMutation::FillRegion(_), []) => Ok(FieldProjectionView::Record(&[0, 1, 2, 3, 4, 5, 6])),
+            (RasterMutation::WritePixelRegion(_), []) => Ok(FieldProjectionView::Record(&[0, 1, 2, 3, 4, 5, 6, 7])),
             (RasterMutation::FillRegion(value), [0]) => Ok(FieldProjectionView::Text(&value.layer_id)),
             (RasterMutation::FillRegion(value), [1]) => Ok(FieldProjectionView::Text(&value.target)),
             (RasterMutation::FillRegion(value), [2]) => Ok(FieldProjectionView::UInt(u64::from(value.seed.x))),
@@ -90,6 +91,7 @@ impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for Rast
             (RasterMutation::WritePixelRegion(value), [4]) => Ok(FieldProjectionView::UInt(u64::from(value.width))),
             (RasterMutation::WritePixelRegion(value), [5]) => Ok(FieldProjectionView::UInt(u64::from(value.height))),
             (RasterMutation::WritePixelRegion(value), [6]) => Ok(FieldProjectionView::Bytes(&value.samples)),
+            (RasterMutation::WritePixelRegion(value), [7]) => Ok(FieldProjectionView::Bytes(&value.runs)),
             (RasterMutation::AddLayerAsset(_), []) => Ok(FieldProjectionView::Record(&[0, 1])),
             (RasterMutation::AddLayerAsset(value), [0]) => Ok(FieldProjectionView::Text(&value.asset_id)),
             (RasterMutation::AddLayerAsset(_), [1]) => Ok(FieldProjectionView::Block),
@@ -110,7 +112,7 @@ impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for Rast
             (RasterMutation::ChangeLayerOpacity(value), [0]) => Ok(FieldProjectionView::Text(&value.layer_id)),
             (RasterMutation::ChangeLayerOpacity(value), [1]) => Ok(FieldProjectionView::Float(f64::from(value.new_opacity))),
             (RasterMutation::ChangeLayerBlendMode(value), [0]) => Ok(FieldProjectionView::Text(&value.layer_id)),
-            (RasterMutation::ChangeLayerBlendMode(value), [1]) => Ok(FieldProjectionView::Text(&value.new_blend_mode)),
+            (RasterMutation::ChangeLayerBlendMode(value), [1, rest @ ..]) => DslField::projection_view(&value.new_blend_mode, rest),
             (RasterMutation::ChangeLayerAdjustmentKind(value), [0]) => Ok(FieldProjectionView::Text(&value.layer_id)),
             (RasterMutation::ChangeLayerAdjustmentKind(value), [1]) => Ok(FieldProjectionView::Text(&value.new_adjustment_kind)),
             (RasterMutation::ChangeLayerLocked(_), []) | (RasterMutation::ResizeLayer(_), []) | (RasterMutation::ReorderLayers(_), []) => Ok(FieldProjectionView::Record(&[0, 1, 2])),
@@ -258,7 +260,7 @@ mod tests {
             RasterMutation::RenameLayer(RenameLayer { layer_id: "a".into(), new_name: "b".into() }),
             RasterMutation::ChangeLayerVisible(ChangeLayerVisible { layer_id: "a".into(), new_visible: false }),
             RasterMutation::ChangeLayerOpacity(ChangeLayerOpacity { layer_id: "a".into(), new_opacity: 0.25 }),
-            RasterMutation::ChangeLayerBlendMode(ChangeLayerBlendMode { layer_id: "a".into(), new_blend_mode: "normal".into() }),
+            RasterMutation::ChangeLayerBlendMode(ChangeLayerBlendMode { layer_id: "a".into(), new_blend_mode: semio_s_artifact_raster_raster_model::RasterBlendMode::ColorDodge }),
             RasterMutation::ChangeLayerAdjustmentKind(ChangeLayerAdjustmentKind { layer_id: "a".into(), new_adjustment_kind: "levels".into() }),
             RasterMutation::ChangeLayerAdjustmentParameter(ChangeLayerAdjustmentParameter { layer_id: "a".into(), parameter: "brightness".into(), expected: None, value: Some(semio_s_artifact_raster_raster_model::RasterAdjustmentNumber::decimal(0.25)) }),
             RasterMutation::ChangeLayerLocked(ChangeLayerLocked { layer_id: "a".into(), expected: false, locked: true }),
@@ -291,7 +293,7 @@ mod tests {
             RasterMutation::ApplyFilter(ApplyFilter { layer_id: "a".into(), filter: "blur".into(), amount: 0.25, selection: None }),
             RasterMutation::FillSelection(FillSelection { layer_id: "a".into(), target: "pixels".into(), color: vec![0.0, 0.5, 1.0, 1.0], selection: None }),
             RasterMutation::PaintStroke(PaintStroke { layer_id: "a".into(), target: "pixels".into(), tool: "brush".into(), brush: RasterBrush { size: 3.0, hardness: 0.5, opacity: 1.0, color: vec![0.0, 0.5, 1.0, 1.0] }, points: vec![RasterStrokePoint { x: 1.0, y: 2.0 }, RasterStrokePoint { x: 3.0, y: 4.0 }], selection: None }),
-            RasterMutation::WritePixelRegion(WritePixelRegion { layer_id: "a".into(), target: "pixels".into(), x: 0, y: 0, width: 1, height: 1, samples: vec![1, 2, 3, 4] }),
+            RasterMutation::WritePixelRegion(WritePixelRegion { layer_id: "a".into(), target: "pixels".into(), x: 0, y: 0, width: 1, height: 1, samples: vec![1, 2, 3, 4], runs: Vec::new() }),
         ];
         let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 64 };
         for mutation in mutations {
@@ -358,7 +360,7 @@ mod tests {
     fn create_layer_projection_matches_authored_binary() {
         use semio_s_artifact_raster_raster_model::{RasterLayerNode, RasterTransform, retire_raster_value_cold};
         use semio_s_artifact_raster_raster_mutations_layers::create_layer::CreateLayer;
-        let mutation = RasterMutation::CreateLayer(CreateLayer { parent_id: None, index: 0, layer: Box::new(RasterLayerNode::Pixel { id: "a".into(), name: "Layer".into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), mask: None, width: Some(4), height: Some(3), image_key: None }) });
+        let mutation = RasterMutation::CreateLayer(CreateLayer { parent_id: None, index: 0, layer: Box::new(RasterLayerNode::Pixel { id: "a".into(), name: "Layer".into(), visible: true, locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(4), height: Some(3), image_key: None }) });
         let expected = mutation.encode_op().unwrap();
         let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
         let mut cursor = ArtifactPreparedOperationCursor::default();
@@ -386,7 +388,7 @@ mod tests {
             RasterMutation::ChangeLayerMask(ChangeLayerMask { layer_id: "a".into(), expected: None, mask: Some(mask.clone()) }),
             RasterMutation::ChangeLayerMask(ChangeLayerMask { layer_id: "a".into(), expected: Some(mask), mask: None }),
             RasterMutation::ChangeLayerPixels(ChangeLayerPixels { layer_id: "a".into(), expected_image_key: Some("before".into()), content: RasterPixelContent { image_key: Some("after".into()), width: Some(4), height: Some(3) }, transform: Some(transform.clone()) }),
-            RasterMutation::CreateLayer(CreateLayer { parent_id: None, index: 0, layer: Box::new(RasterLayerNode::Adjustment { id: "adjust".into(), name: "Adjustment".into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform, adjustment_kind: "levels".into(), params: RasterOwnedMap::new() }) }),
+            RasterMutation::CreateLayer(CreateLayer { parent_id: None, index: 0, layer: Box::new(RasterLayerNode::Adjustment { id: "adjust".into(), name: "Adjustment".into(), visible: true, locked: false, opacity: 1.0, blend_mode: Default::default(), transform, adjustment_kind: "levels".into(), params: RasterOwnedMap::new() }) }),
         ];
         let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
         for mutation in mutations {

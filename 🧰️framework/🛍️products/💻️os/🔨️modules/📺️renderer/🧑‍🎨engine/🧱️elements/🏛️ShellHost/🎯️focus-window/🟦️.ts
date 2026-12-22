@@ -69,6 +69,21 @@ export function focusWindowArgsV1(args: unknown): Readonly<{ windowKindId: strin
   return typeof kind === "string" && kind.length > 0 ? { windowKindId: kind, fallback: typeof fallback === "string" ? fallback : undefined } : null;
 }
 
+/** 🪟️ What one `openWindow` effect asks for: the window kind, its device stand-in and the action that seeds the window with its initial view. */
+export type OpenWindowRequestV1 = Readonly<{ windowKindId: string; fallback: string | undefined; seed: Readonly<{ action: string; args: Readonly<Record<string, unknown>> }> | undefined }>;
+
+/** 🧾️ Reads the free-form `params` of an `openWindow` effect; its shape is `⚡️host-effects/🪟️open-window-effect/🔣️.schema.json`. */
+export function openWindowRequestV1(kind: string, params: unknown): OpenWindowRequestV1 {
+  const record = (value: unknown): Readonly<Record<string, unknown>> => (typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Readonly<Record<string, unknown>>) : {});
+  const { action, args, [FOCUS_WINDOW_ARG_FALLBACK]: fallback } = record(params);
+  return { windowKindId: kind, fallback: typeof fallback === "string" ? fallback : undefined, seed: typeof action === "string" && action.length > 0 ? { action, args: record(args) } : undefined };
+}
+
+/** 🧭️ The arguments the seeding action is dispatched with: the request's own, addressed by the host to the window it opened or raised. */
+export function openWindowSeedArgsV1(args: Readonly<Record<string, unknown>>, windowId: string, windowKindId: string): Record<string, unknown> {
+  return { ...args, windowId, windowKindId };
+}
+
 const FOCUSABLE_V1 = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** ⌨️ Moves the keyboard focus into the body of window `windowId`: the first focusable control of its tab panel, else the panel itself. Waits for the frames a freshly opened window needs to mount; answers whether the focus moved. */

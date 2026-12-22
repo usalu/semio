@@ -47,28 +47,13 @@
     "child-group-pins": {
       "executor": "repo:script",
       "inputs": [
-        "childGroupPinsSources",
-        "!{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/📌️pins/📋️.json"
-      ],
-      "outputs": [
-        "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/📌️pins/📋️.json"
-      ],
-      "cache": false,
-      "options": {
-        "cwd": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/📌️pins",
-        "command": "repo ./📜️.ts write"
-      }
-    },
-    "child-group-pins-check": {
-      "executor": "repo:script",
-      "inputs": [
         "childGroupPinsSources"
       ],
       "outputs": [],
       "cache": false,
       "options": {
         "cwd": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/📌️pins",
-        "command": "repo ./📜️.ts check"
+        "command": "repo ./📜️.ts"
       }
     },
     "test-original-fixture-close-source": {

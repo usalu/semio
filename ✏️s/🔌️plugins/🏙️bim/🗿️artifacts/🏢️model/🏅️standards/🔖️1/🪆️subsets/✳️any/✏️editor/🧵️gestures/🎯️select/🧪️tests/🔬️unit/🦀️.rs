@@ -24,7 +24,7 @@ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snap
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
 #[allow(unused_imports)]
 use std::collections::BTreeMap;
-use semio_s_artifact_bim_model_move_storey::editor::bim::gestures::select::{plan_marks, section_marks, outline_handles};
+use semio_s_artifact_bim_model_move_storey::editor::bim::gestures::select::{Outline, plan_marks, section_marks, outline_handles};
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{Modifiers, Pick, Surface, ToolEvent};
 use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Shape;
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::{room, Rig};
@@ -54,10 +54,34 @@ async fn a_press_on_an_element_selects_it_with_the_framework_merge_modes() {
     let step = rig.down(4.0, 0.0);
     assert_eq!(step.pick, Some(Pick { targets: vec![target("wall", "w-south")], merge: "replace" }));
     assert!(step.mutations.is_empty(), "selection is never a mutation");
-    let shifted = rig.send(ToolEvent::Down(rig.pointer(4.0, 0.0, Modifiers { shift: true, ctrl: false, meta: false })));
+    rig.up(4.0, 0.0);
+    rig.selected = Vec::new();
+    let shifted = rig.send(ToolEvent::Down(rig.pointer(4.0, 0.0, Modifiers { shift: true, ctrl: false, alt: false, meta: false })));
     assert_eq!(shifted.pick.map(|pick| pick.merge), Some("additive"));
-    let subtracted = rig.send(ToolEvent::Down(rig.pointer(4.0, 0.0, Modifiers { shift: false, ctrl: true, meta: false })));
+    rig.up(4.0, 0.0);
+    rig.selected = vec!["w-south".into(), "w-east".into()];
+    let held = rig.send(ToolEvent::Down(rig.pointer(4.0, 0.0, Modifiers { shift: false, ctrl: true, alt: false, meta: false })));
+    assert_eq!(held.pick, None, "a press on a selected element keeps the selection");
+    let subtracted = rig.send(ToolEvent::Up(rig.pointer(4.0, 0.0, Modifiers { shift: false, ctrl: true, alt: false, meta: false })));
     assert_eq!(subtracted.pick.map(|pick| pick.merge), Some("subtractive"));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn dragging_a_selected_element_moves_the_whole_selection_and_with_ctrl_copies_it() {
+    let mut rig = Rig::plan("select", room());
+    rig.selected = vec!["w-south".into(), "w-east".into()];
+    assert_eq!(rig.down(2.0, 0.0).pick, None);
+    rig.mv(2.0, -3.0);
+    assert!(rig.shows(Shape::Path), "the moved selection is ghosted");
+    let step = rig.up(2.0, -3.0);
+    let ModelMutation::MoveElements(moved) = only_mutation(&step) else { panic!("a move-elements") };
+    assert_eq!((moved.ids.clone(), moved.vector.clone()), (vec!["w-south".to_string(), "w-east".to_string()], Point2 { x: 0.0, y: -3.0 }));
+    let mut rig = Rig::plan("select", room());
+    rig.selected = vec!["w-south".into()];
+    rig.down(2.0, 0.0);
+    let copied = rig.send(ToolEvent::Up(rig.pointer(2.0, -3.0, Modifiers { shift: false, ctrl: true, alt: false, meta: false })));
+    assert!(matches!(only_mutation(&copied), ModelMutation::CopyElements(_)));
+    assert_eq!(copied.pick.map(|pick| pick.targets.len()), Some(1));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -200,13 +224,13 @@ fn room_with_outlines() -> ModelSnapshot {
 #[semio_framework_async_macros::async_test]
 async fn the_corners_of_the_one_selected_slab_or_roof_are_handles_and_nothing_else_is() {
     let snapshot = room_with_outlines();
-    let corners = |selected: &[&str]| outline_handles(&snapshot, &selected.iter().map(|id| id.to_string()).collect::<Vec<_>>()).map(|(id, roof, corners)| (id, roof, corners.len()));
-    assert_eq!(corners(&["slab-1"]), Some(("slab-1".to_string(), false, 4)));
-    assert_eq!(corners(&["roof-1"]), Some(("roof-1".to_string(), true, 4)));
+    let corners = |selected: &[&str]| outline_handles(&snapshot, &selected.iter().map(|id| id.to_string()).collect::<Vec<_>>()).map(|(id, outline, corners)| (id, outline, corners.len()));
+    assert_eq!(corners(&["slab-1"]), Some(("slab-1".to_string(), Outline::Slab, 4)));
+    assert_eq!(corners(&["roof-1"]), Some(("roof-1".to_string(), Outline::Roof, 4)));
     assert_eq!(corners(&["slab-1", "roof-1"]), None, "two selected outlines have no handles");
     assert_eq!(corners(&["w-south"]), None);
     let marks = plan_marks(&snapshot, &["slab-1".to_string()]);
-    assert_eq!(marks.iter().filter(|mark| mark.shape == Shape::Dot).count(), 4, "a handle dot on every corner");
+    assert_eq!(marks.iter().filter(|mark| mark.shape == Shape::Dot).count(), 8, "a handle dot on every corner and every edge");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -280,3 +304,320 @@ async fn a_drag_that_does_not_move_a_vertex_writes_nothing() {
     let step = rig.up(5.0, 3.0);
     assert!(step.mutations.is_empty());
 }
+
+#[semio_framework_async_macros::async_test]
+async fn a_hidden_element_is_neither_picked_boxed_nor_snapped_to() {
+    let mut rig = Rig::plan("select", room());
+    rig.hidden = vec!["w-south".into()];
+    assert_eq!(rig.down(4.0, 0.0).pick, Some(Pick { targets: Vec::new(), merge: "replace" }), "a press on a hidden wall is a press on nothing");
+    rig.up(4.0, 0.0);
+    rig.down(-1.0, -1.0);
+    let boxed = rig.up(9.0, 7.0).pick.expect("a marquee selects");
+    assert_eq!(boxed.targets.len(), 3);
+    assert!(boxed.targets.iter().all(|(_, id)| id != "w-south"));
+    let mut rig = Rig::plan("wall", room());
+    rig.hidden = vec!["w-south".into(), "w-west".into()];
+    rig.down(0.004, 0.003);
+    let step = rig.down(3.0, 2.0);
+    let ModelMutation::CreateWall(create) = only_mutation(&step) else { panic!("a create-wall") };
+    let Axis::Line { start, .. } = &create.wall.axis else { panic!("a line") };
+    assert_eq!((start.x, start.y), (0.004, 0.003), "the corner of two hidden walls does not attract the point");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn what_an_isolate_list_leaves_out_and_the_openings_of_a_hidden_host_cannot_be_picked_or_boxed() {
+    let mut rig = Rig::plan("select", room_with_window());
+    rig.hidden = vec!["w-south".into()];
+    assert_eq!(rig.down(2.0, 0.0).pick, Some(Pick { targets: Vec::new(), merge: "replace" }), "a window follows its hidden wall");
+    rig.up(2.0, 0.0);
+    let mut rig = Rig::plan("select", room_with_window());
+    rig.isolated = vec!["w-east".into()];
+    assert_eq!(rig.down(4.0, 0.0).pick, Some(Pick { targets: Vec::new(), merge: "replace" }));
+    rig.up(4.0, 0.0);
+    rig.down(9.0, 7.0);
+    let boxed = rig.up(-1.0, -1.0).pick.expect("a marquee selects");
+    assert_eq!(boxed.targets, vec![target("wall", "w-east")]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_slab_edge_drags_both_its_corners_and_ctrl_adds_or_removes_one() {
+    let mut rig = Rig::plan("select", room_with_outlines());
+    rig.selected = vec!["slab-1".into()];
+    let ring: Vec<[f64; 2]> = rig.snapshot.slabs["slab-1"].boundary.iter().map(|vertex| [vertex.point.x, vertex.point.y]).collect();
+    let middle = [(ring[0][0] + ring[1][0]) / 2.0, (ring[0][1] + ring[1][1]) / 2.0];
+    rig.down(middle[0], middle[1]);
+    rig.mv(middle[0], middle[1] - 1.0);
+    let step = rig.up(middle[0], middle[1] - 1.0);
+    let ModelMutation::SetSlabBoundary(set) = only_mutation(&step) else { panic!("a set-slab-boundary") };
+    assert_eq!(set.boundary.len(), ring.len());
+    assert!((set.boundary[0].point.y - (ring[0][1] - 1.0)).abs() < 1e-9 && (set.boundary[1].point.y - (ring[1][1] - 1.0)).abs() < 1e-9);
+    let ctrl = Modifiers { shift: false, ctrl: true, alt: false, meta: false };
+    let corner = [set.boundary[0].point.x, set.boundary[0].point.y];
+    rig.send(ToolEvent::Down(rig.pointer(corner[0], corner[1], ctrl)));
+    let removed = rig.send(ToolEvent::Up(rig.pointer(corner[0], corner[1], ctrl)));
+    assert_eq!(removed.mutations.len(), usize::from(ring.len() > 3));
+}
+
+/// 🎯️ Table-driven: every case of the committed table sends its events in order and compares the mutation kinds and the picked count each one answers.
+#[semio_framework_async_macros::async_test]
+async fn every_gesture_of_the_table_answers_what_the_table_says() {
+    let table: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).expect("the gesture table");
+    for case in table["cases"].as_array().expect("cases") {
+        let name = case["name"].as_str().expect("name");
+        let ids = |key: &str| case[key].as_array().expect(key).iter().map(|id| id.as_str().expect("an id").to_string()).collect::<Vec<_>>();
+        let mut rig = Rig::plan(case["utility"].as_str().expect("utility"), room());
+        rig.selected = ids("selected");
+        rig.hidden = ids("hidden");
+        for (number, (step, expected)) in case["steps"].as_array().expect("steps").iter().zip(case["expect"].as_array().expect("expect")).enumerate() {
+            let at = |index: usize| step[index].as_f64().expect("a coordinate");
+            let held = step[3].as_str().unwrap_or_default();
+            let modifiers = Modifiers { shift: held == "shift", ctrl: held == "ctrl", alt: held == "alt", meta: held == "meta" };
+            let answer = match step[0].as_str().expect("an event") {
+                "down" => rig.send(ToolEvent::Down(rig.pointer(at(1), at(2), modifiers))),
+                "move" => rig.send(ToolEvent::Move(rig.pointer(at(1), at(2), modifiers))),
+                "up" => rig.send(ToolEvent::Up(rig.pointer(at(1), at(2), modifiers))),
+                "key" => rig.key(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::GestureKey::Back).1,
+                other => panic!("{name}: unknown event {other}"),
+            };
+            let kinds: Vec<String> = answer.mutations.iter().map(|mutation| format!("{mutation:?}").split(['(', ' ', '{']).next().unwrap_or_default().to_string()).collect();
+            let wanted: Vec<String> = expected["mutations"].as_array().expect("mutations").iter().map(|kind| kind.as_str().expect("a kind").to_string()).collect();
+            assert_eq!(kinds, wanted, "{name}: mutations of event {number}");
+            assert_eq!(answer.pick.map(|pick| pick.targets.len() as u64), expected["picked"].as_u64(), "{name}: pick of event {number}");
+        }
+    }
+}
+
+//#region 🔖️Oracle
+const ORACLE: &str = include_str!("../📐️oracle/🔣️.json");
+
+fn oracle() -> serde_json::Value {
+    serde_json::from_str(ORACLE).expect("the oracle table parses")
+}
+
+fn pair(value: &serde_json::Value) -> [f64; 2] {
+    [value[0].as_f64().expect("x"), value[1].as_f64().expect("y")]
+}
+
+fn peer(at: [f64; 2]) -> kurbo::Point {
+    kurbo::Point::new(at[0], at[1])
+}
+
+/// 🦜️ The foot of `from` on the unbounded line through `a` and `b`, as kurbo computes it.
+fn foot(a: [f64; 2], b: [f64; 2], from: [f64; 2]) -> [f64; 2] {
+    use kurbo::{ParamCurve, ParamCurveNearest};
+    let along = peer(b) - peer(a);
+    let line = kurbo::Line::new(peer(a) - along * 100.0, peer(b) + along * 100.0);
+    let at = line.eval(line.nearest(peer(from), 1e-12).t);
+    [at.x, at.y]
+}
+
+fn close(a: [f64; 2], b: [f64; 2]) -> bool {
+    dist(a, b) < 1e-6
+}
+
+#[test]
+fn perpendicular_and_extension_snaps_land_where_kurbo_puts_the_foot() {
+    use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::snap::{snap, SnapKind, SnapRequest};
+    let snapshot = room();
+    for (family, kind) in [("perpendicular", SnapKind::Perpendicular), ("extension", SnapKind::Extension)] {
+        for case in oracle()[family].as_array().expect("cases") {
+            let (a, b, pointer, want) = (pair(&case["wall"][0]), pair(&case["wall"][1]), pair(&case["pointer"]), pair(&case["point"]));
+            let anchor = case.get("anchor").map(pair);
+            assert!(close(foot(a, b, anchor.unwrap_or(pointer)), want), "the table agrees with kurbo: {case}");
+            let hit = snap(&snapshot, pointer, &SnapRequest { storey: Some("st-ground"), tolerance: 0.04, anchor, ..SnapRequest::default() });
+            assert_eq!(hit.kind, kind, "{case}");
+            assert!(close(hit.point, want), "{case}: {:?}", hit.point);
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_dragged_slab_edge_ends_where_kurbo_translates_it() {
+    use kurbo::Shape as _;
+    let case = &oracle()["edgeDrag"];
+    let ring: Vec<[f64; 2]> = case["ring"].as_array().expect("ring").iter().map(pair).collect();
+    let (edge, by) = (case["edge"].as_u64().expect("edge") as usize, pair(&case["by"]));
+    let mut rig = Rig::plan("select", room());
+    let boundary = ring.iter().map(|at| Vertex { point: point2(*at), bulge: 0.0 }).collect();
+    let placed = ModelMutation::SetSlabBoundary(semio_s_artifact_bim_model_mut_any_5::standards::v1::subsets::any::schema::mutations::set_slab_boundary::SetSlabBoundary { id: "slab-1".into(), boundary, holes: Vec::new() });
+    rig.snapshot = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&rig.snapshot, &placed).expect("the ring applies");
+    rig.selected = vec!["slab-1".into()];
+    let next = ring[(edge + 1) % ring.len()];
+    let from = [(ring[edge][0] + next[0]) / 2.0, (ring[edge][1] + next[1]) / 2.0];
+    rig.down(from[0], from[1]);
+    rig.mv(from[0] + by[0], from[1] + by[1]);
+    rig.up(from[0] + by[0], from[1] + by[1]);
+    let got: Vec<[f64; 2]> = rig.snapshot.slabs["slab-1"].boundary.iter().map(|vertex| [vertex.point.x, vertex.point.y]).collect();
+    let mut path = kurbo::BezPath::new();
+    for (index, at) in ring.iter().enumerate() {
+        let moved = if index == edge || index == (edge + 1) % ring.len() { kurbo::Affine::translate((by[0], by[1])) * peer(*at) } else { peer(*at) };
+        assert!(close([moved.x, moved.y], pair(&case["result"][index])), "the table agrees with kurbo");
+        assert!(close(got[index], [moved.x, moved.y]), "corner {index}: {:?}", got[index]);
+        if index == 0 { path.move_to(moved) } else { path.line_to(moved) }
+    }
+    path.close_path();
+    assert!((path.area().abs() - case["area"].as_f64().expect("area")).abs() < 1e-9);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_mirrored_wall_stands_where_kurbo_reflects_it() {
+    let case = &oracle()["mirror"];
+    let (start, end) = (pair(&case["wall"][0]), pair(&case["wall"][1]));
+    let (a, b) = (pair(&case["line"][0]), pair(&case["line"][1]));
+    let reflected = |at: [f64; 2]| {
+        let on = foot(a, b, at);
+        [2.0 * on[0] - at[0], 2.0 * on[1] - at[1]]
+    };
+    let want = [reflected(end), reflected(start)];
+    assert!(close(want[0], pair(&case["copy"][0])) && close(want[1], pair(&case["copy"][1])), "the table agrees with kurbo");
+    let mut rig = Rig::plan("mirror", room());
+    rig.selected = vec!["w-south".into()];
+    rig.click(a[0], a[1]);
+    let step = rig.click(b[0], b[1]);
+    let ModelMutation::MirrorElements(mirror) = only_mutation(&step) else { panic!("a mirror-elements") };
+    let minted = semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::mint(mirror.prefix.as_deref().expect("copies by default"), 1, 0);
+    let (got_start, got_end) = axis_ends(&rig.snapshot.walls[&minted].axis);
+    assert!(close(got_start, want[0]) && close(got_end, want[1]), "{got_start:?} {got_end:?}");
+}
+
+#[test]
+fn the_height_a_camera_sees_is_the_one_kurbo_finds_on_the_ray() {
+    use kurbo::{ParamCurve, ParamCurveNearest};
+    use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Eye;
+    let triple = |value: &serde_json::Value| (!value.is_null()).then(|| [value[0].as_f64().expect("x"), value[1].as_f64().expect("y"), value[2].as_f64().expect("z")]);
+    for case in oracle()["height"].as_array().expect("cases") {
+        let eye = Eye { position: triple(&case["camera"]).expect("camera"), direction: triple(&case["direction"]), floor: case["floor"].as_f64().expect("floor") };
+        let (at, column, want) = (pair(&case["point"]), pair(&case["column"]), case["height"].as_f64().expect("height"));
+        let ray = eye.direction.unwrap_or([at[0] - eye.position[0], at[1] - eye.position[1], eye.floor - eye.position[2]]);
+        let line = kurbo::Line::new(peer([at[0] - ray[0] * 10.0, at[1] - ray[1] * 10.0]), peer([at[0] + ray[0] * 10.0, at[1] + ray[1] * 10.0]));
+        let t = line.nearest(peer(column), 1e-12).t;
+        assert!(dist([line.eval(t).x, line.eval(t).y], column) < 1e-6, "the ray crosses the column: {case}");
+        assert!((eye.floor + ray[2] * (20.0 * t - 10.0) - want).abs() < 1e-6, "the table agrees with kurbo: {case}");
+        assert!((eye.height(at, column).expect("a slanted ray") - want).abs() < 1e-9);
+        assert!(eye.distance(at, [column[0], column[1], want]) < 1e-9);
+    }
+}
+//#endregion 🔖️Oracle
+
+//#region 🔖️Held
+fn created_column() -> (ModelSnapshot, String) {
+    let mut rig = Rig::plan("column", room());
+    let before: Vec<String> = rig.snapshot.columns.keys().cloned().collect();
+    rig.click(2.0, 3.0);
+    let id = rig.snapshot.columns.keys().find(|id| !before.contains(id)).cloned().expect("a column");
+    (rig.snapshot, id)
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_top_of_a_column_is_dragged_in_3d_by_the_height_the_camera_sees_and_can_be_typed() {
+    use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Eye;
+    let (snapshot, id) = created_column();
+    let top = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, &snapshot, |inference| inference.storey_levels["st-ground"].top_elevation);
+    let camera = [10.0, -10.0, 12.0];
+    let seen = |height: f64| {
+        let reach = camera[2] / (camera[2] - height);
+        (camera[0] + reach * (2.0 - camera[0]), camera[1] + reach * (3.0 - camera[1]))
+    };
+    let world = || {
+        let mut rig = Rig::on("select", snapshot.clone(), Surface::World { storey: "st-ground".into() });
+        rig.selected = vec![id.clone()];
+        rig.eye = Some(Eye { position: camera, direction: None, floor: 0.0 });
+        rig
+    };
+    let mut rig = world();
+    let (x, y) = seen(top);
+    rig.down(x, y);
+    let (x, y) = seen(top + 0.5);
+    rig.mv(x, y);
+    assert!(rig.preview.marks.iter().any(|mark| mark.heights.len() == 2), "the column is drawn upright");
+    let step = rig.up(x, y);
+    assert!(matches!(only_mutation(&step), ModelMutation::SetColumn(_)));
+    let mut rig = world();
+    let (x, y) = seen(top);
+    rig.down(x, y);
+    let step = rig.typed("2.5");
+    assert!(matches!(only_mutation(&step), ModelMutation::SetColumn(_)));
+    assert!(rig.up(x, y).mutations.is_empty(), "the release after a typed value writes nothing more");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_press_the_host_found_on_the_selection_drags_it_from_wherever_it_landed() {
+    let mut rig = Rig::on("select", room(), Surface::World { storey: "st-ground".into() });
+    rig.selected = vec!["w-south".into()];
+    assert_eq!(rig.down(20.0, 20.0).pick, None);
+    rig.mv(21.0, 22.0);
+    let step = rig.up(21.0, 22.0);
+    let ModelMutation::MoveElements(moved) = only_mutation(&step) else { panic!("a move-elements") };
+    assert_eq!(moved.vector, Point2 { x: 1.0, y: 2.0 });
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_typed_length_releases_a_dragged_railing_point_at_that_distance_from_where_it_stood() {
+    let mut drawn = Rig::plan("railing", room());
+    drawn.click(20.0, 20.0);
+    drawn.click(23.0, 20.0);
+    drawn.send(ToolEvent::Finish);
+    let id = drawn.snapshot.railings.keys().next().cloned().expect("a railing");
+    let mut rig = Rig::plan("select", drawn.snapshot);
+    rig.selected = vec![id.clone()];
+    rig.down(23.0, 20.0);
+    rig.mv(23.0, 22.0);
+    let step = rig.typed("1.5");
+    assert_eq!(step.mutations.len(), 1);
+    let path: Vec<[f64; 2]> = rig.snapshot.railings[&id].path.iter().map(|point| [point.x, point.y]).collect();
+    assert!(close(path[1], [23.0, 21.5]), "{path:?}");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_height_typed_while_a_wall_is_drawn_is_the_height_of_the_walls_that_follow() {
+    use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::GestureKey;
+    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::TopConstraint;
+    let mut rig = Rig::plan("wall", room());
+    rig.click(20.0, 20.0);
+    rig.mv(24.0, 20.0);
+    rig.key(GestureKey::Next);
+    rig.key(GestureKey::Next);
+    assert!(rig.typed("2.6").mutations.is_empty());
+    let step = rig.click(24.0, 20.0);
+    let ModelMutation::CreateWall(created) = only_mutation(&step) else { panic!("a wall") };
+    assert_eq!(created.wall.top, TopConstraint::Unconnected { height: 2.6 });
+}
+//#endregion 🔖️Held
+
+//#region 🔖️Tab
+const TAB: &str = include_str!("../🔁️tab/🔣️.json");
+
+#[test]
+fn tab_has_a_target_exactly_where_the_table_says() {
+    use semio_s_artifact_bim_model_bim::editor::bim::fixture::furnished;
+    use semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::tab_cycles;
+    let table: serde_json::Value = serde_json::from_str(TAB).expect("the tab table parses");
+    for case in table.as_array().expect("cases") {
+        let snapshot = match case["model"].as_str().expect("model") {
+            "window" => room_with_window(),
+            "families" => furnished(),
+            _ => {
+                let mut one = furnished();
+                let family = one.families["fam-table"].clone();
+                one.families.cold_clear();
+                one.families.cold_insert("fam-table".into(), family);
+                one
+            }
+        };
+        let selected: Vec<String> = case["selected"].as_array().expect("selected").iter().map(|id| id.as_str().expect("id").to_string()).collect();
+        let mut preview = Preview::default();
+        preview.running = case["running"].as_bool().expect("running");
+        assert_eq!(tab_cycles(&snapshot, &selected, case["utility"].as_str().expect("utility"), &preview), case["cycles"].as_bool().expect("cycles"), "{case}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn escape_with_nothing_in_progress_deselects_so_that_tab_has_no_target_left() {
+    let mut rig = Rig::plan("select", room_with_window());
+    rig.selected = vec!["o-1".into()];
+    let step = rig.send(ToolEvent::Escape);
+    assert_eq!(step.pick.map(|pick| (pick.targets, pick.merge)), Some((Vec::new(), "replace")));
+    assert!(step.mutations.is_empty());
+}
+//#endregion 🔖️Tab
+

@@ -1,0 +1,56 @@
+{
+  "formats": [
+    { "name": "two-decimals", "numFmtId": 2, "code": "0.00", "value": 1234.567, "en": "1234.57", "de": "1234,57" },
+    { "name": "grouped", "numFmtId": 4, "code": "#,##0.00", "value": 1234.567, "en": "1,234.57", "de": "1.234,57" },
+    { "name": "percent", "numFmtId": 10, "code": "0.00%", "value": 0.125, "en": "12.50%", "de": "12,50%" },
+    { "name": "scientific", "numFmtId": 11, "code": "0.00E+00", "value": 12345.6, "en": "1.23E+04", "de": "1,23E+04" },
+    { "name": "accounting-negative", "numFmtId": 39, "code": "#,##0.00_);(#,##0.00)", "value": -1234.567, "en": "(1,234.57)", "de": "(1.234,57)" },
+    { "name": "date-builtin", "numFmtId": 14, "code": "mm-dd-yy", "value": 45292, "en": "01-01-24", "de": "01-01-24" },
+    { "name": "date-month-name", "numFmtId": 15, "code": "d-mmm-yy", "value": 45352, "en": "1-Mar-24", "de": "1-Mär-24" },
+    { "name": "date-time", "numFmtId": 22, "code": "m/d/yy h:mm", "value": 45292.5, "en": "1/1/24 12:00", "de": "1/1/24 12:00" },
+    { "name": "clock", "numFmtId": 21, "code": "h:mm:ss", "value": 1.5006828703703703, "en": "12:00:59", "de": "12:00:59" },
+    { "name": "clock-half-day", "numFmtId": 18, "code": "h:mm AM/PM", "value": 0.75, "en": "6:00 PM", "de": "6:00 nachm." },
+    { "name": "elapsed", "numFmtId": 46, "code": "[h]:mm:ss", "value": 1.5006828703703703, "en": "36:00:59", "de": "36:00:59" },
+    { "name": "custom-date", "formatCode": "yyyy-mm-dd", "code": "yyyy-mm-dd", "value": 45292.5, "en": "2024-01-01", "de": "2024-01-01" },
+    { "name": "custom-date-time", "formatCode": "dd.mm.yyyy hh:mm", "code": "dd.mm.yyyy hh:mm", "value": 45352.5625, "en": "01.03.2024 13:30", "de": "01.03.2024 13:30" },
+    { "name": "custom-locale-separator", "formatCode": "d/m/yy h:mm", "code": "d/m/yy h:mm", "value": 45352.5625, "en": "1/3/24 13:30", "de": "1.3.24 13:30" }
+  ],
+  "results": [
+    { "formula": "1=1", "value": true, "en": "TRUE", "de": "TRUE" },
+    { "formula": "1=2", "value": false, "en": "FALSE", "de": "FALSE" },
+    { "formula": "\"te\"&\"xt\"", "value": "text", "en": "text", "de": "text" },
+    { "formula": "1/8", "value": 0.125, "en": "0.125", "de": "0,125" }
+  ],
+  "reformatted": { "row": 1, "typed": { "en": "2000.5", "de": "2000,5" }, "value": 2000.5, "en": "2000.50", "de": "2000,50" },
+  "localized": {
+    "en": {
+      "typed": [
+        { "text": "1.5", "shown": "1.5", "value": 1.5 },
+        { "text": "1,5", "shown": "1,5", "value": "1,5" },
+        { "text": "TRUE", "shown": "TRUE", "value": true },
+        { "text": "Zürich", "shown": "Zürich", "value": "Zürich" }
+      ],
+      "pasted": [["1.5", "2.25", "=A10+B10"]],
+      "pastedShown": ["1.5", "2.25", "3.75"],
+      "pastedValues": [1.5, 2.25, "=A10+B10"],
+      "copied": "1.5\t2.25\t3.75"
+    },
+    "de": {
+      "typed": [
+        { "text": "1,5", "shown": "1,5", "value": 1.5 },
+        { "text": "1.5", "shown": "1.5", "value": "1.5" },
+        { "text": "WAHR", "shown": "TRUE", "value": true },
+        { "text": "Zürich", "shown": "Zürich", "value": "Zürich" }
+      ],
+      "pasted": [["1,5", "2,25", "=A10+B10"]],
+      "pastedShown": ["1,5", "2,25", "3,75"],
+      "pastedValues": [1.5, 2.25, "=A10+B10"],
+      "copied": "1,5\t2,25\t3,75"
+    }
+  },
+  "bulk": { "rows": 64, "columns": 8, "occupiedRows": 8, "occupiedColumns": 2, "cutRows": 10, "cutColumns": 6 },
+  "chain": { "links": 4096, "seed": 1, "edited": 5 },
+  "large": { "rows": 5000, "columns": 8, "wheelPixels": 600, "scrolls": 8 },
+  "history": [["A1", "7"], ["B1", "35"], ["C1", "=A1+B1"]],
+  "array": { "source": [1, 2, 3], "formula": "=A2:A4*2", "range": "B2:B4", "results": [2, 4, 6], "dynamic": "=SEQUENCE(3,2)", "dynamicRange": "D1:E3" }
+}

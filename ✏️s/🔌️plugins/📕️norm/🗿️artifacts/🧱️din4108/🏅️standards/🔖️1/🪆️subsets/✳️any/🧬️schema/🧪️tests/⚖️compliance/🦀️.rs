@@ -368,6 +368,8 @@ async fn python_oracle_matches_rust_u_s_r_frsi_glaser_within_half_percent() {
     let oracle = family_any_dir().join("🔮️oracles/⚖️compliance/🐍️.py");
     for (name, doc) in [("default", Din4108Snapshot::default()), ("failing", Din4108Snapshot::failing_thin_insulation())] {
         let report = evaluate(&doc);
+        let inferred = <semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_din4108_editor::Din4108Family> as semio_s_plugin_norm_compliance::__kernel::Inference<Din4108Snapshot>>::infer(&doc).expect("report inference");
+        assert_eq!(inferred.report, semio_s_plugin_norm_compliance::incremental_evaluation::owned::<semio_s_artifact_norm_din4108_editor::Din4108Family>(&doc, report.clone()), "{name}: the report inference is the report the editor files");
         let snap_path = tmp.join(format!("{name}.snap.json"));
         let report_path = tmp.join(format!("{name}.report.json"));
         std::fs::write(&snap_path, serde_json::to_string_pretty(&doc).expect("snap")).unwrap();

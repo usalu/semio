@@ -39,29 +39,6 @@ export async function readFleetCacheFactsV1(request:()=>Promise<Response>):Promi
  }catch{return {facts:{},fault:{kind:"malformed"}};}
 }
 
-/** 📣️ Reports one closed demand observation through the existing scheduler submit credential. */
-export async function reportRemoteExecutionDemandV1(context:Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;timeoutMilliseconds?:number}>,report:RemoteExecutionDemandReportV1,fetcher:typeof fetch=fetch):Promise<void>{
- const signal=AbortSignal.any([AbortSignal.timeout(context.timeoutMilliseconds??3000),...(context.signal?[context.signal]:[])]);
- signal.throwIfAborted();
- requireRemoteExecutionShapeV1("DemandReport",report,"Closed demand report required");
- const endpoint=resolveRemoteExecutionEndpointV1(context)?.endpoint;
- if(endpoint===undefined)return;
- const scheduler=(await resolveRemoteExecutionSchedulerV1(context,endpoint))?.url;
- signal.throwIfAborted();
- if(scheduler===undefined)throw refuseBuildV1("invalid","remote-execution.the-scheduler-endpoint-is-not-a-url",{endpoint});
- const {remoteCacheFetchV1}=await import("../../🌐️remote-cache/🛰️fleet/🟦️.ts");
- const environment={...context.environment,SEMIO_WORKSPACE_ROOT:context.root};
- const workerToken=environment[readRemoteExecutionPolicyV1().environment.workerToken];
- const headers=new Headers({"content-type":"application/json"});
- if(workerToken)headers.set("authorization",`Bearer ${workerToken}`);
- const submit=remoteCacheFetchV1(environment,{root:context.root,base:fetcher,audience:"execution",roleOf:()=>"submit",retryRefused:false,maximumResponseBytes:1024});
- signal.throwIfAborted();
- const response=await submit(`${scheduler.replace(/\/+$/u,"")}/v1/fleet/demand`,{method:"POST",headers,body:JSON.stringify(report),signal});
- void response.body?.cancel().catch(()=>{});
- signal.throwIfAborted();
- if(!response.ok)throw refuseBuildV1("failed","remote-execution.the-scheduler-answered",{status:String(response.status)});
-}
-
 /** 📡️ Reads only the signed and validated scheduler load table. */
 export async function readRemoteExecutionFleetLoadV1(context:Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;timeoutMilliseconds?:number}>,fetcher:typeof fetch=fetch){
  const cancelled=context.signal??new AbortController().signal;

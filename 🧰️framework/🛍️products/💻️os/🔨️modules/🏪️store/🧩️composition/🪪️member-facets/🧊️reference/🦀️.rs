@@ -106,6 +106,8 @@ pub trait ReferenceSpaceMember:SpaceMember {
     /// `encode_document_pack_bytes` framing) — what gets persisted for a child and handed back to
     /// `ChildStoreFactory::open` on reload. The full history, not just the current content.
     async fn envelope_pack_bytes(&self) -> Result<Vec<u8>, VcsError>;
+    /// 🔎️ This member's current content decoded as JSON.
+    async fn document_json(&self) -> Result<String, VcsError>;
     /// 🪼️ Merges the event log of `envelope_pack` — another writer's persisted copy of THIS member — into it
     /// ([`ArtifactStore::merge_persisted_pair`]): the member keeps its head and its own edits. The default refuses: a member
     /// without an event log of its own has nothing to merge, and its owner falls back to a load.
@@ -254,6 +256,10 @@ where
         Ok(self.snapshot()?.encode_pack())
     }
 
+    async fn document_json(&self) -> Result<String, VcsError> {
+        self.snapshot_json()
+    }
+
     async fn envelope_pack_bytes(&self) -> Result<Vec<u8>, VcsError> {
         let files = print_document_pack(self.envelope()).await?;
         Ok(encode_document_pack_bytes(&files.pack, &files.spr).await)
@@ -342,6 +348,10 @@ impl ReferenceSpaceMember for NoMembers {
         match *self {}
     }
 
+    async fn document_json(&self) -> Result<String, VcsError> {
+        match *self {}
+    }
+
     async fn pack_at_checkpoint(&self, _checkpoint_id: &str) -> Result<Vec<u8>, VcsError> {
         match *self {}
     }
@@ -399,6 +409,9 @@ macro_rules! reference_space_members {
             }
             async fn document_pack_bytes(&self) -> Result<Vec<u8>, $crate::os_store::VcsError> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::document_pack_bytes(m.as_ref()).await),+ }
+            }
+            async fn document_json(&self) -> Result<String, $crate::os_store::VcsError> {
+                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::document_json(m.as_ref()).await),+ }
             }
             async fn envelope_pack_bytes(&self) -> Result<Vec<u8>, $crate::os_store::VcsError> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::envelope_pack_bytes(m.as_ref()).await),+ }

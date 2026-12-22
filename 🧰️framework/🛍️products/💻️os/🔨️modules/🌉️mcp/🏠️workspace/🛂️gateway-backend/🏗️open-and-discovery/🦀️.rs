@@ -136,8 +136,14 @@ impl HeadlessWorkspace {
         Ok(document.view.descriptor.artifact_schema == PROBE_SCHEMA && document.view.descriptor.pack_schema_hash == PROBE_PACK_SCHEMA_HASH)
     }
 
+    /// 🪪️ The author of this workspace's edits: the launch principal in this workspace, the same in every session, so an
+    /// agent can withdraw its own earlier edits. The session stays in the audit log.
     pub(crate) fn actor_label(&self) -> String {
-        format!("agent:{}#{}", self.principal, self.session_id)
+        let scope = match &self.origin {
+            WorkspaceOrigin::Hub { space_id, .. } => space_id.as_str(),
+            WorkspaceOrigin::Folder { .. } => "folder",
+        };
+        format!("agent:{}@{scope}", self.principal)
     }
 
     /// 🗂️ Every document id currently known to this workspace: the union of (a) every id this See [design notes](README.md).

@@ -20,11 +20,7 @@ fn scratch(name: &str) -> PathBuf {
 }
 
 fn golden_check(name: &str, snapshot: &Snapshot) {
-    let path = here().join("🏅️golden").join(name);
-    let text = serde_json::to_string_pretty(snapshot).expect("snapshot json") + "\n";
-    if std::env::var("FLEET_GOLDEN_WRITE").as_deref() == Ok("1") { std::fs::write(&path, &text).expect("write golden"); }
-    let expected: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{name} missing; rerun with FLEET_GOLDEN_WRITE=1"))).expect("golden json");
-    assert_eq!(serde_json::to_value(snapshot).expect("value"), expected, "{name} drifted");
+    semio_framework_test_fixture_update::expect_fixture(here().join("🏅️golden").join(name), serde_json::to_string_pretty(snapshot).expect("snapshot json") + "\n");
 }
 
 #[test]

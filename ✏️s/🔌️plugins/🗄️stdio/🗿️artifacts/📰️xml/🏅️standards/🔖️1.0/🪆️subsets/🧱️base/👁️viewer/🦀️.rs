@@ -153,7 +153,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
         .schema(crate::schema::xml_artifact_schema_descriptor())
         .formats(formats)
         .schema_documents(crate::schema::XML_SHARED_SCHEMA_DOCUMENTS)
-        .inferences([crate::standards::v1_0::subsets::base::schema::inferences::xml_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::standards::v1_0::subsets::base::schema::inferences::XmlInference, _>(crate::standards::v1_0::subsets::base::schema::inferences::xml_artifact_inference_descriptor())
         .composers(crate::standards::v1_0::subsets::base::io::io_registry::entries())
         .subset_validators(pilot_subset_validators())
         .languages(pilot_languages())

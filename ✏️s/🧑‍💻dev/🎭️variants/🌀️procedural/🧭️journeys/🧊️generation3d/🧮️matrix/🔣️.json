@@ -159,7 +159,7 @@
         {
           "do": "click",
           "target": {
-            "role": "tab",
+            "role": "button",
             "id": "framework.panel.inspection",
             "name": "ui:ui.panel.inspection"
           }
@@ -167,12 +167,12 @@
         {
           "do": "expect",
           "target": {
-            "role": "tab",
+            "role": "button",
             "id": "framework.panel.inspection",
             "name": "ui:ui.panel.inspection"
           },
           "state": {
-            "selected": "true"
+            "pressed": "true"
           }
         }
       ]

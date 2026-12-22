@@ -1,0 +1,144 @@
+{
+ "verbs": [
+  {
+   "verb": "undo",
+   "args": {},
+   "accepted": true
+  },
+  {
+   "verb": "redo",
+   "args": {},
+   "accepted": true
+  },
+  {
+   "verb": "commitCheckpoint",
+   "args": {},
+   "accepted": true
+  },
+  {
+   "verb": "createAlternative",
+   "args": {
+    "name": "Zweig"
+   },
+   "accepted": true
+  },
+  {
+   "verb": "switchAlternative",
+   "args": {},
+   "accepted": false
+  },
+  {
+   "verb": "switchAlternative",
+   "args": {
+    "alternativeId": "alt-1"
+   },
+   "accepted": true
+  },
+  {
+   "verb": "checkoutCheckpoint",
+   "args": {
+    "checkpointId": ""
+   },
+   "accepted": false
+  },
+  {
+   "verb": "checkoutCheckpoint",
+   "args": {
+    "checkpointId": "cp-1"
+   },
+   "accepted": true
+  },
+  {
+   "verb": "revertToCommand",
+   "args": {
+    "entrySeq": "4"
+   },
+   "accepted": false
+  },
+  {
+   "verb": "revertToCommand",
+   "args": {
+    "entrySeq": 4
+   },
+   "accepted": true
+  },
+  {
+   "verb": "setHistoryCommandFilter",
+   "args": {
+    "value": "none"
+   },
+   "accepted": false
+  },
+  {
+   "verb": "setHistoryCommandFilter",
+   "args": {
+    "value": "onlyMutations"
+   },
+   "accepted": true
+  },
+  {
+   "verb": "rebase",
+   "args": {},
+   "accepted": false
+  },
+  {
+   "verb": "restore",
+   "args": {},
+   "accepted": false
+  },
+  {
+   "verb": "restore",
+   "args": {
+    "editId": "edit-1"
+   },
+   "accepted": true
+  }
+ ],
+ "pages": [
+  {
+   "items": [
+    1,
+    2,
+    3
+   ],
+   "cursor": null,
+   "limit": 2,
+   "page": [
+    1,
+    2
+   ],
+   "next": "2"
+  },
+  {
+   "items": [
+    1,
+    2,
+    3
+   ],
+   "cursor": "2",
+   "limit": 2,
+   "page": [
+    3
+   ],
+   "next": null
+  },
+  {
+   "items": [
+    1,
+    2,
+    3
+   ],
+   "cursor": "9",
+   "limit": 2,
+   "page": [],
+   "next": null
+  },
+  {
+   "items": [],
+   "cursor": null,
+   "limit": 5,
+   "page": [],
+   "next": null
+  }
+ ]
+}

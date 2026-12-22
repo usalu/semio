@@ -3,15 +3,9 @@
  "crate": "semio-framework-process-lease-status",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261222T0000",
- "origin": "g1-m07",
- "atMs": 1797900496459,
- "digest": "9bf4dd3cf01c7aeb",
- "firstError": {
-  "target": "lib:semio_framework_process_lease_status",
-  "message": "couldn't read `🧰️framework/🔨️modules/🏃️process/🔒️leases/📋️status/🧪️tests/🧫️fixtures/incompatible-writer.json`: No such file or directory (os error 2)",
-  "file": "🧰️framework/🔨️modules/🏃️process/🔒️leases/📋️status/🧪️tests/🦀️.rs",
-  "line": 45
- }
+ "status": "ok",
+ "revision": "tree-20261222T1200",
+ "origin": "g1-m20",
+ "atMs": 1797943137770,
+ "digest": ""
 }

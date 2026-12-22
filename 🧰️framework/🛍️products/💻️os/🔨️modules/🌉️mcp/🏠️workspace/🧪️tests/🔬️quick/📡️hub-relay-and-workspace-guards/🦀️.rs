@@ -41,11 +41,11 @@ fn a_hub_documents_tail_and_baselines_reach_the_guest_in_order_and_a_new_baselin
     let archive = |pack: &[u8], spr: &[u8]| HubInbound::Archive(store::encode_document_archive_bytes(&store::DocumentArchivePack { parent_pack: pack.to_vec(), parent_spr: spr.to_vec(), members: Vec::new() }).expect("archive encodes"));
     let batch = |tag: &str| HubInbound::Backbone(tag.as_bytes().to_vec());
     let tail = plan_hub_inbound(vec![batch("a"), batch("b")], &seed).expect("plans");
-    assert_eq!(tail, HubInboundPlan { reseed: None, backbone: vec![b"a".to_vec(), b"b".to_vec()] });
+    assert_eq!(tail, HubInboundPlan { reseed: None, backbone: vec![b"a".to_vec(), b"b".to_vec()], choices: Vec::new() });
     let same = plan_hub_inbound(vec![archive(b"pack-0", b"spr-0"), batch("t1"), batch("t2")], &seed).expect("plans");
-    assert_eq!(same, HubInboundPlan { reseed: None, backbone: vec![b"t1".to_vec(), b"t2".to_vec()] }, "the first bootstrap installs the checkpoint artifact_open read");
+    assert_eq!(same, HubInboundPlan { reseed: None, backbone: vec![b"t1".to_vec(), b"t2".to_vec()], choices: Vec::new() }, "the first bootstrap installs the checkpoint artifact_open read");
     let moved = plan_hub_inbound(vec![batch("stale"), archive(b"pack-0", b"spr-0"), batch("old"), archive(b"pack-1", b"spr-1"), batch("t3")], &seed).expect("plans");
-    assert_eq!(moved, HubInboundPlan { reseed: Some(SessionDocumentPair { pack: b"pack-1".to_vec(), spr: b"spr-1".to_vec() }), backbone: vec![b"t3".to_vec()] });
+    assert_eq!(moved, HubInboundPlan { reseed: Some(SessionDocumentPair { pack: b"pack-1".to_vec(), spr: b"spr-1".to_vec() }), backbone: vec![b"t3".to_vec()], choices: Vec::new() });
     let garbage = plan_hub_inbound(vec![HubInbound::Archive(b"not an archive".to_vec())], &seed).expect_err("an undecodable baseline is refused by name");
     assert!(garbage.message.contains("undecodable baseline"), "{}", garbage.message);
 }
@@ -60,16 +60,58 @@ fn a_relay_queues_deliveries_in_order_and_withholds_them_while_a_transaction_fin
     assert!(!carries_hub_inbound(&[AppCommand::TransactionCommit { txn_id: "t".into() }]));
     assert!(!carries_hub_inbound(&[AppCommand::TransactionRollback { txn_id: "t".into() }]));
     let relay = HubRelay::default();
-    relay.deliver(HubInbound::Backbone(b"1".to_vec()));
-    relay.deliver(HubInbound::Backbone(b"2".to_vec()));
-    let taken = relay.take_inbound();
-    assert_eq!(taken, vec![HubInbound::Backbone(b"1".to_vec()), HubInbound::Backbone(b"2".to_vec())]);
-    relay.deliver(HubInbound::Backbone(b"3".to_vec()));
-    relay.restore_inbound(vec![HubInbound::Backbone(b"2".to_vec())]);
-    assert_eq!(relay.take_inbound(), vec![HubInbound::Backbone(b"2".to_vec()), HubInbound::Backbone(b"3".to_vec())]);
+    let batch = |tag: &str| HubInbound::Backbone(tag.as_bytes().to_vec());
+    relay.deliver(batch("1"));
+    relay.deliver(batch("2"));
+    assert_eq!(relay.inbound_since(0), (vec![batch("1"), batch("2")], 2));
+    assert_eq!(relay.record_authored(b"own".to_vec()), 2);
+    assert_eq!(relay.inbound_since(2), (vec![batch("own")], 3), "another guest takes what this session authored");
+    assert_eq!(relay.inbound_since(3), (Vec::new(), 3));
+    assert_eq!(relay.inbound_since(0).0, vec![batch("1"), batch("2"), batch("own")], "a restarted guest takes everything since the baseline again");
+    relay.deliver(HubInbound::Archive(b"baseline".to_vec()));
+    relay.deliver(batch("3"));
+    assert_eq!(relay.inbound_since(1), (vec![HubInbound::Archive(b"baseline".to_vec()), batch("3")], 5), "a new baseline supersedes everything before it");
+    assert_eq!(relay.actor(), None);
+    relay.record_actor("hub.v1.session".to_string());
+    assert_eq!(relay.actor().as_deref(), Some("hub.v1.session"));
     assert!(!relay.await_live(0));
     relay.record(Some(ArtifactSyncStatus { persisted: true, pending_mutations: 0, remote: RemoteState::Live { peer_count: 1 }, acknowledged_head: None, write_failure: None }), None);
     assert!(relay.await_live(0));
+}
+
+/// 🗳️ Merge choices keep their place among the deliveries, follow every new baseline, and survive the journal's
+/// overflow: past its limit, and once a guest holds everything, the deliveries fold into that guest's document and only
+/// the policy in force stays.
+#[test]
+fn a_relay_keeps_merge_choices_across_baselines_and_folds_its_journal_past_the_limit() {
+    use semio_os_mcp_routing::hub_relay::{GuestChoice, HUB_JOURNAL_LIMIT_BYTES};
+    let seed = SessionDocumentPair { pack: b"pack-0".to_vec(), spr: b"spr-0".to_vec() };
+    let batch = |tag: &str| HubInbound::Backbone(tag.as_bytes().to_vec());
+    let policy = GuestChoice::of(&AppCommand::SetMergePolicy { policy: 2 }).expect("a choice");
+    let resolution = GuestChoice::of(&AppCommand::ResolveConflict { conflict_id: "c".into(), resolution: 1 }).expect("a choice");
+    assert_eq!(GuestChoice::of(&AppCommand::ReadArtifact), None);
+    let relay = HubRelay::default();
+    relay.deliver(batch("1"));
+    assert_eq!(relay.record_choice(policy.clone()), 1);
+    relay.deliver(batch("2"));
+    relay.record_choice(resolution.clone());
+    let plan = plan_hub_inbound(relay.inbound_since(0).0, &seed).expect("plans");
+    assert_eq!(plan.choices, vec![(1, policy.clone()), (2, resolution.clone())]);
+    relay.deliver(HubInbound::Archive(b"baseline".to_vec()));
+    assert_eq!(relay.inbound_since(0).0, vec![HubInbound::Archive(b"baseline".to_vec()), HubInbound::Choice(policy.clone()), HubInbound::Choice(resolution.clone())]);
+    assert_eq!(HUB_JOURNAL_LIMIT_BYTES, 16 * 1024 * 1024);
+    let end = relay.inbound_since(0).1;
+    assert!(!relay.journal_overflowed(end));
+    relay.deliver(HubInbound::Backbone(vec![0; HUB_JOURNAL_LIMIT_BYTES]));
+    assert!(!relay.journal_overflowed(end), "a guest that does not hold everything cannot become the baseline");
+    let end = relay.inbound_since(0).1;
+    assert!(relay.journal_overflowed(end));
+    relay.deliver(batch("later"));
+    relay.fold_journal(end);
+    assert_eq!(relay.inbound_since(0), (vec![HubInbound::Choice(policy), batch("later")], end + 1));
+    assert_eq!(relay.inbound_since(end).0, vec![batch("later")], "the folding guest takes only what came after it");
+    assert!(!relay.journal_overflowed(end + 1));
+    assert_eq!(relay.choices().len(), 2);
 }
 
 /// 🚫️ Once the actor reports its link terminal (the hub withdrew access), a commit waiting for the hub's
@@ -174,4 +216,14 @@ fn mcp_probe_document_transport_binds_full_scope_and_exact_surface_authority() {
         store::sync::PersistenceBinding::Folder { .. } => panic!("hub origin must bind a hub persistence binding"),
     }
     assert!(!fixture_text!("../../🏠️workspace/🦀️.rs").contains("probe_document_socket_surface"));
+}
+
+/// 👁️ Everything `view_get` reads stays open to a read-only hub member; a guest run does not.
+#[test]
+fn a_read_only_hub_member_reads_the_view_but_runs_nothing() {
+    for read in [AppCommand::View(ViewRequest::ReadSelection), AppCommand::ReadConfigState, AppCommand::ReadWindowConfigState, AppCommand::ReadDraftState, AppCommand::ReadHistory] {
+        assert!(!authors_edit(&read), "{read:?}");
+    }
+    let run = AppCommand::View(ViewRequest::Run { capability_id: "framework.setCamera".into(), input: serde_json::json!({}), view_state: semio_framework::ViewModel::new(semio_framework::Locale::En, semio_framework::Terminology::Native) });
+    assert!(authors_edit(&run));
 }

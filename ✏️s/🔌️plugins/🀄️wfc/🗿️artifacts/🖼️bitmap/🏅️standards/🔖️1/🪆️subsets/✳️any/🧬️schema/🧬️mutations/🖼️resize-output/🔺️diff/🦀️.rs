@@ -15,11 +15,14 @@ pub fn diff(payload: &super::ResizeOutput, base: &BitmapSnapshot) -> protocol::M
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("The output is already {}×{}.", payload.width, payload.height));
     }
     let pinned_removed: Vec<String> = base.pinned.iter().filter(|pin| pin.x >= payload.width || pin.y >= payload.height).map(|pin| pin_key(pin.x, pin.y)).collect();
-    let cascaded = pinned_removed.len();
-    let outcome = protocol::MutationOutcome::new(BitmapDiff { output: Some(output), pinned: BitmapPinnedDelta::removals(&base.pinned, &base.pinned.iter().enumerate().filter(|(_, row)| pinned_removed.contains(&protocol::list_delta::Keyed::key(*row))).map(|(index, _)| index).collect::<Vec<_>>()), ..Default::default() });
+    let restricted: Vec<_> = base.restricted.iter().filter(|row| row.x < payload.width && row.y < payload.height).copied().collect();
+    let released: std::collections::BTreeSet<(u32, u32)> = base.restricted.iter().filter(|row| row.x >= payload.width || row.y >= payload.height).map(|row| (row.y, row.x)).collect();
+    let cascaded = pinned_removed.len() + released.len();
+    let restricted = (restricted.len() != base.restricted.len()).then_some(restricted);
+    let outcome = protocol::MutationOutcome::new(BitmapDiff { output: Some(output), pinned: BitmapPinnedDelta::removals(&base.pinned, &base.pinned.iter().enumerate().filter(|(_, row)| pinned_removed.contains(&protocol::list_delta::Keyed::key(*row))).map(|(index, _)| index).collect::<Vec<_>>()), restricted, ..Default::default() });
     if cascaded == 0 {
         outcome
     } else {
-        outcome.info("mutation.cascade", format!("{cascaded} pinned pixel(s) fell outside the new output and were removed."))
+        outcome.info("mutation.cascade", format!("{cascaded} pinned or restricted pixel(s) fell outside the new output and were removed."))
     }
 }

@@ -153,7 +153,7 @@ fn every_unresolvable_vector_is_refused_with_the_not_allowed_class() {
 fn a_refusal_names_the_field_the_slug_and_the_whole_vocabulary() {
     let message = resolve_allowed_effort("extreme").unwrap_err().to_string();
     assert_eq!(message, format!("effort 'extreme' is not allowed. Please use one of: {}", allowed_efforts().join(", ")));
-    assert!(resolve_allowed_llm("not-a-model").unwrap_err().to_string().starts_with("llm 'not-a-model' is not allowed. Please use one of: opus-4-7, "));
+    assert!(resolve_allowed_llm("not-a-model").unwrap_err().to_string().starts_with("llm 'not-a-model' is not allowed. Please use one of: fable-5-2, opus-5-6, opus-5-5, "));
 }
 
 #[test]

@@ -67,6 +67,11 @@ impl ShellDock {
 
     /// 🧭️ Trims a remembered path back onto the tabs that still exist — React's `reconcileActivePath`.
     pub fn reconcile_path(&self, anchor: PanelAnchor, path: &[String]) -> Vec<String> {
+        self.reconcile_path_with(anchor, path, &std::collections::HashMap::new())
+    }
+
+    /// 🧠️ [`Self::reconcile_path`] descending into the remembered child of each branch.
+    pub fn reconcile_path_with(&self, anchor: PanelAnchor, path: &[String], memory: &std::collections::HashMap<String, String>) -> Vec<String> {
         let mut kept = Vec::new();
         let mut nodes = self.tabs(anchor);
         for id in path {
@@ -77,7 +82,7 @@ impl ShellDock {
         if kept.is_empty() {
             return self.default_path(anchor);
         }
-        while let Some(node) = nodes.first() {
+        while let Some(node) = kept.last().and_then(|parent| memory.get(parent)).and_then(|child| nodes.iter().find(|node| &node.id == child)).or_else(|| nodes.first()) {
             kept.push(node.id.clone());
             nodes = &node.children;
         }

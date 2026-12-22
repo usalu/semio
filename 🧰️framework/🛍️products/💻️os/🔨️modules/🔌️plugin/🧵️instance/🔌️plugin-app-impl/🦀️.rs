@@ -37,7 +37,7 @@ use semio_plugin_job::{EmitWire, TransactionProposalDraft, TypedOperationComplet
 use semio_plugin_job::reserved_jobs::FrameworkReservedCommitProgress;
 use std::future::Future;
 use semio_plugin_instance_extension::InstanceExtension;
-use crate::{InstanceExtensions, VcsArtifactApp};
+use crate::{InstanceExtensions, PastReplay, VcsArtifactApp};
 use semio_plugin_instance_stores::stores_components::InstanceStores;
 use semio_framework::manifest::CommandAddress as ManifestCommandAddress;
 use store::{MemberFactory, ReferenceSpaceMember, SpaceMember};
@@ -904,6 +904,75 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     async fn config_pack(&self) -> Result<ArtifactPackFiles, Fault> {
         store::os_store::text_format::print_document_pack(self.stores.config_store.envelope()).await.map_err(|error| error.into_fault())
     }
+
+    async fn draft_pack(&self) -> Result<ArtifactPackFiles, Fault> {
+        store::os_store::text_format::print_document_pack(self.stores.draft_store.envelope()).await.map_err(|error| error.into_fault())
+    }
+
+    async fn read_state(&mut self, query: &[u8]) -> Result<Vec<u8>, Fault> {
+        let refused = |detail: String| Fault::from(detail);
+        let query: DslValue = std::str::from_utf8(query).map_err(|error| refused(error.to_string())).and_then(|text| semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| refused(error.to_string())))?;
+        let part = query.get("part").and_then(DslValue::as_str).unwrap_or("document");
+        let at = query.get("at");
+        let warm = query.get("warm").is_some();
+        let json = |value: Result<String, store::VcsError>| value.map_err(|error| error.into_fault());
+        let answer = match part {
+            "document" => match at {
+                None => json(self.stores.store.snapshot_json())?,
+                Some(at) => {
+                    if let Some(checkpoint_id) = at.get("checkpointId").and_then(DslValue::as_str) {
+                        let envelope = self.stores.store.envelope();
+                        let checkpoint = envelope.vcs.checkpoints.iter().find(|checkpoint| checkpoint.id == checkpoint_id).ok_or_else(|| refused(format!("unknown checkpoint {checkpoint_id}")))?;
+                        let edit_ids = store::os_store::document_materialize::edit_ids_for_changes(envelope, &checkpoint.change_ids).await;
+                        let applied = self.stores.store.applied_edit_ids();
+                        let on_line = edit_ids.len() <= applied.len() && applied.iter().zip(&edit_ids).all(|(applied, edit)| applied == edit);
+                        let total = edit_ids.len();
+                        let through = query.get("through").and_then(DslValue::as_u64).map(|through| (through as usize).min(total));
+                        if warm && through.is_none() {
+                            total.to_string()
+                        } else if on_line {
+                            json(self.stores.store.read_prefix_state(through.unwrap_or(total), |state| if warm { "null".to_string() } else { semio_framework_pack_json::to_json_string(state) }))?
+                        } else {
+                            let key = (checkpoint_id.to_string(), self.stores.store.generation());
+                            let (done, from) = match self.history.past_replay.take() {
+                                Some(replay) if replay.key == key => (replay.done, Some(replay.state)),
+                                _ => (0, None),
+                            };
+                            let end = through.unwrap_or(total).max(done);
+                            let state = store::os_store::document_materialize::advance_document_snapshot(self.stores.store.envelope(), from, &edit_ids[done..end]).await.map_err(|error| error.into_fault())?;
+                            if warm {
+                                self.history.past_replay = Some(Box::new(PastReplay { key, done: end, state }));
+                                "null".to_string()
+                            } else {
+                                semio_framework_pack_json::to_json_string(&state)
+                            }
+                        }
+                    } else {
+                        let length = at.get("editOrdinal").and_then(DslValue::as_u64).ok_or_else(|| refused("at names neither checkpointId nor editOrdinal".to_string()))? as usize;
+                        let applied = self.stores.store.applied_edit_ids().len();
+                        if length > applied {
+                            return Err(refused(format!("editOrdinal {length} exceeds the {applied} applied edits")));
+                        }
+                        json(self.stores.store.read_prefix_state(length, |state| if warm { "null".to_string() } else { semio_framework_pack_json::to_json_string(state) }))?
+                    }
+                }
+            },
+            "config" => json(self.stores.config_store.snapshot_json())?,
+            "draft" => json(self.stores.draft_store.snapshot_json())?,
+            "windowConfigs" => {
+                let rows = self.stores.window_config_store.values()?;
+                format!("[{}]", rows.into_iter().map(|(window_id, kind_id, value)| format!("{{\"windowId\":{},\"windowKindId\":{},\"value\":{value}}}", semio_framework_pack_json::to_json_string(&window_id), semio_framework_pack_json::to_json_string(&kind_id.to_string()))).collect::<Vec<_>>().join(","))
+            }
+            "children" => {
+                let rows = self.child_composition.child_documents().await?;
+                format!("[{}]", rows.into_iter().map(|(slot, child_id, value)| format!("{{\"slot\":{},\"childId\":{},\"value\":{value}}}", semio_framework_pack_json::to_json_string(&slot), semio_framework_pack_json::to_json_string(&child_id))).collect::<Vec<_>>().join(","))
+            }
+            other => return Err(refused(format!("unknown state part {other}"))),
+        };
+        Ok(answer.into_bytes())
+    }
+
+    async fn apply_view_ops(&mut self, held: u64, config_ops: Vec<u8>, draft_ops: Vec<u8>, meta: &ActionMeta, identity: &mut EntityIdentityAuthority<'_>) -> Result<(), Fault> { self.members_ctx().apply_view_ops(held, config_ops, draft_ops, meta, identity).await }
 
     async fn window_config_packs(&self) -> Result<Vec<WindowConfigPack>, Fault> {
         self.stores.window_config_store.packs().await

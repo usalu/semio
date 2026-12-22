@@ -221,14 +221,14 @@
       "files": [
         {
           "role": "before-svg",
-          "path": "../🧫️fixtures/🙈️set-layer-visible-hides-a-node/⬅️before.svg",
+          "path": "../🧪️tests/🧫️fixtures/🙈️set-layer-visible-hides-a-node/⬅️before.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:c3b8dc375b6eb79f2e61ba33bd0ac0fcc2120e6add35f156c6716e4cbed4492c",
           "bytes": 300
         },
         {
           "role": "after-svg",
-          "path": "../🧫️fixtures/🙈️set-layer-visible-hides-a-node/➡️after.svg",
+          "path": "../🧪️tests/🧫️fixtures/🙈️set-layer-visible-hides-a-node/➡️after.svg",
           "mediaType": "image/svg+xml",
           "sha256": "sha256:02544b3f57ec0149adab8bf5dc04f7630aa93e751b9ffefb98202675ea5b10ff",
           "bytes": 210
@@ -273,14 +273,14 @@
       "files": [
         {
           "role": "expected-before-json",
-          "path": "../🧫️fixtures/🔒️set-layer-locked/⬅️before.json",
+          "path": "../🧪️tests/🧫️fixtures/🔒️set-layer-locked/⬅️before.json",
           "mediaType": "application/json",
           "sha256": "sha256:504ab20b625032da52d55f34278a21b59d71ee729ed44792839aa244f1643982",
           "bytes": 1105
         },
         {
           "role": "expected-after-json",
-          "path": "../🧫️fixtures/🔒️set-layer-locked/➡️after.json",
+          "path": "../🧪️tests/🧫️fixtures/🔒️set-layer-locked/➡️after.json",
           "mediaType": "application/json",
           "sha256": "sha256:90295a07e0ef9bfe923c5493c35ee05ad8c9c064559da6815a7782ce64b10fd0",
           "bytes": 1104
@@ -321,14 +321,14 @@
       "files": [
         {
           "role": "expected-before-json",
-          "path": "../🧫️fixtures/🏷️rename-layer/⬅️before.json",
+          "path": "../🧪️tests/🧫️fixtures/🏷️rename-layer/⬅️before.json",
           "mediaType": "application/json",
           "sha256": "sha256:504ab20b625032da52d55f34278a21b59d71ee729ed44792839aa244f1643982",
           "bytes": 1105
         },
         {
           "role": "expected-after-json",
-          "path": "../🧫️fixtures/🏷️rename-layer/➡️after.json",
+          "path": "../🧪️tests/🧫️fixtures/🏷️rename-layer/➡️after.json",
           "mediaType": "application/json",
           "sha256": "sha256:059851cdb2c52dfc00e0d5ea7c485b9f9829ebaad43f35c9bfbf97ce83031dd5",
           "bytes": 1103

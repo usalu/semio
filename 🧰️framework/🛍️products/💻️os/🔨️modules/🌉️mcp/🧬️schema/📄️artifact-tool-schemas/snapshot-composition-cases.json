@@ -1,0 +1,61 @@
+{
+  "artifactId": "doc",
+  "pack": [
+    1,
+    2,
+    3
+  ],
+  "spr": [
+    4
+  ],
+  "cases": [
+    {
+      "name": "a document without members stamps as its pair",
+      "children": [],
+      "digest": "b490300345c9f9b4076eb7f3677b63e8ad6dc44f23c643f494de73c1990cadde"
+    },
+    {
+      "name": "one member",
+      "children": [
+        [
+          "child:content/flow-1",
+          [
+            7,
+            8
+          ]
+        ]
+      ],
+      "digest": "4a5737d73167b08e7056bbb0f92861f7f6f0334428f584b990e750df25c4c970"
+    },
+    {
+      "name": "the member changed",
+      "children": [
+        [
+          "child:content/flow-1",
+          [
+            7,
+            9
+          ]
+        ]
+      ],
+      "digest": "46c2cf48b4c9f65fb7f63ccda40e4f3f4bf826a474ba9eb6745cdce724a22ec8"
+    },
+    {
+      "name": "a nested member added",
+      "children": [
+        [
+          "child:content/flow-1",
+          [
+            7,
+            8
+          ]
+        ],
+        [
+          "child:parts/leaf",
+          []
+        ]
+      ],
+      "digest": "6be252652c39fc93236b73b3b3ec003861aa88b7d638a89c06c4c7c5fb9218c6"
+    }
+  ]
+}

@@ -313,3 +313,47 @@ fn one_semantic_step_publishes_one_visible_turn() {
     driver.close(&mut job);
     panic!("semantic step never published visible work");
 }
+
+/// 🌊️ The fold of the portable open-slot ticks, the same ticks `🟦️.ts` folds independently.
+#[test]
+fn open_slots_and_activity_follow_the_portable_tick_chain() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🌊️open-slots.json")).expect("fixture");
+    let mut fold = Wfc2dFillFold::default();
+    for (tick, admitted) in fixture["ticks"].as_array().unwrap().iter().zip(fixture["admitted"].as_array().unwrap()) {
+        let tick = decode_fill_payload(tick.to_string().as_bytes()).expect("tick decodes");
+        assert_eq!(fold.apply(&tick), admitted.as_bool().unwrap(), "revision {}", tick.revision);
+    }
+    let after = &fixture["after"];
+    assert_eq!(fold.revision, after["revision"].as_u64().unwrap());
+    assert_eq!(serde_json::to_value(&fold.cells).unwrap(), after["cells"]);
+    let open: serde_json::Value = fold.open.iter().map(|(slot, open)| (slot.clone(), serde_json::json!({ "count": open.count, "tiles": open.tiles }))).collect::<serde_json::Map<_, _>>().into();
+    assert_eq!(open, after["open"]);
+    assert_eq!(serde_json::to_value(&fold.activity.undone).unwrap(), after["activity"]["undone"]);
+    assert!(fold.activity.conflict.is_none() && fold.activity.active.is_none());
+}
+
+/// 🎯️ A run limited to one slot finishes with that slot decided and never claims a contradiction for the open ones.
+#[test]
+fn a_scoped_run_decides_the_chosen_slot_and_reports_the_rest_as_open() {
+    let snapshot = Arc::new(hex_ring::document());
+    let chosen = snapshot.slots[0].id.clone();
+    Wfc2dSolveSession::set_scope(77, Some(vec![chosen.clone()]));
+    let identity = ToolRunIdentity::new(ToolRunId { app_instance_id: 77, run: 1 }, [7; 32]);
+    let mut job = Wfc2dFillRunJob::new(identity, snapshot.clone(), ToolRunJobPort::default());
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    let mut finished = None;
+    for _ in 0..500_000 {
+        if let Some(payload) = tick_payload(drive_once(&mut job, &mut driver, 8)) {
+            if payload.done {
+                finished = Some(payload);
+                break;
+            }
+        }
+    }
+    driver.close(&mut job);
+    Wfc2dSolveSession::set_scope(77, None);
+    let payload = finished.expect("the scoped run finishes");
+    assert!(!payload.contradiction);
+    assert!(payload.assignments.contains_key(&chosen));
+    assert!(payload.assignments.len() < snapshot.slots.len() || payload.open.is_empty());
+}

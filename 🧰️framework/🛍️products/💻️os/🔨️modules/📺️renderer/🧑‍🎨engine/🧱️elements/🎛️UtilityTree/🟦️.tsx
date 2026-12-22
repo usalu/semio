@@ -273,6 +273,7 @@ function UtilityRibbonItems({ items, onAction, stacked }: { readonly items: read
               disabled: entry.disabled,
               icon: <Icon icon={entry.iconId as IconName} size="small" />,
               text: entry.text ?? entry.label,
+              ...(entry.title && entry.title !== entry.label ? { title: entry.title } : {}),
               onClick: () => {
                 pressedToggleRef.current = entry.id;
               },

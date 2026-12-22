@@ -55,11 +55,17 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "BUN_RUNTIME_TRANSPILER_CACHE_PATH"
+            "BUN_RUNTIME_TRANSPILER_CACHE_PATH",
+            "SEMIO_CONTENTS_DIRECTORY"
           ],
           "properties": {
             "BUN_RUNTIME_TRANSPILER_CACHE_PATH": {
               "const": "0"
+            },
+            "SEMIO_CONTENTS_DIRECTORY": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
             },
             "SEMIO_RUNTIME_NATIVE_ADDON": {
               "type": "string",

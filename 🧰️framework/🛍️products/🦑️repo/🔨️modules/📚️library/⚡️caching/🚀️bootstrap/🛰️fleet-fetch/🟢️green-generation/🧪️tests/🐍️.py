@@ -8,7 +8,7 @@ def decide(case):
     rows=[dict(row, _index=i) for i,row in enumerate(case["rows"])]
     candidates=rows.copy()
     stale=case.get("installedStale",False)
-    installed=case.get("installed")
+    installed=case.get("adopted",case.get("installed"))
     signed=lambda row:case.get("set","minted")=="minted" and row.get("valid",True)
     installed_at=max((r["at"] for r in rows if r["binary"]==installed and r["triple"]==case["triple"] and signed(r)),default=0) if stale and installed else 0
     stages=[("none",lambda r:r["triple"]==case["triple"]),("notGreen",lambda r:r["help"] and r["tool"]),("badSignature",signed),("tooOld",lambda r:case["nowMs"]-r["at"]<=MAXIMUM_AGE),("notAfter",lambda r:r["at"]>=floor),("incompatible",lambda r:"contracts" not in need or all(r["contracts"].get(k)==v or r["contracts"].get(k) in need.get("accepts",{}).get(k,[]) for k,v in need["contracts"].items())),("noNewer",lambda r:not stale or (r["binary"]!=installed and r["at"]>installed_at))]
@@ -27,7 +27,10 @@ def decide(case):
         identity=hashlib.sha256(json.dumps(data,separators=(",",":")).encode()).hexdigest()
         if identity not in order:
             order.append(identity)
-    return {"action":"current" if case.get("installed")==rows[0]["binary"] else "adopt","order":order}
+    top=rows[0]
+    release=top["release"] if top.get("dispatcher") else format(top["_index"]+201,"02x")*32
+    adopted=case.get("adopted") is not None and case["adopted"]==top["binary"] and case.get("adoptedRelease")==release
+    return {"action":"current" if adopted or case.get("installed")==top["binary"] else "adopt","order":order}
 
 if __name__=="__main__":
     print(json.dumps([decide(case) for case in json.load(sys.stdin)]))

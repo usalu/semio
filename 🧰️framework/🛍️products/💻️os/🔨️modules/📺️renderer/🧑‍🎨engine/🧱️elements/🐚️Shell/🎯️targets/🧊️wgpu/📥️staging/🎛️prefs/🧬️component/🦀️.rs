@@ -39,6 +39,8 @@ pub struct PrefsState {
     pub open_conflicts: Vec<ShellConflictRow>,
     /// ⚔️ The conflict row whose diff preview is expanded — React's `selectedConflictId`.
     pub selected_conflict_id: Option<String>,
+    /// 👁️ The role group the default-apps panel lists first — React's `openWithFocusRole`.
+    pub open_with_focus_role: Option<String>,
     /// ⚔️ Whether this session already asked the guest for its conflict roster, so the seed
     /// costs one exchange per session rather than one per frame.
     pub conflicts_seeded: bool,

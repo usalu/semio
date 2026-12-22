@@ -343,7 +343,7 @@ pub fn world3d_pointer_move_folds(selection_state: &WorldSelectionState) -> bool
 }
 
 pub fn enqueue_world3d_event(selection_state: &mut WorldSelectionState, authority_state: &mut WorldAuthorityState, mut intent: WorldInteractionIntent) -> Result<u64, WorldInteractionIntent> {
-    let engagement_hover = !intent.down && selection_state.engagement_session_active;
+    let engagement_hover = !intent.down && selection_state.engaged_everywhere();
     let folds = engagement_hover || world3d_pointer_move_folds(selection_state);
     let Some(authority) = authority_state.interaction_authority.as_mut() else {
         return Err(intent);

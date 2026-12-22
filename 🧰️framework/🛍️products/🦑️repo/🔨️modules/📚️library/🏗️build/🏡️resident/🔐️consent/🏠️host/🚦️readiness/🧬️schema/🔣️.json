@@ -1,0 +1,103 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/repo/build/resident/consent/host/readiness/v1",
+ "title": "Readiness of the fleet host: whether the signed host of the macOS fleet jobs exists and which consent it still lacks",
+ "description": "The readiness stage `fleet-host` (before `worker-status`) and the provisioning script run the same entry, `repo 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/📜️script.ts ensure`: it makes sure the host app exists, is executable and is signed with the stable identity of the machine (`ensureHostV1`, nothing is copied), prints one progress line per step and ends with one `Record` line. The host needs only the narrow Files & Folders consent, never Full Disk Access: the protected folder of the checkout (Documents Folder on every macOS machine, the worktree is ~/Documents/semio) and Network Volumes where the fleet store is a network volume (the NFS store /Volumes/semio-store of a worker, not the local store /Users/Shared/semio-store of the hub). Whether the consent is given is only decided by a probe that never waits on a held open and only when the stage runs under the host itself (launchd starts every fleet job through it); otherwise the grant stays `unknown` and the record says why.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "prefix": "[fleet-host]",
+    "networkFilesystems": ["nfs", "smbfs", "afpfs", "webdav"],
+    "mountTool": "/sbin/mount",
+    "storeEnvironment": "SEMIO_FLEET_STORE_ROOT",
+    "rootEnvironment": "SEMIO_WORKSPACE_ROOT",
+    "storeDeadlineMilliseconds": 5000
+   }
+  },
+  "State": {
+   "description": "`built` the host was made or replaced by this run, `present` the installed host already was the wanted one, `missing` it could not be made (`cause` and `reason` say why), `grant-pending` the host exists but a probe under the host proved that a required Files & Folders entry is not switched on (`pending` names them), `not-applicable` no host on this system (`cause`: `platform` off macOS, `off` when signing is switched off).",
+   "enum": ["built", "present", "missing", "grant-pending", "not-applicable"]
+  },
+  "Grant": {
+   "description": "`given` every required entry was proved by a probe under the host, `pending` at least one was refused or held, `unknown` it cannot be decided without blocking (`unknown` names why).",
+   "enum": ["given", "pending", "unknown"]
+  },
+  "Entry": {
+   "description": "The Files & Folders entries of System Settings > Privacy & Security that the host may need.",
+   "enum": ["documents-folder", "desktop-folder", "downloads-folder", "network-volumes"]
+  },
+  "Cause": {
+   "description": "Why the host is `missing` (`identity` no signing identity, `compiler` no C compiler, `compile` the compiler refused, `sign` signing or its proof failed, `install` the swap into place failed) or `not-applicable` (`platform`, `off`).",
+   "enum": ["identity", "compiler", "compile", "sign", "install", "platform", "off"]
+  },
+  "Unknown": {
+   "description": "Why the grant is `unknown`: `not-under-host` this process is not judged against the host (an operator shell, ssh), `store-unanswered` the network volume of the store neither listed nor refused within the deadline.",
+   "enum": ["not-under-host", "store-unanswered"]
+  },
+  "Step": {
+   "description": "The steps the entry announces, one line each.",
+   "enum": ["identity", "check", "compiler", "compile", "sign", "install", "grant"]
+  },
+  "Record": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "state", "en", "de"],
+   "properties": {
+    "version": {"const": 1},
+    "state": {"$ref": "#/definitions/State"},
+    "app": {"type": "string", "minLength": 1},
+    "executable": {"type": "string", "minLength": 1},
+    "identity": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "cause": {"$ref": "#/definitions/Cause"},
+    "reason": {"type": "string"},
+    "required": {"type": "array", "items": {"$ref": "#/definitions/Entry"}},
+    "grant": {"$ref": "#/definitions/Grant"},
+    "pending": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Entry"}},
+    "unknown": {"$ref": "#/definitions/Unknown"},
+    "en": {"type": "string", "minLength": 1},
+    "de": {"type": "string", "minLength": 1}
+   }
+  },
+  "Texts": {
+   "const": {
+    "en": {
+     "entries": {"documents-folder": "Documents Folder", "desktop-folder": "Desktop Folder", "downloads-folder": "Downloads Folder", "network-volumes": "Network Volumes"},
+     "and": " and ",
+     "steps": {"identity": "making sure the signing identity of this machine exists", "check": "checking the installed host {app}", "compiler": "looking for the C compiler", "compile": "compiling the host", "sign": "signing the host with the stable identity", "install": "moving the host into place", "grant": "deciding the consent of the host without waiting on a held open"},
+     "states": {
+      "built": "The fleet host {app} was built and signed with the stable identity of this machine.",
+      "present": "The fleet host {app} is present and signed with the stable identity of this machine.",
+      "missing": "The fleet host could not be made ({cause}): {reason}",
+      "grant-pending": "The fleet host {app} lacks its consent for {pending}: click Allow on the macOS dialog for Semio Fleet Host in the logged-in session, or open System Settings > Privacy & Security > Files & Folders and switch on {pending} for Semio Fleet Host ({executable}). Full Disk Access is not needed.",
+      "not-applicable": "No fleet host here ({cause}): only macOS runs the fleet jobs through a signed host."
+     },
+     "causes": {"identity": "no signing identity", "compiler": "no C compiler, install the Xcode command line tools with xcode-select --install", "compile": "the compiler refused", "sign": "signing failed", "install": "the host could not be moved into place", "platform": "not macOS", "off": "signing is switched off"},
+     "grants": {
+      "given": " Its consent for {required} is given.",
+      "unknown": {"not-under-host": " This process does not run under the host, so whether {required} is switched on for Semio Fleet Host ({executable}) is not probed here; a fleet job started by launchd through the host probes it.", "store-unanswered": " The network volume of the store did not answer within the deadline, so whether Network Volumes is switched on is not known yet."},
+      "none": " It needs no Files & Folders entry here."
+     }
+    },
+    "de": {
+     "entries": {"documents-folder": "Ordner „Dokumente“", "desktop-folder": "Ordner „Schreibtisch“", "downloads-folder": "Ordner „Downloads“", "network-volumes": "Netzwerkvolumes"},
+     "and": " und ",
+     "steps": {"identity": "die Signieridentität dieser Maschine wird sichergestellt", "check": "der installierte Host {app} wird geprüft", "compiler": "der C-Compiler wird gesucht", "compile": "der Host wird kompiliert", "sign": "der Host wird mit der stabilen Identität signiert", "install": "der Host wird an seinen Platz gebracht", "grant": "die Zustimmung des Hosts wird bestimmt, ohne auf ein angehaltenes Öffnen zu warten"},
+     "states": {
+      "built": "Der Fleet-Host {app} wurde gebaut und mit der stabilen Identität dieser Maschine signiert.",
+      "present": "Der Fleet-Host {app} ist vorhanden und mit der stabilen Identität dieser Maschine signiert.",
+      "missing": "Der Fleet-Host konnte nicht erstellt werden ({cause}): {reason}",
+      "grant-pending": "Dem Fleet-Host {app} fehlt die Zustimmung für {pending}: klicke in der angemeldeten Sitzung im macOS-Dialog für Semio Fleet Host auf Erlauben, oder öffne Systemeinstellungen > Datenschutz & Sicherheit > Dateien & Ordner und schalte {pending} für Semio Fleet Host ({executable}) ein. Voller Festplattenzugriff ist nicht nötig.",
+      "not-applicable": "Hier gibt es keinen Fleet-Host ({cause}): nur macOS startet die Fleet-Jobs über einen signierten Host."
+     },
+     "causes": {"identity": "keine Signieridentität", "compiler": "kein C-Compiler, installiere die Xcode-Befehlszeilenwerkzeuge mit xcode-select --install", "compile": "der Compiler hat abgelehnt", "sign": "das Signieren ist fehlgeschlagen", "install": "der Host konnte nicht an seinen Platz gebracht werden", "platform": "nicht macOS", "off": "das Signieren ist ausgeschaltet"},
+     "grants": {
+      "given": " Seine Zustimmung für {required} ist erteilt.",
+      "unknown": {"not-under-host": " Dieser Prozess läuft nicht unter dem Host, daher wird hier nicht geprüft, ob {required} für Semio Fleet Host ({executable}) eingeschaltet ist; ein Fleet-Job, den launchd über den Host startet, prüft es.", "store-unanswered": " Das Netzwerkvolume des Stores hat innerhalb der Frist nicht geantwortet, daher ist noch nicht bekannt, ob Netzwerkvolumes eingeschaltet ist."},
+      "none": " Er braucht hier keinen Eintrag unter Dateien & Ordner."
+     }
+    }
+   }
+  }
+ }
+}

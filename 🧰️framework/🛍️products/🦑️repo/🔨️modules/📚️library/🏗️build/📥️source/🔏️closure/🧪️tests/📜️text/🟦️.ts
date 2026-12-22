@@ -17,7 +17,7 @@ test("a frozen snapshot is serialized once: the same text object, JSON.stringify
 
 test("a snapshot with a mutable part is never remembered: a change between two calls changes text and identity",()=>{
  const imports:Record<string,string>={"./🟦️.ts":"🏗️build/🟦️.ts"},value=Object.freeze({...fixture,version:1 as const,files:Object.freeze([Object.freeze({...fixture.files[0]!,imports}),Object.freeze({...fixture.files[1]!,imports:Object.freeze({})})])}) as BuildSourceClosureV1,first=buildSourceClosureTextV1(value);
- imports["./other.ts"]="🏗️build/🟦️.ts";
+ imports["z.ts"]="🏗️build/🟦️.ts";
  const second=buildSourceClosureTextV1(value);
  expect(second).not.toBe(first);
  expect(second.text).toBe(JSON.stringify(value));

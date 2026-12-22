@@ -5,6 +5,9 @@
 pub mod editor {
     #[path = "."]
     pub mod bim {
+        #[path = "../../../../../📋️clipboard/🦀️.rs"]
+        pub mod clipboard;
+
         #[path = "."]
         pub mod gestures {
             #[path = "../../../../../🧵️gestures/🏗️frame/🦀️.rs"]
@@ -19,6 +22,10 @@ pub mod editor {
             pub mod duplicate;
             #[path = "../../../../../🧵️gestures/✂️reshape/🦀️.rs"]
             pub mod reshape;
+            #[path = "../../../../../🧵️gestures/📐️corner/🦀️.rs"]
+            pub mod corner;
+            #[path = "../../../../../🧵️gestures/🖌️match/🦀️.rs"]
+            pub mod matching;
             #[path = "../../../../../🧵️gestures/🪑️place/🦀️.rs"]
             pub mod place;
             #[path = "."]
@@ -35,6 +42,12 @@ pub mod editor {
             #[path = "."]
             pub mod move_storey {
                 #[path = "../../../🦀️.rs"]
+                mod component;
+                pub use component::*;
+            }
+            #[path = "."]
+            pub mod wall_joins {
+                #[path = "../../../../🤝️wall-joins/🦀️.rs"]
                 mod component;
                 pub use component::*;
             }
@@ -65,6 +78,12 @@ pub mod editor {
             #[path = "."]
             pub mod coordinate {
                 #[path = "../../../../🤝️coordinate/🦀️.rs"]
+                mod component;
+                pub use component::*;
+            }
+            #[path = "."]
+            pub mod import_issues {
+                #[path = "../../../../📥️import-issues/🦀️.rs"]
                 mod component;
                 pub use component::*;
             }
@@ -125,6 +144,24 @@ pub mod editor {
             #[path = "."]
             pub mod browse_families {
                 #[path = "../../../../🪑️browse-families/🦀️.rs"]
+                mod component;
+                pub use component::*;
+            }
+            #[path = "."]
+            pub mod clipboard_actions {
+                #[path = "../../../../📋️clipboard-actions/🦀️.rs"]
+                mod component;
+                pub use component::*;
+            }
+            #[path = "."]
+            pub mod flip_openings {
+                #[path = "../../../../🔄️flip-openings/🦀️.rs"]
+                mod component;
+                pub use component::*;
+            }
+            #[path = "."]
+            pub mod view_actions {
+                #[path = "../../../../👁️view-actions/🦀️.rs"]
                 mod component;
                 pub use component::*;
             }

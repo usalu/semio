@@ -33,18 +33,26 @@ pub struct Block5dBounds {
 /// `position` inflated by its own `radius_3d` (the rim placement's physical footprint in the 3d
 /// projection) to the running min/max; an empty grip catalog yields `Block5dBounds::default()`.
 pub fn compute_block5d_bounds(snapshot: &Block5dSnapshot) -> Block5dBounds {
+    compute_block5d_bounds_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`compute_block5d_bounds`] with a cancellation checkpoint every 4096 records.
+pub fn compute_block5d_bounds_checkpointed(snapshot: &Block5dSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Block5dBounds, semio_framework_value::ValueError> {
     let Some(first) = snapshot.grips.first() else {
-        return Block5dBounds::default();
+        return Ok(Block5dBounds::default());
     };
     let mut min = [first.position[0] - first.radius_3d, first.position[1] - first.radius_3d, first.position[2] - first.radius_3d];
     let mut max = [first.position[0] + first.radius_3d, first.position[1] + first.radius_3d, first.position[2] + first.radius_3d];
-    for grip in &snapshot.grips[1..] {
+    for (at, grip) in snapshot.grips[1..].iter().enumerate() {
+        if at % 4096 == 0 {
+            checkpoint()?;
+        }
         for axis in 0..3 {
             min[axis] = min[axis].min(grip.position[axis] - grip.radius_3d);
             max[axis] = max[axis].max(grip.position[axis] + grip.radius_3d);
         }
     }
-    Block5dBounds { bounding_box: Some(BoundingBox3d { min, max }), vertex_count: snapshot.grips.len() as u32 }
+    Ok(Block5dBounds { bounding_box: Some(BoundingBox3d { min, max }), vertex_count: snapshot.grips.len() as u32 })
 }
 //#endregion 🔖️Bounds
 

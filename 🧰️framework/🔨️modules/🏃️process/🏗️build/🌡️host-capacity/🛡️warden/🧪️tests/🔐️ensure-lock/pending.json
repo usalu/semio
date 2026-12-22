@@ -1,0 +1,109 @@
+[
+  {
+    "name": "pending launch remains debounced and exit permits the next ensure",
+    "steps": [
+      {
+        "call": true,
+        "reason": "spawned",
+        "forks": 1
+      },
+      {
+        "call": true,
+        "reason": "running",
+        "forks": 1
+      },
+      {
+        "settle": 1,
+        "forks": 1
+      },
+      {
+        "call": true,
+        "reason": "spawned",
+        "forks": 2
+      }
+    ]
+  },
+  {
+    "name": "old completion cannot clear a newer launch receipt",
+    "steps": [
+      {
+        "call": true,
+        "reason": "spawned",
+        "forks": 1
+      },
+      {
+        "settle": 1,
+        "forks": 1
+      },
+      {
+        "call": true,
+        "reason": "spawned",
+        "forks": 2
+      },
+      {
+        "settle": 1,
+        "forks": 2
+      },
+      {
+        "call": true,
+        "reason": "running",
+        "forks": 2
+      },
+      {
+        "settle": 2,
+        "forks": 2
+      },
+      {
+        "call": true,
+        "reason": "spawned",
+        "forks": 3
+      }
+    ]
+  },
+  {
+    "name": "settled launch does not replace a confirmed incumbent",
+    "steps": [
+      {
+        "call": true,
+        "reason": "spawned",
+        "forks": 1
+      },
+      {
+        "lock": true,
+        "call": true,
+        "reason": "running",
+        "forks": 1
+      },
+      {
+        "settle": 1,
+        "forks": 1
+      },
+      {
+        "call": true,
+        "reason": "running",
+        "forks": 1
+      }
+    ]
+  },
+  {
+    "name": "synchronous launch exception can be retried",
+    "steps": [
+      {
+        "call": true,
+        "throw": true,
+        "reason": "failed",
+        "forks": 1
+      },
+      {
+        "call": true,
+        "reason": "spawned",
+        "forks": 2
+      },
+      {
+        "call": true,
+        "reason": "running",
+        "forks": 2
+      }
+    ]
+  }
+]

@@ -236,16 +236,47 @@ pub(super) enum PdfSection {
     Complete,
 }
 
-#[derive(Clone, Debug,semio_framework_value::RetireOwned)]
+#[derive(Debug, semio_framework_value::RetireOwned)]
+pub(super) enum RasterStorage {
+    Contiguous(Vec<u8>),
+    Paged(semio_framework_pixels::PagedRaster),
+}
+
+impl semio_framework_value::ByteReadSource for RasterStorage {
+    fn byte_len(&self) -> usize {
+        match self { Self::Contiguous(bytes) => bytes.len(), Self::Paged(image) => semio_framework_value::ByteReadSource::byte_len(image) }
+    }
+
+    fn byte_at(&self, index: usize) -> Option<u8> {
+        match self { Self::Contiguous(bytes) => bytes.get(index).copied(), Self::Paged(image) => semio_framework_value::ByteReadSource::byte_at(image, index) }
+    }
+}
+
+impl RasterStorage {
+    pub(super) fn read_depth(&self, first: usize, last: usize) -> Result<usize, semio_framework_value::ValueError> {
+        let Self::Paged(image) = self else { return Ok(1); };
+        let depth = |index| image.samples.next_get_depth_demand(index / 4).map_err(semio_framework_value::ValueError::from);
+        Ok(depth(first)?.max(depth(last)?))
+    }
+
+    pub(super) fn pixel(&self, index: usize) -> Option<[u8; 4]> {
+        match self {
+            Self::Contiguous(bytes) => bytes.get(index * 4..index * 4 + 4)?.try_into().ok(),
+            Self::Paged(image) => image.samples.get(index).copied(),
+        }
+    }
+}
+
+#[derive(Debug, semio_framework_value::RetireOwned)]
 pub(super) struct PdfRaster {
     pub(super) width: u32,
     pub(super) height: u32,
     pub(super) resource: Option<usize>,
-    pub(super) rgba: Vec<u8>,
+    pub(super) rgba: RasterStorage,
 }
 
 /// 📕️ One painted element of a page's content stream, in page (top-left, y-down) coordinates.
-#[derive(Clone, Debug,semio_framework_value::RetireOwned)]
+#[derive(Debug, semio_framework_value::RetireOwned)]
 pub(super) enum PdfItem {
     DrawingPath { index: usize },
     DrawingOutline { label: usize, glyph: usize, paint: semio_s_artifact_layout_layout_engine::scene::drawing_planning::DrawingPaint, affine: [f64; 6] },

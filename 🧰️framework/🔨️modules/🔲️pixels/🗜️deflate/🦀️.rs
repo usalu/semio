@@ -375,6 +375,28 @@ impl ZlibEncodeCursor {
         self.cur = writer.cur;
         self.nbits = writer.nbits;
     }
+
+    /// 🗜️ Like [`ZlibEncodeCursor::push`], but a block the fixed code would expand is stored verbatim.
+    pub(super) fn push_compact(&mut self, data: &[u8], final_block: bool, output: &mut Vec<u8>) {
+        let (length, cur, nbits, header) = (output.len(), self.cur, self.nbits, if self.started { 0 } else { 2 });
+        self.push(data, final_block, output);
+        if output.len() - length <= data.len() + 5 + header + if final_block { 4 } else { 0 } {
+            return;
+        }
+        output.truncate(length + header);
+        let mut writer = BitWriter { out: output, cur, nbits };
+        writer.write_bits(u32::from(final_block), 3);
+        writer.align_byte();
+        let size = data.len() as u16;
+        writer.out.extend_from_slice(&size.to_le_bytes());
+        writer.out.extend_from_slice(&(!size).to_le_bytes());
+        writer.out.extend_from_slice(data);
+        if final_block {
+            writer.out.extend_from_slice(&((self.adler_b << 16) | self.adler_a).to_be_bytes());
+        }
+        self.cur = 0;
+        self.nbits = 0;
+    }
 }
 //#endregion Compress
 

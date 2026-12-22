@@ -35,6 +35,7 @@ pub struct Conversion {
     image: Option<SemioImageSnapshot>,
     points: Vec<RasterStrokePoint>,
     samples: Vec<u8>,
+    runs: Vec<u8>,
     selection: Selection,
 }
 
@@ -182,9 +183,11 @@ impl OriginalConvertedOperation for RasterMutation {
                 let count=stroke_count(xs,ys)?;
                 if state.points.len()<count { vec_demand(&state.points,count) } else { Ok(output_demand()) }
             }
-            WritePixelRegion { samples, .. } => {
+            WritePixelRegion { samples, runs, .. } => {
                 if state.samples.len() < samples.len() {
                     octets_demand(&state.samples, samples, body)
+                } else if state.runs.len() < runs.len() {
+                    octets_demand(&state.runs, runs, body)
                 } else {
                     Ok(output_demand())
                 }
@@ -198,9 +201,13 @@ impl OriginalConvertedOperation for RasterMutation {
         if let Some(source) = selection_rows(input).filter(|_| !state.selection.ready()) {
             return state.selection.work(source.len());
         }
-        if let RasterMutationDsl::WritePixelRegion { samples, .. } = input {
-            if state.samples.len() < samples.len() && state.samples.capacity() >= samples.len() {
-                return samples.lookup_work(state.samples.len())?.checked_add(1).ok_or_else(failed);
+        if let RasterMutationDsl::WritePixelRegion { samples, runs, .. } = input {
+            if state.samples.len() < samples.len() {
+                if state.samples.capacity() >= samples.len() {
+                    return samples.lookup_work(state.samples.len())?.checked_add(1).ok_or_else(failed);
+                }
+            } else if state.runs.len() < runs.len() && state.runs.capacity() >= runs.len() {
+                return runs.lookup_work(state.runs.len())?.checked_add(1).ok_or_else(failed);
             }
         }
         if let RasterMutationDsl::AddLayerAsset { asset, .. } = input {
@@ -292,13 +299,15 @@ impl OriginalConvertedOperation for RasterMutation {
                     layer_id:take(layer_id),target:take(target),color:take(color),selection:state.selection.take(),
                 }));
             }
-            WritePixelRegion { layer_id,target,x,y,width,height,samples } => {
+            WritePixelRegion { layer_id,target,x,y,width,height,samples,runs } => {
                 if state.samples.len() < samples.len() {
                     progress.retained_capacity_bytes = append_octets(&mut state.samples, samples, body, effect)?;
+                } else if state.runs.len() < runs.len() {
+                    progress.retained_capacity_bytes = append_octets(&mut state.runs, runs, body, effect)?;
                 } else {
                     *output=Some(Self::WritePixelRegion(PixelWrite {
                         layer_id:take(layer_id),target:take(target),x:*x,y:*y,width:*width,height:*height,
-                        samples:take(&mut state.samples),
+                        samples:take(&mut state.samples),runs:take(&mut state.runs),
                     }));
                 }
             }

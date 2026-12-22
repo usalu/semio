@@ -35,6 +35,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         CapabilitySpec { identity: "s.norm-eurocode-structural.en1993.standard.v1.profile.any", kind: "profile", descriptor: "any", claims: &[], localizations: &[] },
         CapabilitySpec { identity: "s.norm-eurocode-structural.en1993.schema.artifact", kind: "schema", descriptor: "s.norm-eurocode-structural.en1993", claims: SCHEMA, localizations: &[] },
         CapabilitySpec { identity: "s.norm-eurocode-structural.en1993.inference.outline", kind: "inference", descriptor: "s.norm-eurocode-structural.en1993.inference", claims: INFERENCE, localizations: &[] },
+        CapabilitySpec { identity: "s.norm-eurocode-structural.en1993.report", kind: "inference", descriptor: "s.norm-eurocode-structural.en1993.report", claims: &[ClaimSpec { namespace: "schema", value: "s.norm-eurocode-structural.en1993.report" }], localizations: &[] },
         CapabilitySpec { identity: "s.norm-eurocode-structural.en1993.composer.any", kind: "composer", descriptor: "s.norm-eurocode-structural.en1993@1/*", claims: COMPOSER, localizations: &[] },
         CapabilitySpec { identity: "s.norm-eurocode-structural.en1993.grammar.document", kind: "grammar", descriptor: "en1993.document", claims: &[ClaimSpec { namespace: "grammar", value: "en1993.document" }], localizations: &[] },
         CapabilitySpec { identity: "s.norm-eurocode-structural.en1993.grammar.op", kind: "grammar", descriptor: "en1993.op", claims: &[ClaimSpec { namespace: "grammar", value: "en1993.op" }], localizations: &[] },
@@ -51,7 +52,8 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
 pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(semio_s_artifact_norm_en1993_schema::en1993_artifact_schema_descriptor())
-        .inferences([semio_s_artifact_norm_en1993_inferences::en1993_artifact_inference_descriptor()])
+        .snapshot_inference::<semio_s_artifact_norm_en1993_inferences::En1993Inference, _>(semio_s_artifact_norm_en1993_inferences::en1993_artifact_inference_descriptor())
+        .snapshot_inference::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_en1993_editor::En1993Family>, _>(semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_en1993_editor::En1993Family>())
         .composers(semio_s_artifact_norm_en1993_io::io_registry::entries())
         .languages(pilot_languages())
         .document_codec::<semio_plugin::EditorApp<semio_s_artifact_norm_en1993_editor::En1993PlayApp>>()

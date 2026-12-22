@@ -36,12 +36,20 @@ impl Default for IfcBounds {
 /// case-insensitively even though this format's own convention always persists it uppercase.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn compute_ifc_bounds(snapshot: &IfcSnapshot) -> IfcBounds {
+    compute_ifc_bounds_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`compute_ifc_bounds`] with a cancellation checkpoint every 4096 records.
+pub fn compute_ifc_bounds_checkpointed(snapshot: &IfcSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<IfcBounds, semio_framework_value::ValueError> {
     let mut min = [0.0f64; 3];
     let mut max = [0.0f64; 3];
     let mut seen = false;
     let mut point_count = 0u32;
 
-    for entity in &snapshot.entities {
+    for (at, entity) in snapshot.entities.iter().enumerate() {
+        if at % 4096 == 0 {
+            checkpoint()?;
+        }
         if !entity.name.eq_ignore_ascii_case("IFCCARTESIANPOINT") {
             continue;
         }
@@ -60,7 +68,7 @@ pub fn compute_ifc_bounds(snapshot: &IfcSnapshot) -> IfcBounds {
         }
     }
 
-    IfcBounds { min, max, point_count }
+    Ok(IfcBounds { min, max, point_count })
 }
 //#endregion 🔖️Bounds
 

@@ -1,8 +1,13 @@
 """🔼️ Independent Python oracle of the quiet forecast and the grant upgrade: a port of the host capacity decision (quiet requests pass the queue barrier within `memory.maximumQuiet`, an upgrade request replaces the held grant of its id and keeps its arrival, an agent session with nothing running gets its first job past our booked cores, an upgrade short of cores runs with the jobs they leave after the minimum jobs of the fresh requests served after it and keeps its whole memory, an elastic request is decided last and never becomes a barrier) and of the forecast (decayed quiet and busy weights, the run's own last outcome or the follow-up window, quiet size from the estimates oracle, which checks its weighted quantile against numpy). Run `python3 🐍️.py` to regenerate `../🧫️fixtures/🔣️.json`, `python3 🐍️.py --check` to prove the stored vectors are what the oracle produces."""
+from pathlib import Path
 import functools,importlib.util,json,math,os,random,sys
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 TARGET=os.path.join(HERE,"..","🧫️fixtures","🔣️.json")
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 DECISION=os.path.join(HERE,"..","..","🧫️fixtures","🔣️.json")
 PROTOCOL=json.load(open(os.path.join(HERE,"..","..","..","🧬️schema","🔣️.json"),encoding="utf8"))["definitions"]["Protocol"]["const"]
 
@@ -331,8 +336,4 @@ def dump(value):return json.dumps(value,separators=(",",":"),ensure_ascii=False)
 
 if __name__=="__main__":
     value=generate();text=dump(value)
-    if sys.argv[1:]==["--check"]:
-        stored=open(TARGET,encoding="utf8").read()
-        print("vectors equal the oracle" if stored==text else "STALE vectors");sys.exit(0 if stored==text else 1)
-    with open(TARGET,"w",encoding="utf8") as handle:handle.write(text)
-    print("wrote",len(value["decisions"]),"decisions,",len(value["agents"]),"agent worlds,",len(value["equivalence"]),"equivalences,",len(value["forecasts"]),"forecasts",value["coverage"],value["forecastCoverage"])
+    print(fixture_update.expect_fixture(TARGET,text),len(value["decisions"]),"decisions,",len(value["agents"]),"agent worlds,",len(value["equivalence"]),"equivalences,",len(value["forecasts"]),"forecasts",value["coverage"],value["forecastCoverage"])

@@ -68,6 +68,37 @@ pub struct IconRenderMaterialFields {
     pub stroke: Option<String>,
 }
 
+/// 🎨️ How faces are filled: by the lit material, by one colour or by discrete light tones.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum IconRenderFillStyle {
+    #[default]
+    Shaded,
+    Flat,
+    Tones,
+}
+
+/// 🗂️ Restyles the lines and fills of one source layer; absent values keep the drawing's own style.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct IconRenderLayerMappingFields {
+    pub source: String,
+    #[serde(default)]
+    pub target: Option<String>,
+    #[serde(default)]
+    pub color: Option<String>,
+    #[serde(default)]
+    pub width: Option<f32>,
+    #[serde(default)]
+    pub fill_color: Option<String>,
+    #[serde(default = "icon_render_default_layer_visible")]
+    pub visible: bool,
+}
+
+fn icon_render_default_layer_visible() -> bool {
+    true
+}
+
 #[derive(Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct IconRenderDrawingFields {
@@ -85,7 +116,11 @@ pub struct IconRenderDrawingFields {
     pub hidden_width: f32,
     pub outline_width: f32,
     pub line_easing: f32,
-    pub merge_lines: bool,
+    pub crease_angle: f32,
+    pub intersection_lines: bool,
+    pub fill_style: IconRenderFillStyle,
+    pub fill_tones: u32,
+    pub layer_mappings: Vec<IconRenderLayerMappingFields>,
 }
 
 impl Default for IconRenderDrawingFields {
@@ -105,7 +140,11 @@ impl Default for IconRenderDrawingFields {
             hidden_width: 1.0,
             outline_width: 2.0,
             line_easing: 0.0,
-            merge_lines: false,
+            crease_angle: 30.0,
+            intersection_lines: true,
+            fill_style: IconRenderFillStyle::Shaded,
+            fill_tones: 3,
+            layer_mappings: Vec::new(),
         }
     }
 }

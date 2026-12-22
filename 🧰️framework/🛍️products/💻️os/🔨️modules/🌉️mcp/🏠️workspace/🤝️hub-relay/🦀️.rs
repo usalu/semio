@@ -36,7 +36,56 @@ pub struct SessionDocumentPair {
 pub struct HubRelay {
     pub state: Mutex<HubRelayState>,
     changed: std::sync::Condvar,
-    pub inbound: Mutex<std::collections::VecDeque<HubInbound>>,
+    journal: Mutex<HubJournal>,
+}
+
+/// 📚️ Every delivery since the newest baseline, in order, at absolute positions: each guest of the document reads it from its own position, so a second or restarted guest misses nothing. `choices` are the session's merge choices, which outlive any baseline.
+#[derive(Default, Debug)]
+struct HubJournal {
+    base: u64,
+    items: Vec<HubInbound>,
+    bytes: usize,
+    choices: Vec<GuestChoice>,
+}
+
+impl HubJournal {
+    fn end(&self) -> u64 {
+        self.base + self.items.len() as u64
+    }
+
+    fn push(&mut self, item: HubInbound) {
+        self.bytes += item.size();
+        self.items.push(item);
+    }
+}
+
+/// 📏️ The most bytes of deliveries the journal keeps before the next command folds them into a new baseline.
+pub const HUB_JOURNAL_LIMIT_BYTES: usize = 16 * 1024 * 1024;
+
+/// 🗳️ A local merge choice of this session, which no document bytes carry and a fresh guest has to be told again.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum GuestChoice {
+    Policy(u8),
+    Resolution { conflict_id: String, resolution: u8 },
+}
+
+impl GuestChoice {
+    /// 🔎️ The choice `command` makes, if it makes one.
+    pub fn of(command: &AppCommand) -> Option<Self> {
+        match command {
+            AppCommand::SetMergePolicy { policy } => Some(Self::Policy(*policy)),
+            AppCommand::ResolveConflict { conflict_id, resolution } => Some(Self::Resolution { conflict_id: conflict_id.clone(), resolution: *resolution }),
+            _ => None,
+        }
+    }
+
+    /// 🗣️ The command that makes this choice again.
+    pub fn command(&self) -> AppCommand {
+        match self {
+            Self::Policy(policy) => AppCommand::SetMergePolicy { policy: *policy },
+            Self::Resolution { conflict_id, resolution } => AppCommand::ResolveConflict { conflict_id: conflict_id.clone(), resolution: *resolution },
+        }
+    }
 }
 
 /// 📥️ What a hub document's actor delivered FOR the guest, in the order it delivered it: the hub's
@@ -47,32 +96,36 @@ pub struct HubRelay {
 pub enum HubInbound {
     Archive(Vec<u8>),
     Backbone(Vec<u8>),
+    Choice(GuestChoice),
 }
 
-/// 📥️ One take of a bound hub document's deliveries: the relay they came from (batches a guest refuses go
-/// back to it), whether the binding's pair was just replaced by a new baseline, and the batches after it.
-#[cfg(not(target_arch = "wasm32"))]
-#[derive(Debug)]
-pub(crate) struct HubInboundDelivery {
-    pub relay: Arc<HubRelay>,
-    pub(crate) reseeded: bool,
-    pub backbone: Vec<Vec<u8>>,
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-impl HubInboundDelivery {
-    /// ↩️ Hands every batch of this take back to its relay, untouched, for the next command.
-    pub(crate) fn restore(self) {
-        self.relay.restore_inbound(self.backbone.into_iter().map(HubInbound::Backbone).collect());
+impl HubInbound {
+    fn size(&self) -> usize {
+        match self {
+            Self::Archive(bytes) | Self::Backbone(bytes) => bytes.len(),
+            Self::Choice(_) => 0,
+        }
     }
 }
 
+/// 📥️ What one guest still has to take from its bound hub document: the baseline it must hold, whether the one it holds was replaced, the batches after its position and the position after them.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug)]
+pub(crate) struct HubInboundDelivery {
+    pub(crate) document: Arc<SessionDocumentPair>,
+    pub(crate) reseeded: bool,
+    pub backbone: Vec<Vec<u8>>,
+    pub(crate) choices: Vec<(usize, GuestChoice)>,
+    pub(crate) end: u64,
+}
+
 /// 🧭️ What the guest still needs before its next command: a new baseline to reseed from, and the
-/// actor's mutation batches after it, oldest first.
+/// actor's mutation batches after it, oldest first, with each merge choice after as many batches as preceded it.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct HubInboundPlan {
     pub reseed: Option<SessionDocumentPair>,
     pub backbone: Vec<Vec<u8>>,
+    pub choices: Vec<(usize, GuestChoice)>,
 }
 
 /// 🧭️ Folds what the actor delivered against the pair the guest was seeded from. The NEWEST archive [Design notes](README.md#source-notes-88).
@@ -92,6 +145,8 @@ pub fn plan_hub_inbound(items: Vec<HubInbound>, seeded: &SessionDocumentPair) ->
             HubInbound::Archive(_) => {}
             HubInbound::Backbone(message) if newest_archive.is_none_or(|archive| index > archive) => plan.backbone.push(message),
             HubInbound::Backbone(_) => {}
+            HubInbound::Choice(choice) if newest_archive.is_none_or(|archive| index > archive) => plan.choices.push((plan.backbone.len(), choice)),
+            HubInbound::Choice(_) => {}
         }
     }
     Ok(plan)
@@ -110,6 +165,8 @@ pub(super) struct HubRelayState {
     pub status: Option<store::sync::ArtifactSyncStatus>,
     pub fault: Option<String>,
     pub terminal: Option<String>,
+    pub peers: Option<Vec<store::os_spr::PresencePeer>>,
+    pub actor: Option<String>,
 }
 
 /// 🚦️ Why a hub session's edit may not run, decided before any guest executes it — `None` when it may. In order: the [Design notes](README.md#source-notes-134).
@@ -248,6 +305,16 @@ impl HubRelay {
         self.changed.notify_all();
     }
 
+    /// 👥️ Replaces the latest presence roster.
+    pub fn record_peers(&self, peers: Vec<store::os_spr::PresencePeer>) {
+        self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner).peers = Some(peers);
+    }
+
+    /// 👥️ The latest presence roster the hub sent, if it sent one.
+    pub fn peers(&self) -> Option<Vec<store::os_spr::PresencePeer>> {
+        self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner).peers.clone()
+    }
+
     /// 🚫️ The terminal link code, once the actor reported one.
     pub fn terminal(&self) -> Option<String> {
         self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner).terminal.clone()
@@ -258,22 +325,79 @@ impl HubRelay {
         self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner).version
     }
 
-    /// 📥️ Queues one delivery of the document actor for the guest, in arrival order.
+    /// 🪪️ Records the actor the hub bound this session's document socket to.
+    pub fn record_actor(&self, actor: String) {
+        self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner).actor = Some(actor);
+    }
+
+    /// 🪪️ The actor the hub assigned this session, once its socket reported it.
+    pub fn actor(&self) -> Option<String> {
+        self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner).actor.clone()
+    }
+
+    fn journal(&self) -> std::sync::MutexGuard<'_, HubJournal> {
+        self.journal.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// 📥️ Appends one delivery of the document actor, in arrival order; a new baseline supersedes every delivery before it, and the session's merge choices follow it.
     pub fn deliver(&self, item: HubInbound) {
-        self.inbound.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push_back(item);
-    }
-
-    /// 📥️ Takes everything the actor delivered since the last take, oldest first.
-    pub fn take_inbound(&self) -> Vec<HubInbound> {
-        self.inbound.lock().unwrap_or_else(std::sync::PoisonError::into_inner).drain(..).collect()
-    }
-
-    /// ↩️ Puts batches a guest could not take back in front of anything delivered meanwhile.
-    pub fn restore_inbound(&self, items: Vec<HubInbound>) {
-        let mut inbound = self.inbound.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        for item in items.into_iter().rev() {
-            inbound.push_front(item);
+        let mut journal = self.journal();
+        if !matches!(item, HubInbound::Archive(_)) {
+            journal.push(item);
+            return;
         }
+        journal.base = journal.end();
+        journal.items.clear();
+        journal.bytes = 0;
+        journal.push(item);
+        for choice in journal.choices.clone() {
+            journal.push(HubInbound::Choice(choice));
+        }
+    }
+
+    /// 📤️ Appends a batch one of this session's guests authored, for every other guest of the document, and answers its position.
+    pub fn record_authored(&self, message: Vec<u8>) -> u64 {
+        let mut journal = self.journal();
+        journal.push(HubInbound::Backbone(message));
+        journal.end() - 1
+    }
+
+    /// 🗳️ Keeps a merge choice one of this session's guests applied, at its place among the deliveries, and answers its position.
+    pub fn record_choice(&self, choice: GuestChoice) -> u64 {
+        let mut journal = self.journal();
+        journal.choices.push(choice.clone());
+        journal.push(HubInbound::Choice(choice));
+        journal.end() - 1
+    }
+
+    /// 🗳️ Every merge choice of this session, oldest first.
+    pub fn choices(&self) -> Vec<GuestChoice> {
+        self.journal().choices.clone()
+    }
+
+    /// 📥️ Everything from `cursor` on, oldest first, and the position after it.
+    pub fn inbound_since(&self, cursor: u64) -> (Vec<HubInbound>, u64) {
+        let journal = self.journal();
+        let start = usize::try_from(cursor.saturating_sub(journal.base)).unwrap_or(usize::MAX).min(journal.items.len());
+        (journal.items[start..].to_vec(), journal.end())
+    }
+
+    /// 📏️ Whether the deliveries outgrew the limit and a guest at `cursor` holds all of them, so its document can become the new baseline.
+    pub fn journal_overflowed(&self, cursor: u64) -> bool {
+        let journal = self.journal();
+        journal.bytes > HUB_JOURNAL_LIMIT_BYTES && cursor == journal.end()
+    }
+
+    /// 🗜️ Drops every delivery before `cursor`, which the new baseline holds; only the merge policy in force, which no document carries, stays ahead of the later ones.
+    pub fn fold_journal(&self, cursor: u64) {
+        let mut journal = self.journal();
+        let folded = usize::try_from(cursor.saturating_sub(journal.base)).unwrap_or(usize::MAX).min(journal.items.len());
+        let policy = journal.choices.iter().rev().find(|choice| matches!(choice, GuestChoice::Policy(_))).cloned().map(HubInbound::Choice);
+        let policy_kept = policy.is_some() && folded > 0;
+        let kept: Vec<HubInbound> = policy.filter(|_| policy_kept).into_iter().chain(journal.items.drain(folded..)).collect();
+        journal.base = journal.base + folded as u64 - u64::from(policy_kept);
+        journal.bytes = kept.iter().map(HubInbound::size).sum();
+        journal.items = kept;
     }
 
     /// 🟢️ Waits, at most `wait_ms`, until the actor reports a live link — it reports `Live` only once its

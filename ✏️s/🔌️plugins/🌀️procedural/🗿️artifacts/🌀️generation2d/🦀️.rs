@@ -13,6 +13,11 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::schema(), "s.procedural.generation2d")?)?,
         )?
         .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.procedural.generation2d.inference.evaluation")?, ArtifactCapabilityKind::inference())
+                .descriptor(b"s.procedural.generation2d.evaluation")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::schema(), "s.procedural.generation2d.evaluation")?)?,
+        )?
+        .capability(
             ArtifactCapability::new(ArtifactIdentity::parse("s.procedural.generation2d.inference.artifact")?, ArtifactCapabilityKind::inference())
                 .descriptor(b"s.procedural.generation2d.inference")?
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::schema(), "s.procedural.generation2d.inference")?)?,
@@ -71,8 +76,12 @@ pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::
 pub fn declaration_from(definition: semio_plugin::ArtifactDefinition, composers: &[&'static [semio_plugin::io::ComposerEntry]]) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     let builder = semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(semio_s_artifact_procedural_2d_model::generation2d_artifact_schema_descriptor())
-        .inferences([semio_s_artifact_procedural_2d_model::inferences::generation2d_artifact_inference_descriptor()])
+        .snapshot_inference::<semio_s_artifact_procedural_2d_model::inferences::Generation2dInference, _>(semio_s_artifact_procedural_2d_model::inferences::generation2d_artifact_inference_descriptor())
+        .snapshot_inference::<evaluation_inference::Generation2dEvaluationInference, _>(evaluation_inference::generation2d_evaluation_inference_descriptor())
         .composers(semio_s_artifact_procedural_2d_io::io_registry::entries());
     composers.iter().fold(builder, |builder, rows| builder.composers(rows)).document_codec::<semio_plugin::EditorApp<semio_s_artifact_procedural_2d_editor::Generation2dPlayApp>>().try_build()
 }
 //#endregion 🔖️Declaration
+
+#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/👁️evaluation/🦀️.rs"]
+pub mod evaluation_inference;

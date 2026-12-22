@@ -79,8 +79,9 @@ fn a_move_shows_the_preview_in_the_window_transient_and_never_touches_the_docume
         let after = app.document_pack().await.expect("pack");
         assert!(before.pack == after.pack && before.spr == after.spr, "a preview never changes document bytes");
         let scene = canvas_scene(&mut app, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::BODY_KEY, &wall).await;
-        assert!(scene.layers_json.contains("preview:"), "the rubber band is painted over the plan");
-        assert!(scene.layers_json.contains("3.00 m"), "with its length");
+        let marks = scene.overlay_layers_json.expect("an overlay lane");
+        assert!(marks.contains("preview:"), "the rubber band is painted over the plan");
+        assert!(marks.contains("3.00 m"), "with its length");
     });
 }
 
@@ -100,13 +101,14 @@ fn a_move_batch_follows_every_coalesced_sample_and_each_move_paints_only_the_ove
         let before = app.document_pack().await.expect("pack");
         let first = dispatch_in(&mut app, batch(&[(11.0, 10.0), (12.0, 10.0), (13.0, 10.0)]), &wall).await;
         assert!(first.wrote(TypedOperationResultLane::WindowTransient) && !first.edited_document(), "a batch of moves writes the window transient only");
-        let one = canvas_scene(&mut app, plan, &wall).await.layers_json;
+        let first_scene = canvas_scene(&mut app, plan, &wall).await;
+        let one = first_scene.overlay_layers_json.expect("an overlay lane");
         assert!(one.contains("3.00 m"), "the rubber band ends at the newest sample of the batch: {one}");
         dispatch_in(&mut app, batch(&[(14.0, 10.0), (15.0, 10.0)]), &wall).await;
-        let two = canvas_scene(&mut app, plan, &wall).await.layers_json;
+        let second_scene = canvas_scene(&mut app, plan, &wall).await;
+        let two = second_scene.overlay_layers_json.expect("an overlay lane");
         assert!(two.contains("5.00 m") && !two.contains("3.00 m"), "the next batch replaces the marks");
-        let statics = |layers: &str| layers.split("\"preview:").next().map(str::len).unwrap_or_default();
-        assert_eq!(&one[..statics(&one)], &two[..statics(&two)], "the plan under the preview is the layer the first move already painted");
+        assert_eq!(first_scene.layers_json, second_scene.layers_json, "the plan under the preview is the layer the first move already painted");
         let after = app.document_pack().await.expect("pack");
         assert!(before.pack == after.pack && before.spr == after.spr, "moves never change document bytes");
         let (p50, p95, p99) = semio_s_artifact_bim_model_gestures::editor::bim::gestures::step_latency(semio_s_artifact_bim_model_gestures::editor::bim::gestures::STEP_SITE_MOVE).expect("the trace recorded the move steps");
@@ -211,6 +213,20 @@ fn a_wall_is_typed_through_the_entry_field_of_the_mounted_window_and_escape_empt
 }
 
 #[test]
+fn tab_takes_the_typed_line_with_it_even_when_it_locks_nothing() {
+    use semio_s_artifact_bim_model_gestures::editor::bim::commands::gesture_keys::{GestureNext, GesturePrevious};
+    on_a_big_stack(|| async {
+        let mut app = bim_app().await;
+        let wall = armed("wall");
+        for command in [BimCommand::GestureNext(GestureNext {}), BimCommand::GesturePrevious(GesturePrevious {})] {
+            dispatch_in(&mut app, typed_in("3, 3"), &wall).await;
+            let tabbed = dispatch_in(&mut app, command, &wall).await;
+            assert!(tabbed.wrote(TypedOperationResultLane::WindowTransient) && tabbed.wrote(TypedOperationResultLane::Presence) && !tabbed.edited_document(), "the kept line is gone, here and for the others");
+        }
+    });
+}
+
+#[test]
 fn the_gesture_in_progress_shows_in_the_3d_window_as_its_engagement_preview() {
     on_a_big_stack(|| async {
         let mut app = bim_app().await;
@@ -219,7 +235,7 @@ fn the_gesture_in_progress_shows_in_the_3d_window_as_its_engagement_preview() {
         assert!(world_scene(&mut app, &wall).await.engagement_preview_json.is_none(), "nothing in progress, nothing shown");
         let down = |x: f64, y: f64| BimCommand::WorldPointerDown(semio_s_artifact_bim_model_gestures::editor::bim::commands::world_pointer_down::WorldPointerDown { position: vec![x, y, 0.0], ..Default::default() });
         dispatch_in(&mut app, down(10.0, 10.0), &wall).await;
-        let moved = BimCommand::WorldPointerMove(semio_s_artifact_bim_model_gestures::editor::bim::commands::world_pointer_move::WorldPointerMove { pane: "bim-world".into(), position: vec![13.0, 10.0, 0.0] });
+        let moved = BimCommand::WorldPointerMove(semio_s_artifact_bim_model_gestures::editor::bim::commands::world_pointer_move::WorldPointerMove { pane: "bim-world".into(), position: vec![13.0, 10.0, 0.0], ..Default::default() });
         dispatch_in(&mut app, moved, &wall).await;
         let preview = world_scene(&mut app, &wall).await.engagement_preview_json.expect("the rubber band shows in 3D");
         assert!(preview.contains("segment") && preview.contains("13"), "{preview}");
@@ -264,10 +280,51 @@ fn an_offset_previews_in_the_window_transient_and_its_closing_click_writes_one_u
         let after = app.document_pack().await.expect("pack");
         assert!(before.pack == after.pack && before.spr == after.spr, "a preview never changes document bytes");
         let scene = canvas_scene(&mut app, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::BODY_KEY, &offset).await;
-        assert!(scene.layers_json.contains("preview:") && scene.layers_json.contains("1.50 m"), "the parallel wall and its distance are painted over the plan");
+        let marks = scene.overlay_layers_json.expect("an overlay lane");
+        assert!(marks.contains("preview:") && marks.contains("1.50 m"), "the parallel wall and its distance are painted over the plan");
         assert!(dispatch_in(&mut app, press(4.0, 1.5), &offset).await.edited_document(), "the closing click writes the offset wall");
         assert_eq!(app.snapshot().expect("snapshot").walls.len(), 5);
         history_verb(&mut app, "undo").await;
         assert_eq!(app.snapshot().expect("snapshot").walls.len(), 4, "one row undoes it");
+    });
+}
+
+#[test]
+fn the_shell_learns_of_a_gesture_exactly_while_it_runs() {
+    on_a_big_stack(|| async {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("🗃️gesture-running.json")).expect("fixture");
+        for case in cases.as_array().expect("cases") {
+            let mut app = bim_app().await;
+            let wall = armed("wall");
+            for step in case["steps"].as_array().expect("steps") {
+                let words: Vec<&str> = step.as_str().expect("step").split(' ').collect();
+                let point = |index: usize| words[index].parse::<f64>().expect("coordinate");
+                let command = match words[0] {
+                    "press" => press(point(1), point(2)),
+                    "finish" => {
+                        let (x, y) = at(point(1), point(2));
+                        BimCommand::CanvasDoubleClick(semio_s_artifact_bim_model_bim::editor::bim::commands::canvas_double_click::CanvasDoubleClick { x, y, width: 800.0, height: 600.0, ..Default::default() })
+                    }
+                    _ => BimCommand::CanvasEscape(semio_s_artifact_bim_model_gestures::editor::bim::commands::canvas_escape::CanvasEscape {}),
+                };
+                dispatch_in(&mut app, command, &wall).await;
+            }
+            let scene = canvas_scene(&mut app, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::BODY_KEY, &wall).await;
+            let running = case["running"].as_bool().expect("running");
+            assert_eq!(scene.overlay_layers_json.as_deref().is_some_and(|layers| layers.contains("\"gesture\":true")), running, "{case}");
+            assert!(!scene.layers_json.contains("\"gesture\":true"), "the drawing lane never carries the flag: {case}");
+        }
+        let mut app = bim_app().await;
+        let windows = [("bim-world", semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID)];
+        let wall = ViewModel { active_utility_id: Some("wall".into()), ..view(Locale::En, &windows, Some("bim-world")) };
+        let flagged = |scene: semio_plugin::World3dScene| scene.selection_json.contains("\"engagementGesture\":true");
+        assert!(!flagged(world_scene(&mut app, &wall).await), "armed and idle");
+        dispatch_in(&mut app, BimCommand::WorldPointerDown(semio_s_artifact_bim_model_gestures::editor::bim::commands::world_pointer_down::WorldPointerDown { position: vec![10.0, 10.0, 0.0], ..Default::default() }), &wall).await;
+        assert!(flagged(world_scene(&mut app, &wall).await), "running");
+        dispatch_in(&mut app, BimCommand::CanvasEscape(semio_s_artifact_bim_model_gestures::editor::bim::commands::canvas_escape::CanvasEscape {}), &wall).await;
+        assert!(!flagged(world_scene(&mut app, &wall).await), "cancelled");
+        let window = ViewModel { active_utility_id: Some("window".into()), ..view(Locale::En, &windows, Some("bim-world")) };
+        let idle = world_scene(&mut app, &window).await;
+        assert!(idle.selection_json.contains("\"engagementCycle\":true") && !flagged(idle), "Tab cycles the end distances of a new opening before its first click");
     });
 }

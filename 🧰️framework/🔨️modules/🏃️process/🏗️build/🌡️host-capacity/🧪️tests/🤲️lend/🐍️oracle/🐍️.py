@@ -1,8 +1,13 @@
 """🤲️ Independent Python oracle of the lending of a ramping grant to the elastic requests of its own run: the view of the world the decision reads (the holder is charged what its children are charged less, a lent request costs the host nothing and is capped at the whole jobs the holder can lend) and the decisions on that view, taken from the Python port of the decision in the upgrade oracle. Run `python3 🐍️.py` to regenerate `../🧫️fixtures/🔣️.json`, `python3 🐍️.py --check` to prove the stored vectors are what the oracle produces."""
+from pathlib import Path
 import importlib.util,json,math,os,random,sys
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 TARGET=os.path.join(HERE,"..","🧫️fixtures","🔣️.json")
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 spec=importlib.util.spec_from_file_location("upgrade_oracle",os.path.join(HERE,"..","..","🔼️upgrade","🐍️oracle","🐍️.py"))
 upgrade=importlib.util.module_from_spec(spec);spec.loader.exec_module(upgrade)
 KEEP=upgrade.PROTOCOL["lendKeepBasisPoints"]
@@ -122,8 +127,4 @@ def dump(value):return json.dumps(value,separators=(",",":"),ensure_ascii=False)
 
 if __name__=="__main__":
     value=generate();text=dump(value)
-    if sys.argv[1:]==["--check"]:
-        stored=open(TARGET,encoding="utf8").read()
-        print("vectors equal the oracle" if stored==text else "STALE vectors");sys.exit(0 if stored==text else 1)
-    with open(TARGET,"w",encoding="utf8") as handle:handle.write(text)
-    print("wrote",len(value["worlds"]),"worlds",value["coverage"])
+    print(fixture_update.expect_fixture(TARGET,text),len(value["worlds"]),"worlds",value["coverage"])

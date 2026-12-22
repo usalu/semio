@@ -1,5 +1,6 @@
 // 🔬️ Support module 1 of the split test module `🔬️plugin-runtime-plugin-builder-contract`: the fixtures that more than one piece uses, as real definitions the pieces import.
-use semio_plugin_reactor_app::InstanceBirth;
+use semio_plugin_reactor_app::{InstanceBirth, OriginalMediaArchiveProducer, ProjectionCapturePageProgress, ProjectionCaptureStatus};
+use semio_framework_job::{OriginalTurnFailure, StepContext};
 use semio_plugin_operation::original_catalog_constructor::ArtifactStoreConstructorPhase;
 use semio_plugin_decl_tool_records::{ArtifactToolPublicContract,ToolOwnerWitness};
 use semio_framework_tool_run::ToolRunTraceCursor;

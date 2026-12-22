@@ -185,8 +185,81 @@ pub struct ShootingDrawing {
     pub hidden_width: f64,
     pub outline_width: f64,
     pub line_easing: f64,
-    pub merge_lines: bool,
+    pub crease_angle: f64,
+    pub intersection_lines: bool,
+    pub fill_style: String,
+    pub fill_tones: u32,
+    pub layer_mappings: Vec<ShootingLayerMapping>,
 }
+
+/// 🗂️ Restyles the drawing of one source layer; an absent optional value keeps the drawing's own style.
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(test, serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct ShootingLayerMapping {
+    pub source: String,
+    #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+    #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+    #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<f64>,
+    #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub fill_color: Option<String>,
+    #[cfg_attr(test, serde(default = "default_layer_visible"))]
+    #[value(default = "default_layer_visible")]
+    pub visible: bool,
+}
+
+pub fn default_layer_visible() -> bool {
+    true
+}
+
+impl ShootingLayerMapping {
+    /// 🆕️ An entry that selects `source` and changes nothing yet.
+    pub fn new(source: impl Into<String>) -> Self {
+        Self { source: source.into(), target: None, color: None, width: None, fill_color: None, visible: default_layer_visible() }
+    }
+
+    /// 🔑️ Fixed-length identity of the selected source layer (FNV-1a 64), used to address one entry from a control.
+    pub fn key(&self) -> String {
+        let digest = self.source.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |digest, byte| (digest ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3));
+        format!("{digest:016x}")
+    }
+
+    /// 📏️ Checks the persisted name, color and width domains.
+    pub fn is_valid(&self) -> bool {
+        is_layer_name(&self.source)
+            && self.target.as_deref().is_none_or(is_layer_name)
+            && self.color.iter().chain(self.fill_color.iter()).all(|color| is_hex_color(color))
+            && self.width.is_none_or(|width| (0.0..=MAXIMUM_LINE_WIDTH).contains(&width))
+    }
+}
+
+/// 🔤️ Whether `name` has the 1 to 256 characters of a layer name.
+pub fn is_layer_name(name: &str) -> bool {
+    (1..=MAXIMUM_LAYER_NAME_CHARS).contains(&name.chars().count())
+}
+
+/// 🎨️ Whether `color` is a three or six digit hex color.
+pub fn is_hex_color(color: &str) -> bool {
+    color.strip_prefix('#').is_some_and(|hex| matches!(hex.len(), 3 | 6) && hex.bytes().all(|digit| digit.is_ascii_hexdigit()))
+}
+
+/// 🖌️ The persisted fill styles.
+pub const SHOOTING_FILL_STYLES: [&str; 3] = ["shaded", "flat", "tones"];
+pub const MINIMUM_FILL_TONES: u32 = 2;
+pub const MAXIMUM_FILL_TONES: u32 = 16;
+pub const MAXIMUM_CREASE_ANGLE: f64 = 180.0;
+pub const MAXIMUM_LINE_WIDTH: f64 = 64.0;
+pub const MAXIMUM_LAYER_NAME_CHARS: usize = 256;
+pub const MAXIMUM_LAYER_MAPPINGS: usize = 256;
 
 impl Default for ShootingDrawing {
     fn default() -> Self {
@@ -205,19 +278,28 @@ impl Default for ShootingDrawing {
             hidden_width: 1.0,
             outline_width: 2.0,
             line_easing: 0.0,
-            merge_lines: false,
+            crease_angle: 30.0,
+            intersection_lines: true,
+            fill_style: SHOOTING_FILL_STYLES[0].into(),
+            fill_tones: 3,
+            layer_mappings: Vec::new(),
         }
     }
 }
 
 impl ShootingDrawing {
-    /// 📏️ Checks the persisted color, width, and easing domains.
+    /// 📏️ Checks the persisted color, width, easing, crease, fill style and layer mapping domains.
     pub fn is_valid(&self) -> bool {
-        [&self.visible_color, &self.hidden_color, &self.outline_color].into_iter().chain(self.fill_color.iter()).all(|color| {
-            color.strip_prefix('#').is_some_and(|hex| matches!(hex.len(), 3 | 6) && hex.bytes().all(|digit| digit.is_ascii_hexdigit()))
-        }) && [self.visible_width, self.hidden_width, self.outline_width].iter().all(|width| *width > 0.0 && *width <= 64.0)
+        let mut sources = std::collections::BTreeSet::new();
+        [&self.visible_color, &self.hidden_color, &self.outline_color].into_iter().chain(self.fill_color.iter()).all(|color| is_hex_color(color))
+            && [self.visible_width, self.hidden_width, self.outline_width].iter().all(|width| *width > 0.0 && *width <= MAXIMUM_LINE_WIDTH)
             && (0.0..=1.0).contains(&self.fill_opacity)
             && (0.0..=10.0).contains(&self.line_easing)
+            && (0.0..=MAXIMUM_CREASE_ANGLE).contains(&self.crease_angle)
+            && SHOOTING_FILL_STYLES.contains(&self.fill_style.as_str())
+            && (MINIMUM_FILL_TONES..=MAXIMUM_FILL_TONES).contains(&self.fill_tones)
+            && self.layer_mappings.len() <= MAXIMUM_LAYER_MAPPINGS
+            && self.layer_mappings.iter().all(|mapping| mapping.is_valid() && sources.insert(mapping.source.as_str()))
     }
 }
 

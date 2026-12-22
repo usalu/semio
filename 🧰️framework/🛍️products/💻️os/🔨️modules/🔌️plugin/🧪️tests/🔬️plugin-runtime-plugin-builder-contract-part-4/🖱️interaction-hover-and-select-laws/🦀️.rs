@@ -61,7 +61,7 @@
             let held = app.tools.typed_operation_reservations.iter().flatten().count();
             assert!(held <= count("maxReservationsAfterEach"), "selection {interaction} kept {held} reservations");
         }
-        reserved_action(&mut app, NOTE_SHELL_COMMAND_ACTION_ID, Some(&dv(json!({ "commandId": followup, "label": followup }))), &mut identity, cx).await;
+        reserved_action(&mut app, NOTE_SHELL_COMMAND_ACTION_ID, Some(&dv(json!({ "commandId": followup, "label": followup, "detail": { "windowId": "main" } }))), &mut identity, cx).await;
         let history = app.render_ctx().test_history().await;
         assert!(history.commands.iter().any(|entry| entry.action_id == followup), "the following command is admitted and noted");
         close_reserved_app(&mut app, mounted_policy,cx);

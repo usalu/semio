@@ -59,11 +59,11 @@ export function noLaneImageDetailV1(root:string,exists:(path:string)=>boolean=ex
  return"no lane image / kein Lane-Image";
 }
 
-/** 📈️ Stretches the shard image of lane `lane` of `workspace` so the lane has `minimumFreeBytes` free (see `ensureLaneImageV1`, which grows an existing image the plan admits against the host keep and the commitment budget while no other process holds it): whether the image grew and, when it did not, the reason the lifecycle gave (`busy`, `at-cap`, `host-short`, ...). Never raises except for a cancellation.
+/** 📈️ Stretches the shard image of lane `lane` of the unit cache `root` that holds it so the lane has `minimumFreeBytes` free (see `ensureLaneImageV1`, which grows an existing image the plan admits against the host keep and the commitment budget while no other process holds it): whether the image grew and, when it did not, the reason the lifecycle gave (`busy`, `at-cap`, `host-short`, ...). Never raises except for a cancellation.
  * @see ../../🧩️image/🟦️.ts */
-export async function growLaneImageV1(workspace:string,lane:string,minimumFreeBytes:number|undefined,signal?:AbortSignal):Promise<Readonly<{grown:boolean;detail:string}>>{
+export async function growLaneImageV1(root:string,lane:string,minimumFreeBytes:number|undefined,signal?:AbortSignal):Promise<Readonly<{grown:boolean;detail:string}>>{
  try{
-  const root=join(homeDirectoryV1(workspace),"m","u"),ports=await laneImagePortsV1(root,signal);
+  const ports=await laneImagePortsV1(root,signal);
   if(ports===undefined)return{grown:false,detail:noLaneImageDetailV1(root)};
   const made=await ensureLaneImageV1(root,lane,ports,undefined,minimumFreeBytes);
   return{grown:made.kind==="grown",detail:made.detail??made.kind};
@@ -72,5 +72,5 @@ export async function growLaneImageV1(workspace:string,lane:string,minimumFreeBy
 
 /** 📏️ Grows the idle shard image of lane `lane` to a right size for `projectedBytes` of new growth before its command waits for room that cannot appear in a shard too small for it: the image is stretched (a fresh larger copy, see `ensureLaneImageV1`) while nothing holds it, so the command starts at once. Returns whether the image grew; false for a held, off or unchanged image. Never raises except for a cancellation. */
 export async function growIdleShardForProjectionV1(workspace:string,lane:string,projectedBytes:number,signal?:AbortSignal):Promise<boolean>{
- return(await growLaneImageV1(workspace,lane,laneProjectedMinimumBytesV1({projectedBytes}),signal)).grown;
+ return(await growLaneImageV1(join(homeDirectoryV1(workspace),"m","u"),lane,laneProjectedMinimumBytesV1({projectedBytes}),signal)).grown;
 }

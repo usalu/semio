@@ -8,10 +8,10 @@ import {readySourceRootPathsV1} from "../../📂️source-roots/🟦️.ts";
 
 const worker="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status",checkout=((start:string)=>{let at=start;while(!existsSync(join(at,"global.json")))at=dirname(at);return at;})(import.meta.dir);
 
-/** 👷️ The worker status service installs itself on every worker: the stage `worker-status` runs the script of the module through the installed `repo` right after the dependencies stage, because the script resolves packages of the dependency store, and its inputs are the sources of the module, so every change reinstalls it. */
-test("the worker status stage runs the module script's install after dependencies",()=>{
+/** 👷️ The worker status service installs itself on every worker: the stage `worker-status` runs the script of the module through the installed `repo` after the dependencies stage, because the script resolves packages of the dependency store, and right after the stage `fleet-host`, because its macOS install refuses without the signed host, and its inputs are the sources of the module, so every change reinstalls it. */
+test("the worker status stage runs the module script's install after dependencies, right after the fleet host",()=>{
  const names=READY_STAGES_V1.map(stage=>stage.name),stage=READY_STAGES_V1.find(row=>row.name==="worker-status")!;
- expect(names.indexOf("worker-status")).toBe(names.indexOf("dependencies")+1);
+ expect(names.indexOf("worker-status")).toBeGreaterThan(names.indexOf("dependencies"));expect(names.indexOf("worker-status")).toBe(names.indexOf("fleet-host")+1);
  expect(stage.kind).toBe("repo");expect(stage.arguments).toEqual([`${worker}/📜️script.ts`,"install"]);expect(stage.sourceRoots).toEqual([worker]);
  const command=readyStageCommandV1(stage,"/w","/h",{SEMIO_LANGUAGE:"de",PATH:""});
  if(command!==undefined){expect(command.args).toEqual(stage.arguments);expect(command.env.SEMIO_LANGUAGE).toBe("de");}

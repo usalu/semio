@@ -18,8 +18,12 @@
    "de": "Ein anderer Daemon (Prozess {pid}) hält die Sperre dieses Arbeitsbaums."
   },
   "daemon.unsealed": {
-   "en": "This binary is not a sealed one of the store (pinned, sealed or green): the daemon only receives and publishes nothing.",
-   "de": "Diese Binärdatei ist keine versiegelte des Stores (festgelegt, versiegelt oder grün): der Daemon empfängt nur und veröffentlicht nichts."
+   "en": "This binary is not a sealed one of the store (pinned, sealed or green): the daemon only receives and publishes nothing until the store holds its seal.",
+   "de": "Diese Binärdatei ist keine versiegelte des Stores (festgelegt, versiegelt oder grün): der Daemon empfängt nur und veröffentlicht nichts, bis der Store ihr Siegel enthält."
+  },
+  "daemon.sealed": {
+   "en": "The store now holds the seal of this binary: the daemon leaves receive-only and publishes again.",
+   "de": "Der Store enthält jetzt das Siegel dieser Binärdatei: der Daemon verlässt den Nur-Empfangen-Zustand und veröffentlicht wieder."
   },
   "daemon.taken": {
    "en": "The origin {origin} belongs to another machine.",

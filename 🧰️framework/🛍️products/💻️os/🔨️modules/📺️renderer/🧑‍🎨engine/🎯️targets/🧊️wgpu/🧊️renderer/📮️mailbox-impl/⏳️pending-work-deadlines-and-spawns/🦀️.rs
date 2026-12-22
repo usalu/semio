@@ -70,6 +70,7 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
 
     /// 📡️ Reports only work owned by the private decoder continuation.
     pub(super) fn has_pending_asset_decode(&self) -> bool {
+        if semio_renderer_wgpu_scene_state::has_pending_canvas_raster_decode() { return true; }
         if self.0.asset_decode_session.try_lock().map_or(true, |owner| owner.is_some()) {
             return true;
         }

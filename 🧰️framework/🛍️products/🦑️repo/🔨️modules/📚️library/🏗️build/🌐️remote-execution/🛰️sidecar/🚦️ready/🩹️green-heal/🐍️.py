@@ -47,6 +47,16 @@ def await_decide(v):
     if lease<=0:return {"action":"build","reason":"abandoned"}
     if spare<=0:return {"action":"build","reason":"waited"}
     return {"action":"wait","waitMs":max(1,min(lease,bound,spare,policy["waitPollMilliseconds"])),"number":latest["number"]}
+def resume(v):
+    f=v["flight"];latest=v["latest"]
+    flight="none" if f is None else "ended" if f["ended"] else "moved" if f["set"]!=v["set"] else "resume"
+    own=latest is not None and latest["origin"]==v["origin"] and not latest["ended"]
+    return {"flight":flight,"abandon":latest["number"] if own and not(flight=="resume" and f["number"]==latest["number"]) else None}
+def outcome(v):
+    r=v["run"]
+    if r["exit"]==0 and v["compatible"]:return {"state":"published","cause":None}
+    if r["cancelled"]:return {"state":"cancelled","cause":"compatible"}
+    return {"state":"failed","cause":"timedOut" if r["timedOut"] else "noCommand" if r["spawnFailed"] else "noPublication" if r["exit"]==0 else "lines"}
 print(json.dumps({
  "sets":[sets(v["contracts"]) for v in vectors["sets"]],
  "ranks":[rank(v["set"],v["origin"]) for v in vectors["ranks"]],
@@ -55,5 +65,7 @@ print(json.dumps({
  "needSinces":[need_since(v) for v in vectors["needSinces"]],
  "views":[view(v["records"]) for v in vectors["views"]],
  "awaits":[await_decide(v) for v in vectors["awaits"]],
+ "resumes":[resume(v) for v in vectors["resumes"]],
+ "outcomes":[outcome(v) for v in vectors["outcomes"]],
  "decisions":[decide({**v,"rank":v["rank"] if "rank" in v else rank(v["set"],v["origin"])}) for v in vectors["decisions"]],
 },ensure_ascii=False))

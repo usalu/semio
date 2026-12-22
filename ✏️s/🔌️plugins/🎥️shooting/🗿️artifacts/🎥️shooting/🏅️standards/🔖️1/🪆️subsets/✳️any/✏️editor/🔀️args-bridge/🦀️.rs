@@ -122,7 +122,7 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Shoo
         "setActiveShotLabel" => ShootingCommand::SetActiveShotLabel(decode(action, with_text_value(plain()))?),
         "setActiveShotFormat" => ShootingCommand::SetActiveShotFormat(decode(action, with_text_value(plain()))?),
         "setActiveShotShape" => ShootingCommand::SetActiveShotShape(decode(action, with_text_value(plain()))?),
-        "patchShots" => ShootingCommand::PatchShots(decode(action, with_text_value(fold(args, SHOT_IDS, &[])))?),
+        "patchShots" => ShootingCommand::PatchShots(decode(action, with_text_value(fold(args, &[SHOT_IDS, PRESSED].concat(), &[])))?),
         "patchAssets" => ShootingCommand::PatchAssets(decode(action, with_text_value(fold(args, IDS, &[])))?),
         "addShot" => ShootingCommand::AddShot(decode(action, fold(args, &[], &[("format", text("png")), ("shape", text("rectangle"))]))?),
         "addAsset" => ShootingCommand::AddAsset(decode(action, fold(args, &[], &[("format", text("glb"))]))?),

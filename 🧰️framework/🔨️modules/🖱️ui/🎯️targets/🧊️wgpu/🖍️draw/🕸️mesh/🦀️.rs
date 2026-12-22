@@ -47,6 +47,15 @@ pub struct World3dGlobals {
 }
 
 impl World3dGlobals {
+    /// 🎲️ Shifts the projected image by a clip-space offset.
+    pub fn jittered(mut self, [x, y]: [f32; 2]) -> Self {
+        for column in self.view_proj.chunks_exact_mut(4) {
+            column[0] += x * column[3];
+            column[1] += y * column[3];
+        }
+        self
+    }
+
     pub fn from_pass(pass: &ScenePass3d) -> Self {
         Self {
             view_proj: pass.view_proj,
@@ -59,7 +68,7 @@ impl World3dGlobals {
             material_emissive: [pass.neutral_material.emissive[0], pass.neutral_material.emissive[1], pass.neutral_material.emissive[2], 0.0],
             shadow: [
                 if pass.shadow.enabled { 1.0 } else { 0.0 },
-                if pass.render_profile == SceneRenderProfile3d::SvgFlatLit { 1.0 } else { 0.0 },
+                if pass.render_profile == SceneRenderProfile3d::NeutralFlatLit { 1.0 } else { 0.0 },
                 0.0,
                 1.0,
             ],

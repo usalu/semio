@@ -22,7 +22,7 @@ test("optional refresh only starts for idle guarded status work",()=>{
    expect(Boolean((command.get(JSON.stringify(tokens)) as {allowed:number}).allowed),row.argv.join(" ")).toBe(row.eligible);
    expect(backgroundRefreshCommandV1(row.argv),row.argv.join(" ")).toBe(row.eligible);
   }
-  const diagnostic=db.query("SELECT ?1='sealed' AND ((?2='tools' AND ?3='exec' AND ?4) OR (?2='fleet' AND ?3 IN ('status','why-not-ready'))) AS stored");
+  const diagnostic=db.query("SELECT ?1='sealed' AND ((?2='tools' AND ?3='exec' AND ?4) OR (?2='fleet' AND ?3 IN ('status','why-not-ready')) OR (?2='tools' AND ?3 IN ('setup','verify')) OR ?2='doctor') AS stored");
   for(const row of cases.diagnostics){
    expect(Boolean((diagnostic.get(row.mode,row.verb,row.operation,Number(row.light)) as {stored:number}).stored)).toBe(row.stored);
    expect(diagnosticStoredOnlyV1(row.argv,row.mode as never),row.argv.join(" ")).toBe(row.stored);

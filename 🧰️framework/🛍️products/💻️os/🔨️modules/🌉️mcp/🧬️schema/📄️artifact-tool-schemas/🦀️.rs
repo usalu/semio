@@ -36,10 +36,16 @@ pub struct SnapshotContentStamp {
 }
 
 /// 🔏️ Hashes the framed pair in bounded chunks, stopping when its caller withdraws the request.
-pub fn snapshot_content_stamp(artifact_id: &str, pack: &[u8], spr: &[u8], mut cancelled: impl FnMut() -> bool) -> Option<SnapshotContentStamp> {
+pub fn snapshot_content_stamp(artifact_id: &str, pack: &[u8], spr: &[u8], cancelled: impl FnMut() -> bool) -> Option<SnapshotContentStamp> {
+    composition_content_stamp(artifact_id, pack, spr, &[], cancelled)
+}
+
+/// 🪆️ The stamp of a composed document: the framed pair followed by every owned member's key and pack, so a change in a member
+/// changes the stamp. A document without members stamps exactly as its pair.
+pub fn composition_content_stamp(artifact_id: &str, pack: &[u8], spr: &[u8], children: &[(String, Vec<u8>)], mut cancelled: impl FnMut() -> bool) -> Option<SnapshotContentStamp> {
     let mut hash = framework_hash::Sha256::new();
     hash.update(b"semio.mcp.snapshot-content/v1\0");
-    for part in [pack, spr] {
+    for part in [pack, spr].into_iter().chain(children.iter().flat_map(|(name, bytes)| [name.as_bytes(), bytes.as_slice()])) {
         if cancelled() { return None; }
         hash.update(&(part.len() as u64).to_be_bytes());
         for chunk in part.chunks(65536) {
@@ -211,6 +217,25 @@ pub fn artifact_export_output_schema() -> serde_json::Value {
 #[cfg(test)]
 mod snapshot_content_laws {
     use super::*;
+
+    /// 🪆️ The fixture digests were computed independently with Python's `hashlib`.
+    #[test]
+    fn member_digests_follow_fixture_and_each_change_is_visible() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("snapshot-composition-cases.json")).unwrap();
+        let pack: Vec<u8> = serde_json::from_value(fixture["pack"].clone()).unwrap();
+        let spr: Vec<u8> = serde_json::from_value(fixture["spr"].clone()).unwrap();
+        let artifact_id = fixture["artifactId"].as_str().unwrap();
+        let mut seen = std::collections::BTreeSet::new();
+        for case in fixture["cases"].as_array().unwrap() {
+            let children: Vec<(String, Vec<u8>)> = serde_json::from_value(case["children"].clone()).unwrap();
+            let stamp = composition_content_stamp(artifact_id, &pack, &spr, &children, || false).unwrap();
+            assert_eq!(stamp.content_sha256, case["digest"].as_str().unwrap(), "{}", case["name"]);
+            if children.is_empty() {
+                assert_eq!(Some(&stamp), snapshot_content_stamp(artifact_id, &pack, &spr, || false).as_ref());
+            }
+            assert!(seen.insert(stamp.content_sha256), "{}", case["name"]);
+        }
+    }
 
     #[test]
     fn framed_digest_and_cancellation_follow_fixture() {

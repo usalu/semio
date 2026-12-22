@@ -212,8 +212,53 @@ for case in FIXTURE["ringVerdicts"]:
     check(("hold" if held else "apply")==case["verdict"],"ring: "+case["name"])
 
 for case in FIXTURE["keptClashes"]:
-    verdict="merge" if case["merge"]=="clean" else ("head-stays" if case["older"] and case["olderPolicy"]=="head-stays" else "on-top")
+    if case["applied"]=="same": verdict="unchanged"
+    elif case["applied"]=="differs" and case["known"]=="ahead": verdict="replay"
+    elif case["applied"]=="differs" and case["known"]=="behind": verdict="burst" if case["burst"] else "on-top"
+    elif case["merge"]=="clean": verdict="merge"
+    else: verdict="head-stays" if case["applied"]=="none" and case["older"] and case["olderPolicy"]=="head-stays" else "on-top"
     check(verdict==case["verdict"],"kept clash: "+case["name"])
+
+POLICY=SCHEMA["definitions"]["KeptClashPolicy"]["const"]
+for case in FIXTURE["keptBursts"]:
+    stamps=case["stampsMs"];window=POLICY["burstWindowSeconds"]*1000
+    eligible=[any(anchor<=stamp<=anchor+window and sum(1 for other in stamps if anchor<=other<=anchor+window)>=POLICY["burstFiles"] for anchor in stamps) for stamp in stamps]
+    held=[False]*len(stamps)
+    seen=set()
+    for start in range(len(stamps)):
+        if not eligible[start] or start in seen: continue
+        chain={start};grow=True
+        while grow:
+            grow=False
+            for other in range(len(stamps)):
+                if eligible[other] and other not in chain and any(abs(stamps[other]-stamps[member])<=window for member in chain): chain.add(other);grow=True
+        seen|=chain
+        if not all(case["reapplied"][member] for member in chain):
+            for member in chain: held[member]=True
+    own=case.get("own",[False]*len(stamps))
+    held=[flag and not own[index] for index,flag in enumerate(held)]
+    check(held==case["members"],"kept burst: "+case["name"])
+
+for case in FIXTURE["putBases"]:
+    if case["head"]=="none" or case["baseGiven"] or case["sameContent"]: verdict="keep"
+    elif case["head"]=="put": verdict="head" if (case["keptRow"] or case["headOwn"]) else "hold"
+    else: verdict="deleted" if case["sawDelete"] else "hold"
+    check(verdict==case["verdict"],"put base: "+case["name"])
+
+for case in FIXTURE["runContinuities"]:
+    seen=case["seenMs"]
+    check((seen is not None and seen>=case["watchingSinceMs"] and (case["jumpMs"] is None or seen>=case["jumpMs"]))==case["continuous"],"run continuity: "+case["name"])
+
+for case in FIXTURE["keptReapplies"]:
+    puts=sorted((row["hlc"],row["sha256"]) for row in case["journal"] if row["sha256"] is not None)
+    answer=False
+    if puts:
+        own=[sha for hlc,sha in puts if hlc.split("-",2)[2]==case["origin"]]
+        head=puts[-1][1]
+        older=[sha for hlc,sha in puts if sha!=head]
+        answer=(bool(own) and own[-1]==case["sha256"]) or (case["mode"]=="own-or-previous" and bool(older) and older[-1]==case["sha256"])
+    check(answer==case["reapplied"],"kept reapply: "+case["name"])
+check(POLICY["reapplyMode"]=="own-only","reapply policy is own-only")
 
 for case in FIXTURE["replays"]:
     if case["base"] is not None: verdict="publish"
@@ -269,7 +314,7 @@ for case in FIXTURE["gitBlobs"]:
     data=case["text"].encode("utf8")
     check(hashlib.sha1(b"blob %d\0"%len(data)+data).hexdigest()==case["blob"],"git blob sha1: "+case["name"])
     if GIT is not None:
-        named=subprocess.run([GIT,"hash-object","--no-filters","--stdin"],input=data,capture_output=True,check=True).stdout.decode().strip()
+        named=subprocess.run([GIT,"-c","core.fsmonitor=false","hash-object","--no-filters","--stdin"],input=data,capture_output=True,check=True).stdout.decode().strip()
         check(named==case["blob"],"git blob hash-object: "+case["name"])
 for case in FIXTURE["ancestorPuts"]:
     committed=case["blob"] in set(case["ancestors"])
@@ -489,6 +534,6 @@ for case in FIXTURE["eventDaemons"]:
         check(((known[0] if known else None),restarted)==(step["pid"],step["restarted"]),"event daemon %s step %d"%(case["name"],index))
 
 for message in failures: print("MISMATCH",message)
-total=len(FIXTURE["keptClashes"])+len(FIXTURE["replays"])+len(FIXTURE["keptEdits"])+len(FIXTURE["fileBeforeApplies"])+len(FIXTURE["contentFirstSeen"])+len(FIXTURE["publishBases"])+len(FIXTURE["blindPuts"])+len(FIXTURE["staleWriters"])+len(FIXTURE["paths"])+len(FIXTURE["hints"])+len(FIXTURE["hooks"])+len(FIXTURE["percentiles"])+len(FIXTURE["delays"])+len(FIXTURE["latencies"])+len(FIXTURE["hotSets"])+len(FIXTURE["heldPuts"])+len(FIXTURE["publishGates"])+len(FIXTURE["tierClocks"])+len(FIXTURE["scanOrders"])+len(FIXTURE["cursorTexts"])+len(FIXTURE["recentDirectories"])+len(FIXTURE["eventSources"])+len(FIXTURE["eventDaemons"])+len(FIXTURE["echoReverts"])+len(FIXTURE["gitBlobs"])+len(FIXTURE["ancestorPuts"])+len(FIXTURE["baseGuards"])+len(FIXTURE["setVerdicts"])+len(FIXTURE["setPlans"])+len(FIXTURE["lineageRelations"])+len(FIXTURE["incomingFates"])+len(FIXTURE["unprovenReverts"])+len(FIXTURE["unpublishedEdits"])+len(FIXTURE["setGateRecords"])
+total=len(FIXTURE["keptClashes"])+len(FIXTURE["keptBursts"])+len(FIXTURE["keptReapplies"])+len(FIXTURE["runContinuities"])+len(FIXTURE["putBases"])+len(FIXTURE["replays"])+len(FIXTURE["keptEdits"])+len(FIXTURE["fileBeforeApplies"])+len(FIXTURE["contentFirstSeen"])+len(FIXTURE["publishBases"])+len(FIXTURE["blindPuts"])+len(FIXTURE["staleWriters"])+len(FIXTURE["paths"])+len(FIXTURE["hints"])+len(FIXTURE["hooks"])+len(FIXTURE["percentiles"])+len(FIXTURE["delays"])+len(FIXTURE["latencies"])+len(FIXTURE["hotSets"])+len(FIXTURE["heldPuts"])+len(FIXTURE["publishGates"])+len(FIXTURE["tierClocks"])+len(FIXTURE["scanOrders"])+len(FIXTURE["cursorTexts"])+len(FIXTURE["recentDirectories"])+len(FIXTURE["eventSources"])+len(FIXTURE["eventDaemons"])+len(FIXTURE["echoReverts"])+len(FIXTURE["gitBlobs"])+len(FIXTURE["ancestorPuts"])+len(FIXTURE["baseGuards"])+len(FIXTURE["setVerdicts"])+len(FIXTURE["setPlans"])+len(FIXTURE["lineageRelations"])+len(FIXTURE["incomingFates"])+len(FIXTURE["unprovenReverts"])+len(FIXTURE["unpublishedEdits"])+len(FIXTURE["setGateRecords"])
 print("%d vectors, %d mismatches"%(total,len(failures)))
 sys.exit(1 if failures else 0)

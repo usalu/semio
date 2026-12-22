@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""🐍️ Independent oracle of the shared worktree service entry rules. It shares no code with `../🟦️.ts` or `../🟨️.mjs`: it reads the same language-agnostic fixture, recomputes the install directory of every operating system, the sha256 vectors with hashlib, the update decision of every case from the rules (never a downgrade, a damaged installation is repaired, a failing self-test refuses), the static import rule of the trampoline guard, and the installed manifest of the boot program files with hashlib; it validates the fixture with the third-party `jsonschema` library when it is installed.
+"""🐍️ Independent oracle of the shared worktree service entry rules. It shares no code with `../🟦️.ts` or `../🟨️.mjs`: it reads the same language-agnostic fixture, recomputes the install directory of every operating system, the sha256 vectors with hashlib, the update decision of every case from the rules (never a downgrade, a damaged installation is repaired, a failing self-test refuses), the static import rule of the trampoline guard, and the installed manifest of the boot program files with hashlib, the start watch verdict of the shim and its policy defaults; it validates the fixture with the third-party `jsonschema` library when it is installed.
 usage: 🐍️.py            exit 0 when every vector agrees, 1 on any mismatch
 Python 3.9 compatible (no match statements)."""
 import hashlib,json,os,re,sys
@@ -78,6 +78,16 @@ for case in FIXTURE["deadRecovery"]:
 policy=SCHEMA["definitions"]["BootChannel"]["const"]
 check(policy["maximumAttempts"]==5 and policy["backoffMilliseconds"]==60000 and policy["backoffMaximumMilliseconds"]==3600000,"channel policy")
 for code,row in policy["messages"].items(): check(bool(row["en"]) and bool(row["de"]),"channel message "+code)
+WATCH=SCHEMA["definitions"]["StartWatch"]["const"]
+def start_verdict(case):
+    if case["darwin"] and case["protected"]: return "consent-pending"
+    return "start-hung" if case["hangs"]>=WATCH["hangLimit"] else "retry"
+for case in FIXTURE["startWatch"]: check(start_verdict(case)==case["expected"],"start watch "+case["name"])
+check(WATCH["consentRecheckSeconds"]<WATCH["hungRecheckSeconds"],"a granted consent is looked at sooner than a hung start")
+SHIM=open(os.path.join(ENTRY,"🐚️.sh"),encoding="utf8").read()
+for variable,key in (("SEMIO_BOOT_WATCHDOG_SECONDS","watchdogSeconds"),("SEMIO_BOOT_CONSENT_RECHECK_SECONDS","consentRecheckSeconds"),("SEMIO_BOOT_HUNG_RECHECK_SECONDS","hungRecheckSeconds"),("SEMIO_BOOT_HANG_LIMIT","hangLimit")):
+    defaults=set(re.findall(r"\$\{"+variable+r":-(\d+)\}",SHIM))
+    check(defaults=={str(WATCH[key])},"the shim default of %s is the start watch policy %s"%(variable,key))
 boot=open(os.path.join(ENTRY,[n for n in os.listdir(ENTRY) if n.endswith(".mjs")][0]),encoding="utf8").read()
 check("retired" not in boot.split("export async function bootChannelV1")[1].split("\nconst restartFile")[0],"the boot channel names retired.json")
 
@@ -92,7 +102,10 @@ manifest={"boot"+os.path.splitext(n)[1]:{"sha256":hashlib.sha256(open(os.path.jo
 reader=os.path.normpath(os.path.join(ENTRY,*policy["readerSource"].split("/")))
 check(os.path.isfile(reader),"the statfs reader of the policy exists")
 manifest[policy["readerFile"]]={"sha256":hashlib.sha256(open(reader,"rb").read()).hexdigest(),"bytes":os.path.getsize(reader)}
-check(set(manifest)=={"boot.mjs","boot.sh","boot.ps1",policy["readerFile"]},"installed names")
+closure=os.path.normpath(os.path.join(ENTRY,*policy["closureSource"].split("/")))
+check(os.path.isfile(closure),"the gate closure of the policy exists")
+manifest[policy["closureFile"]]={"sha256":hashlib.sha256(open(closure,"rb").read()).hexdigest(),"bytes":os.path.getsize(closure)}
+check(set(manifest)=={"boot.mjs","boot.sh","boot.ps1",policy["readerFile"],policy["closureFile"]},"installed names")
 check(set(SCHEMA["definitions"]["EntryManifest"]["properties"]["files"]["required"])==set(manifest),"the manifest schema requires the installed files")
 check(all(re.fullmatch("[0-9a-f]{64}",v["sha256"]) for v in manifest.values()),"manifest hashes")
 

@@ -19,12 +19,35 @@ pub struct GuestInferenceSource {
 #[derive(Default)]
 pub struct RetainedGuestInferences {
     entries: Mutex<HashMap<(String, String, String), (GuestInferenceSource, serde_json::Value)>>,
+    running: Mutex<HashMap<(String, String, String), (String, Option<SnapshotContentStamp>)>>,
 }
 
 impl RetainedGuestInferences {
     /// 📌️ Whether the workspace has a candidate worth reading the current document for.
     pub fn has_candidate(&self, artifact_id: &str, service_id: &str, plugin_id: &str) -> bool {
         self.entries.lock().unwrap_or_else(PoisonError::into_inner).contains_key(&(artifact_id.to_owned(), service_id.to_owned(), plugin_id.to_owned()))
+    }
+
+    /// 🏃️ Records the job computing the result of one artifact, service and plugin.
+    pub fn start_running(&self, key: (String, String, String), job_id: &str) {
+        self.running.lock().unwrap_or_else(PoisonError::into_inner).insert(key, (job_id.to_owned(), None));
+    }
+
+    /// 👁️ Records which content the running job reads, once it has bound the document.
+    pub fn observe_running(&self, job_id: &str, snapshot: &SnapshotContentStamp) {
+        for (running, observed) in self.running.lock().unwrap_or_else(PoisonError::into_inner).values_mut() {
+            if running == job_id { *observed = Some(snapshot.clone()); }
+        }
+    }
+
+    /// 🤝️ The job already computing this result and the content it reads, if it has bound any yet.
+    pub fn running(&self, artifact_id: &str, service_id: &str, plugin_id: &str) -> Option<(String, Option<SnapshotContentStamp>)> {
+        self.running.lock().unwrap_or_else(PoisonError::into_inner).get(&(artifact_id.to_owned(), service_id.to_owned(), plugin_id.to_owned())).cloned()
+    }
+
+    /// 🧹️ Forgets a job that is no longer running.
+    pub fn finish_running(&self, job_id: &str) {
+        self.running.lock().unwrap_or_else(PoisonError::into_inner).retain(|_, (running, _)| running != job_id);
     }
 
     /// 🌱️ Publishes a winning worker completion under the same lock a reader observes.

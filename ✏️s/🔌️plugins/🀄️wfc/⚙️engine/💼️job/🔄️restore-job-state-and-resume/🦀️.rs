@@ -19,6 +19,7 @@ pub(super) enum RestoreStage {
     Trail,
     Decisions,
     Observed,
+    Scope,
     Verify,
     Rebuild,
     Complete,
@@ -45,6 +46,8 @@ pub(super) struct RestoreHeader {
     pub(super) trail_count: usize,
     pub(super) decision_count: usize,
     pub(super) observed_count: usize,
+    pub(super) scoped: bool,
+    pub(super) scope_count: usize,
 }
 
 #[derive(semio_framework_value_derive::ToValue)]
@@ -72,6 +75,7 @@ pub struct WfcRestore<T> {
     pub(super) trail: Vec<Removal>,
     pub(super) decisions: Vec<Decision>,
     pub(super) observed: Vec<(NodeId, PatternId)>,
+    pub(super) scope: Vec<NodeId>,
     pub(super) domain_cursor: usize,
     pattern_cursor: usize,
     pub(super) count: u32,
@@ -105,6 +109,7 @@ pub struct WfcRestoreStorage<T: RetireOwned> {
     trail: Vec<Removal>,
     decisions: Vec<Decision>,
     observed: Vec<(NodeId, PatternId)>,
+    scope: Vec<NodeId>,
     domain_counts: Vec<u32>,
     weight_sums: Vec<f64>,
     weighted_log_sums: Vec<f64>,
@@ -134,6 +139,7 @@ impl<T: RetireOwned> RetireOwned for WfcRestore<T> {
             trail:self.trail,
             decisions:self.decisions,
             observed:self.observed,
+            scope:self.scope,
             domain_counts:self.domain_counts,
             weight_sums:self.weight_sums,
             weighted_log_sums:self.weighted_log_sums,
@@ -174,6 +180,7 @@ impl<T: Topology + Clone> WfcRestore<T> {
             trail: Vec::new(),
             decisions: Vec::new(),
             observed: Vec::new(),
+            scope: Vec::new(),
             domain_cursor: 0,
             pattern_cursor: 0,
             count: 0,
@@ -240,10 +247,12 @@ impl<T: Topology + Clone> WfcRestore<T> {
         let trail_count = usize::try_from(self.u64()?).map_err(|_| "wfc-checkpoint-capacity")?;
         let decision_count = usize::try_from(self.u64()?).map_err(|_| "wfc-checkpoint-capacity")?;
         let observed_count = usize::try_from(self.u64()?).map_err(|_| "wfc-checkpoint-capacity")?;
+        let scope_field = usize::try_from(self.u64()?).map_err(|_| "wfc-checkpoint-capacity")?;
+        let (scoped, scope_count) = (scope_field != 0, scope_field.saturating_sub(1));
         if self.cursor != CHECKPOINT_FIXED_HEADER_BYTES {
             return Err("wfc-checkpoint-header-size-mismatch".into());
         }
-        let expected_bytes = CheckpointCounts { domain_count, pattern_count, trail_count, decision_count, observed_count }.checked_bytes().ok_or("wfc-checkpoint-capacity")?;
+        let expected_bytes = CheckpointCounts { domain_count, pattern_count, trail_count, decision_count, observed_count, scope_count }.checked_bytes().ok_or("wfc-checkpoint-capacity")?;
         let model = self.model.as_ref().ok_or("wfc-checkpoint-restore-consumed")?;
         let topology = self.topology.as_ref().ok_or("wfc-checkpoint-restore-consumed")?;
         let operation_matches = operation_id == self.operation.operation.0 && base_revision == self.operation.base_revision.0 && generation == self.operation.generation.0 && operation_seed == self.operation.seed;
@@ -253,6 +262,7 @@ impl<T: Topology + Clone> WfcRestore<T> {
             || domain_count != topology_nodes
             || pattern_count != model.pattern_count()
             || observed_count as u64 != observations
+            || scope_count > domain_count
             || expected_bytes != self.bytes.len()
             || attempt >= self.config.max_attempts.max(1)
         {
@@ -279,6 +289,8 @@ impl<T: Topology + Clone> WfcRestore<T> {
             trail_count,
             decision_count,
             observed_count,
+            scoped,
+            scope_count,
         });
         self.stage = RestoreStage::Domains;
         Ok(())
@@ -333,7 +345,7 @@ impl<T: Topology + Clone> WfcRestore<T> {
             }
             RestoreStage::Observed => {
                 if self.observed.len() == header.observed_count {
-                    self.stage = RestoreStage::Verify;
+                    self.stage = RestoreStage::Scope;
                 } else {
                     let node = NodeId(self.u32()?);
                     let pattern = PatternId(self.u32()?);
@@ -341,6 +353,17 @@ impl<T: Topology + Clone> WfcRestore<T> {
                         return Err("wfc-checkpoint-observation-out-of-range".into());
                     }
                     self.observed.push((node, pattern));
+                }
+            }
+            RestoreStage::Scope => {
+                if self.scope.len() == header.scope_count {
+                    self.stage = RestoreStage::Verify;
+                } else {
+                    let node = NodeId(self.u32()?);
+                    if node.index() >= header.domain_count || self.scope.last().is_some_and(|last| *last >= node) {
+                        return Err("wfc-checkpoint-scope-invalid".into());
+                    }
+                    self.scope.push(node);
                 }
             }
             RestoreStage::Verify => {
@@ -358,7 +381,8 @@ impl<T: Topology + Clone> WfcRestore<T> {
     fn rebuild_one(&mut self) -> Result<(), String> {
         let header = self.header.as_ref().ok_or("wfc-checkpoint-header-missing")?;
         if self.domain_cursor == header.domain_count {
-            if header.terminal && self.singleton_count != header.domain_count {
+            let decided = if header.scoped { self.scope.iter().all(|node| self.domain_counts[node.index()] == 1) } else { self.singleton_count == header.domain_count };
+            if header.terminal && !decided {
                 return Err("wfc-checkpoint-terminal-incomplete".into());
             }
             self.stage = RestoreStage::Complete;
@@ -380,7 +404,7 @@ impl<T: Topology + Clone> WfcRestore<T> {
         self.weighted_log_sums.push(self.weighted_log_sum);
         self.singleton_count += usize::from(self.count == 1);
         self.empty_count += usize::from(self.count == 0);
-        if self.count > 1 {
+        if self.count > 1 && (!header.scoped || self.scope.binary_search(&NodeId::from_index(self.domain_cursor)).is_ok()) {
             let key = heuristics::key(self.config.heuristic, self.count, heuristics::shannon_entropy(self.weight_sum, self.weighted_log_sum));
             self.entropy_heap.push(EntropyEntry { entropy_bits: key.to_bits(), node: NodeId::from_index(self.domain_cursor), revision: 0 });
         }
@@ -397,7 +421,7 @@ impl<T: Topology + Clone> WfcRestore<T> {
     pub(super) fn finish(&mut self) -> Result<(), String> {
         let header = self.header.take().ok_or("wfc-checkpoint-header-missing")?;
         let (model, topology) = self.model.take().zip(self.topology.take()).ok_or("wfc-checkpoint-restore-consumed")?;
-        let state = WfcState {
+        let mut state = WfcState {
             operation_id: header.operation_id,
             base_revision: header.base_revision,
             generation: header.generation,
@@ -439,7 +463,14 @@ impl<T: Topology + Clone> WfcRestore<T> {
             restarting: false,
             failure: None,
             observed: std::mem::take(&mut self.observed),
+            scoped: false,
+            scope: Vec::new(),
+            scope_marks: Vec::new(),
+            scope_open: 0,
         };
+        if header.scoped {
+            state.assign_scope(std::mem::take(&mut self.scope));
+        }
         self.restored = Some(WfcJob {
             operation: self.operation,
             model,
@@ -476,6 +507,7 @@ impl<T: Topology + Clone> WfcRestore<T> {
             RestoreStage::Trail => (self.trail.len(), header.trail_count),
             RestoreStage::Decisions => (self.decisions.len(), header.decision_count),
             RestoreStage::Observed => (self.observed.len(), header.observed_count),
+            RestoreStage::Scope => (self.scope.len(), header.scope_count),
             RestoreStage::Verify => (0, 1),
             RestoreStage::Rebuild => (self.domain_cursor, header.domain_count),
             RestoreStage::Complete => (1, 1),

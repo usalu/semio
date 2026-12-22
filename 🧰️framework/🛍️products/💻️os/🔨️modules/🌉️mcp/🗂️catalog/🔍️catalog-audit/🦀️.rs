@@ -50,11 +50,6 @@ pub const GESTURE_ROUTE_WORDS: &[&str] = &[
 /// removed member) live outside the document history entirely.
 pub const DESTRUCTIVE_VERB_WORDS: &[&str] = &["delete", "remove", "clear", "discard", "purge", "wipe", "erase", "truncate", "reset", "replace", "overwrite"];
 
-/// 📄️ Verb-id word runs that NAME a replacement of the whole document by supplied or example content.
-/// Only a `Mutation` replaces the document — a shell verb of the same name navigates elsewhere — so
-/// this lexicon is asked of mutations alone.
-pub const DOCUMENT_REPLACE_WORDS: &[&str] = &["setactiveexample", "setfixturejson", "setspecjson", "setsnapshot", "commitdocument", "loaddocument", "setdocument"];
-
 /// 💾️ Verb-id word runs that NAME a write to a path the user owns — an export, a download, a save.
 /// Such a verb creates or overwrites a file outside the artifact's own history, so no undo reaches it;
 /// published to an agent it must ask first. Asked of shell verbs and of palette view verbs (a
@@ -103,8 +98,7 @@ fn matching_lexicon_word(id: &str, lexicon: &[&'static str]) -> Option<&'static 
 /// 🛡️ Derives a conservative agent-facing policy without changing the source declaration.
 pub(super) fn effective_policy(id: &str, audience: manifest::CapabilityAudience, declared: bool, kind: manifest::ActionKind, effects: &manifest::CapabilityEffects, policy: &manifest::CapabilityPolicy) -> (manifest::CapabilityAudience, manifest::CapabilityEffects, manifest::CapabilityPolicy) {
     let audience = if !declared && audience == manifest::CapabilityAudience::Agent && matching_lexicon_word(id, GESTURE_ROUTE_WORDS).is_some() { manifest::CapabilityAudience::Input } else { audience };
-    let inferred = (kind == manifest::ActionKind::Mutation && matching_lexicon_word(id, DOCUMENT_REPLACE_WORDS).is_some())
-        || (matches!(kind, manifest::ActionKind::Mutation | manifest::ActionKind::Shell) && matching_lexicon_word(id, DESTRUCTIVE_VERB_WORDS).is_some())
+    let inferred = (matches!(kind, manifest::ActionKind::Mutation | manifest::ActionKind::Shell) && matching_lexicon_word(id, DESTRUCTIVE_VERB_WORDS).is_some())
         || (matches!(kind, manifest::ActionKind::Shell | manifest::ActionKind::View) && matching_lexicon_word(id, USER_PATH_WRITE_WORDS).is_some());
     let mut effects = effects.clone();
     let mut policy = policy.clone();
@@ -167,9 +161,8 @@ fn audit_declaration(capability_id: String, verb_id: &str, audience: manifest::C
     if destructive {
         return;
     }
-    let replaces_document = if kind == manifest::ActionKind::Mutation { matching_lexicon_word(verb_id, DOCUMENT_REPLACE_WORDS) } else { None };
     let discards = if matches!(kind, manifest::ActionKind::Mutation | manifest::ActionKind::Shell) { matching_lexicon_word(verb_id, DESTRUCTIVE_VERB_WORDS) } else { None };
-    if let Some(matched) = replaces_document.or(discards) {
+    if let Some(matched) = discards {
         findings.push(CatalogAuditFinding::UnmarkedDestructiveVerb { capability_id, matched });
         return;
     }

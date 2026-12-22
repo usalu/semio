@@ -87,6 +87,17 @@
         "y": { "type": "integer", "minimum": 0 },
         "color": { "type": "integer", "minimum": 0, "maximum": 255 }
       }
+    },
+    "BitmapRestrictedPixel": {
+      "title": "BitmapRestrictedPixel",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "color"],
+      "properties": {
+        "x": { "type": "integer", "minimum": 0 },
+        "y": { "type": "integer", "minimum": 0 },
+        "color": { "type": "integer", "minimum": 0, "maximum": 255 }
+      }
     }
   },
   "properties": {
@@ -96,6 +107,7 @@
     "input": { "$ref": "#/definitions/BitmapInput", "x-semio-state": "artifact" },
     "output": { "$ref": "#/definitions/BitmapOutputSpec", "x-semio-state": "artifact" },
     "model": { "$ref": "#/definitions/BitmapOverlappingModel", "x-semio-state": "artifact" },
-    "pinned": { "type": "array", "items": { "$ref": "#/definitions/BitmapPinnedPixel" }, "x-semio-state": "artifact" }
+    "pinned": { "type": "array", "items": { "$ref": "#/definitions/BitmapPinnedPixel" }, "x-semio-state": "artifact" },
+    "restricted": { "type": "array", "items": { "$ref": "#/definitions/BitmapRestrictedPixel" }, "x-semio-state": "artifact" }
   }
 }

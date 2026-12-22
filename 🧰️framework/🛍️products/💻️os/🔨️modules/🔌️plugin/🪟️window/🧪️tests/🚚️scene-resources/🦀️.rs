@@ -12,7 +12,7 @@ fn scene_pages_are_bounded_segmented_and_requested_by_revision() {
     let source = format!("{}{}", "x".repeat(fixture["prefixBytes"].as_u64().unwrap() as usize), fixture["suffix"].as_str().unwrap());
     let scene = semio_ui_scene::World3dScene::base("{}".into(), source.clone(), "[]".into(), "{}".into());
     let requests = WindowResourceRequests { window_id: "window", body_key: "body", requests: &[] };
-    let surface = scene_surface_with_resources("scene", SurfaceKind::World3d, &scene, "Scene", None, &requests).unwrap();
+    let surface = scene_surface_with_resources("scene", SurfaceKind::World3d, scene.clone(), "Scene", None, &requests).unwrap();
     assert!(nodes(&surface) <= TREE_WINDOW_BODY_NODE_BUDGET);
     for key in ["framework.scene.world3d.instances", "framework.scene.world3d.selection"] {
         let small = surface.children.iter().find(|node| node.key.as_str() == key).unwrap();
@@ -31,7 +31,7 @@ fn scene_pages_are_bounded_segmented_and_requested_by_revision() {
     assert!(lane.children[1].children.is_empty());
     assert_eq!(first.resource.bytes as usize + second.resource.bytes as usize, source.len());
     let requested = semio_framework::TreeWindowRequest { body_key: "body".into(), node_key: second.resource.request_key(), open: None, offset: 1, rows: 1 };
-    let selected = scene_surface_with_resources("scene", SurfaceKind::World3d, &scene, "Scene", None, &WindowResourceRequests { window_id: "window", body_key: "body", requests: &[requested] }).unwrap();
+    let selected = scene_surface_with_resources("scene", SurfaceKind::World3d, scene.clone(), "Scene", None, &WindowResourceRequests { window_id: "window", body_key: "body", requests: &[requested] }).unwrap();
     let lane = selected.children.iter().find(|node| node.key.as_str() == "framework.scene.world3d.meshes").unwrap();
     assert!(lane.children[0].children.is_empty());
     assert!(!lane.children[1].children.is_empty());
@@ -41,7 +41,7 @@ fn scene_pages_are_bounded_segmented_and_requested_by_revision() {
         let mut reader = window_resource::WindowResourceReader::new(resource);
         while let Some(index) = reader.next() {
             let request = semio_framework::TreeWindowRequest { body_key: "body".into(), node_key: resource.request_key(), open: None, offset: index, rows: 1 };
-            let page_surface = scene_surface_with_resources("scene", SurfaceKind::World3d, &scene, "Scene", None, &WindowResourceRequests { window_id: "window", body_key: "body", requests: &[request] }).unwrap();
+            let page_surface = scene_surface_with_resources("scene", SurfaceKind::World3d, scene.clone(), "Scene", None, &WindowResourceRequests { window_id: "window", body_key: "body", requests: &[request] }).unwrap();
             let lane = page_surface.children.iter().find(|node| node.key.as_str() == "framework.scene.world3d.meshes").unwrap();
             let page_node = lane.children.iter().find(|node| window_resource::WindowResourcePage::parse(node.key.as_str()).is_some_and(|page| page.resource == resource)).unwrap();
             let mut text = String::new();
@@ -69,7 +69,7 @@ fn medium_scene_lanes_share_one_page_of_inline_credit() {
     assert!(instance_nodes - 2 > page_nodes * law["maximumInlinePageCredits"].as_u64().unwrap() as usize);
     let scene = semio_ui_scene::World3dScene::base("{}".into(), meshes.clone(), instances.clone(), "{}".into());
     let requests = WindowResourceRequests { window_id: "window", body_key: "body", requests: &[] };
-    let first = scene_surface_with_resources("scene", SurfaceKind::World3d, &scene, "Scene", None, &requests).unwrap();
+    let first = scene_surface_with_resources("scene", SurfaceKind::World3d, scene.clone(), "Scene", None, &requests).unwrap();
     assert!(nodes(&first) <= TREE_WINDOW_BODY_NODE_BUDGET);
     let keys = ["framework.scene.world3d.meshes", "framework.scene.world3d.instances"];
     let mut resources = Vec::new();
@@ -84,7 +84,7 @@ fn medium_scene_lanes_share_one_page_of_inline_credit() {
         let mut reader = window_resource::WindowResourceReader::new(resource);
         while let Some(index) = reader.next() {
             let request = semio_framework::TreeWindowRequest { body_key: "body".into(), node_key: resource.request_key(), open: None, offset: index, rows: 1 };
-            let page_surface = scene_surface_with_resources("scene", SurfaceKind::World3d, &scene, "Scene", None, &WindowResourceRequests { window_id: "window", body_key: "body", requests: &[request] }).unwrap();
+            let page_surface = scene_surface_with_resources("scene", SurfaceKind::World3d, scene.clone(), "Scene", None, &WindowResourceRequests { window_id: "window", body_key: "body", requests: &[request] }).unwrap();
             assert!(nodes(&page_surface) <= TREE_WINDOW_BODY_NODE_BUDGET);
             let active = page_surface.children.iter().filter(|lane| keys.contains(&lane.key.as_str())).flat_map(|lane| lane.children.iter()).filter(|marker| !marker.children.is_empty()).count();
             assert_eq!(active, 1);
@@ -106,7 +106,7 @@ fn canvas_layers_reassemble_from_bounded_resource_pages() {
     let source = serde_json::json!([{"type": "text", "text": text}]).to_string();
     let scene = semio_ui_scene::Canvas2dScene::base(12.0, -8.0, 1.5, source.clone());
     let requests = WindowResourceRequests { window_id: "window", body_key: "body", requests: &[] };
-    let surface = scene_surface_with_resources("scene", SurfaceKind::Canvas2d, &scene, "Page", None, &requests).unwrap();
+    let surface = scene_surface_with_resources("scene", SurfaceKind::Canvas2d, scene.clone(), "Page", None, &requests).unwrap();
     assert!(nodes(&surface) <= TREE_WINDOW_BODY_NODE_BUDGET);
     let lane = surface.children.iter().find(|node| node.key.as_str() == "framework.scene.canvas2d.layers").unwrap();
     let resource = window_resource::WindowResourcePage::parse(lane.children[0].key.as_str()).unwrap().resource;
@@ -114,7 +114,7 @@ fn canvas_layers_reassemble_from_bounded_resource_pages() {
     let mut reader = window_resource::WindowResourceReader::new(resource);
     while let Some(index) = reader.next() {
         let request = semio_framework::TreeWindowRequest { body_key: "body".into(), node_key: resource.request_key(), open: None, offset: index, rows: 1 };
-        let surface = scene_surface_with_resources("scene", SurfaceKind::Canvas2d, &scene, "Page", None, &WindowResourceRequests { window_id: "window", body_key: "body", requests: &[request] }).unwrap();
+        let surface = scene_surface_with_resources("scene", SurfaceKind::Canvas2d, scene.clone(), "Page", None, &WindowResourceRequests { window_id: "window", body_key: "body", requests: &[request] }).unwrap();
         assert!(nodes(&surface) <= TREE_WINDOW_BODY_NODE_BUDGET);
         let lane = surface.children.iter().find(|node| node.key.as_str() == "framework.scene.canvas2d.layers").unwrap();
         let marker = &lane.children[0];
@@ -139,17 +139,17 @@ fn prepared_pages_publish_every_requested_page_like_a_fresh_split_and_refuse_for
     let text = fixture["text"].as_str().unwrap().repeat(fixture["repetitions"].as_u64().unwrap() as usize);
     let source = serde_json::json!([{"type": "text", "text": text}]).to_string();
     let scene = semio_ui_scene::Canvas2dScene::base(12.0, -8.0, 1.5, source);
-    let pages = prepare_scene_pages("scene", &scene, "window").unwrap();
+    let pages = prepare_scene_pages("scene", scene.clone(), "window").unwrap();
     assert_eq!(pages.window_id(), "window");
     assert!(pages.payload_bytes() > window_resource::WINDOW_RESOURCE_PAGE_BYTES);
-    let first = scene_surface_with_resources("scene", SurfaceKind::Canvas2d, &scene, "Page", None, &WindowResourceRequests { window_id: "window", body_key: "body", requests: &[] }).unwrap();
+    let first = scene_surface_with_resources("scene", SurfaceKind::Canvas2d, scene.clone(), "Page", None, &WindowResourceRequests { window_id: "window", body_key: "body", requests: &[] }).unwrap();
     let lane = first.children.iter().find(|node| node.key.as_str() == "framework.scene.canvas2d.layers").unwrap();
     let resource = window_resource::WindowResourcePage::parse(lane.children[0].key.as_str()).unwrap().resource;
     assert!(resource.pages() > 1);
     for index in 1..=resource.pages() {
         let request = semio_framework::TreeWindowRequest { body_key: "body".into(), node_key: resource.request_key(), open: None, offset: index, rows: 1 };
         let requests = WindowResourceRequests { window_id: "window", body_key: "body", requests: &[request] };
-        let fresh = scene_surface_with_resources("scene", SurfaceKind::Canvas2d, &scene, "Page", Some("d"), &requests).unwrap();
+        let fresh = scene_surface_with_resources("scene", SurfaceKind::Canvas2d, scene.clone(), "Page", Some("d"), &requests).unwrap();
         let reused = scene_surface_from_pages("scene", SurfaceKind::Canvas2d, &pages, "Page", Some("d"), &requests).unwrap();
         assert_eq!(shape(&fresh), shape(&reused), "page {index}");
     }
@@ -181,7 +181,7 @@ fn borrowed_canvas_pages_match_the_owned_reference_and_reject_bad_intervals() {
         let request=semio_framework::TreeWindowRequest{body_key:"body".into(),node_key:resource.request_key(),open:None,offset:index,rows:1};
         let requests=WindowResourceRequests{window_id:"window",body_key:"body",requests:&[request]};
         let actual=canvas2d_surface_from_borrowed_pages("scene",blank(),semio_ui_scene::Canvas2dSceneLane::Layers,&source,digest,std::slice::from_ref(&segment),"Page",None,&requests).unwrap();
-        let expected=scene_surface_with_resources("scene",SurfaceKind::Canvas2d,&reference,"Page",None,&requests).unwrap();
+        let expected=scene_surface_with_resources("scene",SurfaceKind::Canvas2d,reference.clone(),"Page",None,&requests).unwrap();
         assert_eq!(shape(&actual),shape(&expected));
         let node=&actual.children[0].children[0];let mut text=String::new();payload(node,&mut text);
         reader.accept(window_resource::WindowResourcePage::parse(node.key.as_str()).unwrap(),&text).unwrap();
@@ -248,7 +248,7 @@ fn text_editor_resource_pages_reconstruct_the_complete_draft() {
     let source = format!("{}{suffix}", unit.repeat(repeat));
     let mut scene = semio_ui_scene::TextEditorScene::base(source.clone(), Some("json".into()), None);
     scene.settings_json = Some(r#"{"commit":"explicit"}"#.into());
-    let pages = prepare_scene_pages("scene", &scene, "window").unwrap();
+    let pages = prepare_scene_pages("scene", scene.clone(), "window").unwrap();
     let render = |requests: &[semio_framework::TreeWindowRequest]| {
         let window = WindowResourceRequests { window_id: "window", body_key: "body", requests };
         let surface = scene_surface_from_pages("scene", SurfaceKind::TextEditor, &pages, "Source", None, &window).unwrap();
@@ -280,4 +280,66 @@ fn text_editor_resource_pages_reconstruct_the_complete_draft() {
         assembled.push_str(reader.complete().unwrap());
     }
     assert_eq!(assembled, source);
+}
+
+#[test]
+fn kept_pages_are_built_once_per_window_and_key_and_dropped_before_their_successor() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🗃️scene-slots.json")).unwrap();
+    let source = fixture["unit"].as_str().unwrap().repeat(fixture["repetitions"].as_u64().unwrap() as usize);
+    let slots = std::cell::RefCell::new(ScenePageSlots::<u64, semio_ui_scene::World3dScene>::default());
+    let mut builds = 0;
+    for (step, render) in fixture["renders"].as_array().unwrap().iter().enumerate() {
+        let window = render["window"].as_str().unwrap();
+        let key = render["key"].as_u64();
+        let pages = scene_pages_once(|act| act(&mut slots.borrow_mut()), window, key, || {
+            assert!(!slots.borrow().slots.contains_key(window), "step {step}: the old pages are gone before the new ones are built");
+            builds += 1;
+            prepare_scene_pages("scene", semio_ui_scene::World3dScene::base("{}".into(), source.clone(), "[]".into(), "{}".into()), window)
+        }).unwrap();
+        assert_eq!(pages.window_id(), window, "step {step}");
+        let census = slots.borrow().census();
+        assert_eq!((census.built, census.reused), (render["built"].as_u64().unwrap(), render["reused"].as_u64().unwrap()), "step {step}");
+        assert_eq!(slots.borrow().slots.contains_key(window), key.is_some(), "step {step}");
+        let uncached = prepare_scene_pages("scene", semio_ui_scene::World3dScene::base("{}".into(), source.clone(), "[]".into(), "{}".into()), window).unwrap();
+        assert_eq!(pages.lanes, uncached.lanes, "step {step}");
+    }
+    let keyless = fixture["renders"].as_array().unwrap().iter().filter(|render| render["key"].is_null()).count();
+    assert_eq!(builds, slots.borrow().census().built as usize + keyless);
+}
+
+/// 🧊️ Law: a content receiver gets the lane with its references and each asked text in one publication, `gone` for an unheld key; any other receiver gets the text inline.
+#[test]
+fn scene_content_is_served_on_request_and_inlined_for_other_receivers() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../🔨️modules/🖱️ui/🧬️contract/🚚️window-resource/🧫️fixtures/🧊️content.json")).unwrap();
+    let text = |name: &str| fixture["contents"][name].as_str().unwrap();
+    let mut content = SceneContent::default();
+    let keys: Vec<String> = ["wallA", "wallB"].iter().map(|name| content.insert(std::sync::Arc::from(text(name))).unwrap()).collect();
+    for (name, value) in fixture["contents"].as_object().unwrap() {
+        assert_eq!(window_resource::window_content_key(value.as_str().unwrap()), fixture["keys"][name].as_str().unwrap());
+    }
+    assert_eq!(format!("{:016x}", window_resource::WindowResource::owner_digest(fixture["window"].as_str().unwrap(), &format!("{}/{}", fixture["surface"].as_str().unwrap(), window_resource::WINDOW_RESOURCE_CONTENT_BODY_KEY))), fixture["owner"].as_str().unwrap());
+    assert_eq!(keys[0], fixture["keys"]["wallA"].as_str().unwrap());
+    let lane = format!("[{{\"id\":\"wallA\",\"content\":\"{}\"}},{{\"id\":\"wallB\",\"content\":\"{}\"}}]", keys[0], keys[1]);
+    let surface_id = fixture["surface"].as_str().unwrap();
+    let window = fixture["window"].as_str().unwrap();
+    let scene = semio_ui_scene::World3dScene::base("{}".into(), lane.clone(), "[]".into(), "{}".into());
+    let pages = prepare_scene_pages_with_content(surface_id, scene, content, window).unwrap();
+    let owner = fixture["owner"].as_str().unwrap();
+    let request = |key: &str| semio_framework::TreeWindowRequest { body_key: "body".into(), node_key: format!("framework.resource.v1.{owner}.{key}"), open: None, offset: 1, rows: 1 };
+    let support = semio_framework::TreeWindowRequest { body_key: "body".into(), node_key: window_resource::WINDOW_RESOURCE_SCENE_SUPPORT_KEY.into(), open: None, offset: window_resource::WINDOW_RESOURCE_CONTENT_SUPPORT_OFFSET, rows: 0 };
+    let gone = fixture["keys"]["wallC"].as_str().unwrap();
+    let requests = [support, request(&keys[1]), request(gone)];
+    let surface = scene_surface_from_pages(surface_id, SurfaceKind::World3d, &pages, "Scene", None, &WindowResourceRequests { window_id: window, body_key: "body", requests: &requests }).unwrap();
+    let carrier = surface.children.iter().find(|node| node.key.as_str() == window_resource::WINDOW_RESOURCE_CONTENT_BODY_KEY).unwrap();
+    let mut frames = String::new();
+    payload(carrier, &mut frames);
+    assert_eq!(frames, format!("framework.resource.v1.{owner}.{}.1 {}\n{}framework.resource.v1.{owner}.{gone} gone\n", keys[1], text("wallB").len(), text("wallB")));
+    let plain = scene_surface_from_pages(surface_id, SurfaceKind::World3d, &pages, "Scene", None, &WindowResourceRequests { window_id: window, body_key: "body", requests: &[] }).unwrap();
+    assert!(plain.children.iter().all(|node| node.key.as_str() != window_resource::WINDOW_RESOURCE_CONTENT_BODY_KEY));
+    let meshes = plain.children.iter().find(|node| node.key.as_str() == "framework.scene.world3d.meshes").unwrap();
+    let mut inline = String::new();
+    payload(meshes, &mut inline);
+    let entries: serde_json::Value = serde_json::from_str(&inline).unwrap();
+    assert_eq!(entries[0]["data"], serde_json::from_str::<serde_json::Value>(text("wallA")).unwrap());
+    assert!(entries[1].get("content").is_none());
 }

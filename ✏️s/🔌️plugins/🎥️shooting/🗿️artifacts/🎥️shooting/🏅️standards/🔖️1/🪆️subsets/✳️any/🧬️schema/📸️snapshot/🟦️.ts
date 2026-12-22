@@ -74,7 +74,22 @@ export interface ShootingDrawing {
   hiddenWidth: number;
   outlineWidth: number;
   lineEasing: number;
-  mergeLines: boolean;
+  creaseAngle: number;
+  intersectionLines: boolean;
+  fillStyle: ShootingFillStyle;
+  fillTones: number;
+  layerMappings: ShootingLayerMapping[];
+}
+
+export type ShootingFillStyle = "shaded" | "flat" | "tones";
+
+export interface ShootingLayerMapping {
+  source: string;
+  target?: string;
+  color?: string;
+  width?: number;
+  fillColor?: string;
+  visible: boolean;
 }
 
 export interface ShootingSun {

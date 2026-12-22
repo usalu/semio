@@ -43,6 +43,12 @@ impl protocol::InferenceSpec<PlaybookSnapshot> for PlaybookInference {
     fn fields() -> &'static [protocol::InferenceFieldSpec] {
         &[protocol::InferenceFieldSpec { id: "s.playbook.playbook.inference.topology", reads: &["flow"] }]
     }
+    fn infer_composed(snapshot: &PlaybookSnapshot, children: &dyn protocol::InferenceChildren, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        let content: semio_s_artifact_stdio_semio_flow::schema::snapshot::SemioFlowSnapshot = protocol::inference_child(children, "flow", &snapshot.flow.child_id)?;
+        checkpoint()?;
+        let steps = crate::steps_from_flow_content(&content).map_err(|message| semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvariantViolated, message))?;
+        Ok(Self { topology: compute_playbook_topology(&steps) })
+    }
 }
 //#endregion 🔖️Inference
 

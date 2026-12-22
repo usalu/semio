@@ -8,7 +8,7 @@
   { "name": "search without the required query", "shape": "CapabilitiesSearchInput", "input": { "limit": 3 }, "valid": false, "mentions": "query" },
   { "name": "search with an unknown property", "shape": "CapabilitiesSearchInput", "input": { "query": "move", "page": 2 }, "valid": false, "mentions": "page" },
   { "name": "reveal anchor outside the enum", "shape": "UiRevealInput", "input": { "anchor": "middle", "path": ["a"] }, "valid": false, "mentions": "anchor" },
-  { "name": "reveal anchor inside the enum", "shape": "UiRevealInput", "input": { "anchor": "left", "path": ["a"] }, "valid": true },
+  { "name": "reveal anchor inside the enum", "shape": "UiRevealInput", "input": { "anchor": "top-left", "path": ["a"] }, "valid": true },
   { "name": "list limit above the maximum", "shape": "InferenceListInput", "input": { "limit": 500 }, "valid": false, "mentions": "limit" },
   { "name": "list narrowed to one service", "shape": "InferenceListInput", "input": { "inferenceSchema": "gltf.mesh@1" }, "valid": true }
 ]

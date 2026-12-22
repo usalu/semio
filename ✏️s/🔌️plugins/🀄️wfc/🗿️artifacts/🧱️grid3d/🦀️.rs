@@ -142,6 +142,21 @@ pub mod standards {
                             pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::unmask_cell::inverse;
 
                         }
+                        #[path = "."]
+                        pub mod restrict_cell {
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::restrict_cell::*;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::restrict_cell::diff;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::restrict_cell::inverse;
+
+                        }
+
+                        #[path = "."]
+                        pub mod unrestrict_cell {
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::unrestrict_cell::*;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::unrestrict_cell::diff;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::unrestrict_cell::inverse;
+
+                        }
                     }
                     pub use semio_s_artifact_wfc_grid3d_inferences::standards::v1::subsets::any::schema::inferences;
                 }

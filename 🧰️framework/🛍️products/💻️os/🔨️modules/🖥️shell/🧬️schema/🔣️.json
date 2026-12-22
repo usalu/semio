@@ -30,13 +30,17 @@
     },
     "Anchor": {
       "title": "Anchor",
-      "description": "🧭️ The four docking edges a panel can attach to.",
+      "description": "🧭️ The eight dock anchors a panel can attach to, clockwise from the top left.",
       "type": "string",
       "enum": [
-        "left",
-        "right",
-        "top",
-        "bottom"
+        "top-left",
+        "top-middle",
+        "top-right",
+        "right-middle",
+        "bottom-right",
+        "bottom-middle",
+        "bottom-left",
+        "left-middle"
       ]
     },
     "AppRole": {
@@ -104,27 +108,43 @@
     },
     "ByAnchor": {
       "title": "ByAnchor",
-      "description": "🧭️ One value per Anchor. Generic in Rust/TypeScript (`ByAnchor<T>`); the item contract is refined at each use site, so the four edges are declared here without a value type.",
+      "description": "🧭️ One value per Anchor. Generic in Rust/TypeScript (`ByAnchor<T>`); the item contract is refined at each use site, so the anchors are declared here without a value type.",
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "left",
-        "right",
-        "top",
-        "bottom"
+        "top-left",
+        "top-middle",
+        "top-right",
+        "right-middle",
+        "bottom-right",
+        "bottom-middle",
+        "bottom-left",
+        "left-middle"
       ],
       "properties": {
-        "left": {
-          "description": "Value docked to the left edge."
+        "top-left": {
+          "description": "Value docked at top-left."
         },
-        "right": {
-          "description": "Value docked to the right edge."
+        "top-middle": {
+          "description": "Value docked at top-middle."
         },
-        "top": {
-          "description": "Value docked to the top edge."
+        "top-right": {
+          "description": "Value docked at top-right."
         },
-        "bottom": {
-          "description": "Value docked to the bottom edge."
+        "right-middle": {
+          "description": "Value docked at right-middle."
+        },
+        "bottom-right": {
+          "description": "Value docked at bottom-right."
+        },
+        "bottom-middle": {
+          "description": "Value docked at bottom-middle."
+        },
+        "bottom-left": {
+          "description": "Value docked at bottom-left."
+        },
+        "left-middle": {
+          "description": "Value docked at left-middle."
         }
       }
     },
@@ -168,20 +188,119 @@
         }
       }
     },
-    "DockUiState": {
-      "title": "DockUiState",
-      "description": "🗂️ Restored dock UI state — a layout tree plus per-anchor visibility.",
+    "DockSkeleton": {
+      "title": "DockSkeleton",
+      "description": "🦴️ A user's dock arrangement, one tab tree per anchor.",
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "layout",
+        "anchors"
+      ],
+      "properties": {
+        "anchors": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/ByAnchor"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "top-left": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/DockTab"
+                  }
+                },
+                "top-middle": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/DockTab"
+                  }
+                },
+                "top-right": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/DockTab"
+                  }
+                },
+                "right-middle": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/DockTab"
+                  }
+                },
+                "bottom-right": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/DockTab"
+                  }
+                },
+                "bottom-middle": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/DockTab"
+                  }
+                },
+                "bottom-left": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/DockTab"
+                  }
+                },
+                "left-middle": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/DockTab"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "DockTab": {
+      "title": "DockTab",
+      "description": "🐳️ One tab of a docked panel: a leaf lists its `trees`, a branch its `children`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "children",
+        "trees"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DockTab"
+          }
+        },
+        "trees": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "DockUiState": {
+      "title": "DockUiState",
+      "description": "🗂️ Restored dock UI state: the user's dock arrangement plus per-anchor visibility.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dock",
         "panelsVisible"
       ],
       "properties": {
-        "layout": {
+        "dock": {
           "anyOf": [
             {
-              "$ref": "#/$defs/LayoutNode"
+              "$ref": "#/$defs/DockSkeleton"
             },
             {
               "type": "null"
@@ -196,16 +315,28 @@
             {
               "type": "object",
               "properties": {
-                "left": {
+                "top-left": {
                   "type": "boolean"
                 },
-                "right": {
+                "top-middle": {
                   "type": "boolean"
                 },
-                "top": {
+                "top-right": {
                   "type": "boolean"
                 },
-                "bottom": {
+                "right-middle": {
+                  "type": "boolean"
+                },
+                "bottom-right": {
+                  "type": "boolean"
+                },
+                "bottom-middle": {
+                  "type": "boolean"
+                },
+                "bottom-left": {
+                  "type": "boolean"
+                },
+                "left-middle": {
                   "type": "boolean"
                 }
               }
@@ -263,7 +394,7 @@
     },
     "LayoutNode": {
       "title": "LayoutNode",
-      "description": "🧱️ Recursive window/dock layout tree — window ids at the leaves, nested splits above them.",
+      "description": "🧱️ The window arrangement: windows at the leaves, tab stacks and nested splits above them.",
       "oneOf": [
         {
           "type": "object",
@@ -278,6 +409,32 @@
             },
             "windowId": {
               "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "activeWindowId",
+            "children"
+          ],
+          "properties": {
+            "kind": {
+              "const": "stack"
+            },
+            "activeWindowId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/LayoutNode"
+              }
             }
           }
         },
@@ -343,9 +500,9 @@
       "description": "🤝️ Conflict resolution strategy.",
       "type": "string",
       "enum": [
-        "preferLocal",
-        "preferRemote",
-        "manual"
+        "LaissezFaire",
+        "Normal",
+        "Vigilant"
       ]
     },
     "NoticeKind": {
@@ -434,6 +591,26 @@
         }
       }
     },
+    "CapabilityText": {
+      "title": "CapabilityText",
+      "description": "🗣️ One capability text in every supported language; there is no default language.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "de"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
     "ShellCapability": {
       "title": "ShellCapability",
       "description": "🛰️ One machine-readable descriptor per ShellCommand variant — what an MCP gateway compiles into its tool catalog.",
@@ -444,22 +621,26 @@
         "title",
         "description",
         "schema",
-        "observableOnly"
+        "observableOnly",
+        "destructive"
       ],
       "properties": {
         "id": {
           "type": "string"
         },
         "title": {
-          "type": "string"
+          "$ref": "#/$defs/CapabilityText"
         },
         "description": {
-          "type": "string"
+          "$ref": "#/$defs/CapabilityText"
         },
         "schema": {
           "description": "JSON Schema for this variant's payload, derived from ShellCommand."
         },
         "observableOnly": {
+          "type": "boolean"
+        },
+        "destructive": {
           "type": "boolean"
         }
       }
@@ -879,7 +1060,7 @@
             "dock": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/LayoutNode"
+                  "$ref": "#/$defs/DockSkeleton"
                 },
                 {
                   "type": "null"
@@ -1319,6 +1500,63 @@
           "additionalProperties": false,
           "required": [
             "type",
+            "locale"
+          ],
+          "properties": {
+            "type": {
+              "const": "setUiLocale"
+            },
+            "locale": {
+              "type": "string",
+              "enum": [
+                "en",
+                "de"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "themeId"
+          ],
+          "properties": {
+            "type": {
+              "const": "setUiThemeId"
+            },
+            "themeId": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "appearance"
+          ],
+          "properties": {
+            "type": {
+              "const": "setUiAppearance"
+            },
+            "appearance": {
+              "type": "string",
+              "enum": [
+                "system",
+                "light",
+                "dark"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
             "draft"
           ],
           "properties": {
@@ -1525,6 +1763,26 @@
                 "string",
                 "null"
               ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "conflictId",
+            "accept"
+          ],
+          "properties": {
+            "type": {
+              "const": "resolveConflict"
+            },
+            "conflictId": {
+              "type": "string"
+            },
+            "accept": {
+              "type": "boolean"
             }
           }
         },
@@ -1865,6 +2123,9 @@
         "transientNotice",
         "openWithFocusRole",
         "activeTutorialId",
+        "uiLocale",
+        "uiThemeId",
+        "uiAppearance",
         "uiDriverDraft",
         "uiThemeDraft",
         "syncBackboneUri",
@@ -1992,16 +2253,28 @@
             {
               "type": "object",
               "properties": {
-                "left": {
+                "top-left": {
                   "type": "boolean"
                 },
-                "right": {
+                "top-middle": {
                   "type": "boolean"
                 },
-                "top": {
+                "top-right": {
                   "type": "boolean"
                 },
-                "bottom": {
+                "right-middle": {
+                  "type": "boolean"
+                },
+                "bottom-right": {
+                  "type": "boolean"
+                },
+                "bottom-middle": {
+                  "type": "boolean"
+                },
+                "bottom-left": {
+                  "type": "boolean"
+                },
+                "left-middle": {
                   "type": "boolean"
                 }
               }
@@ -2016,19 +2289,35 @@
             {
               "type": "object",
               "properties": {
-                "left": {
+                "top-left": {
                   "type": "number",
                   "minimum": 0
                 },
-                "right": {
+                "top-middle": {
                   "type": "number",
                   "minimum": 0
                 },
-                "top": {
+                "top-right": {
                   "type": "number",
                   "minimum": 0
                 },
-                "bottom": {
+                "right-middle": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "bottom-right": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "bottom-middle": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "bottom-left": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "left-middle": {
                   "type": "number",
                   "minimum": 0
                 }
@@ -2044,25 +2333,49 @@
             {
               "type": "object",
               "properties": {
-                "left": {
+                "top-left": {
                   "type": "array",
                   "items": {
                     "type": "string"
                   }
                 },
-                "right": {
+                "top-middle": {
                   "type": "array",
                   "items": {
                     "type": "string"
                   }
                 },
-                "top": {
+                "top-right": {
                   "type": "array",
                   "items": {
                     "type": "string"
                   }
                 },
-                "bottom": {
+                "right-middle": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "bottom-right": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "bottom-middle": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "bottom-left": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "left-middle": {
                   "type": "array",
                   "items": {
                     "type": "string"
@@ -2075,7 +2388,7 @@
         "dockOverride": {
           "anyOf": [
             {
-              "$ref": "#/$defs/LayoutNode"
+              "$ref": "#/$defs/DockSkeleton"
             },
             {
               "type": "null"
@@ -2198,6 +2511,41 @@
           "type": [
             "string",
             "null"
+          ]
+        },
+        "uiLocale": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "en",
+                "de"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uiThemeId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "uiAppearance": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "system",
+                "light",
+                "dark"
+              ]
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "uiDriverDraft": {

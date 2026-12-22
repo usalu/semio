@@ -26,7 +26,7 @@ where
 {
     SubsetDeclaration {
         dialect: crate::ANIMATE_DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::presentation_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::PresentationInference, _>(crate::ANIMATE_DIALECT.artifact_kind, schema::presentation_artifact_schema_descriptor(), inference_descriptors()),
         io: io::io(),
         viewer: viewer_surface::<viewer::AnimatePresentationViewer, PA>(viewer::create_animate_presentation_viewer()),
         editor: editor_surface::<editor::AnimatePresentationPlayApp, PA>(editor::create_animate_presentation_app()),

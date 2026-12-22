@@ -62,8 +62,8 @@
      "de": "`{origin}` ist keine Origin-Kennung (Kleinbuchstaben, Ziffern und Bindestriche, höchstens 40 Zeichen)."
     },
     "refuse.verb": {
-     "en": "`{verb}` is refused by the gate ({reason}); the verbs are: {list}. A shell is disabled by design.",
-     "de": "`{verb}` wird vom Gate abgelehnt ({reason}); die Verben sind: {list}. Eine Shell ist absichtlich abgeschaltet."
+     "en": "`{verb}` is refused by the gate ({reason}); the verbs are: {list}. There is no shell verb, by design.",
+     "de": "`{verb}` wird vom Gate abgelehnt ({reason}); die Verben sind: {list}. Ein Shell-Verb gibt es absichtlich nicht."
     },
     "refuse.notProvisioned": {
      "en": "The fleet mesh is not provisioned on this machine: {directory} has no {script} or no origin record. The replica sidecar provisions it for this account.",

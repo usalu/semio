@@ -84,8 +84,8 @@ impl World3dShadowProfile {
 
     pub fn render_profile(self) -> ui_scene::math::SceneRenderProfile3d {
         match self {
-            Self::IconSvg => ui_scene::math::SceneRenderProfile3d::SvgFlatLit,
-            Self::World | Self::IconPng | Self::Unshadowed => ui_scene::math::SceneRenderProfile3d::RasterPbr,
+            Self::IconPng | Self::IconSvg | Self::Unshadowed => ui_scene::math::SceneRenderProfile3d::NeutralFlatLit,
+            Self::World => ui_scene::math::SceneRenderProfile3d::RasterPbr,
         }
     }
 }

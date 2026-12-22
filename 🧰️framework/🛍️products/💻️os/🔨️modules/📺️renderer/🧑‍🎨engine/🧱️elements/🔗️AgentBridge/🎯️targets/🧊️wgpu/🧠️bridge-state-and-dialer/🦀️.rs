@@ -192,53 +192,17 @@ fn selection_owner(value: &serde_json::Value, key: &str) -> Option<String> {
     value.get(key).and_then(serde_json::Value::as_str).filter(|id| !id.is_empty() && id.len() <= 256).map(str::to_owned)
 }
 
-/// 🎛️ One inbound `ShellCommand` this shell can carry out on its own chrome, already decoded off
-/// the wire. The gateway's `ui_focus`/`ui_reveal` are the whole live surface today
-/// (`🌉️mcp/🖥️ui/🦀️.rs`): `ui_reveal` sends `setPanelVisible` and then `setPanelPath`, and the PATH's
-/// last segment is the address that matters — the shell SSOT's four-anchor vocabulary is narrower
-/// than either dock's, so both renderers resolve the tab's real home themselves rather than
-/// believing the requested anchor (the React twin does the same through `findPanelTabInDock`).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum InboundShellCommand {
-    FocusWindow {
-        seq: u64,
-        window_id: Option<String>,
-    },
-    RevealPanelTab {
-        seq: u64,
-        tab_id: String,
-    },
-    /// 👁️ `setPanelVisible` alone carries no tab, so it is acknowledged and applied as a no-op: the
-    /// `setPanelPath` that always follows it is what actually opens the anchor.
-    Acknowledge {
-        seq: u64,
-    },
+/// 🎛️ One inbound `ShellCommand`, decoded off the wire, awaiting the host's execution on its chrome.
+#[derive(Clone, Debug, PartialEq)]
+pub struct InboundShellCommand {
+    pub seq: u64,
+    pub command: Box<semio_os_shell::ShellCommand>,
 }
 
-impl InboundShellCommand {
-    pub fn seq(&self) -> u64 {
-        match self {
-            InboundShellCommand::FocusWindow { seq, .. } | InboundShellCommand::RevealPanelTab { seq, .. } | InboundShellCommand::Acknowledge { seq } => *seq,
-        }
-    }
-}
-
-/// 🔎️ Decodes one `ShellCommand` JSON payload into the chrome action this shell can perform.
-/// `Err` carries the reason the gateway is told, so a verb this renderer has no chrome for is
-/// refused BY NAME instead of behind one blanket "no reducer twin" that hid `ui_focus` and
-/// `ui_reveal` — both of which this shell has always been able to honour.
+/// 🔎️ Decodes one `ShellCommand` JSON payload; `Err` carries the reason the gateway is told.
 pub fn decode_inbound_shell_command(seq: u64, command: &[u8]) -> Result<InboundShellCommand, String> {
-    let value: serde_json::Value = serde_json::from_slice(command).map_err(|error| format!("malformed ShellCommand JSON: {error}"))?;
-    match value.get("type").and_then(serde_json::Value::as_str) {
-        Some("focusWindow") => Ok(InboundShellCommand::FocusWindow { seq, window_id: value.get("windowId").and_then(serde_json::Value::as_str).map(str::to_string) }),
-        Some("setPanelPath") => match value.get("path").and_then(serde_json::Value::as_array).and_then(|path| path.last()).and_then(serde_json::Value::as_str) {
-            Some(tab_id) if !tab_id.is_empty() => Ok(InboundShellCommand::RevealPanelTab { seq, tab_id: tab_id.to_string() }),
-            _ => Err("setPanelPath carried no panel tab id to reveal".to_string()),
-        },
-        Some("setPanelVisible") => Ok(InboundShellCommand::Acknowledge { seq }),
-        Some(other) => Err(format!("this shell has no chrome for the `{other}` shell command")),
-        None => Err("ShellCommand carried no `type`".to_string()),
-    }
+    let command = serde_json::from_slice(command).map_err(|error| format!("malformed ShellCommand: {error}"))?;
+    Ok(InboundShellCommand { seq, command: Box::new(command) })
 }
 
 impl AgentBridgeState {

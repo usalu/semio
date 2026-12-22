@@ -303,7 +303,7 @@ impl GatewayToShell {
 //#endregion 🔖️GatewayToShell
 
 //#region 🔖️ShellToGateway
-/// 📨️ Shell→Gateway frames this shell produces. Snapshot tags `1`, `2`, `3` remain unmodelled;
+/// 📨️ Shell→Gateway frames this shell produces. Snapshot tags `2`, `3` remain unmodelled;
 /// `AppFrames` carries a correlated artifact-route refusal when no live owner is mounted.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ShellToGateway {
@@ -314,6 +314,7 @@ pub enum ShellToGateway {
         principal_actor: String,
         flags: BridgeFlags,
     },
+    ShellState { revision: u64, state: Vec<u8> },
     AppFrames {
         in_reply_to: u64,
         instance_id: String,
@@ -352,6 +353,11 @@ impl ShellToGateway {
                 wire::write_string(&mut buf, shell_session_id);
                 wire::write_string(&mut buf, principal_actor);
                 wire::write_u8(&mut buf, flags.to_bits());
+            }
+            ShellToGateway::ShellState { revision, state } => {
+                wire::write_u8(&mut buf, 1);
+                wire::write_u64(&mut buf, *revision);
+                wire::write_bytes(&mut buf, state);
             }
             ShellToGateway::AppFrames { in_reply_to, instance_id, frames } => {
                 wire::write_u8(&mut buf, 4);
@@ -401,6 +407,7 @@ impl ShellToGateway {
                 principal_actor: reader.read_string()?,
                 flags: BridgeFlags::from_bits(reader.read_u8()?),
             },
+            1 => ShellToGateway::ShellState { revision: reader.read_u64()?, state: reader.read_bytes()? },
             4 => {
                 let in_reply_to = reader.read_u64()?;
                 let instance_id = reader.read_string()?;

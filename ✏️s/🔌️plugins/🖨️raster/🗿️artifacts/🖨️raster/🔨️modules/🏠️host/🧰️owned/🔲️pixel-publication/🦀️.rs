@@ -2,7 +2,9 @@
 use super::*;
 #[path="📜️demands/🦀️.rs"]mod demands;
 use semio_s_artifact_raster_raster_model::{RasterImagePayload,RasterLayerMask,RasterPixelContent,RasterTransform,raster_image_child_id,RASTER_IMAGE_CHILD_ID_BYTES};
-use semio_s_artifact_raster_raster_mutations_pixels::{add_layer_asset,remove_layer_asset,change_layer_pixels,change_layer_mask,transform_image};
+use semio_s_artifact_raster_raster_mutations_pixels::{add_layer_asset,remove_layer_asset,change_layer_pixels,change_layer_mask,transform_image,write_pixel_region};
+use semio_framework_pixels::editing::stroke_bounds;
+#[path="🧱️region-inverse/🦀️.rs"]mod region_inverse;
 
 #[derive(semio_framework_value::RetireOwned)]
 struct PublicationOwned {
@@ -16,11 +18,12 @@ struct PublicationOwned {
     height:Option<u32>,
     transform:RasterTransform,
     pending:Option<(String,RasterAssetChild)>,
+    samples:Vec<u8>,
     inverse:Vec<RasterMutation>,
 }
 
 #[derive(Clone,Copy,PartialEq,Eq)]
-enum Phase{Compute,Capture,References,Root,ReserveInverse,Detach,Remove,AddRoot,Add,Restore,RemoveFinal,ChildRoot,Child,Release,ReserveMap,Insert,Attach,Ready}
+enum Phase{Compute,Capture,References,Root,ReserveInverse,Scan,ReserveSamples,Samples,Region,Detach,Remove,AddRoot,Add,Restore,RemoveFinal,ChildRoot,Child,Release,ReserveMap,Insert,Attach,Ready}
 
 pub struct RasterPixelMutationWork {
     result:Option<RasterPixelResultWork>,
@@ -31,6 +34,9 @@ pub struct RasterPixelMutationWork {
     inverse:bool,
     release:bool,
     detach:bool,
+    window:[u32;4],
+    bounds:Option<[u32;4]>,
+    cursor:usize,
     closing:bool,
 }
 
@@ -38,7 +44,7 @@ fn copied(value:&str)->Result<String,&'static str>{raster_exact_string_from_part
 fn mask_with_key(mask:&RasterLayerMask,image_key:Option<String>)->RasterLayerMask{RasterLayerMask{enabled:mask.enabled,linked:mask.linked,invert:mask.invert,width:mask.width,height:mask.height,image_key,transform:mask.transform.clone()}}
 
 impl RasterPixelMutationWork {
-    pub fn new(inverse:bool)->Self{Self{result:Some(RasterPixelResultWork::new()),owned:std::mem::ManuallyDrop::new(Some(PublicationOwned{result:None,payload:None,inverse_payload:None,layer_id:String::new(),previous:None,mask:None,width:None,height:None,transform:RasterTransform::default(),pending:None,inverse:Vec::new()})),retirement:std::mem::ManuallyDrop::new(None),locator:RasterLayerLocator::new(),phase:Phase::Compute,inverse,release:false,detach:false,closing:false}}
+    pub fn new(inverse:bool)->Self{Self{result:Some(RasterPixelResultWork::new()),owned:std::mem::ManuallyDrop::new(Some(PublicationOwned{result:None,payload:None,inverse_payload:None,layer_id:String::new(),previous:None,mask:None,width:None,height:None,transform:RasterTransform::default(),pending:None,samples:Vec::new(),inverse:Vec::new()})),retirement:std::mem::ManuallyDrop::new(None),locator:RasterLayerLocator::new(),phase:Phase::Compute,inverse,release:false,detach:false,window:[0;4],bounds:None,cursor:0,closing:false}}
 
     pub fn visual(&mut self,seed:RasterPreviewSeed){if let Some(result)=self.result.as_mut(){result.visual(seed);}}
 
@@ -87,8 +93,13 @@ impl RasterPixelMutationWork {
             },
             Phase::ReserveInverse=>{
                 if !self.inverse{self.phase=Phase::ChildRoot;return Ok(false);}
-                let capacity=4*size_of::<RasterMutation>();if !Self::admit(cx,0,capacity){return Ok(false);}let data=self.owned.as_mut().unwrap();data.inverse=empty_vec(4);Self::receipt(cx,0,data.inverse.capacity()*size_of::<RasterMutation>())?;self.phase=Phase::Detach;
+                let capacity=4*size_of::<RasterMutation>();if !Self::admit(cx,0,capacity){return Ok(false);}let data=self.owned.as_mut().unwrap();data.inverse=empty_vec(4);Self::receipt(cx,0,data.inverse.capacity()*size_of::<RasterMutation>())?;
+                self.phase=match self.region_window(base,operation){Some(window)=>{self.window=window;Phase::Scan},None=>Phase::Detach};
             },
+            Phase::Scan=>self.step_scan(base,cx)?,
+            Phase::ReserveSamples=>self.step_reserve_samples(cx)?,
+            Phase::Samples=>self.step_samples(base,cx)?,
+            Phase::Region=>self.step_region(operation,cx)?,
             Phase::Detach=>{if self.detach{if !self.push_attachment(None,None,false,cx)?{return Ok(false);}}self.phase=Phase::Remove;},
             Phase::Remove=>{
                 if self.detach{let bytes=self.ready()?.key.as_ref().ok_or("raster-store.pixel-key")?.len();if !Self::admit(cx,bytes,bytes){return Ok(false);}let key=copied(self.ready()?.key.as_ref().unwrap())?;let cap=key.capacity();self.owned.as_mut().unwrap().inverse.push(RasterMutation::RemoveLayerAsset(remove_layer_asset::RemoveLayerAsset{asset_id:key}));Self::receipt(cx,bytes,cap)?;}self.phase=Phase::AddRoot;

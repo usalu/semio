@@ -28,6 +28,7 @@ import { windowHostEventHandlersV1 } from "../../📨️window-invocation/🟦�
 import { PENDING_WINDOW_UI_NODE, withLocalizedWindowKindLabels } from "../../🧱️built-node-stores/🟦️.ts";
 import type { useBrandState } from "../🔶️brand/🟦️.tsx";
 import { browserXlsxDraftQuery, mountedXlsxDraftQuery } from "./draft-query.ts";
+import { actorArgumentOptions, argumentOptionsScope, mountedArgumentOptions } from "./argument-options.tsx";
 
 /** 🟡 Builds modeWindows of usePanelHosting. */
 export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel, spawnedWorkspacesRef, spawnedWorkspaceGeneration }: Pick<ReturnType<typeof useBrandState>, "session" | "loadedPlugins" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "activeUtilityByWindowId" | "introductionActionWindowSegment" | "actionPaneFoldedByWindowId" | "introductionUtilityWindowId" | "introductionMeasureWindowId" | "dispatch" | "hostMode" | "activeSpawnedEntry" | "activeSpawnedApp" | "focusedSpawnedId" | "world3dWindowViewRegistry" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "spawnedWindowEngagements" | "spawnedWindowMeasures" | "onActionStable" | "utilityGenerationFor" | "spawnedWindowActivityByWindowId" | "builtNodeStoreCacheRef" | "windowIconsById" | "timeTravelIndicator" | "introductionUtilityId" | "localPrograms" | "selectedSpaceArtifactKinds" | "onIntentStable" | "spawnedWindowFault" | "currentBrowserActorUi" | "builtNodeStoreFor" | "windowMeasuresByWindowId" | "windowEngagementsByWindowId" | "windowTitlesById" | "windowUiByWindowId" | "primaryWorld3dOwner" | "world3dWindowViews" | "instanceFault" | "windowTreeContext" | "currentLocalDocumentOwner" | "currentDocumentRuntimeKey" | "onBrowserActorIntent" | "extraWindowInstances" | "registerRevision" | "browserActorUiVersion" | "panel"> & Pick<ShellCoreAfterDockAssembly, "openDocumentSessionsRef" | "spawnedWorkspacesRef"> & { readonly spawnedWorkspaceGeneration: number | null }) {
@@ -87,8 +88,9 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
           engagement: chrome.engagement,
           search: chrome.search,
           utilityBar: utilityBarNode(spawnedUtilities, windowId, ownedAction(windowId), introductionUtilityId, chrome.utilityOptions),
+          revealUtilityBar: chrome.utilityOptions ? activeUtilityByWindowId[windowId] ?? undefined : undefined,
           utilityBarFolded: utilityBarFoldedFor(windowId, windowKind.id),
-          actionPane: windowActionPaneNode(spawnedApp, windowKind, windowId, actionPaneSlice, ownedAction(windowId), dispatch, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds),
+          actionPane: argumentOptionsScope(browserActorStore === undefined ? mountedArgumentOptions(spawnedMediaHandle, spawned.instanceId, uiLocale) : actorArgumentOptions(spawnedActorUi!, guestId, browserActorStore, uiLocale), windowActionPaneNode(spawnedApp, windowKind, windowId, actionPaneSlice, ownedAction(windowId), dispatch, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds)),
           actionsFolded: actionsFoldedFor(windowId, windowKind.id),
           onActionsFoldedChange: onActionsFoldedFor(windowId),
           status: (actorState?.root == null ? undefined : actorState.nodes.get(actorState.root)?.activity) ?? spawnedWindowActivityByWindowId[windowId],
@@ -134,8 +136,9 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
         engagement: windowEngagementToSpec(resolvedEngagement, ownedAction(kind.id)),
         search: windowEngagementToSearchSpec(resolvedEngagement, ownedAction(kind.id)),
         utilityBar: utilityBarNode(utilities, kind.id, ownedAction(kind.id), introductionUtilityId, chrome.utilityOptions),
+        revealUtilityBar: chrome.utilityOptions ? activeUtilityByWindowId[kind.id] ?? undefined : undefined,
         utilityBarFolded: utilityBarFoldedFor(kind.id, kind.id),
-        actionPane: windowActionPaneNode(session.app, kind, kind.id, actionPaneSlice, ownedAction(kind.id), dispatch, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds),
+        actionPane: argumentOptionsScope(browserActorStore === undefined ? mountedArgumentOptions(primaryMediaHandle, session.instanceId, uiLocale) : actorArgumentOptions(browserActorUi!, kind.id, browserActorStore, uiLocale), windowActionPaneNode(session.app, kind, kind.id, actionPaneSlice, ownedAction(kind.id), dispatch, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds)),
         actionsFolded: actionsFoldedFor(kind.id, kind.id),
         onActionsFoldedChange: onActionsFoldedFor(kind.id),
         status: browserActorStore?.getState().root === null ? windowUiByWindowId[kind.id]?.activity : browserActorStore?.getState().nodes.get(browserActorStore.getState().root!)?.activity ?? windowUiByWindowId[kind.id]?.activity,
@@ -183,8 +186,9 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
           engagement: windowEngagementToSpec(resolvedEngagement, ownedAction(instance.id)),
           search: windowEngagementToSearchSpec(resolvedEngagement, ownedAction(instance.id)),
           utilityBar: utilityBarNode(utilities, instance.id, ownedAction(instance.id), introductionUtilityId, chrome.utilityOptions),
+          revealUtilityBar: chrome.utilityOptions ? activeUtilityByWindowId[instance.id] ?? undefined : undefined,
           utilityBarFolded: utilityBarFoldedFor(instance.id, instance.windowKindId),
-          actionPane: windowActionPaneNode(session.app, kind, instance.id, actionPaneSlice, ownedAction(instance.id), dispatch, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds),
+          actionPane: argumentOptionsScope(browserActorStore === undefined ? mountedArgumentOptions(primaryMediaHandle, session.instanceId, uiLocale) : actorArgumentOptions(browserActorUi!, instance.id, browserActorStore, uiLocale), windowActionPaneNode(session.app, kind, instance.id, actionPaneSlice, ownedAction(instance.id), dispatch, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds)),
           actionsFolded: actionsFoldedFor(instance.id, instance.windowKindId),
           onActionsFoldedChange: onActionsFoldedFor(instance.id),
           status: windowUiByWindowId[instance.id]?.activity,

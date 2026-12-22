@@ -1,0 +1,59 @@
+{
+ "description": "EN: Failure logs of the store at, just above and far above the `mirrorLines` budget, with one closing line (the cause line of a stalled log) or two (the cause and the reason line of a failed log): how many lines the log has and how many output lines it leaves out. DE: Fehlerprotokolle des Speichers genau an, knapp über und weit über dem Budget `mirrorLines`, mit einer Schlusszeile (der Ursachenzeile eines festgefahrenen Protokolls) oder zweien (Ursachen- und Grundzeile eines gescheiterten Protokolls): wie viele Zeilen das Protokoll hat und wie viele Ausgabezeilen es auslässt.",
+ "cases": [
+  {
+   "name": "no output leaves only the closing lines",
+   "lines": 0,
+   "closing": 2,
+   "expected": {
+    "length": 2,
+    "left": 0
+   }
+  },
+  {
+   "name": "output that fills the budget with its two closing lines exactly is kept whole",
+   "lines": 198,
+   "closing": 2,
+   "expected": {
+    "length": 200,
+    "left": 0
+   }
+  },
+  {
+   "name": "one output line above the budget gives up two lines to the left-out line and stays at the budget",
+   "lines": 199,
+   "closing": 2,
+   "expected": {
+    "length": 200,
+    "left": 2
+   }
+  },
+  {
+   "name": "a stalled log with its one cause line fits exactly",
+   "lines": 199,
+   "closing": 1,
+   "expected": {
+    "length": 200,
+    "left": 0
+   }
+  },
+  {
+   "name": "a stalled log one line above stays at the budget",
+   "lines": 200,
+   "closing": 1,
+   "expected": {
+    "length": 200,
+    "left": 2
+   }
+  },
+  {
+   "name": "far above the budget keeps the head and the last lines",
+   "lines": 5000,
+   "closing": 2,
+   "expected": {
+    "length": 200,
+    "left": 4803
+   }
+  }
+ ]
+}

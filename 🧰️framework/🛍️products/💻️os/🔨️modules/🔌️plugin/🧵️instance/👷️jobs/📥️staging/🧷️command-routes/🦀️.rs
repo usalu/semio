@@ -134,7 +134,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
         self.registry.get(verb).map(|definition| definition.kind).or_else(|| self.registry.get_command(verb).map(|command| command.kind))
     }
 
-    pub fn advance_agent_lane_preview(&mut self,verb:&str,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<(Emit<A::Mutation,A::ConfigMutation,A::DraftMutation>,(usize,usize,usize),u64)>,semio_framework_job::OriginalTurnFailure>{
+    pub fn advance_agent_lane_preview(&mut self,verb:&str,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<(Emit<A::Mutation,A::ConfigMutation,A::DraftMutation>,semio_plugin_decl_app::app_emission::EphemeralEmit<A>,u64)>,semio_framework_job::OriginalTurnFailure>{
         if cx.should_yield(){return Ok(None)}
 
         if cx.is_cancelled()||self.agent_lane_preview.as_ref().is_some_and(|state|state.closing){let grant=cx.retained_grant();self.close_agent_lane_preview(cx,grant)?;return Ok(None)}
@@ -169,7 +169,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
         state.key.take();
         let state=self.agent_lane_preview.take().expect("original preview publication owner remains exact");
         match state.publication{
-            Some(ArtifactToolCompletionValue::Emit(emit,ephemeral))=>emit.map(|emit|Some((emit,(ephemeral.presence.len(),ephemeral.transient.len(),ephemeral.window_transient.len()),state.steps))).map_err(|source|ArtifactCompletionFault::into_fault(source).into()),
+            Some(ArtifactToolCompletionValue::Emit(emit,ephemeral))=>emit.map(|emit|Some((emit,ephemeral,state.steps))).map_err(|source|ArtifactCompletionFault::into_fault(source).into()),
             Some(ArtifactToolCompletionValue::Download(..))=>Err(agent_lane_uncarried_fault(verb,"a file download").into()),
             Some(ArtifactToolCompletionValue::Genesis(..)|ArtifactToolCompletionValue::ArchiveMedia(..))=>unreachable!("a genesis preview enters retained close before extracting its output"),
             None=>Err(plugin_sdk_fault("preview closed without its original publication").into()),

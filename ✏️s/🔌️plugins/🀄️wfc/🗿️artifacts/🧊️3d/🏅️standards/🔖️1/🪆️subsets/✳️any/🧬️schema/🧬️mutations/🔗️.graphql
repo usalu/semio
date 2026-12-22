@@ -8,6 +8,7 @@ type ConnectSlots { index: Int! edge: SlotEdge! }
 type DisconnectSlots { id: String! }
 type PinSlot { id: String! tileId: String! }
 type UnpinSlot { id: String! }
+type RestrictSlot { id: String! tileIds: [String!]! }
 type CreateTile { index: Int! tile: Tile! }
 type DeleteTile { id: String! }
 type ChangeTileWeight { id: String! weight: Float! }
@@ -45,3 +46,4 @@ union Wfc3dMutation =
   | ChangeRule
   | ChangeEdge
   | ChangeSolver
+  | RestrictSlot

@@ -5,6 +5,10 @@ use serde_json::{json, Value};
 use std::{collections::BTreeMap, sync::LazyLock};
 
 static MESSAGES: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("📖️texts/🔣️.json")).expect("fault texts")["messages"].clone());
+static FINDING_TEXT_MAXIMUM: LazyLock<usize> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../../../🛡️resilience/🧬️schema/🔣️.json")).expect("resilience schema")["definitions"]["Finding"]["properties"]["en"]["maxLength"].as_u64().expect("finding text maximum") as usize);
+
+/// 📏️ The most characters any text of a finding holds (`Finding` of the resilience schema); every producer cuts to it, so a long path or reason never makes a report invalid.
+pub fn finding_text_maximum() -> usize { *FINDING_TEXT_MAXIMUM }
 
 /// 🚧️ One open fault.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -58,10 +62,11 @@ pub fn finding(fault: &Fault) -> Value {
         let byte = fault.byte.map_or_else(|| "?".into(), |byte| byte.to_string());
         let values = [("origin", fault.origin.as_str()), ("segment", fault.segment.as_deref().unwrap_or("?")), ("byte", byte.as_str()), ("reason", fault.reason.as_str()), ("event", fault.event.as_deref().unwrap_or("?")), ("path", fault.path.as_deref().unwrap_or("?")), ("after", after.as_str())];
         let key = format!("fault.{}", fault.kind);
-        semio_framework_runtime_language::render(MESSAGES[key.as_str()][language].as_str(), &key, &values)
+        semio_framework_runtime_language::render_bounded(MESSAGES[key.as_str()][language].as_str(), &key, &values, finding_text_maximum())
     };
-    let mut value = json!({"version": 1, "kind": fault.kind, "origin": fault.origin, "reason": fault.reason, "count": fault.count, "sinceMs": fault.since_ms, "lastMs": fault.last_ms, "sample": [], "en": say("en"), "de": say("de")});
-    for (key, found) in [("path", fault.path.clone().map(Value::from)), ("segment", fault.segment.clone().map(Value::from)), ("byte", fault.byte.map(Value::from)), ("event", fault.event.clone().map(Value::from))] { if let Some(found) = found { value[key] = found; } }
+    let bounded = |text: &str| semio_framework_runtime_language::clipped(text, finding_text_maximum());
+    let mut value = json!({"version": 1, "kind": fault.kind, "origin": fault.origin, "reason": bounded(&fault.reason), "count": fault.count, "sinceMs": fault.since_ms, "lastMs": fault.last_ms, "sample": [], "en": say("en"), "de": say("de")});
+    for (key, found) in [("path", fault.path.as_deref().map(|path| Value::from(bounded(path)))), ("segment", fault.segment.as_deref().map(|segment| Value::from(bounded(segment)))), ("byte", fault.byte.map(Value::from)), ("event", fault.event.as_deref().map(|event| Value::from(bounded(event))))] { if let Some(found) = found { value[key] = found; } }
     value
 }
 

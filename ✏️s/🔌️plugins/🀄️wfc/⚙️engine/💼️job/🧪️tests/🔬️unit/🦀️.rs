@@ -810,3 +810,6 @@ fn representative_job_throughput_is_reported() {
     assert!(elapsed < Duration::from_secs(60));
     assert!(job.commit().is_some());
 }
+
+#[path = "../🎯️scope/🦀️.rs"]
+mod scope;

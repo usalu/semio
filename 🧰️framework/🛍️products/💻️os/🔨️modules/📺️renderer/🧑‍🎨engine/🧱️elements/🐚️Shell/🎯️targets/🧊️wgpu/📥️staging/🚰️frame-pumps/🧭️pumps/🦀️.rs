@@ -177,7 +177,7 @@ impl<'ctx> FramePumpsCtx<'ctx> {
         self.directory.flush_pending_directory_commands().await;
         let creation_changed = self.as_actions().pump_hub_artifact_creation().await;
         let hub_changed = self.sync.poll_hub_workspace_tasks(&mut self.directory);
-        let bridge_changed = self.dock.pump_agent_bridge(&mut self.chrome, &mut self.directory, &mut self.windows, None);
+        let bridge_changed = self.dock.pump_agent_bridge(&mut self.chrome, &mut self.directory) | self.apply_agent_shell_commands().await;
         let media_changed = self.pump_media_actions().await;
         identity_changed || administration_changed || creation_changed || hub_changed || bridge_changed || media_changed
     }
@@ -192,8 +192,7 @@ impl<'ctx> FramePumpsCtx<'ctx> {
     pub async fn pump_directory_events(&mut self) -> bool {
         self.sync.poll_identity_bootstrap(&mut self.chrome, &mut self.directory);
         let inference_changed = self.directory.pump_inference_port();
-        let selection_routes = self.selection_routes();
-        let bridge_changed = self.dock.pump_agent_bridge(&mut self.chrome, &mut self.directory, &mut self.windows, Some(&selection_routes));
+        let bridge_changed = self.dock.pump_agent_bridge(&mut self.chrome, &mut self.directory) | self.apply_agent_shell_commands().await;
         let disconnected = self.plugins.gateway_transactions.disconnect_except(self.chrome.chrome_build.agent.open_connection_epoch()) != 0;
         let transaction_cleanup = self.pump_gateway_transaction_cleanup();
         let current_routes = self.selection_routes();

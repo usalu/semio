@@ -3,15 +3,24 @@ use semio_framework_job::{OriginalNativeLease,OriginalNativeRetirement,OriginalT
 use semio_framework_value::{RetainedCloneProgress,ValueError,ValueRefusalKind};
 use std::mem::{ManuallyDrop,size_of};
 use semio_plugin_host_wake::GuestRelayAdmissionFailure;
-pub struct GuestRelayOutputHome{bytes:ManuallyDrop<Vec<u8>>,expected:Option<usize>,sealed:bool}
+pub struct GuestRelayOutputHome{bytes:ManuallyDrop<Vec<u8>>,expected:Option<usize>,sealed:bool,intermediate:bool,unread:bool}
 impl GuestRelayOutputHome{
- pub fn empty()->Self{Self{bytes:ManuallyDrop::new(Vec::new()),expected:None,sealed:false}}
+ pub fn empty()->Self{Self{bytes:ManuallyDrop::new(Vec::new()),expected:None,sealed:false,intermediate:false,unread:false}}
  /// 📏️ Admits one exact result backing before any page changes its actual source-owned length.
  pub fn prepare(&mut self,length:usize,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   if length>semio_framework_job_payload::JOB_PAYLOAD_OPERATION_BYTES{return Err(refused("guest result exceeds the declared operation payload extent").into())}if let Some(expected)=self.expected{if expected!=length{return Err(refused("guest result changed its admitted output extent").into())}return Ok(true)}
   let grant=cx.retained_grant();if cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_capacity_bytes<length||grant.maximum_copy_bytes<size_of::<Option<usize>>(){return Ok(false)}
   self.bytes.try_reserve_exact(length).map_err(|_|refused("guest result backing allocation failed"))?;self.expected=Some(length);
   cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<usize>>(),retained_capacity_bytes:self.bytes.capacity(),..Default::default()})?;cx.consume_fuel(1);Ok(true)
+ }
+ /// 📶️ Declares the fully copied bytes an intermediate output: its reader sees it once and the next round replaces it.
+ pub fn mark_intermediate(&mut self){if self.expected==Some(self.bytes.len()){self.intermediate=true;self.unread=true}}
+ pub fn holds_intermediate(&self)->bool{self.intermediate}
+ pub fn read_intermediate(&mut self,receive:impl FnOnce(&[u8])){if std::mem::take(&mut self.unread){receive(&self.bytes)}}
+ /// 🔁️ Returns the backing of an acknowledged intermediate output before the next round is admitted.
+ pub fn recycle_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  let grant=cx.retained_grant();let capacity=self.bytes.capacity();if cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<size_of::<Vec<u8>>()||grant.maximum_release_bytes<capacity{return Ok(false)}
+  cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Vec<u8>>(),released_bytes:capacity,..Default::default()})?;cx.consume_fuel(1);drop(std::mem::take(&mut*self.bytes));self.expected=None;self.intermediate=false;self.unread=false;Ok(true)
  }
  /// 📄️ Copies only the next paid span of an actual frozen guest page and retains the cursor on refusal.
  pub fn append_page(&mut self,offset:usize,page:&[u8],cursor:&mut usize,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
@@ -31,7 +40,7 @@ impl OriginalNativeRetirement for GuestRelayOutputHome{
   let grant=cx.retained_grant();if cx.retirement_should_yield()||grant.maximum_items==0||grant.maximum_depth==0{return Ok(false)}
   if !self.bytes.is_empty(){let metadata=size_of::<usize>();if grant.maximum_copy_bytes<=metadata{return Ok(false)}let count=self.bytes.len().min(grant.maximum_copy_bytes-metadata);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:count+metadata,..Default::default()})?;cx.consume_fuel(1);let keep=self.bytes.len()-count;self.bytes.truncate(keep);return Ok(false)}
   if self.bytes.capacity()!=0{let capacity=self.bytes.capacity();if grant.maximum_copy_bytes<size_of::<Vec<u8>>()||grant.maximum_release_bytes<capacity{return Ok(false)}cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Vec<u8>>(),released_bytes:capacity,..Default::default()})?;cx.consume_fuel(1);drop(std::mem::take(&mut*self.bytes));return Ok(false)}
-  if self.expected.is_some()||self.sealed{let bytes=size_of::<Option<usize>>()+size_of::<bool>();if grant.maximum_copy_bytes<bytes{return Ok(false)}cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);self.expected=None;self.sealed=false;}Ok(true)
+  if self.expected.is_some()||self.sealed{let bytes=size_of::<Option<usize>>()+size_of::<bool>();if grant.maximum_copy_bytes<bytes{return Ok(false)}cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);self.expected=None;self.sealed=false;self.intermediate=false;self.unread=false;}Ok(true)
  }
  fn terminal_is_empty(&self)->bool{self.bytes.is_empty()&&self.bytes.capacity()==0&&self.expected.is_none()&&!self.sealed}
 }
@@ -100,6 +109,21 @@ mod tests{
   caller.turn(grant,|cx|native.as_mut().unwrap().with_native(cx,|home,cx|{assert!(home.seal(cx)?);Ok(())})).unwrap();let mut output=caller.turn(grant,|cx|GuestRelayOutput::take_sealed_step(&mut native,cx)).unwrap().unwrap();assert!(native.is_none());caller.turn(grant,|cx|output.with_bytes(cx,|received,_|{assert_eq!(received,bytes);Ok(())})).unwrap();assert!(!output.terminal_is_empty());caller.cancel().cancel_now();
   for _ in 0..64{if caller.turn(grant,|cx|cx.with_original_retirement(|cx|output.return_step(cx))).unwrap(){break}}assert!(output.terminal_is_empty());let mut released=0;
   for _ in 0..128{let(done,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(grant,|cx|cx.close_original_native_step()).unwrap());assert_eq!(caller.receipt().released_bytes,heap.released_bytes);released+=heap.released_bytes;if done{break}}assert!(released>=bytes.len());caller.retire(grant);
+ }
+ #[test]
+ fn intermediate_outputs_are_read_once_and_replaced_until_the_sealed_result(){
+  use semio_framework_job::{OriginalJobFixtureCaller,OperationId,Generation};
+  use semio_framework_value::RetainedCloneGrant;
+  fn clock()->Option<u64>{Some(1000)}
+  let law:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let grant=RetainedCloneGrant{maximum_items:10000,maximum_copy_bytes:1048576,maximum_capacity_bytes:4194304,maximum_release_bytes:4194304,maximum_depth:64};let mut caller=OriginalJobFixtureCaller::admit(OperationId(71),Generation(3),grant,clock,1000000,1000000);let mut input=Some(GuestRelayOutputHome::empty());let mut native=None;
+  for _ in 0..64{caller.turn(grant,|cx|cx.admit_original_native(&mut input,&mut native)).unwrap();if native.is_some(){break}}
+  let mut read=Vec::new();
+  for row in law["rounds"].as_array().unwrap(){let bytes:Vec<u8>=serde_json::from_value(row["bytes"].clone()).unwrap();
+   caller.turn(grant,|cx|native.as_mut().unwrap().with_native(cx,|home,cx|{if home.holds_intermediate(){assert!(home.recycle_step(cx)?)}assert!(home.prepare(bytes.len(),cx)?);let mut cursor=0;assert!(home.append_page(0,&bytes,&mut cursor,cx)?);if row["intermediate"]==true{home.mark_intermediate();let mut seen=0;home.read_intermediate(|value|{seen+=1;read.push(value.to_vec())});home.read_intermediate(|_|seen+=1);assert_eq!(seen,1)}else{assert!(home.seal(cx)?);assert_eq!(home.bytes()?,bytes)}Ok(())})).unwrap();
+  }
+  assert_eq!(read.len(),law["rounds"].as_array().unwrap().len()-1);
+  let mut output=caller.turn(grant,|cx|GuestRelayOutput::take_sealed_step(&mut native,cx)).unwrap().unwrap();caller.cancel().cancel_now();
+  for _ in 0..64{if caller.turn(grant,|cx|cx.with_original_retirement(|cx|output.return_step(cx))).unwrap(){break}}assert!(output.terminal_is_empty());for _ in 0..128{if caller.turn(grant,|cx|cx.close_original_native_step()).unwrap(){break}}caller.retire(grant);
  }
  #[test]
  fn fault_capsule_preserves_all_original_causes_until_paid_return(){

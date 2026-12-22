@@ -11,7 +11,7 @@ fn receipt()->RetainedCloneProgress{RetainedCloneProgress{copied_items:1,copied_
 impl ConfigApplyMutation<RasterConfig> for RasterConfigMutation {
     fn maximum_inverse_rows()->usize{2}
     fn publication_work_items(&self)->usize{<Self as protocol::Mutation<RasterConfig>>::inverse_rows(self)+1}
-    fn payload_bytes(&self)->usize{match self{Self::SetPixelSelection(edit)=>edit.selection.as_ref().map_or(0,|selection|selection.layer_id.len()+selection.target.len()+size_of::<crate::selection::RasterSelectionSpans>()),Self::SetBrushColor(edit)=>edit.value.len(),Self::SetPaintTarget(edit)=>edit.value.len(),Self::SetFilterOptions(edit)=>edit.filter.len(),_=>size_of::<Self>()}}
+    fn payload_bytes(&self)->usize{match self{Self::SetPixelSelection(edit)=>edit.selection.as_ref().map_or(0,|selection|selection.layer_id.len()+selection.target.len()+size_of::<crate::selection::RasterSelectionSpans>()),Self::SetBrushColor(edit)=>edit.value.len(),Self::SetSecondaryColor(edit)=>edit.value.len(),Self::SetPaintTarget(edit)=>edit.value.len(),Self::SetFilterOptions(edit)=>edit.filter.len(),_=>size_of::<Self>()}}
     fn validation_demands(&self,_post:&RasterConfig,_cursor:usize,_body:usize)->Result<RetirementDemand,ValueError>{
         Ok(RetirementDemand{copy_bytes:HEADER,depth:1,..Default::default()})
     }
@@ -26,11 +26,13 @@ impl ConfigApplyMutation<RasterConfig> for RasterConfigMutation {
             Self::SetBrushOpacity(edit)=>edit.value.is_finite()&&(0.0..=1.0).contains(&edit.value),
             Self::SetBrushHardness(edit)=>edit.value.is_finite()&&(0.0..=1.0).contains(&edit.value),
             Self::SetBrushColor(edit)=>valid_brush_color(&edit.value),
+            Self::SetSecondaryColor(edit)=>valid_brush_color(&edit.value),
             Self::SetPaintTarget(edit)=>matches!(edit.value.as_str(),"pixels"|"mask"),
             Self::SetMaskValue(edit)=>edit.value<=255,
             Self::SetFillTolerance(edit)=>edit.value<=255,
             Self::SetFilterOptions(edit)=>edit.amount.is_finite()&&filter_range(&edit.filter).is_some_and(|range|range.is_none_or(|(min,max)|(min..=max).contains(&edit.amount))),
             Self::SetImageGrid(grid)=>grid.valid(),
+            Self::SetSelectionRadius(edit)=>valid_selection_radius(edit.value),
             _=>true,
         };
         if !valid{return Err(refusal().with_retained_progress(receipt()));}
@@ -47,12 +49,14 @@ impl ConfigApplyMutation<RasterConfig> for RasterConfigMutation {
             Self::SetBrushSize(edit)=>swap(&mut edit.value,&mut post.brush_size),
             Self::SetBrushOpacity(edit)=>swap(&mut edit.value,&mut post.brush_opacity),
             Self::SetBrushColor(edit)=>swap(&mut edit.value,&mut post.brush_color),
+            Self::SetSecondaryColor(edit)=>swap(&mut edit.value,&mut post.secondary_color),
             Self::SetBrushHardness(edit)=>swap(&mut edit.value,&mut post.brush_hardness),
             Self::SetPaintTarget(edit)=>swap(&mut edit.value,&mut post.paint_target),
             Self::SetMaskValue(edit)=>swap(&mut edit.value,&mut post.mask_value),
             Self::SetFillTolerance(edit)=>swap(&mut edit.value,&mut post.fill_tolerance),
             Self::SetFilterOptions(edit)=>{swap(&mut edit.filter,&mut post.filter_kind);swap(&mut edit.amount,&mut post.filter_amount);},
             Self::SetImageGrid(grid)=>swap(grid,&mut post.image_grid),
+            Self::SetSelectionRadius(edit)=>swap(&mut edit.value,&mut post.selection_radius),
             Self::SetPixelSelection(edit)=>swap(&mut edit.selection,&mut post.pixel_selection),
         }
         Ok(self)

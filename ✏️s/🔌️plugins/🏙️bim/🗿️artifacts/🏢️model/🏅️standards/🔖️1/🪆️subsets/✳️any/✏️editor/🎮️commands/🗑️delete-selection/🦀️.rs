@@ -14,7 +14,8 @@ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema:
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use protocol::OutcomeCode;
 use std::collections::HashSet;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use value_derive::{FromValue, ToValue};
 
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord)]
@@ -117,13 +118,14 @@ pub fn plan(snapshot: &ModelSnapshot, ids: &[String]) -> Plan {
     plan
 }
 
-pub fn handle(payload: &DeleteSelection, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &DeleteSelection, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     if payload.ids.is_empty() && ctx.gestures.is_some() {
         if let Some(emit) = crate::editor::bim::gestures::run_key(ctx, doc, semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::GestureKey::Back)? {
             return Ok(emit);
         }
     }
-    let ids: Vec<String> = if payload.ids.is_empty() { ctx.selected.iter().chain(&ctx.library_selected).cloned().collect() } else { payload.ids.clone() };
+    let listed = ctx.named(&payload.ids);
+    let ids: Vec<String> = if listed.is_empty() { crate::editor::bim::gestures::shown_selection(ctx, doc.snapshot).into_iter().chain(ctx.library_selected.iter().cloned()).collect() } else { listed };
     if ids.is_empty() {
         return Ok(Emit::default());
     }

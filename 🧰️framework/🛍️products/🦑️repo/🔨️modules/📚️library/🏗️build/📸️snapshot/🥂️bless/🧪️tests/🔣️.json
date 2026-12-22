@@ -21,11 +21,10 @@
   ],
   "switches": [
     {"name": "no switch", "environment": {}, "expect": null},
-    {"name": "the golden switch", "environment": {"SEMIO_UPDATE_GOLDEN": "1"}, "expect": "SEMIO_UPDATE_GOLDEN"},
-    {"name": "an off spelling", "environment": {"SEMIO_UPDATE_GOLDEN": "0"}, "expect": null},
-    {"name": "an empty value", "environment": {"SEMIO_UPDATE_GOLDEN": ""}, "expect": null},
-    {"name": "false in capitals", "environment": {"SEMIO_UPDATE_GOLDEN": "FALSE"}, "expect": null},
-    {"name": "another declared switch", "environment": {"SEMIO_VDI_REGEN": "true"}, "expect": "SEMIO_VDI_REGEN"},
-    {"name": "an undeclared variable", "environment": {"UPDATE_GOLDEN": "1"}, "expect": null}
+    {"name": "the one fixture update switch", "environment": {"SEMIO_FIXTURES_UPDATE": "1"}, "expect": "SEMIO_FIXTURES_UPDATE"},
+    {"name": "an off value", "environment": {"SEMIO_FIXTURES_UPDATE": "0"}, "expect": null},
+    {"name": "an empty value", "environment": {"SEMIO_FIXTURES_UPDATE": ""}, "expect": null},
+    {"name": "true is no enabled value", "environment": {"SEMIO_FIXTURES_UPDATE": "true"}, "expect": null},
+    {"name": "a former private switch blesses nothing", "environment": {"SEMIO_UPDATE_GOLDEN": "1", "SEMIO_VDI_REGEN": "true"}, "expect": null}
   ]
 }

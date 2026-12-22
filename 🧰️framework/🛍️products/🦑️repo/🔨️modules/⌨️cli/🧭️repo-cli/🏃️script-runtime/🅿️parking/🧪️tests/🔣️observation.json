@@ -1,0 +1,19 @@
+{
+  "policy": { "maximumEntries": 4, "maximumFileBytes": 256, "spawned": 2, "perSession": 3 },
+  "me": { "pid": 3, "session": "s.a", "arrivedAtMs": 7 },
+  "cases": [
+    { "name": "empty", "queued": [], "parked": [], "counts": [0, 0, 0], "verdict": "go" },
+    { "name": "room-beside-one-waiter", "queued": [["s.b", 5, 1]], "parked": [], "counts": [1, 0, 0], "verdict": "go" },
+    { "name": "spawned-waiters-full", "queued": [["s.b", 5, 1], ["s.b", 6, 1]], "parked": [], "counts": [2, 0, 0], "verdict": "wait" },
+    { "name": "older-ticket-takes-the-room", "queued": [["s.b", 5, 1]], "parked": [["s.b", 4, 1, 2]], "counts": [1, 0, 1], "verdict": "wait" },
+    { "name": "younger-ticket-stays-behind", "queued": [["s.b", 5, 1]], "parked": [["s.b", 4, 1, 9]], "counts": [1, 0, 0], "verdict": "go" },
+    { "name": "dead-owners-do-not-count", "queued": [["s.a", 999, 1]], "parked": [["s.a", 999, 1, 1]], "counts": [0, 0, 0], "verdict": "go" },
+    { "name": "session-cap", "queued": [["s.a", 5, 1], ["s.a", 6, 1]], "parked": [["s.a", 4, 1, 2]], "counts": [2, 3, 1], "verdict": "refuse" }
+  ],
+  "faults": [
+    { "name": "oversize-waiter", "fixture": "oversize", "error": "Limit" },
+    { "name": "too-many-entries", "fixture": "entries", "error": "Limit" },
+    { "name": "queue-is-a-file", "fixture": "not-directory", "error": "Unavailable" },
+    { "name": "cancelled-scan", "fixture": "cancel", "error": "Cancelled" }
+  ]
+}

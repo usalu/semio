@@ -7,7 +7,7 @@
 use semio_s_artifact_bim_model_wall_layout::editor::bim::modes::edit::windows::family::vocabulary;
 use semio_s_artifact_bim_model_kit::editor::bim::kit::bim_window_action;
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
-use semio_s_artifact_bim_model_tests_5::render::world::{mesh_data, overview_orbit, world_bounds};
+use semio_s_artifact_bim_model_tests_5::render::world::{meshes_json, overview_orbit, world_bounds};
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{ElementSolid, SolidGroup};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::inferences::families::issues::message;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::inferences::families::issues::{FamilyIssue, IssueOwner};
@@ -248,7 +248,6 @@ pub fn drawn(value: &FamilyValue) -> Vec<(String, ElementSolid)> {
 /// 🎬️ The world scene of the family preview: the visible solids of family `id` as meshes and identity instances, framed once per family.
 pub fn view_scene(snapshot: &ModelSnapshot, inference: &ModelInference, id: &str) -> semio_plugin::World3dScene {
     let solids = inference.families.get(id).map(drawn).unwrap_or_default();
-    let meshes: Vec<DslValue> = solids.iter().map(|(solid_id, solid)| DslValue::object([("id".to_string(), DslValue::String(solid_id.clone())), ("data".to_string(), semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::Value::from(mesh_data(snapshot, solid))))])).collect();
     let instances: Vec<DslValue> = solids
         .iter()
         .map(|(solid_id, _)| {
@@ -266,7 +265,7 @@ pub fn view_scene(snapshot: &ModelSnapshot, inference: &ModelInference, id: &str
         .collect();
     let camera = overview_orbit(world_bounds(solids.iter().map(|(_, solid)| solid)));
     let camera_json = semio_plugin::world3d_camera_projection_json(camera.position, camera.target, camera.up, camera.zoom, &semio_plugin::WorldProjectionConfig::default());
-    let mut scene = semio_plugin::world3d_scene(camera_json, semio_framework_pack_json::to_json_string(&meshes), semio_framework_pack_json::to_json_string(&instances), semio_plugin::world3d_selection_json("rectangle", &[], None), &semio_plugin::WorldSunConfig::default());
+    let mut scene = semio_plugin::world3d_scene(camera_json, meshes_json(snapshot, solids.iter().map(|(id, solid)| (id, solid)), &[]), semio_framework_pack_json::to_json_string(&instances), semio_plugin::world3d_selection_json("rectangle", &[], None), &semio_plugin::WorldSunConfig::default());
     scene.fit_json = Some(semio_framework_pack_json::to_json_string(&DslValue::object([("enabled".to_string(), DslValue::Bool(true)), ("revision".to_string(), DslValue::float(f64::from(semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(id)))), ("padding".to_string(), DslValue::float(1.25))])));
     scene
 }

@@ -42,7 +42,7 @@ pub fn declaration(definition: ArtifactDefinition) -> Result<ArtifactDeclaration
     ArtifactDeclaration::builder(definition)
         .schema(crate::standards::v_raw::subsets::any::schema::binary_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::standards::v_raw::subsets::any::schema::inferences::binary_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::standards::v_raw::subsets::any::schema::inferences::BinaryInference, _>(crate::standards::v_raw::subsets::any::schema::inferences::binary_artifact_inference_descriptor())
         .composers(crate::standards::v_raw::subsets::any::io::io_registry::entries())
         .document_codec_bare::<BinarySnapshot, BinaryMutation>(STDIO_BINARY_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.binary", standard: StandardId("raw"), subset: SubsetId("*") })
         .try_build()

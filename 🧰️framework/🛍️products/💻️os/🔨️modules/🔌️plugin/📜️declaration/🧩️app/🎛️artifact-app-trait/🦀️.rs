@@ -31,7 +31,7 @@ pub fn prepares_original_archive_media<A: ArtifactApp>(port: &str, media: &semio
 /// - The pointer vocabulary (`canvasPointerDown/Move/Up`, `worldPointerDown/Move/Up`) are internal action ids
 ///   driving the above.
 pub trait ArtifactApp: Default + Send + 'static {
-    /// 🔎️ Answers an opt-in read-only query against the exact committed snapshot.
+    /// 🔎️ Offers an opt-in bounded query against the committed snapshot at its content revision.
     fn document_query(_snapshot: &Self::Snapshot, _revision: u64, _capability: &str, _payload: &[u8], _output: &mut [u8], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 📏️ Quotes the complete physical demand for retirement admission of the original completion.
     fn completion_retirement_demand(value:&ArtifactToolCompletionValue<Self>)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{crate::completion_retirement::derived_completion_retirement_demand(value)}
@@ -586,7 +586,7 @@ pub trait ArtifactApp: Default + Send + 'static {
     async fn interaction_topology(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         Ok((|| protocol::InteractionTopology::default())())
     }
-    /// 🗺️ Opts into topology derived solely from the current committed snapshot.
+    /// 🗺️ Supplies topology directly from the current snapshot when the app has one.
     fn snapshot_interaction_topology() -> Option<fn(&Self::Snapshot) -> Result<protocol::InteractionTopology, ValueError>> {
         None
     }
@@ -812,7 +812,6 @@ pub trait ArtifactApp: Default + Send + 'static {
     async fn decode_natural_file(_bytes: &[u8]) -> Result<Self::Snapshot, MediaError> {
         Err(MediaError::NotImplemented)
     }
-
     /// 📥️ Declares one exact binary archive input independently of natural-file export.
     fn original_archive_media_type(_port: &str, _format_kind: &str) -> Option<semio_framework::MediaType> { None }
 

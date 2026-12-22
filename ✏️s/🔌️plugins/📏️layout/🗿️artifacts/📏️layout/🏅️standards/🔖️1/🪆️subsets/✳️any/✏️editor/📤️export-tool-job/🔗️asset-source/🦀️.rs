@@ -56,6 +56,8 @@ pub struct PackageAssetPosition { pub page: usize, pub base: usize }
 /// 🧮️ One call may probe at most one original page and copy at most the supplied bounded slice.
 /// Returning `None` must advance `position`; returning `Some` must copy a nonempty prefix.
 pub trait PackageAssetBytes: ByteReadSource {
+    /// 📏️ Quotes the structural depth required to borrow this source offset.
+    fn asset_read_depth(&self, _: usize) -> Result<usize, ValueError> { Ok(1) }
     fn copy_asset_step(&self, offset: usize, output: &mut [u8], position: &mut PackageAssetPosition) -> Result<Option<usize>, ValueError>;
 }
 impl PackageAssetBytes for [u8] {
@@ -68,6 +70,16 @@ impl PackageAssetBytes for [u8] {
 }
 impl PackageAssetBytes for Vec<u8> {
     fn copy_asset_step(&self, offset: usize, output: &mut [u8], position: &mut PackageAssetPosition) -> Result<Option<usize>, ValueError> { self.as_slice().copy_asset_step(offset, output, position) }
+}
+impl<const N: usize> PackageAssetBytes for semio_framework_value::paged::PagedBytes<N> {
+    fn asset_read_depth(&self, offset: usize) -> Result<usize, ValueError> { self.byte_read_depth(offset) }
+    fn copy_asset_step(&self, offset: usize, output: &mut [u8], _: &mut PackageAssetPosition) -> Result<Option<usize>, ValueError> {
+        let source = self.contiguous_at(offset).ok_or_else(|| ValueError::invariant("package asset offset changed"))?;
+        let count = source.len().min(output.len());
+        if count == 0 { return Err(ValueError::invariant("package asset returned an empty step")); }
+        output[..count].copy_from_slice(&source[..count]);
+        Ok(Some(count))
+    }
 }
 impl<const N: usize> PackageAssetBytes for [u8; N] {
     fn copy_asset_step(&self, offset: usize, output: &mut [u8], position: &mut PackageAssetPosition) -> Result<Option<usize>, ValueError> { self.as_slice().copy_asset_step(offset, output, position) }
@@ -133,7 +145,7 @@ impl PackageAssetScan {
         if self.result.is_some() { return Ok(true); }
         let count = if self.binding.is_none() { 0 } else { (self.length - self.offset).min(PACKAGE_ASSET_STEP_BYTES) };
         let bytes = std::mem::size_of::<Self>() * 2 + count * 2;
-        let demand = RetirementDemand { copy_bytes: bytes, capacity_bytes: 0, release_bytes: 0, depth: 1 };
+        let demand = RetirementDemand { copy_bytes: bytes, capacity_bytes: 0, release_bytes: 0, depth: if count != 0 && self.staged_len == 0 { source.get().asset_read_depth(self.offset)?.max(1) } else { 1 } };
         let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() };
         if !cx.retained_work_can_enter(demand) { return Ok(false); }
         let grant = cx.retained_grant();
@@ -212,7 +224,7 @@ impl PackageAssetScan {
         let grant = cx.retained_grant();
         if self.staged_len == 0 {
             let bytes = std::mem::size_of::<Self>() * 2 + count * 2;
-            let demand = RetirementDemand { copy_bytes: bytes, capacity_bytes: 0, release_bytes: 0, depth: 1 };
+            let demand = RetirementDemand { copy_bytes: bytes, capacity_bytes: 0, release_bytes: 0, depth: source.get().asset_read_depth(offset)?.max(1) };
             if !cx.retained_work_can_enter(demand) { return Ok(None); }
             let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() };
             let Some((turn, work)) = cx.with_original_source_effect(grant, |_, effect| -> Result<bool, ValueError> {

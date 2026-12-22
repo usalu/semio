@@ -85,6 +85,9 @@ pub struct Slot3d {
     /// 🔒 Optional user-pinned tile id — a hard pre-assignment the solve must respect.
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub pinned_tile_id: Option<String>,
+    /// 🚧️ Tile ids the solve may place here, sorted and unique; empty admits every tile.
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub restricted_tile_ids: Vec<String>,
 }
 
 /// 🔗 One adjacency EDGE between two slots. `relation` names the constraint channel: every distinct
@@ -325,6 +328,29 @@ impl Default for Wfc3dSnapshot {
     }
 }
 //#endregion 🔖️Snapshot
+
+//#region 🔖️Domains
+/// 🎭️ The per-slot pattern domains the restrictions impose, in slot order with pattern index = index in `snapshot.tiles`; `None` when no slot is restricted.
+pub fn allowed_patterns(snapshot: &Wfc3dSnapshot) -> Option<Vec<semio_s_plugin_wfc_engine::bitset::PatternSet>> {
+    use semio_s_plugin_wfc_engine::{bitset::PatternSet, ids::PatternId};
+    if snapshot.slots.iter().all(|slot| slot.restricted_tile_ids.is_empty()) {
+        return None;
+    }
+    let domain = |slot: &Slot3d| {
+        if slot.restricted_tile_ids.is_empty() {
+            return PatternSet::new_full(snapshot.tiles.len());
+        }
+        let mut allowed = PatternSet::new_empty(snapshot.tiles.len());
+        for (index, tile) in snapshot.tiles.iter().enumerate() {
+            if slot.restricted_tile_ids.contains(&tile.id) {
+                allowed.set(PatternId::from_index(index), true);
+            }
+        }
+        allowed
+    };
+    Some(snapshot.slots.iter().map(domain).collect())
+}
+//#endregion 🔖️Domains
 
 //#region 🔖️Addressing
 pub fn slot_index(snapshot: &Wfc3dSnapshot, id: &str) -> Option<usize> {

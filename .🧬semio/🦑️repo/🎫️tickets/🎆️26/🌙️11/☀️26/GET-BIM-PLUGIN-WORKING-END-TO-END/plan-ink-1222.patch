@@ -1,0 +1,1801 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📄️sheet/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📄️sheet/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📄️sheet/🦀️.rs	2026-12-22 03:19:07
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📄️sheet/🦀️.rs	2026-12-22 03:21:20
+@@ -6,7 +6,7 @@
+ pub mod config;
+ 
+ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
+-use crate::editor::bim::kit::{canvas_surface, meta_record, path, path_record, text_record, Paint, Rgba};
++use crate::editor::bim::kit::{canvas_surface, meta_record, path, path_record, text_record, Paint, Colour, Ink, Medium};
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+ use semio_s_artifact_bim_model_incremental_tests::standards::v1::subsets::any::io::export::sheets::ink::{sheet_marks, Mark, TitleLabels};
+ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::{PaperRect, PlacedViewport, SheetLayout};
+@@ -25,12 +25,12 @@
+ const SURFACE_ID: &str = "bim.edit.sheet2d/sheet";
+ /// 🖼️ The air around the paper when the window frames a sheet, in pixels.
+ const FRAMING_PADDING: f64 = 32.0;
+-const PAPER: Rgba = [1.0, 1.0, 1.0, 1.0];
+-const EDGE: Rgba = [0.55, 0.57, 0.62, 1.0];
+-pub const INK: Rgba = [0.05, 0.05, 0.08, 1.0];
+-const MUTED: Rgba = [0.27, 0.27, 0.3, 1.0];
+-const ACCENT: Rgba = [0.1, 0.45, 0.95, 1.0];
+-const WARNING: Rgba = [0.9, 0.2, 0.2, 1.0];
++const PAPER: Colour = Colour::Literal([1.0, 1.0, 1.0, 1.0]);
++const EDGE: Colour = Colour::Literal([0.55, 0.57, 0.62, 1.0]);
++pub const INK: Colour = Colour::Literal([0.05, 0.05, 0.08, 1.0]);
++const MUTED: Colour = Colour::Literal([0.27, 0.27, 0.3, 1.0]);
++const ACCENT: Colour = Colour::Literal([0.1, 0.45, 0.95, 1.0]);
++const WARNING: Colour = Colour::Literal([0.9, 0.2, 0.2, 1.0]);
+ //#endregion 🔖️Constants
+ 
+ //#region 🔖️Definition
+@@ -105,7 +105,7 @@
+     [[rect.x, rect.y], [rect.right(), rect.y], [rect.right(), rect.bottom()], [rect.x, rect.bottom()]]
+ }
+ 
+-fn outline(id: &str, rect: &PaperRect, colour: Rgba, width: f64) -> DslValue {
++fn outline(id: &str, rect: &PaperRect, colour: Colour, width: f64) -> DslValue {
+     path_record(id, "overlay", path(&rect_points(rect), true), Paint { fill: None, stroke: Some((colour, width)), dash: None })
+ }
+ 
+@@ -175,14 +175,14 @@
+ pub fn records(layout: Option<&SheetLayout>, inference: &ModelInference, selection: &[String], utility: &str, labels: &BimLabels) -> Vec<DslValue> {
+     let mut records = vec![meta_record(utility)];
+     let Some(layout) = layout else {
+-        records.push(text_record("empty", (0.0, 0.0), labels.empty_sheet.as_str(), 6.0, MUTED));
++        records.push(text_record("empty", (0.0, 0.0), labels.empty_sheet.as_str(), 6.0, Colour::Ink(Ink::Muted, 1.0)));
+         return records;
+     };
+     let paper = PaperRect { x: 0.0, y: 0.0, width: layout.width, height: layout.height };
+     records.push(path_record("paper", "node", path(&rect_points(&paper), true), Paint { fill: Some(PAPER), stroke: Some((EDGE, 0.4)), dash: None }));
+     for placed in &layout.viewports {
+         let Some(drawing) = inference.view_linework.get(&placed.view) else { continue };
+-        records.extend(placed_records(semio_s_artifact_bim_model_plan_linework::render::plan::layers(&drawing.lines, &[]), placed));
++        records.extend(placed_records(semio_s_artifact_bim_model_plan_linework::render::plan::layers(&drawing.lines, &[], Medium::Paper), placed));
+         if placed.cropped {
+             records.extend(masks(placed, drawing));
+         }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📄️sheet/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📄️sheet/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📄️sheet/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 03:19:07
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📄️sheet/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 03:21:20
+@@ -8,7 +8,7 @@
+ #[allow(unused_imports)]
+ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
+ #[allow(unused_imports)]
+-use semio_s_artifact_bim_model_kit::editor::bim::kit::{canvas_surface, meta_record, Rgba};
++use semio_s_artifact_bim_model_kit::editor::bim::kit::{canvas_surface, meta_record};
+ #[allow(unused_imports)]
+ use semio_s_artifact_bim_model_incremental_tests::standards::v1::subsets::any::io::export::sheets::ink::{sheet_marks, Mark, TitleLabels};
+ #[allow(unused_imports)]
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs	2026-12-22 03:19:07
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs	2026-12-22 03:21:20
+@@ -6,7 +6,7 @@
+ pub mod config;
+ 
+ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
+-use crate::editor::bim::kit::{canvas_surface, meta_record, text_record};
++use crate::editor::bim::kit::{canvas_surface, meta_record, text_record, Colour, Ink, Medium};
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+@@ -73,8 +73,8 @@
+ pub fn records(drawing: Option<&semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::ViewLinework>, selection: &[String], utility: &str, labels: &BimLabels) -> Vec<DslValue> {
+     let mut records = vec![meta_record(utility)];
+     match drawing {
+-        Some(drawing) => records.extend(semio_s_artifact_bim_model_plan_linework::render::plan::layers(&drawing.lines, selection)),
+-        None => records.push(text_record("empty", (0.0, 0.0), labels.empty_section.as_str(), semio_s_artifact_bim_model_plan_linework::render::plan::TEXT_SIZE * 2.0, [0.22, 0.24, 0.28, 1.0])),
++        Some(drawing) => records.extend(semio_s_artifact_bim_model_plan_linework::render::plan::layers(&drawing.lines, selection, Medium::Screen)),
++        None => records.push(text_record("empty", (0.0, 0.0), labels.empty_section.as_str(), semio_s_artifact_bim_model_plan_linework::render::plan::TEXT_SIZE * 2.0, Colour::Ink(Ink::Muted, 1.0))),
+     }
+     records
+ }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🦀️.rs	2026-12-22 03:19:07
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🦀️.rs	2026-12-22 03:21:20
+@@ -7,7 +7,7 @@
+ 
+ use crate::editor::bim::kit::visible_in_options;
+ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
+-use crate::editor::bim::kit::{canvas_surface_json, meta_record, path, path_record, text_record, Paint, Rgba};
++use crate::editor::bim::kit::{canvas_surface_json, meta_record, path, path_record, text_record, Paint, Colour, Ink, Medium};
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+ use semio_s_artifact_bim_model_plan_linework::render::plan::{canvas_point, plan_point};
+ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::{PlanLinework, PlanVertex};
+@@ -26,7 +26,7 @@
+ pub const WINDOW_KIND_ID: &str = crate::editor::bim::utilities::window_kinds::PLAN;
+ pub const BODY_KEY: &str = "bim.edit.plan";
+ const SURFACE_ID: &str = "bim.edit.plan2d/plan";
+-const HOVERED: Rgba = [0.36, 0.65, 0.98, 1.0];
++const HOVERED: Colour = Colour::Ink(Ink::Info, 1.0);
+ /// 📏️ The chord tolerance, in metres, arcs are flattened to for the hover overlay and the pick.
+ const FLATTEN_TOLERANCE: f64 = semio_s_artifact_bim_model_plan_linework::render::plan::FLATTEN_TOLERANCE;
+ //#endregion 🔖️Constants
+@@ -98,10 +98,6 @@
+     points.iter().map(|p| canvas_point(p.x, p.y)).collect()
+ }
+ 
+-fn tinted(colour: Rgba, alpha: f64) -> Rgba {
+-    [colour[0], colour[1], colour[2], alpha]
+-}
+-
+ /// 🔦️ Whether a hover mark outlines `element`: a selected element is already drawn in the accent colour.
+ fn hovered(element: &str, selection: &[String], hover: &[String]) -> bool {
+     hover.iter().any(|id| id == element) && !selection.iter().any(|id| id == element)
+@@ -112,13 +108,13 @@
+ /// 🎨️ The records of one plan in paint order: the shared layers (selection in the accent colour), the hover outlines, the utility meta record.
+ pub fn records(plan: &PlanLinework, selection: &[String], hover: &[String], utility: &str) -> Vec<DslValue> {
+     let mut records = vec![meta_record(utility)];
+-    records.extend(semio_s_artifact_bim_model_plan_linework::render::plan::layers(plan, selection));
++    records.extend(semio_s_artifact_bim_model_plan_linework::render::plan::layers(plan, selection, Medium::Screen));
+     for region in plan.regions.iter().filter(|region| hovered(&region.element, selection, hover)) {
+         let mut segments = path(&flatten(&region.outer, true), true);
+         for hole in &region.holes {
+             segments.extend(path(&flatten(hole, true), true));
+         }
+-        records.push(path_record(&format!("hover:{}", region.id), "overlay", segments, Paint { fill: Some(tinted(HOVERED, 0.35)), stroke: Some((HOVERED, 0.05)), dash: None }));
++        records.push(path_record(&format!("hover:{}", region.id), "overlay", segments, Paint { fill: Some(HOVERED.alpha(0.35)), stroke: Some((HOVERED, 0.05)), dash: None }));
+     }
+     for line in plan.polylines.iter().filter(|line| hovered(&line.element, selection, hover)) {
+         records.push(path_record(&format!("hover:{}", line.id), "overlay", path(&flatten(&line.vertices, line.closed), line.closed), Paint { fill: None, stroke: Some((HOVERED, 0.05)), dash: None }));
+@@ -189,7 +185,7 @@
+     let plan = filtered.as_ref();
+     let mut records = plan.map_or_else(|| vec![meta_record(utility)], |plan| records(plan, selection, hover, utility));
+     if view.is_none() {
+-        records.push(text_record("empty", (0.0, 0.0), labels.empty_plan.as_str(), semio_s_artifact_bim_model_plan_linework::render::plan::TEXT_SIZE * 2.0, [0.22, 0.24, 0.28, 1.0]));
++        records.push(text_record("empty", (0.0, 0.0), labels.empty_plan.as_str(), semio_s_artifact_bim_model_plan_linework::render::plan::TEXT_SIZE * 2.0, Colour::Ink(Ink::Muted, 1.0)));
+     }
+     let bounds = plan.and_then(semio_s_artifact_bim_model_plan_linework::render::plan::canvas_bounds);
+     StaticLayer { items: items_of(&records), bounds }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs	2026-12-22 03:19:07
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs	2026-12-22 03:21:20
+@@ -8,6 +8,7 @@
+ use semio_plugin::UiValue;
+ use semio_plugin::DslValue;
+ use semio_s_artifact_bim_model_plan_linework::render::plan::CANVAS_TEXT_FONT_FAMILY;
++pub use semio_s_artifact_bim_model_plan_linework::render::plan::{Colour, Ink, Medium};
+ use semio_ui_locale::Label;
+ 
+ //#region 🔖️Constants
+@@ -137,14 +138,11 @@
+ //#endregion 🔖️Identity
+ 
+ //#region 🔖️CanvasRecords
+-/// 🎨️ A linear RGBA colour, components in 0..1.
+-pub type Rgba = [f64; 4];
+-
+ /// 🖌️ How one canvas record is painted: an optional fill and an optional stroke of `(colour, width in metres, dash)`.
+ #[derive(Clone, Copy, Debug, Default, PartialEq)]
+ pub struct Paint {
+-    pub fill: Option<Rgba>,
+-    pub stroke: Option<(Rgba, f64)>,
++    pub fill: Option<Colour>,
++    pub stroke: Option<(Colour, f64)>,
+     pub dash: Option<[f64; 2]>,
+ }
+ 
+@@ -152,10 +150,6 @@
+     DslValue::float(value)
+ }
+ 
+-fn colour(value: Rgba) -> DslValue {
+-    DslValue::Array(value.iter().map(|component| float(*component)).collect())
+-}
+-
+ fn text(value: &str) -> DslValue {
+     DslValue::String(value.to_string())
+ }
+@@ -179,8 +173,8 @@
+ 
+ /// 🖼️ One canvas path record in paint order; coordinates are already in the window's flipped logical space.
+ pub fn path_record(id: &str, role: &str, segments: Vec<DslValue>, paint: Paint) -> DslValue {
+-    let stroke = paint.stroke.map_or(DslValue::Null, |(rgba, width)| {
+-        let mut entries = vec![("color".to_string(), colour(rgba)), ("width".to_string(), float(width)), ("cap".to_string(), text("round")), ("join".to_string(), text("round"))];
++    let stroke = paint.stroke.map_or(DslValue::Null, |(colour, width)| {
++        let mut entries = vec![colour.entry(), ("width".to_string(), float(width)), ("cap".to_string(), text("round")), ("join".to_string(), text("round"))];
+         if let Some([on, off]) = paint.dash {
+             entries.push(("dash".to_string(), DslValue::Array(vec![float(on), float(off)])));
+         }
+@@ -191,7 +185,7 @@
+         ("role".to_string(), text(role)),
+         ("transform".to_string(), DslValue::Array([1.0, 0.0, 0.0, 1.0, 0.0, 0.0].iter().map(|component| float(*component)).collect())),
+         ("segments".to_string(), DslValue::Array(segments)),
+-        ("fill".to_string(), paint.fill.map_or(DslValue::Null, |rgba| DslValue::object([("kind".to_string(), text("solid")), ("color".to_string(), colour(rgba))]))),
++        ("fill".to_string(), paint.fill.map_or(DslValue::Null, |colour| DslValue::object([("kind".to_string(), text("solid")), colour.entry()]))),
+         ("stroke".to_string(), stroke),
+         ("opacity".to_string(), float(1.0)),
+         ("blendMode".to_string(), text("normal")),
+@@ -201,13 +195,13 @@
+ }
+ 
+ /// 🔤️ One canvas text record anchored at `(x, y)`, `size` metres tall.
+-pub fn text_record(id: &str, at: (f64, f64), content: &str, size: f64, rgba: Rgba) -> DslValue {
++pub fn text_record(id: &str, at: (f64, f64), content: &str, size: f64, colour: Colour) -> DslValue {
+     DslValue::object([
+         ("id".to_string(), text(id)),
+         ("role".to_string(), text("overlay")),
+         ("transform".to_string(), DslValue::Array([1.0, 0.0, 0.0, 1.0, at.0, at.1].iter().map(|component| float(*component)).collect())),
+         ("segments".to_string(), DslValue::Array(Vec::new())),
+-        ("fill".to_string(), DslValue::object([("kind".to_string(), text("solid")), ("color".to_string(), colour(rgba))])),
++        ("fill".to_string(), DslValue::object([("kind".to_string(), text("solid")), colour.entry()])),
+         ("opacity".to_string(), float(1.0)),
+         ("blendMode".to_string(), text("normal")),
+         ("visible".to_string(), DslValue::Bool(true)),
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🦀️.rs	2026-12-22 03:19:07
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🦀️.rs	2026-12-22 03:21:20
+@@ -6,16 +6,37 @@
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Preview, Shape, Style};
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+-use semio_s_artifact_bim_model_kit::editor::bim::kit::{path, path_record, text_record, Paint, Rgba};
++use semio_s_artifact_bim_model_kit::editor::bim::kit::{path, path_record, text_record, Colour, Ink, Medium, Paint};
+ use semio_plugin::DslValue;
+ use std::f64::consts::TAU;
+ 
+-const ACCENT: Rgba = [0.1, 0.45, 0.95, 1.0];
+-const WARNING: Rgba = [0.9, 0.2, 0.2, 1.0];
+-const SNAP: Rgba = [0.95, 0.5, 0.1, 1.0];
+-const GUIDE: Rgba = [0.3, 0.32, 0.38, 0.75];
+-const WHITE: Rgba = [1.0, 1.0, 1.0, 1.0];
+-const TEXT: Rgba = [0.12, 0.14, 0.2, 1.0];
++/// 🎨️ The colours of the marks on one medium.
++struct Palette {
++    accent: Colour,
++    warning: Colour,
++    snap: Colour,
++    guide: Colour,
++    handle: Colour,
++    text: Colour,
++}
++
++const SCREEN: Palette = Palette { accent: Colour::Ink(Ink::Accent, 1.0), warning: Colour::Ink(Ink::Warning, 1.0), snap: Colour::Ink(Ink::Success, 1.0), guide: Colour::Ink(Ink::Muted, 1.0), handle: Colour::Ink(Ink::Surface, 1.0), text: Colour::Ink(Ink::Foreground, 1.0) };
++const PAPER: Palette = Palette {
++    accent: Colour::Literal([0.1, 0.45, 0.95, 1.0]),
++    warning: Colour::Literal([0.9, 0.2, 0.2, 1.0]),
++    snap: Colour::Literal([0.95, 0.5, 0.1, 1.0]),
++    guide: Colour::Literal([0.3, 0.32, 0.38, 0.75]),
++    handle: Colour::Literal([1.0, 1.0, 1.0, 1.0]),
++    text: Colour::Literal([0.12, 0.14, 0.2, 1.0]),
++};
++
++fn palette(medium: Medium) -> &'static Palette {
++    match medium {
++        Medium::Screen => &SCREEN,
++        Medium::Paper => &PAPER,
++    }
++}
++
+ /// 🔘️ The radius of a handle dot and the half-size of a snap marker, in pixels.
+ const MARKER_PIXELS: f64 = 5.0;
+ /// 🔤️ The height of a label, in pixels.
+@@ -27,19 +48,16 @@
+     [p[0], -p[1]]
+ }
+ 
+-fn tinted(rgba: Rgba, alpha: f64) -> Rgba {
+-    [rgba[0], rgba[1], rgba[2], alpha]
+-}
+-
+-fn paint(style: Style, closed: bool, per_pixel: f64) -> Paint {
++fn paint(style: Style, closed: bool, per_pixel: f64, palette: &Palette) -> Paint {
+     let width = STROKE_PIXELS * per_pixel;
++    let Palette { accent, warning, snap, guide, handle, .. } = *palette;
+     match style {
+-        Style::Ghost => Paint { fill: closed.then(|| tinted(ACCENT, 0.14)), stroke: Some((ACCENT, width)), dash: None },
+-        Style::Guide => Paint { fill: None, stroke: Some((GUIDE, width * 0.7)), dash: Some([6.0 * per_pixel, 4.0 * per_pixel]) },
+-        Style::Snap => Paint { fill: None, stroke: Some((SNAP, width)), dash: None },
+-        Style::Handle => Paint { fill: Some(WHITE), stroke: Some((ACCENT, width)), dash: None },
+-        Style::Warning => Paint { fill: closed.then(|| tinted(WARNING, 0.2)), stroke: Some((WARNING, width)), dash: None },
+-        Style::Selection => Paint { fill: closed.then(|| tinted(ACCENT, 0.08)), stroke: Some((ACCENT, width * 0.8)), dash: Some([5.0 * per_pixel, 3.0 * per_pixel]) },
++        Style::Ghost => Paint { fill: closed.then(|| accent.alpha(0.14)), stroke: Some((accent, width)), dash: None },
++        Style::Guide => Paint { fill: None, stroke: Some((guide, width * 0.7)), dash: Some([6.0 * per_pixel, 4.0 * per_pixel]) },
++        Style::Snap => Paint { fill: None, stroke: Some((snap, width)), dash: None },
++        Style::Handle => Paint { fill: Some(handle), stroke: Some((accent, width)), dash: None },
++        Style::Warning => Paint { fill: closed.then(|| warning.alpha(0.2)), stroke: Some((warning, width)), dash: None },
++        Style::Selection => Paint { fill: closed.then(|| accent.alpha(0.08)), stroke: Some((accent, width * 0.8)), dash: Some([5.0 * per_pixel, 3.0 * per_pixel]) },
+     }
+ }
+ 
+@@ -59,21 +77,22 @@
+     }
+ }
+ 
+-/// 🫧️ The canvas records of a preview, `per_pixel` being the metres one pixel spans at the window's zoom.
+-pub fn records(preview: &Preview, per_pixel: f64) -> Vec<DslValue> {
++/// 🫧️ The canvas records of a preview on `medium`, `per_pixel` being the metres one pixel spans at the window's zoom.
++pub fn records(preview: &Preview, per_pixel: f64, medium: Medium) -> Vec<DslValue> {
++    let palette = palette(medium);
+     let mut records = Vec::new();
+     for (index, mark) in preview.marks.iter().enumerate() {
+         let id = format!("preview:{index}");
+         let corners: Vec<P> = mark.corners().into_iter().map(flip).collect();
+         let size = MARKER_PIXELS * per_pixel;
+         match (mark.shape, corners.first()) {
+-            (Shape::Path, Some(_)) if corners.len() >= 2 => records.push(path_record(&id, "overlay", path(&corners, mark.closed), paint(mark.style, mark.closed, per_pixel))),
+-            (Shape::Dot, Some(centre)) => records.push(path_record(&id, "overlay", path(&disc(*centre, size), true), paint(mark.style, true, per_pixel))),
+-            (Shape::Label, Some(at)) => records.push(text_record(&id, (at[0], at[1]), &mark.text, LABEL_PIXELS * per_pixel, TEXT)),
++            (Shape::Path, Some(_)) if corners.len() >= 2 => records.push(path_record(&id, "overlay", path(&corners, mark.closed), paint(mark.style, mark.closed, per_pixel, palette))),
++            (Shape::Dot, Some(centre)) => records.push(path_record(&id, "overlay", path(&disc(*centre, size), true), paint(mark.style, true, per_pixel, palette))),
++            (Shape::Label, Some(at)) => records.push(text_record(&id, (at[0], at[1]), &mark.text, LABEL_PIXELS * per_pixel, palette.text)),
+             (Shape::Snap, Some(at)) => {
+                 let segments = marker(&mark.text, *at, size);
+                 if !segments.is_empty() {
+-                    records.push(path_record(&id, "overlay", segments, paint(Style::Snap, false, per_pixel)));
++                    records.push(path_record(&id, "overlay", segments, paint(Style::Snap, false, per_pixel, palette)));
+                 }
+             }
+             _ => {}
+@@ -89,19 +108,19 @@
+         _ => Vec::new(),
+     };
+     let mirrored = handles.into_iter().chain(preview.marks.iter().cloned()).map(|mark| semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Mark { points: mark.points.chunks_exact(2).flat_map(|pair| [pair[0], -pair[1]]).collect(), ..mark }).collect();
+-    records(&Preview::of(mirrored), per_pixel)
++    records(&Preview::of(mirrored), per_pixel, Medium::Paper)
+ }
+ 
+ /// 🗺️ The overlay of a plan window: the live handles of the one selected wall while the select utility is armed, then the preview of the gesture in progress.
+ pub fn plan_records(snapshot: &ModelSnapshot, selected: &[String], utility: &str, preview: &Preview, per_pixel: f64) -> Vec<DslValue> {
+     let handles = if utility == semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY { select::plan_marks(snapshot, selected) } else { Vec::new() };
+-    records(&Preview::of(handles.into_iter().chain(preview.marks.iter().cloned()).collect()), per_pixel)
++    records(&Preview::of(handles.into_iter().chain(preview.marks.iter().cloned()).collect()), per_pixel, Medium::Screen)
+ }
+ 
+ /// 📐️ The overlay of a section window: the storey top handles while the select utility is armed, then the preview of the gesture in progress.
+ pub fn section_records(inference: &ModelInference, start: P, end: P, utility: &str, preview: &Preview, per_pixel: f64) -> Vec<DslValue> {
+     let handles = if utility == semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY { select::section_marks(inference, start, end) } else { Vec::new() };
+-    records(&Preview::of(handles.into_iter().chain(preview.marks.iter().cloned()).collect()), per_pixel)
++    records(&Preview::of(handles.into_iter().chain(preview.marks.iter().cloned()).collect()), per_pixel, Medium::Screen)
+ }
+ 
+ 
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 03:19:07
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 03:21:20
+@@ -11,7 +11,7 @@
+ #[allow(unused_imports)]
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ #[allow(unused_imports)]
+-use semio_s_artifact_bim_model_kit::editor::bim::kit::{path, path_record, text_record, Paint, Rgba};
++use semio_s_artifact_bim_model_kit::editor::bim::kit::{path, path_record, text_record, Medium, Paint};
+ #[allow(unused_imports)]
+ use std::f64::consts::TAU;
+ use semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::marker;
+@@ -26,7 +26,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn marks_become_overlay_records_mirrored_into_the_windows_space() {
+     let preview = Preview::of(vec![Mark::path(&[[0.0, 1.0], [2.0, 3.0]], false, Style::Ghost), Mark::dot([1.0, 1.0], Style::Handle), Mark::label([0.5, 0.5], "2.00 m")]);
+-    let records = records(&preview, 0.01);
++    let records = records(&preview, 0.01, Medium::Screen);
+     assert_eq!(records.len(), 3);
+     let text = records.iter().map(role_of).collect::<Vec<_>>();
+     assert!(text.iter().all(|json| json.contains("overlay")), "every record paints over the plan");
+@@ -36,7 +36,7 @@
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn every_snap_kind_has_its_own_marker_and_free_has_none() {
+-    let marker = |kind: SnapKind| records(&Preview::of(vec![semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::snap_mark(&SnapHit { point: [1.0, 1.0], kind, source: String::new() })]), 0.01).len();
++    let marker = |kind: SnapKind| records(&Preview::of(vec![semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::snap_mark(&SnapHit { point: [1.0, 1.0], kind, source: String::new() })]), 0.01, Medium::Screen).len();
+     for kind in [SnapKind::Endpoint, SnapKind::Midpoint, SnapKind::Intersection, SnapKind::Grid, SnapKind::Edge, SnapKind::Orthogonal] {
+         assert_eq!(marker(kind), 1, "{kind:?}");
+     }
+@@ -45,5 +45,18 @@
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn a_degenerate_mark_paints_nothing_and_an_empty_preview_no_records() {
+-    assert!(records(&Preview::default(), 0.01).is_empty());
+-    assert!(records(&Preview::of(vec![Mark::path(&[[0.0, 0.0]], false, Style::Ghost)]), 0.01).is_empty());}
++    assert!(records(&Preview::default(), 0.01, Medium::Screen).is_empty());
++    assert!(records(&Preview::of(vec![Mark::path(&[[0.0, 0.0]], false, Style::Ghost)]), 0.01, Medium::Screen).is_empty());}
++
++#[semio_framework_async_macros::async_test]
++async fn marks_are_inked_on_screen_and_literal_on_paper() {
++    let preview = Preview::of(vec![Mark::dot([1.0, 1.0], Style::Handle), Mark::label([0.5, 0.5], "2.00 m")]);
++    for record in records(&preview, 0.01, Medium::Screen) {
++        let json = role_of(&record);
++        assert!(json.contains("\"ink\"") && !json.contains("\"color\""), "{json}");
++    }
++    for record in records(&preview, 0.01, Medium::Paper) {
++        let json = role_of(&record);
++        assert!(json.contains("\"color\"") && !json.contains("\"ink\""), "{json}");
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🦀️.rs	2026-12-22 03:19:07
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🦀️.rs	2026-12-22 03:22:59
+@@ -59,24 +59,91 @@
+ }
+ //#endregion 🔖️Paths
+ 
++//#region 🔖️Colour
++/// 🖋️ The semantic inks of the canvas layer contract, resolved by the host against the active theme.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Ink {
++    Surface,
++    Foreground,
++    Muted,
++    Accent,
++    Info,
++    Success,
++    Warning,
++    Danger,
++}
++
++impl Ink {
++    pub fn role(self) -> &'static str {
++        match self {
++            Self::Surface => "surface",
++            Self::Foreground => "foreground",
++            Self::Muted => "muted",
++            Self::Accent => "accent",
++            Self::Info => "info",
++            Self::Success => "success",
++            Self::Warning => "warning",
++            Self::Danger => "danger",
++        }
++    }
++}
++
++/// 🎨️ What a canvas record is painted with: a literal colour on printed paper, or a theme ink with its alpha on screen.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub enum Colour {
++    Literal([f64; 4]),
++    Ink(Ink, f64),
++}
++
++impl Colour {
++    pub fn alpha(self, alpha: f64) -> Self {
++        match self {
++            Self::Literal([r, g, b, _]) => Self::Literal([r, g, b, alpha]),
++            Self::Ink(ink, _) => Self::Ink(ink, alpha),
++        }
++    }
++
++    /// 🧾️ The paint entry of a canvas record: `color` channels or an `ink`.
++    pub fn entry(self) -> (String, DslValue) {
++        match self {
++            Self::Literal(channels) => ("color".to_string(), channels.to_vec().to_value()),
++            Self::Ink(ink, alpha) => ("ink".to_string(), DslValue::object([("role".to_string(), DslValue::String(ink.role().to_string())), ("alpha".to_string(), DslValue::float(alpha))])),
++        }
++    }
++}
++
++/// 🖨️ Where records are painted: on the themed canvas, or on the white paper of a sheet.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Medium {
++    Screen,
++    Paper,
++}
++//#endregion 🔖️Colour
++
+ //#region 🔖️Paint
+ struct Paint {
+-    fill: Option<[f64; 4]>,
+-    stroke: [f64; 4],
++    fill: Option<Colour>,
++    stroke: Colour,
+     width: f64,
+     dash: Vec<f64>,
+ }
+ 
+-fn paint(kind: PlanKind, style: PlanStyle, filled: bool, selected: bool) -> Paint {
+-    let base = match style {
+-        PlanStyle::Cut => Paint { fill: filled.then_some([0.12, 0.12, 0.14, 1.0]), stroke: [0.1, 0.1, 0.12, 1.0], width: 0.025, dash: Vec::new() },
+-        PlanStyle::Projection => Paint { fill: filled.then_some([0.78, 0.78, 0.8, 1.0]), stroke: [0.3, 0.3, 0.34, 1.0], width: 0.012, dash: Vec::new() },
+-        PlanStyle::Hidden => Paint { fill: filled.then_some([0.0, 0.0, 0.0, 0.05]), stroke: [0.5, 0.5, 0.55, 1.0], width: 0.01, dash: vec![0.12, 0.08] },
+-        PlanStyle::Annotation => Paint { fill: filled.then_some([0.2, 0.4, 0.7, 0.1]), stroke: [0.2, 0.4, 0.7, 1.0], width: 0.008, dash: Vec::new() },
++fn paint(kind: PlanKind, style: PlanStyle, filled: bool, selected: bool, medium: Medium) -> Paint {
++    let pick = |ink: Ink, alpha: f64, paper: [f64; 4]| match medium {
++        Medium::Screen => Colour::Ink(ink, alpha),
++        Medium::Paper => Colour::Literal(paper),
+     };
+-    let base = if matches!(kind, PlanKind::WindowGlazing) { Paint { stroke: [0.3, 0.55, 0.8, 1.0], ..base } } else { base };
++    let (fill, stroke, width, dash) = match style {
++        PlanStyle::Cut => (pick(Ink::Foreground, 1.0, [0.12, 0.12, 0.14, 1.0]), pick(Ink::Foreground, 1.0, [0.1, 0.1, 0.12, 1.0]), 0.025, Vec::new()),
++        PlanStyle::Projection => (pick(Ink::Muted, 0.3, [0.78, 0.78, 0.8, 1.0]), pick(Ink::Muted, 1.0, [0.3, 0.3, 0.34, 1.0]), 0.012, Vec::new()),
++        PlanStyle::Hidden => (pick(Ink::Foreground, 0.05, [0.0, 0.0, 0.0, 0.05]), pick(Ink::Muted, 1.0, [0.5, 0.5, 0.55, 1.0]), 0.01, vec![0.12, 0.08]),
++        PlanStyle::Annotation => (pick(Ink::Info, 0.12, [0.2, 0.4, 0.7, 0.1]), pick(Ink::Info, 1.0, [0.2, 0.4, 0.7, 1.0]), 0.008, Vec::new()),
++    };
++    let stroke = if matches!(kind, PlanKind::WindowGlazing) { pick(Ink::Info, 1.0, [0.3, 0.55, 0.8, 1.0]) } else { stroke };
++    let base = Paint { fill: filled.then_some(fill), stroke, width, dash };
+     if selected {
+-        Paint { fill: base.fill.map(|_| [ACCENT[0], ACCENT[1], ACCENT[2], 0.35]), stroke: ACCENT, width: base.width + 0.012, dash: base.dash }
++        let accent = pick(Ink::Accent, 1.0, ACCENT);
++        Paint { fill: base.fill.map(|_| accent.alpha(0.35)), stroke: accent, width: base.width + 0.012, dash: base.dash }
+     } else {
+         base
+     }
+@@ -85,9 +152,8 @@
+ 
+ //#region 🔖️Records
+ pub fn record(id: &str, role: &str, segments: Vec<PathSegment>, paint: &Paint) -> DslValue {
+-    let color = |values: [f64; 4]| values.to_vec().to_value();
+     let stroke = [
+-        ("color".to_string(), color(paint.stroke)),
++        paint.stroke.entry(),
+         ("width".to_string(), DslValue::float(paint.width)),
+         ("cap".to_string(), DslValue::String("round".to_string())),
+         ("join".to_string(), DslValue::String("round".to_string())),
+@@ -99,7 +165,7 @@
+         ("role".to_string(), DslValue::String(role.to_string())),
+         ("transform".to_string(), [1.0, 0.0, 0.0, 1.0, 0.0, 0.0_f64].to_value()),
+         ("segments".to_string(), segments.to_value()),
+-        ("fill".to_string(), paint.fill.map_or(DslValue::Null, |fill| DslValue::object([("kind".to_string(), DslValue::String("solid".to_string())), ("color".to_string(), color(fill))]))),
++        ("fill".to_string(), paint.fill.map_or(DslValue::Null, |fill| DslValue::object([("kind".to_string(), DslValue::String("solid".to_string())), fill.entry()]))),
+         ("stroke".to_string(), DslValue::object(stroke)),
+         ("opacity".to_string(), DslValue::float(1.0)),
+         ("blendMode".to_string(), DslValue::String("normal".to_string())),
+@@ -108,13 +174,13 @@
+     ])
+ }
+ 
+-fn region_record(region: &PlanRegion, selected: bool) -> DslValue {
++fn region_record(region: &PlanRegion, selected: bool, medium: Medium) -> DslValue {
+     let segments = std::iter::once(&region.outer).chain(region.holes.iter()).flat_map(|loop_| ring(loop_, true)).collect();
+-    record(&region.id, "node", segments, &paint(region.kind, region.style, true, selected))
++    record(&region.id, "node", segments, &paint(region.kind, region.style, true, selected, medium))
+ }
+ 
+-fn polyline_record(line: &PlanPolyline, selected: bool) -> DslValue {
+-    record(&line.id, "node", ring(&line.vertices, line.closed), &paint(line.kind, line.style, false, selected))
++fn polyline_record(line: &PlanPolyline, selected: bool, medium: Medium) -> DslValue {
++    record(&line.id, "node", ring(&line.vertices, line.closed), &paint(line.kind, line.style, false, selected, medium))
+ }
+ 
+ /// 🪧️ Where an annotation text starts and how it turns on the canvas. The plan places it by the middle of its baseline; the canvas draws from the left of the baseline, so the start moves back by half the
+@@ -130,12 +196,15 @@
+     (start, [cos, -sin, sin, cos, px - cos * px - sin * py, py + sin * px - cos * py])
+ }
+ 
+-fn text_record(text: &PlanText, selected: bool) -> DslValue {
++fn text_record(text: &PlanText, selected: bool, medium: Medium) -> DslValue {
+     let content = [Some(text.label.clone()), (!text.detail.is_empty()).then(|| text.detail.clone()), text.measure.map(|area| format!("{area:.1} m\u{b2}"))].into_iter().flatten().collect::<Vec<String>>().join("\n");
+     let size = if text.kind.is_notation() && text.height > 0.0 { text.height } else { TEXT_SIZE };
+     let (start, transform) = if text.kind.is_notation() { notation_placement(text, size) } else { ([text.x, text.y], [1.0, 0.0, 0.0, 1.0, 0.0, 0.0_f64]) };
+     let [x, y] = canvas_point(start[0], start[1]);
+-    let color = if selected { ACCENT } else { paint(text.kind, text.style, true, false).stroke };
++    let color = match medium {
++        Medium::Screen => Colour::Ink(if selected { Ink::Accent } else { Ink::Foreground }, 1.0),
++        Medium::Paper => paint(text.kind, text.style, true, selected, medium).stroke,
++    };
+     DslValue::object([
+         ("id".to_string(), DslValue::String(text.id.clone())),
+         ("role".to_string(), DslValue::String("node".to_string())),
+@@ -143,7 +212,7 @@
+         ("segments".to_string(), Vec::<PathSegment>::new().to_value()),
+         ("x".to_string(), DslValue::float(x)),
+         ("y".to_string(), DslValue::float(y - size)),
+-        ("fill".to_string(), DslValue::object([("kind".to_string(), DslValue::String("solid".to_string())), ("color".to_string(), color.to_vec().to_value())])),
++        ("fill".to_string(), DslValue::object([("kind".to_string(), DslValue::String("solid".to_string())), color.entry()])),
+         ("text".to_string(), DslValue::object([("content".to_string(), DslValue::String(content)), ("size".to_string(), DslValue::float(size)), ("fontFamily".to_string(), DslValue::String(CANVAS_TEXT_FONT_FAMILY.into()))])),
+         ("opacity".to_string(), DslValue::float(1.0)),
+         ("blendMode".to_string(), DslValue::String("normal".to_string())),
+@@ -161,8 +230,8 @@
+ }
+ 
+ /// 🗺️ The layer records of one storey in paint order: filled regions (poche) first, then paths from hidden to annotation, then text. An element in
+-/// `selected` is drawn in the accent colour.
+-pub fn layers(plan: &PlanLinework, selected: &[String]) -> Vec<DslValue> {
++/// `selected` is drawn in the accent colour. `medium` picks theme inks for the screen or the literal colours of the printed sheet.
++pub fn layers(plan: &PlanLinework, selected: &[String], medium: Medium) -> Vec<DslValue> {
+     let marked = |element: &str| selected.iter().any(|id| id == element);
+     let mut regions: Vec<&PlanRegion> = plan.regions.iter().collect();
+     regions.sort_by_key(|region| style_rank(region.style));
+@@ -170,9 +239,9 @@
+     lines.sort_by_key(|line| style_rank(line.style));
+     regions
+         .into_iter()
+-        .map(|region| region_record(region, marked(&region.element)))
+-        .chain(lines.into_iter().map(|line| polyline_record(line, marked(&line.element))))
+-        .chain(plan.texts.iter().map(|text| text_record(text, marked(&text.element))))
++        .map(|region| region_record(region, marked(&region.element), medium))
++        .chain(lines.into_iter().map(|line| polyline_record(line, marked(&line.element), medium)))
++        .chain(plan.texts.iter().map(|text| text_record(text, marked(&text.element), medium)))
+         .collect()
+ }
+ //#endregion 🔖️Records
+@@ -185,7 +254,7 @@
+ 
+ /// 🗺️ The Canvas2d scene of a storey plan: its layers, the stored viewport and, while the window is not framed, the fit to the plan bounds.
+ pub fn scene(plan: Option<&PlanLinework>, viewport: &store::Viewport2d, framed: bool, selected: &[String]) -> Canvas2dScene {
+-    let layers = plan.map(|plan| layers(plan, selected)).unwrap_or_default();
++    let layers = plan.map(|plan| layers(plan, selected, Medium::Screen)).unwrap_or_default();
+     let mut scene = Canvas2dScene::base(viewport.x, viewport.y, viewport.zoom, semio_framework_pack_json::to_json_string(&DslValue::Array(layers)));
+     scene.framing = plan.filter(|_| !framed).and_then(|plan| canvas_bounds(plan).map(|bounds| Canvas2dFraming { revision: framing_revision(&plan.storey), bounds, padding: FRAMING_PADDING }));
+     scene
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 03:19:07
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 03:23:45
+@@ -11,7 +11,7 @@
+ use semio_plugin::{Canvas2dFraming, Canvas2dScene};
+ #[allow(unused_imports)]
+ use semio_framework_value::ToValue;
+-use semio_s_artifact_bim_model_plan_linework::render::plan::{ACCENT, ring, record};
++use semio_s_artifact_bim_model_plan_linework::render::plan::{ring, record, Medium};
+ use semio_s_artifact_bim_model_plan_linework::render::plan::{canvas_point, plan_point, canvas_bounds, layers, framing_revision, scene};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::{parse_dsl, BIM_EXAMPLE_TEXT};
+ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::PlanBounds;
+@@ -49,7 +49,7 @@
+ fn the_demo_ground_plan_draws_its_cut_walls_as_poche_before_any_line() {
+     let plan = demo_plan("st-ground");
+     assert!(plan.regions.iter().any(|region| region.kind == PlanKind::WallCut), "the cut walls are regions");
+-    let records = layers(&plan, &[]);
++    let records = layers(&plan, &[], Medium::Screen);
+     let region_count = plan.regions.len();
+     assert!(records.len() >= region_count);
+     for record in records.iter().take(region_count) {
+@@ -64,7 +64,7 @@
+ fn plan_labels_declare_a_canvas_catalog_font_family() {
+     let mut plan = manual(vec![], vec![]);
+     plan.texts.push(PlanText { id: "label".into(), element: "grid".into(), kind: PlanKind::GridLabel, style: PlanStyle::Annotation, x: 1.0, y: 1.0, rotation: 0.0, label: "A".into(), detail: String::new(), measure: None, height: 0.0 });
+-    let records = layers(&plan, &[]);
++    let records = layers(&plan, &[], Medium::Screen);
+     let label = records[0].get("text").expect("canvas label");
+     assert_eq!(label.get("fontFamily").and_then(DslValue::as_str), Some("Anta"));
+ }
+@@ -97,14 +97,14 @@
+ fn a_selected_element_is_drawn_in_the_accent_colour_and_nothing_else_is() {
+     let plan = demo_plan("st-ground");
+     let element = plan.regions.iter().find(|region| region.kind == PlanKind::WallCut).map(|region| region.element.clone()).expect("a cut wall");
+-    let accent = ACCENT.to_vec().to_value();
++    let accent = |paint: Option<&DslValue>| paint.and_then(|paint| paint.get("ink")).and_then(|ink| ink.get("role")).and_then(DslValue::as_str) == Some("accent");
+     let accented = |records: &[DslValue]| -> Vec<String> {
+-        records.iter().filter(|record| record.get("stroke").and_then(|stroke| stroke.get("color")).is_some_and(|color| *color == accent) || record.get("fill").and_then(|fill| fill.get("color")).is_some_and(|color| *color == accent)).filter_map(|record| record.get("id").and_then(DslValue::as_str).map(str::to_string)).collect()
++        records.iter().filter(|record| accent(record.get("stroke")) || accent(record.get("fill"))).filter_map(|record| record.get("id").and_then(DslValue::as_str).map(str::to_string)).collect()
+     };
+-    let marked = accented(&layers(&plan, &[element.clone()]));
++    let marked = accented(&layers(&plan, &[element.clone()], Medium::Screen));
+     assert!(!marked.is_empty());
+     assert!(marked.iter().all(|id| id.starts_with(&format!("{element}/"))), "only the selected element is accented: {marked:?}");
+-    assert!(accented(&layers(&plan, &[])).is_empty());
++    assert!(accented(&layers(&plan, &[], Medium::Screen)).is_empty());
+ }
+ 
+ #[test]
+@@ -132,4 +132,38 @@
+     let scene = scene(None, &store::Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 }, false, &[]);
+     assert_eq!(scene.layers_json, "[]");
+     assert!(scene.framing.is_none());
++}
++
++/// 🔢️ Every number as a float, so `1` and `1.0` compare equal.
++fn floats(value: Option<&serde_json::Value>) -> Option<serde_json::Value> {
++    value.map(|value| match value {
++        serde_json::Value::Number(number) => serde_json::json!(number.as_f64()),
++        serde_json::Value::Array(items) => serde_json::Value::Array(items.iter().filter_map(|item| floats(Some(item))).collect()),
++        serde_json::Value::Object(entries) => serde_json::Value::Object(entries.iter().filter_map(|(key, item)| floats(Some(item)).map(|item| (key.clone(), item))).collect()),
++        other => other.clone(),
++    })
++}
++
++#[test]
++fn every_style_takes_theme_inks_on_screen_and_literal_colours_on_paper() {
++    let fixture = json(include_str!("../🧫️fixtures/🎨️inks/🔣️.json"));
++    let style = |name: &str| match name {
++        "cut" => PlanStyle::Cut,
++        "projection" => PlanStyle::Projection,
++        "hidden" => PlanStyle::Hidden,
++        _ => PlanStyle::Annotation,
++    };
++    for case in fixture["cases"].as_array().expect("cases") {
++        let region = PlanRegion { id: "element/region".into(), element: "element".into(), kind: PlanKind::WallCut, style: style(case["style"].as_str().expect("style")), outer: vec![vertex(0.0, 0.0, 0.0), vertex(1.0, 0.0, 0.0), vertex(1.0, 1.0, 0.0)], holes: Vec::new() };
++        let selected: Vec<String> = case["selected"].as_bool().expect("selected").then(|| "element".to_string()).into_iter().collect();
++        for (medium, key) in [(Medium::Screen, "screen"), (Medium::Paper, "paper")] {
++            let records = layers(&manual(vec![region.clone()], vec![]), &selected, medium);
++            let record = json(&semio_framework_pack_json::to_json_string(&records[0]));
++            for part in ["fill", "stroke"] {
++                for paint in ["ink", "color"] {
++                    assert_eq!(floats(record[part].get(paint)), floats(case[key][part].get(paint)), "{case} {key} {part} {paint}");
++                }
++            }
++        }
++    }
+ }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🧪️tests/🧫️fixtures/🎨️inks/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🧪️tests/🧫️fixtures/🎨️inks/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🧪️tests/🧫️fixtures/🎨️inks/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🧪️tests/🧫️fixtures/🎨️inks/🔣️.json	2026-12-22 03:21:20
+@@ -0,0 +1,184 @@
++{
++  "cases": [
++    {
++      "style": "cut",
++      "selected": false,
++      "screen": {
++        "fill": {
++          "ink": {
++            "role": "foreground",
++            "alpha": 1.0
++          }
++        },
++        "stroke": {
++          "ink": {
++            "role": "foreground",
++            "alpha": 1.0
++          }
++        }
++      },
++      "paper": {
++        "fill": {
++          "color": [
++            0.12,
++            0.12,
++            0.14,
++            1.0
++          ]
++        },
++        "stroke": {
++          "color": [
++            0.1,
++            0.1,
++            0.12,
++            1.0
++          ]
++        }
++      }
++    },
++    {
++      "style": "projection",
++      "selected": false,
++      "screen": {
++        "fill": {
++          "ink": {
++            "role": "muted",
++            "alpha": 0.3
++          }
++        },
++        "stroke": {
++          "ink": {
++            "role": "muted",
++            "alpha": 1.0
++          }
++        }
++      },
++      "paper": {
++        "fill": {
++          "color": [
++            0.78,
++            0.78,
++            0.8,
++            1.0
++          ]
++        },
++        "stroke": {
++          "color": [
++            0.3,
++            0.3,
++            0.34,
++            1.0
++          ]
++        }
++      }
++    },
++    {
++      "style": "hidden",
++      "selected": false,
++      "screen": {
++        "fill": {
++          "ink": {
++            "role": "foreground",
++            "alpha": 0.05
++          }
++        },
++        "stroke": {
++          "ink": {
++            "role": "muted",
++            "alpha": 1.0
++          }
++        }
++      },
++      "paper": {
++        "fill": {
++          "color": [
++            0.0,
++            0.0,
++            0.0,
++            0.05
++          ]
++        },
++        "stroke": {
++          "color": [
++            0.5,
++            0.5,
++            0.55,
++            1.0
++          ]
++        }
++      }
++    },
++    {
++      "style": "annotation",
++      "selected": false,
++      "screen": {
++        "fill": {
++          "ink": {
++            "role": "info",
++            "alpha": 0.12
++          }
++        },
++        "stroke": {
++          "ink": {
++            "role": "info",
++            "alpha": 1.0
++          }
++        }
++      },
++      "paper": {
++        "fill": {
++          "color": [
++            0.2,
++            0.4,
++            0.7,
++            0.1
++          ]
++        },
++        "stroke": {
++          "color": [
++            0.2,
++            0.4,
++            0.7,
++            1.0
++          ]
++        }
++      }
++    },
++    {
++      "style": "cut",
++      "selected": true,
++      "screen": {
++        "fill": {
++          "ink": {
++            "role": "accent",
++            "alpha": 0.35
++          }
++        },
++        "stroke": {
++          "ink": {
++            "role": "accent",
++            "alpha": 1.0
++          }
++        }
++      },
++      "paper": {
++        "fill": {
++          "color": [
++            0.95,
++            0.5,
++            0.1,
++            0.35
++          ]
++        },
++        "stroke": {
++          "color": [
++            0.95,
++            0.5,
++            0.1,
++            1.0
++          ]
++        }
++      }
++    }
++  ]
++}
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🎭️theme/🧩️component/🦀️.rs b/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🎭️theme/🧩️component/🦀️.rs
+--- a/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🎭️theme/🧩️component/🦀️.rs	2026-12-22 03:21:20
++++ b/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🎭️theme/🧩️component/🦀️.rs	2026-12-22 03:21:20
+@@ -41,6 +41,12 @@
+         Self::new(c[0], c[1], c[2], c[3])
+     }
+ 
++    /// ♻️ The sRGB8888 colour channels of this paint, the inverse of [`Rgba::from_srgb8`] without alpha.
++    pub fn to_srgb8(self) -> [u8; 3] {
++        let [r, g, b, _] = ui_styling::color::linear_to_rgba8(self.r, self.g, self.b, self.a);
++        [r, g, b]
++    }
++
+     pub fn with_alpha(self, a: f32) -> Self {
+         Self::new(self.r, self.g, self.b, a)
+     }
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🧱️canvas2d-layers/🦀️.rs b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🧱️canvas2d-layers/🦀️.rs
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🧱️canvas2d-layers/🦀️.rs	2026-12-22 03:19:07
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🧱️canvas2d-layers/🦀️.rs	2026-12-22 03:21:20
+@@ -38,9 +38,20 @@
+ #[derive(Deserialize, Clone, Default, protocol::value::RetireOwned)]
+ #[value(crate = "::protocol::value")]
+ #[retire_owned(always_ready)]
++pub struct CanvasInkJson {
++    pub role: String,
++    #[serde(default)]
++    pub alpha: Option<f64>,
++}
++
++#[derive(Deserialize, Clone, Default, protocol::value::RetireOwned)]
++#[value(crate = "::protocol::value")]
++#[retire_owned(always_ready)]
+ #[serde(rename_all = "camelCase")]
+ pub struct CanvasFillJson {
+     #[serde(default)]
++    pub ink: Option<CanvasInkJson>,
++    #[serde(default)]
+     pub kind: Option<String>,
+     #[serde(default)]
+     pub color: Option<Vec<f64>>,
+@@ -78,6 +89,8 @@
+ #[retire_owned(always_ready)]
+ #[serde(rename_all = "camelCase")]
+ pub struct CanvasStrokeJson {
++    #[serde(default)]
++    pub ink: Option<CanvasInkJson>,
+     #[serde(default)]
+     pub color: Option<Vec<f64>>,
+     #[serde(default)]
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🧱️canvas2d-layers/🧬️.json b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🧱️canvas2d-layers/🧬️.json
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🧱️canvas2d-layers/🧬️.json	2026-12-22 03:19:07
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🧱️canvas2d-layers/🧬️.json	2026-12-22 03:21:20
+@@ -510,7 +510,31 @@
+               }
+             }
+           }
++        },
++        "ink": {
++          "anyOf": [
++            {
++              "$ref": "#/definitions/ink"
++            },
++            {
++              "type": "null"
++            }
++          ]
+         }
++      },
++      "not": {
++        "required": [
++          "color",
++          "ink"
++        ],
++        "properties": {
++          "color": {
++            "type": "array"
++          },
++          "ink": {
++            "type": "object"
++          }
++        }
+       }
+     },
+     "stroke": {
+@@ -594,7 +618,31 @@
+         },
+         "screenSpace": {
+           "type": "boolean"
++        },
++        "ink": {
++          "anyOf": [
++            {
++              "$ref": "#/definitions/ink"
++            },
++            {
++              "type": "null"
++            }
++          ]
+         }
++      },
++      "not": {
++        "required": [
++          "color",
++          "ink"
++        ],
++        "properties": {
++          "color": {
++            "type": "array"
++          },
++          "ink": {
++            "type": "object"
++          }
++        }
+       }
+     },
+     "image": {
+@@ -711,6 +759,34 @@
+         "linkId",
+         "hash"
+       ]
++    },
++    "ink": {
++      "type": "object",
++      "description": "🖋️ A semantic ink of the active theme, resolved by the host against the canvas surface; a paint names either a literal color or an ink, never both.",
++      "properties": {
++        "role": {
++          "type": "string",
++          "enum": [
++            "surface",
++            "foreground",
++            "muted",
++            "accent",
++            "info",
++            "success",
++            "warning",
++            "danger"
++          ]
++        },
++        "alpha": {
++          "type": "number",
++          "minimum": 0,
++          "maximum": 1
++        }
++      },
++      "required": [
++        "role"
++      ],
++      "additionalProperties": false
+     }
+   }
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎨️scene-canvas2d/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎨️scene-canvas2d/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎨️scene-canvas2d/🦀️.rs	2026-12-22 03:19:07
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎨️scene-canvas2d/🦀️.rs	2026-12-22 03:21:20
+@@ -13,7 +13,7 @@
+ #[cfg(target_arch = "wasm32")]
+ use semio_renderer_wgpu_scene_state::PENDING_RASTER_STATE;
+ use semio_renderer_wgpu_scene_state::{
+-    draw_ink_rect_outline, mutate_scene_state, render_placeholder, scene_host_retiring, scene_state, schedule_scene_camera_dispatch, CanvasFillJson, CanvasGradientStopJson, CanvasLayer, Viewport, RASTER_UPLOAD_BYTE_CAPACITY,
++    draw_ink_rect_outline, mutate_scene_state, render_placeholder, scene_host_retiring, scene_state, schedule_scene_camera_dispatch, CanvasFillJson, CanvasGradientStopJson, CanvasInkJson, CanvasLayer, Viewport, RASTER_UPLOAD_BYTE_CAPACITY,
+     RASTER_UPLOAD_KEY_BYTE_CAPACITY,
+ };
+ use serde::Deserialize;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🖼️scene-nodes-and-image-upload/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🖼️scene-nodes-and-image-upload/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🖼️scene-nodes-and-image-upload/🦀️.rs	2026-12-22 03:19:07
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🖼️scene-nodes-and-image-upload/🦀️.rs	2026-12-22 03:21:20
+@@ -47,6 +47,35 @@
+     canvas_color_channels(color.filter(|channels| channels.len() >= 3).unwrap_or(&[]), opacity)
+ }
+ 
++/// 🖋️ `canvasInkCss`: the theme paint an ink role names, kept legible on the canvas surface, with the ink's alpha times `opacity`; the slate fallback for an unknown role.
++fn scene_ink(theme: &Theme, ink: &CanvasInkJson, opacity: f32) -> Rgba {
++    let surface = theme.canvas_clear;
++    let paint = match ink.role.as_str() {
++        "surface" => Some(surface),
++        "foreground" => Some(theme.text),
++        "muted" => Some(theme.text_muted),
++        "accent" => Some(theme.accent),
++        "info" => Some(theme.info_ink),
++        "success" => Some(theme.success_ink),
++        "warning" => Some(theme.warning_ink),
++        "danger" => Some(theme.error_ink),
++        _ => None,
++    };
++    let Some(paint) = paint else { return scene_rgba(None, opacity) };
++    let paint = if ink.role == "surface" {
++        surface
++    } else {
++        let [r, g, b] = crate::canvas2d_paint::ink::legible_ink(paint.to_srgb8(), surface.to_srgb8());
++        Rgba::from_srgb8(r, g, b, 255)
++    };
++    paint.with_alpha((ink.alpha.unwrap_or(1.0) as f32 * opacity).clamp(0.0, 1.0))
++}
++
++/// 🪣️ The colour of one solid paint: its ink when it names one, else its literal channels.
++fn scene_paint(theme: &Theme, color: Option<&[f64]>, ink: Option<&CanvasInkJson>, opacity: f32) -> Rgba {
++    ink.map_or_else(|| scene_rgba(color, opacity), |ink| scene_ink(theme, ink, opacity))
++}
++
+ pub fn screen_points(points: &[[f64; 2]]) -> Vec<[f32; 2]> {
+     points.iter().map(|point| [point[0] as f32, point[1] as f32]).collect()
+ }
+@@ -111,7 +140,7 @@
+     let contours = flatten(layer.segments.as_deref().unwrap_or_default(), &map);
+     let stroke = layer.stroke.as_ref().filter(|stroke| stroke.width.unwrap_or(1.0).is_finite() && stroke.width.unwrap_or(1.0) > 0.0);
+     if let Some(fill) = &layer.fill {
+-        push_scene_path_fill(ctx.draw, &contours, FillRule::of(layer.fill_rule.as_deref()), (f64::from(inner.y), f64::from(inner.y + inner.h)), fill, &map, opacity, blend, backdrop);
++        push_scene_path_fill(ctx.draw, ctx.theme, &contours, FillRule::of(layer.fill_rule.as_deref()), (f64::from(inner.y), f64::from(inner.y + inner.h)), fill, &map, opacity, blend, backdrop);
+         layer_order.vector();
+     }
+     if let Some(stroke) = stroke {
+@@ -124,7 +153,7 @@
+             miter_limit: stroke.miter_limit.unwrap_or(crate::canvas2d_paint::MITER_LIMIT),
+         };
+         let geometry = if stroke.screen_space { geometry.screen_space(&map) } else { geometry };
+-        let color = canvas_apply_blend_mode(blend, backdrop, scene_rgba(stroke.color.as_deref(), opacity));
++        let color = canvas_apply_blend_mode(blend, backdrop, scene_paint(ctx.theme, stroke.color.as_deref(), stroke.ink.as_ref(), opacity));
+         for polygon in affine_stroke_polygons(&contours, &geometry, &map) {
+             ctx.draw.push_triangle_fan(&screen_points(&polygon), color);
+         }
+@@ -137,8 +166,8 @@
+         let pixels = (size * text_scale) as f32;
+         let paint = match &layer.fill {
+             Some(fill) if matches!(fill.kind.as_deref(), Some("linearGradient" | "radialGradient")) && !fill.stops.is_empty() => Some(canvas_gradient_color_at(&fill.stops, 0.5, opacity)),
+-            Some(fill) if fill.color.is_some() => Some(scene_rgba(fill.color.as_deref(), opacity)),
+-            _ => stroke.map(|stroke| scene_rgba(stroke.color.as_deref(), opacity)),
++            Some(fill) if fill.color.is_some() || fill.ink.is_some() => Some(scene_paint(ctx.theme, fill.color.as_deref(), fill.ink.as_ref(), opacity)),
++            _ => stroke.map(|stroke| scene_paint(ctx.theme, stroke.color.as_deref(), stroke.ink.as_ref(), opacity)),
+         };
+         if let Some(color) = paint.filter(|_| pixels.is_finite() && pixels >= CANVAS_TEXT_MIN_PIXELS && text_scale.is_finite() && text_scale > 0.0) {
+             layer_order.quad(ctx.draw);
+@@ -174,13 +203,13 @@
+ /// gradient (layer units) as pieces of at most a tenth of its screen extent, each coloured at its centre. A gradient whose
+ /// ends coincide paints nothing, as on the platform canvas.
+ #[allow(clippy::too_many_arguments, reason = "one argument per resolved paint/geometry input of the scene node")]
+-fn push_scene_path_fill(draw: &mut semio_ui_draw_contract::DrawList, contours: &[crate::canvas2d_paint::Contour], rule: crate::canvas2d_paint::FillRule, clip: (f64, f64), fill: &CanvasFillJson, map: &crate::canvas2d_paint::Affine, opacity: f32, blend: Option<&str>, backdrop: Rgba) {
++fn push_scene_path_fill(draw: &mut semio_ui_draw_contract::DrawList, theme: &Theme, contours: &[crate::canvas2d_paint::Contour], rule: crate::canvas2d_paint::FillRule, clip: (f64, f64), fill: &CanvasFillJson, map: &crate::canvas2d_paint::Affine, opacity: f32, blend: Option<&str>, backdrop: Rgba) {
+     let linear = match fill.kind.as_deref() {
+         Some("linearGradient") if !fill.stops.is_empty() => true,
+         Some("radialGradient") if !fill.stops.is_empty() => false,
+         _ => {
+-            if fill.color.is_some() {
+-                let color = canvas_apply_blend_mode(blend, backdrop, scene_rgba(fill.color.as_deref(), opacity));
++            if fill.color.is_some() || fill.ink.is_some() {
++                let color = canvas_apply_blend_mode(blend, backdrop, scene_paint(theme, fill.color.as_deref(), fill.ink.as_ref(), opacity));
+                 for trapezoid in crate::canvas2d_paint::fill_trapezoids(contours, rule, clip) {
+                     draw.push_triangle_fan(&screen_points(&trapezoid.corners()), color);
+                 }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs	2026-12-22 03:19:07
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs	2026-12-22 03:21:20
+@@ -257,10 +257,20 @@
+ //#endregion 📐️GumballState
+ 
+ //#region 🖌️CanvasLayerWire
++/// 🖋️ A semantic ink of the active theme; the painter resolves its `role` against the canvas surface.
+ #[derive(Deserialize, Clone, Default)]
++pub struct CanvasInkJson {
++    pub role: String,
++    #[serde(default)]
++    pub alpha: Option<f64>,
++}
++
++#[derive(Deserialize, Clone, Default)]
+ #[serde(rename_all = "camelCase")]
+ pub struct CanvasFillJson {
+     #[serde(default)]
++    pub ink: Option<CanvasInkJson>,
++    #[serde(default)]
+     pub kind: Option<String>,
+     #[serde(default)]
+     pub color: Option<Vec<f64>>,
+@@ -294,6 +304,8 @@
+ #[derive(Deserialize, Clone, Default)]
+ #[serde(rename_all = "camelCase")]
+ pub struct CanvasStrokeJson {
++    #[serde(default)]
++    pub ink: Option<CanvasInkJson>,
+     #[serde(default)]
+     pub color: Option<Vec<f64>>,
+     #[serde(default)]
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs	2026-12-22 03:19:07
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs	2026-12-22 03:21:20
+@@ -33,7 +33,7 @@
+ mod editor_ink_gumball_and_canvas_layer_wire;
+ pub use editor_ink_gumball_and_canvas_layer_wire::{
+     draw_ink_rect_outline, pivot_screen, request_cancel, text_editor_ui, total, CanvasClipPathJson, CanvasFillJson,
+-    CanvasGradientStopJson, CanvasImageFieldJson, CanvasLayer, CanvasStrokeJson, CanvasTextFieldJson,
++    CanvasGradientStopJson, CanvasImageFieldJson, CanvasInkJson, CanvasLayer, CanvasStrokeJson, CanvasTextFieldJson,
+     GumballConfig, GumballGesture, GumballGestureActions, GumballHandle,
+     GumballMotion, GumballSlot, GumballView, InkBoundsF, ModelToLayer, TextEditorRenameDraft,
+     TextEditorUiState, VfsAccessibilityFocusTarget, GUMBALL, MOVE_EPSILON, TURN_EPSILON,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🦀️.rs	2026-12-22 03:19:07
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🦀️.rs	2026-12-22 03:21:20
+@@ -21,7 +21,7 @@
+ // 🏛️ end generated facade (scene-render)
+ 
+ // 🏛️ generated facade: names of the carved crate that code outside it names (scene-state)
+-pub use semio_renderer_wgpu_scene_state::{BLOCK_LIST_PALETTE_DRAG_MIME, BlockListAccessibilityControl, BlockListChromeLabels, CanvasCatalogueHover, CanvasClick, CanvasClipPathJson, CanvasFillJson, CanvasGesture, CanvasGestureKind, CanvasGestureSlots, CanvasGradientStopJson, CanvasImageFieldJson, CanvasLayer, CanvasStrokeJson, CanvasTextFieldJson, ComponentSurfaceCloseBridge, ComponentSurfaceCloseBridgeState, ComponentSurfaceCloseRequest, ComponentSurfaceCloseToken, EventFeedAccessibilityControl, GUMBALL, GraphTimelineAccessibilityControl, GumballConfig, GumballGesture, GumballHandle, GumballMotion, GumballSlot, GumballView, HostTemporalPresentation, IconRenderChromeLabels, InkBoundsF, InkEditKind, InkEditState, MAP_MARQUEE_THRESHOLD_PX, MOVE_EPSILON, ModelToLayer, PendingRasterAuthorityClose, PendingRasterQueue, PendingRasterQueueToken, PendingRasterSurface, PendingRasterUploadCursor, PendingRasterUploadStep, RASTER_UPLOADS_PER_SURFACE_CAPACITY, RASTER_UPLOAD_BYTE_CAPACITY, RASTER_UPLOAD_KEY_BYTE_CAPACITY, SCENE_CAMERA_DISPATCH_CAPACITY, SceneCameraDispatchCursor, SceneCameraDispatchStep, SceneCameraOwnerMetadata, SceneChromeLabels, SceneDrag, SceneDragMode, SceneEngineHosts, SceneListHit, SceneListTransferRelease, SceneListTransferSession, SceneListTransferSource, SceneListTransferStart, SceneModifiers, SceneSurfaceState, TURN_EPSILON, TableButtonAccessibilityCell, TableEditableTextAccessibilityCell, TableEditableTextFocusTarget, TableStepperAccessibilityCell, TableStepperFocusTarget, TextEditorRenameDraft, TextEditorUiState, VfsAccessibilityControl, VfsAccessibilityControlKind, VfsAccessibilityFocusTarget, Viewport, VirtualFileSystemChromeLabels, WORLD_CAMERA_LEDGER, World3dAccessibilityControl, acknowledge_component_surface_close, begin_pending_raster_authority_close, bind_scene_engine_token, canvas_active_utility, close_retired_scene_surface_one, close_scene_camera_storage, component_surface_close_occupied, component_surface_close_pending, component_surface_close_terminal, draw_ink_rect_outline, install_scene_camera_authority, list_visible_row_capacity, mount_canvas_camera, mount_scene_identity, mutate_scene_state, note_world3d_live_camera, pivot_screen, publish_component_surface_close_terminal, remember_scene_theme, render_placeholder, request_cancel, request_canvas_pointer_gesture_cancel_for_host, request_component_surface_close, reserve_list_rows, retire_scene_identity, retire_tiled_map_scene_identity, scene_action, scene_camera_action, scene_camera_storage_is_empty, scene_host_retiring, scene_hovered_control_id, scene_input_theme, scene_state, scene_surface_retirement_can_admit, schedule_scene_camera_dispatch, scroll_key, scroll_offset, seed_vfs_expanded, set_scene_last_pointer_pos, set_scroll_offset, take_component_surface_close_request, take_world_camera_diagnostic, text_editor_ui, toggle_vfs_row_expanded, total, vfs_selection_for_click, write_scene_action, write_scene_action_batch};
++pub use semio_renderer_wgpu_scene_state::{BLOCK_LIST_PALETTE_DRAG_MIME, BlockListAccessibilityControl, BlockListChromeLabels, CanvasCatalogueHover, CanvasClick, CanvasClipPathJson, CanvasFillJson, CanvasGesture, CanvasGestureKind, CanvasGestureSlots, CanvasGradientStopJson, CanvasImageFieldJson, CanvasInkJson, CanvasLayer, CanvasStrokeJson, CanvasTextFieldJson, ComponentSurfaceCloseBridge, ComponentSurfaceCloseBridgeState, ComponentSurfaceCloseRequest, ComponentSurfaceCloseToken, EventFeedAccessibilityControl, GUMBALL, GraphTimelineAccessibilityControl, GumballConfig, GumballGesture, GumballHandle, GumballMotion, GumballSlot, GumballView, HostTemporalPresentation, IconRenderChromeLabels, InkBoundsF, InkEditKind, InkEditState, MAP_MARQUEE_THRESHOLD_PX, MOVE_EPSILON, ModelToLayer, PendingRasterAuthorityClose, PendingRasterQueue, PendingRasterQueueToken, PendingRasterSurface, PendingRasterUploadCursor, PendingRasterUploadStep, RASTER_UPLOADS_PER_SURFACE_CAPACITY, RASTER_UPLOAD_BYTE_CAPACITY, RASTER_UPLOAD_KEY_BYTE_CAPACITY, SCENE_CAMERA_DISPATCH_CAPACITY, SceneCameraDispatchCursor, SceneCameraDispatchStep, SceneCameraOwnerMetadata, SceneChromeLabels, SceneDrag, SceneDragMode, SceneEngineHosts, SceneListHit, SceneListTransferRelease, SceneListTransferSession, SceneListTransferSource, SceneListTransferStart, SceneModifiers, SceneSurfaceState, TURN_EPSILON, TableButtonAccessibilityCell, TableEditableTextAccessibilityCell, TableEditableTextFocusTarget, TableStepperAccessibilityCell, TableStepperFocusTarget, TextEditorRenameDraft, TextEditorUiState, VfsAccessibilityControl, VfsAccessibilityControlKind, VfsAccessibilityFocusTarget, Viewport, VirtualFileSystemChromeLabels, WORLD_CAMERA_LEDGER, World3dAccessibilityControl, acknowledge_component_surface_close, begin_pending_raster_authority_close, bind_scene_engine_token, canvas_active_utility, close_retired_scene_surface_one, close_scene_camera_storage, component_surface_close_occupied, component_surface_close_pending, component_surface_close_terminal, draw_ink_rect_outline, install_scene_camera_authority, list_visible_row_capacity, mount_canvas_camera, mount_scene_identity, mutate_scene_state, note_world3d_live_camera, pivot_screen, publish_component_surface_close_terminal, remember_scene_theme, render_placeholder, request_cancel, request_canvas_pointer_gesture_cancel_for_host, request_component_surface_close, reserve_list_rows, retire_scene_identity, retire_tiled_map_scene_identity, scene_action, scene_camera_action, scene_camera_storage_is_empty, scene_host_retiring, scene_hovered_control_id, scene_input_theme, scene_state, scene_surface_retirement_can_admit, schedule_scene_camera_dispatch, scroll_key, scroll_offset, seed_vfs_expanded, set_scene_last_pointer_pos, set_scroll_offset, take_component_surface_close_request, take_world_camera_diagnostic, text_editor_ui, toggle_vfs_row_expanded, total, vfs_selection_for_click, write_scene_action, write_scene_action_batch};
+ #[cfg(not(target_arch = "wasm32"))]
+ pub use semio_renderer_wgpu_scene_state::{CANVAS_CATALOGUE_HOVER, CANVAS_GESTURE, COMPONENT_SURFACE_CLOSE_BRIDGE, PENDING_RASTER_CLOSE_OWNER, PENDING_RASTER_STATE, SCENE_CAMERA_DISPATCH_DEADLINES_MS, SCENE_CAMERA_DISPATCH_FAULT, SCENE_LIST_TRANSFER, SCENE_STATE, SCENE_SURFACE_RETIREMENT, now_ms, with_component_surface_close_bridge};
+ #[cfg(target_arch = "wasm32")]
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-raster-frame-cost/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-raster-frame-cost/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-raster-frame-cost/🦀️.rs	2026-12-22 03:19:07
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-raster-frame-cost/🦀️.rs	2026-12-22 03:21:20
+@@ -330,6 +330,7 @@
+     let inner = Rect::new(0.0, 0.0, 200.0, 200.0);
+     let clip = Rect::new(50.0, 50.0, 100.0, 40.0);
+     let fill = CanvasFillJson {
++        ink: None,
+         kind: Some("linearGradient".into()),
+         x1: 0.0,
+         y1: 0.0,
+@@ -350,6 +351,7 @@
+     let inner = Rect::new(0.0, 0.0, 200.0, 200.0);
+     let clip = Rect::new(0.0, 0.0, 80.0, 80.0);
+     let fill = CanvasFillJson {
++        ink: None,
+         kind: Some("radialGradient".into()),
+         cx: 40.0,
+         cy: 40.0,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🟦️.ts	2026-12-22 03:19:07
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🟦️.ts	2026-12-22 03:21:20
+@@ -1,4 +1,5 @@
+ /** 🎨️ Platform canvas painting for typed scene geometry and authored appearance. */
++import { canvasInkCss, type CanvasInk, type CanvasInkPalette } from "../🖋️ink/🟦️.ts";
+ import { pathSegmentsToSvgD, drawingTextLines, DRAWING_TEXT_LINE_HEIGHT, constantGradientColor, type PathSegment } from "@semio-tech/framework/2d";
+ 
+ type CanvasPoint = readonly [x: number, y: number];
+@@ -21,6 +22,7 @@
+   readonly fill?: {
+     readonly kind?: string;
+     readonly color?: readonly number[];
++    readonly ink?: CanvasInk;
+     readonly x1?: number;
+     readonly y1?: number;
+     readonly x2?: number;
+@@ -30,7 +32,7 @@
+     readonly r?: number;
+     readonly stops?: readonly CanvasGradientStop[];
+   };
+-  readonly stroke?: { readonly color?: readonly number[]; readonly width?: number; readonly dash?: readonly number[]; readonly dashOffset?: number; readonly miterLimit?: number; readonly cap?: string; readonly join?: string; readonly screenSpace?: boolean };
++  readonly stroke?: { readonly color?: readonly number[]; readonly ink?: CanvasInk; readonly width?: number; readonly dash?: readonly number[]; readonly dashOffset?: number; readonly miterLimit?: number; readonly cap?: string; readonly join?: string; readonly screenSpace?: boolean };
+   readonly opacity?: number;
+   readonly blendMode?: string;
+   readonly fillRule?: string;
+@@ -45,6 +47,11 @@
+   return `rgba(${color[0]! * 255}, ${color[1]! * 255}, ${color[2]! * 255}, ${alpha})`;
+ }
+ 
++function inkToCss(inks: CanvasInkPalette | undefined, ink: CanvasInk, opacity: number): string {
++  if (!inks) throw new Error("Canvas ink requires a theme ink palette");
++  return canvasInkCss(inks, ink, opacity);
++}
++
+ /** 🎨️ Maps a `draw.document` blend mode to its `GlobalCompositeOperation` equivalent (16 modes, matches `DRAW_BLEND_MODES`). */
+ const BLEND_MODE_TO_COMPOSITE: Readonly<Record<string, GlobalCompositeOperation>> = {
+   normal: "source-over",
+@@ -70,8 +77,9 @@
+ }
+ 
+ /** 🪣️ Resolves a fill record into a canvas paint — solid color or gradient (linear/radial, in local layer coordinates). */
+-function fillStyleToPaint(ctx: CanvasRenderingContext2D, fill: CanvasSceneNode["fill"], opacity: number): string | CanvasGradient | null {
++function fillStyleToPaint(ctx: CanvasRenderingContext2D, fill: CanvasSceneNode["fill"], opacity: number, inks: CanvasInkPalette | undefined): string | CanvasGradient | null {
+   if (!fill) return null;
++  if (fill.ink) return inkToCss(inks, fill.ink, opacity);
+   if (fill.kind === "linearGradient" || fill.kind === "radialGradient") {
+     const degenerate = fill.kind === "linearGradient" ? (fill.x1 ?? 0) === (fill.x2 ?? 0) && (fill.y1 ?? 0) === (fill.y2 ?? 0) : (fill.r ?? 0) <= 0;
+     const constant = constantGradientColor(fill.stops ?? [], degenerate);
+@@ -124,7 +132,7 @@
+   return image?.assetId === undefined ? image?.src : rasterSources?.get(image.assetId);
+ }
+ 
+-export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneNode, imageCache: ReadonlyMap<string, HTMLImageElement>, pixelRatio = 1, rasterSources?: ReadonlyMap<string, string>): void {
++export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneNode, imageCache: ReadonlyMap<string, HTMLImageElement>, pixelRatio = 1, rasterSources?: ReadonlyMap<string, string>, inks?: CanvasInkPalette): void {
+   if (layer.visible === false) return;
+   const clipRect = layer.clipRect;
+   if (clipRect && (!clipRect.every(Number.isFinite) || clipRect[2] <= 0 || clipRect[3] <= 0)) return;
+@@ -158,12 +166,12 @@
+   }
+   applySceneTransform(ctx, layer.transform);
+   const path = buildScenePath(layer.segments);
+-  const fillPaint = fillStyleToPaint(ctx, layer.fill, opacity);
++  const fillPaint = fillStyleToPaint(ctx, layer.fill, opacity, inks);
+   const strokeWidth = layer.stroke?.width ?? 1;
+   const hasStroke = Boolean(layer.stroke && Number.isFinite(strokeWidth) && strokeWidth > 0);
+   if (fillPaint) ctx.fillStyle = fillPaint;
+   if (hasStroke) {
+-    ctx.strokeStyle = rgbaToCss(layer.stroke!.color, opacity);
++    ctx.strokeStyle = layer.stroke!.ink ? inkToCss(inks, layer.stroke!.ink, opacity) : rgbaToCss(layer.stroke!.color, opacity);
+     const unit = layer.stroke!.screenSpace === true ? 1 / screenSpaceStrokeScale(ctx, pixelRatio) : 1;
+     ctx.lineWidth = strokeWidth * unit;
+     ctx.lineCap = (layer.stroke!.cap as CanvasLineCap) ?? "butt";
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🦀️.rs	2026-12-22 03:19:07
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🦀️.rs	2026-12-22 03:21:20
+@@ -8,6 +8,9 @@
+ use serde::Deserialize;
+ use std::f64::consts::{FRAC_PI_2, TAU};
+ 
++#[path = "../🖋️ink/🦀️.rs"]
++pub mod ink;
++
+ //#region 🧾️Record
+ /// ✏️ One `CanvasSceneNode.segments` entry in its `◻️2d` `PathSegment` wire form, read leniently: an unknown kind is
+ /// skipped (`pathSegmentsToSvgD` emits nothing for it) and a missing field ends the path where the SVG parser would.
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx	2026-12-22 03:19:07
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx	2026-12-22 03:21:20
+@@ -1,6 +1,6 @@
+ /** 🔶️ The scene phase of Canvas2dHost. */
+ import { useCallback, useContext, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "../../⚛️react-port/🟦️.ts";
+-import { measureWindowChromeInsets, useLabel, useShellScopeOptional } from "@semio-tech/ui-react";
++import { measureWindowChromeInsets, useCanvasAppearanceSync, useLabel, useShellScopeOptional } from "@semio-tech/ui-react";
+ import type { WasmCanvasSession } from "@semio-tech/framework/canvas/react-renderer";
+ import { WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+ import { useMapContextMenuSpecs, useShellContextMenuFallback, type SurfaceContextMenuResult } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+@@ -192,6 +192,8 @@
+   useEffect(() => {
+     sessionRef.current?.syncLayersJson();
+   }, [scene?.layersJson, scene?.rasterSourcesJson, scene?.framing]);
++
++  useCanvasAppearanceSync(() => sessionRef.current?.renderFrame(), true, shellScope?.rootRef.current ?? undefined);
+ 
+   const layersJsonRef = useRef(scene?.layersJson);
+   layersJsonRef.current = scene?.layersJson;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖋️ink/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖋️ink/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖋️ink/🟦️.ts	1969-12-31 16:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖋️ink/🟦️.ts	2026-12-22 03:21:20
+@@ -0,0 +1,59 @@
++/** 🖋️ Canvas inks: the semantic paints a canvas record names instead of literal channels, resolved against the active theme and kept legible on the canvas surface. Rust twin: `🖋️ink/🦀️.rs`. */
++import { activeUiTheme, contrastRatioRgba, currentStylingAppearanceName, resolveThemeAppearancePalettes, WCAG_AA_CONTRAST, type Rgba8, type StylingAppearanceName, type ThemePaletteGroup, type UiTheme } from "@semio-tech/ui-styling";
++
++export type CanvasInkRole = "surface" | "foreground" | "muted" | "accent" | "info" | "success" | "warning" | "danger";
++
++export type CanvasInk = { readonly role: CanvasInkRole; readonly alpha?: number };
++
++export type CanvasInkPalette = Readonly<Record<CanvasInkRole, Rgba8>>;
++
++export const CANVAS_INK_SOURCES: Readonly<Record<CanvasInkRole, readonly [group: ThemePaletteGroup, paint: string]>> = {
++  surface: ["board", "rasterClear"],
++  foreground: ["chrome", "foreground"],
++  muted: ["chrome", "mutedForeground"],
++  accent: ["chrome", "accent"],
++  info: ["outcome", "infoInk"],
++  success: ["outcome", "successInk"],
++  warning: ["outcome", "warningInk"],
++  danger: ["outcome", "errorInk"],
++};
++
++const MIX_STEPS = 16;
++
++/** 🔦️ `ink` while it reaches the WCAG AA text contrast on `surface`, else the first of sixteen mixes toward black or white (whichever contrasts the surface more) that does. */
++export function legibleInk(ink: Rgba8, surface: Rgba8): Rgba8 {
++  const black: Rgba8 = [0, 0, 0, 255];
++  const white: Rgba8 = [255, 255, 255, 255];
++  const pole = contrastRatioRgba(black, surface) >= contrastRatioRgba(white, surface) ? black : white;
++  for (let step = 0; step < MIX_STEPS; step += 1) {
++    const mixed = [0, 1, 2].map((channel) => Math.round(ink[channel]! + ((pole[channel]! - ink[channel]!) * step) / MIX_STEPS));
++    const candidate: Rgba8 = [mixed[0]!, mixed[1]!, mixed[2]!, 255];
++    if (contrastRatioRgba(candidate, surface) >= WCAG_AA_CONTRAST) return candidate;
++  }
++  return pole;
++}
++
++const palettesByTheme = new WeakMap<UiTheme, Map<StylingAppearanceName, ReturnType<typeof resolveThemeAppearancePalettes>>>();
++
++/** 🗂️ The resolved paint groups of the active theme in the current appearance, resolved once per theme and appearance. */
++export function activeCanvasPalettes(theme: UiTheme = activeUiTheme(), appearance: StylingAppearanceName = currentStylingAppearanceName()): ReturnType<typeof resolveThemeAppearancePalettes> {
++  let byAppearance = palettesByTheme.get(theme);
++  if (!byAppearance) palettesByTheme.set(theme, (byAppearance = new Map()));
++  let palettes = byAppearance.get(appearance);
++  if (!palettes) byAppearance.set(appearance, (palettes = resolveThemeAppearancePalettes(theme, appearance)));
++  return palettes;
++}
++
++/** 🎨️ Every canvas ink of `theme` in `appearance`. */
++export function readCanvasInkPalette(theme?: UiTheme, appearance?: StylingAppearanceName): CanvasInkPalette {
++  const palettes = activeCanvasPalettes(theme, appearance);
++  const read = (role: CanvasInkRole) => palettes[CANVAS_INK_SOURCES[role][0]][CANVAS_INK_SOURCES[role][1]]!;
++  const surface = read("surface");
++  return Object.fromEntries((Object.keys(CANVAS_INK_SOURCES) as CanvasInkRole[]).map((role) => [role, role === "surface" ? surface : legibleInk(read(role), surface)])) as CanvasInkPalette;
++}
++
++/** 🖌️ The CSS paint of `ink` with its alpha times `opacity`; the slate fallback for an unknown role. */
++export function canvasInkCss(palette: CanvasInkPalette, ink: CanvasInk, opacity = 1): string {
++  const [r, g, b] = palette[ink.role] ?? [148, 163, 184];
++  return `rgba(${r}, ${g}, ${b}, ${(ink.alpha ?? 1) * opacity})`;
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖋️ink/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖋️ink/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖋️ink/🦀️.rs	1969-12-31 16:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖋️ink/🦀️.rs	2026-12-22 03:21:20
+@@ -0,0 +1,38 @@
++//! 🖋️ Rust twin of `🖋️ink/🟦️.ts`: keeps a semantic canvas ink legible on the canvas surface. Both replay the shared corpus
++//! `🧫️fixtures/🖋️ink` (`🧪️tests/🖋️ink`).
++
++/// 📖️ WCAG 2.2 level AA text contrast ([1.4.3](https://www.w3.org/TR/WCAG22/#contrast-minimum)).
++pub const CONTRAST_FLOOR: f64 = 4.5;
++const MIX_STEPS: u32 = 16;
++
++fn luminance(color: [u8; 3]) -> f64 {
++    let [r, g, b] = color.map(|channel| {
++        let value = f64::from(channel) / 255.0;
++        if value <= 0.04045 {
++            value / 12.92
++        } else {
++            ((value + 0.055) / 1.055).powf(2.4)
++        }
++    });
++    0.2126 * r + 0.7152 * g + 0.0722 * b
++}
++
++/// ➗️ The WCAG 2.2 [contrast ratio](https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio) of two sRGB colours.
++pub fn contrast_ratio(a: [u8; 3], b: [u8; 3]) -> f64 {
++    let (first, second) = (luminance(a), luminance(b));
++    (first.max(second) + 0.05) / (first.min(second) + 0.05)
++}
++
++/// 🔦️ `ink` while it reaches [`CONTRAST_FLOOR`] on `surface`, else the first of sixteen mixes toward black or white (whichever
++/// contrasts the surface more) that does.
++pub fn legible_ink(ink: [u8; 3], surface: [u8; 3]) -> [u8; 3] {
++    let pole = if contrast_ratio([0; 3], surface) >= contrast_ratio([255; 3], surface) { [0; 3] } else { [255; 3] };
++    (0..MIX_STEPS)
++        .map(|step| std::array::from_fn(|channel| (f64::from(ink[channel]) + (f64::from(pole[channel]) - f64::from(ink[channel])) * f64::from(step) / f64::from(MIX_STEPS)).round() as u8))
++        .find(|candidate| contrast_ratio(*candidate, surface) >= CONTRAST_FLOOR)
++        .unwrap_or(pole)
++}
++
++#[cfg(test)]
++#[path = "../🧪️tests/🖋️ink/🦀️.rs"]
++mod tests;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🟦️.ts	2026-12-22 03:19:07
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🟦️.ts	2026-12-22 03:23:13
+@@ -1,6 +1,7 @@
+ /** 🖍️ Canvas2dHost layer paint: the JSON layer record, the layer colours and bounds, the rounded and bounds layer drawing, the board colour reader and the infinite grid. */
+ import { type CanvasSceneNode } from "../🎨️paint/🟦️.ts";
+-import { currentStylingAppearanceName, STYLING_BOARD_PALETTES, STYLING_METRICS, STYLING_STROKES } from "@semio-tech/ui-styling";
++import { STYLING_METRICS, STYLING_STROKES } from "@semio-tech/ui-styling";
++import { activeCanvasPalettes } from "../🖋️ink/🟦️.ts";
+ import type { CanvasCamera } from "../📷️camera-math/🟦️.ts";
+ 
+ //#region 🔖️Canvas2dHost
+@@ -127,11 +128,10 @@
+ 
+ /** 🌓️ Theme-aware canvas-2d surface paints — same board `rasterClear` / grid tokens as flow and infinite boards. */
+ export function readCanvas2dSurfaceColors(): { readonly clear: string; readonly grid: string } {
+-  const appearance = currentStylingAppearanceName();
+-  const board = STYLING_BOARD_PALETTES[appearance];
++  const { board } = activeCanvasPalettes();
+   return {
+-    clear: boardChannelsToCss(board.rasterClear),
+-    grid: boardChannelsToCss(board.gridMinorStroke),
++    clear: boardChannelsToCss(board.rasterClear!),
++    grid: boardChannelsToCss(board.gridMinorStroke!),
+   };
+ }
+ 
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts	2026-12-22 03:19:07
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts	2026-12-22 03:23:13
+@@ -1,5 +1,6 @@
+ /** 🗂️ Canvas2dHost JSON layers session: the class that interprets a `layersJson` scene into the retained canvas, its hit testing, selection and drawing. */
+ import { canvasImageSource, drawSceneNode, paintCompositedLayers, isDecodedImage } from "../🎨️paint/🟦️.ts";
++import { readCanvasInkPalette } from "../🖋️ink/🟦️.ts";
+ import { type WasmCanvasSession, type CanvasInputModifiers } from "@semio-tech/framework/canvas/react-renderer";
+ import { fitCanvasFrame, type Canvas2dFrameInsets, type Canvas2dFraming, type MergeMode, type PinchStep } from "@semio-tech/framework";
+ import { type CanvasCamera, canvasPinchCamera, sameCanvasCamera, screenToWorldLogical, wheelCameraAtScreen } from "../📷️camera-math/🟦️.ts";
+@@ -339,6 +340,7 @@
+       this.localSelect = meta.localSelect === true;
+     }
+     const layers = records.filter((record) => record.role !== "meta");
++    const inks = layers.some((layer) => layer.fill?.ink || layer.stroke?.ink) ? readCanvasInkPalette() : undefined;
+     ctx.save();
+     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+     ctx.translate(logicalWidth * 0.5 - this.camera.x * zoom, logicalHeight * 0.5 - this.camera.y * zoom);
+@@ -346,7 +348,7 @@
+     drawInfiniteCanvasGrid(ctx, this.camera, logicalWidth, logicalHeight, zoom, surface.grid);
+     paintCompositedLayers(ctx,layers,(ctx,layer,index)=>{
+       if (layer.segments?.length || layer.text || layer.image?.assetId !== undefined || layer.image?.src) {
+-        drawSceneNode(ctx, layer, this.imageCache, dpr, rasterSources);
++        drawSceneNode(ctx, layer, this.imageCache, dpr, rasterSources, inks);
+         return;
+       }
+       if (layer.kind === "image" && layer.dataUrl) {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖋️ink/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖋️ink/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖋️ink/🟦️.ts	1969-12-31 16:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖋️ink/🟦️.ts	2026-12-22 03:21:53
+@@ -0,0 +1,64 @@
++/** 🖋️ Canvas inks stay readable in every theme and appearance, and the painter resolves them against the active palette. */
++import { expect, it, vi } from "vitest";
++import Ajv from "ajv";
++import { colord, extend } from "colord";
++import a11yPlugin from "colord/plugins/a11y";
++import { parseUiTheme, semioTheme, type Rgba8 } from "@semio-tech/ui-styling";
++import { canvasInkCss, legibleInk, readCanvasInkPalette, type CanvasInkRole } from "../../🖋️ink/🟦️.ts";
++import { drawSceneNode } from "../../🎨️paint/🟦️.ts";
++import fixture from "../🧫️fixtures/🖋️ink/🔣️.json";
++import monoTheme from "../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/🌓️theme/🔣️.json";
++import gumballSchema from "../../🧬️schema/🔣️gumball-meta/🔣️.json";
++import layersSchema from "../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🧱️canvas2d-layers/🧬️.json";
++
++extend([a11yPlugin]);
++
++const ROLES: readonly CanvasInkRole[] = ["foreground", "muted", "accent", "info", "success", "warning", "danger"];
++const APPEARANCES = ["light", "dark"] as const;
++const rgba = ([r, g, b]: readonly number[]): Rgba8 => [r!, g!, b!, 255];
++const oracle = (ink: readonly number[], surface: readonly number[]) => colord({ r: ink[0]!, g: ink[1]!, b: ink[2]! }).contrast({ r: surface[0]!, g: surface[1]!, b: surface[2]! });
++
++for (const example of fixture.legible) it(`resolves: ${example.name}`, () => {
++  const resolved = legibleInk(rgba(example.ink), rgba(example.surface));
++  expect(resolved.slice(0, 3)).toEqual(example.expected);
++  expect(oracle(resolved, example.surface)).toBeGreaterThanOrEqual(4.49);
++});
++
++it("keeps every role readable in the premade themes, light and dark", () => {
++  for (const theme of [semioTheme(), parseUiTheme(monoTheme)]) for (const appearance of APPEARANCES) {
++    const palette = readCanvasInkPalette(theme, appearance);
++    for (const role of ROLES) expect(oracle(palette[role], palette.surface), `${theme.id} ${appearance} ${role}`).toBeGreaterThanOrEqual(4.49);
++  }
++});
++
++it("keeps every role readable on custom theme surfaces", () => {
++  for (const surface of fixture.customSurfaces) {
++    const theme = structuredClone(semioTheme()) as unknown as { colors: Record<string, string>; appearances: Record<string, { board: Record<string, unknown> }> };
++    theme.colors["ink-test-surface"] = colord({ r: surface[0]!, g: surface[1]!, b: surface[2]! }).toHex();
++    for (const appearance of APPEARANCES) {
++      theme.appearances[appearance]!.board.rasterClear = { token: "ink-test-surface" };
++      const palette = readCanvasInkPalette(structuredClone(theme) as unknown as ReturnType<typeof semioTheme>, appearance);
++      for (const role of ROLES) expect(oracle(palette[role], surface), `${appearance} ${role} on ${surface}`).toBeGreaterThanOrEqual(4.49);
++    }
++  }
++});
++
++it("admits inks in the canvas layer schema", () => {
++  const validate = new Ajv({ strict: false }).addSchema(gumballSchema).compile(layersSchema);
++  for (const record of fixture.records.valid) expect(validate(record), JSON.stringify(record)).toBe(true);
++  for (const record of fixture.records.invalid) expect(validate(record), JSON.stringify(record)).toBe(false);
++});
++
++it("paints a record's ink with the active palette and its alpha", () => {
++  const host = globalThis as { Path2D?: unknown };
++  const original = host.Path2D;
++  host.Path2D = class { constructor(readonly svg?: string) {} };
++  const ctx = { save: vi.fn(), restore: vi.fn(), fill: vi.fn(), stroke: vi.fn(), setLineDash: vi.fn(), fillStyle: "", strokeStyle: "" };
++  const palette = readCanvasInkPalette(semioTheme(), "dark");
++  const segments = [{ kind: "move", to: [0, 0] }, { kind: "line", to: [1, 0] }] as const;
++  drawSceneNode(ctx as unknown as CanvasRenderingContext2D, { segments, fill: { kind: "solid", ink: { role: "accent", alpha: 0.35 } }, stroke: { ink: { role: "foreground" }, width: 1 } }, new Map(), 1, undefined, palette);
++  expect(ctx.fillStyle).toBe(canvasInkCss(palette, { role: "accent", alpha: 0.35 }));
++  expect(ctx.strokeStyle).toBe(canvasInkCss(palette, { role: "foreground" }));
++  expect(() => drawSceneNode(ctx as unknown as CanvasRenderingContext2D, { segments, stroke: { ink: { role: "muted" } } }, new Map())).toThrow("ink palette");
++  host.Path2D = original;
++});
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖋️ink/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖋️ink/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖋️ink/🦀️.rs	1969-12-31 16:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖋️ink/🦀️.rs	2026-12-22 03:22:59
+@@ -0,0 +1,36 @@
++use super::*;
++
++#[derive(serde::Deserialize)]
++struct Fixture {
++    legible: Vec<Case>,
++    #[serde(rename = "customSurfaces")]
++    custom_surfaces: Vec<[u8; 3]>,
++}
++
++#[derive(serde::Deserialize)]
++struct Case {
++    name: String,
++    ink: [u8; 3],
++    surface: [u8; 3],
++    expected: [u8; 3],
++}
++
++fn fixture() -> Fixture {
++    serde_json::from_str(include_str!("../🧫️fixtures/🖋️ink/🔣️.json")).expect("the ink corpus")
++}
++
++#[test]
++fn inks_resolve_like_the_shared_corpus() {
++    for case in fixture().legible {
++        assert_eq!(legible_ink(case.ink, case.surface), case.expected, "{}", case.name);
++    }
++}
++
++#[test]
++fn every_ink_reaches_the_floor_on_every_surface() {
++    for surface in fixture().custom_surfaces {
++        for ink in [[0, 0, 0], [255, 255, 255], surface, [255, 52, 79]] {
++            assert!(contrast_ratio(legible_ink(ink, surface), surface) >= CONTRAST_FLOOR, "{ink:?} on {surface:?}");
++        }
++    }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/🖋️ink/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/🖋️ink/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/🖋️ink/🔣️.json	1969-12-31 16:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/🖋️ink/🔣️.json	2026-12-22 03:21:20
+@@ -0,0 +1,218 @@
++{
++  "legible": [
++    {
++      "name": "a legible ink is kept",
++      "ink": [
++        247,
++        243,
++        227
++      ],
++      "surface": [
++        12,
++        28,
++        33
++      ],
++      "expected": [
++        247,
++        243,
++        227
++      ]
++    },
++    {
++      "name": "near black ink on a dark canvas turns light",
++      "ink": [
++        26,
++        26,
++        31
++      ],
++      "surface": [
++        12,
++        28,
++        33
++      ],
++      "expected": [
++        141,
++        141,
++        143
++      ]
++    },
++    {
++      "name": "pale ink on a light canvas turns dark",
++      "ink": [
++        201,
++        200,
++        189
++      ],
++      "surface": [
++        240,
++        236,
++        221
++      ],
++      "expected": [
++        101,
++        100,
++        95
++      ]
++    },
++    {
++      "name": "the accent on a light canvas is deepened",
++      "ink": [
++        255,
++        52,
++        79
++      ],
++      "surface": [
++        240,
++        236,
++        221
++      ],
++      "expected": [
++        191,
++        39,
++        59
++      ]
++    },
++    {
++      "name": "an ink equal to the surface still reads",
++      "ink": [
++        128,
++        128,
++        128
++      ],
++      "surface": [
++        128,
++        128,
++        128
++      ],
++      "expected": [
++        16,
++        16,
++        16
++      ]
++    },
++    {
++      "name": "a mid-grey custom surface keeps text readable",
++      "ink": [
++        91,
++        120,
++        200
++      ],
++      "surface": [
++        119,
++        119,
++        119
++      ],
++      "expected": [
++        0,
++        0,
++        0
++      ]
++    }
++  ],
++  "customSurfaces": [
++    [
++      255,
++      255,
++      255
++    ],
++    [
++      0,
++      0,
++      0
++    ],
++    [
++      119,
++      119,
++      119
++    ],
++    [
++      0,
++      90,
++      160
++    ],
++    [
++      255,
++      220,
++      0
++    ]
++  ],
++  "records": {
++    "valid": [
++      [
++        {
++          "id": "a",
++          "fill": {
++            "kind": "solid",
++            "ink": {
++              "role": "foreground"
++            }
++          }
++        }
++      ],
++      [
++        {
++          "id": "b",
++          "stroke": {
++            "ink": {
++              "role": "accent",
++              "alpha": 0.35
++            },
++            "width": 1
++          }
++        }
++      ],
++      [
++        {
++          "id": "c",
++          "stroke": {
++            "color": [
++              0,
++              0,
++              0,
++              1
++            ]
++          }
++        }
++      ]
++    ],
++    "invalid": [
++      [
++        {
++          "id": "d",
++          "fill": {
++            "ink": {
++              "role": "paper"
++            }
++          }
++        }
++      ],
++      [
++        {
++          "id": "e",
++          "stroke": {
++            "ink": {
++              "role": "muted",
++              "alpha": 2
++            }
++          }
++        }
++      ],
++      [
++        {
++          "id": "f",
++          "fill": {
++            "color": [
++              0,
++              0,
++              0,
++              1
++            ],
++            "ink": {
++              "role": "muted"
++            }
++          }
++        }
++      ]
++    ]
++  }
++}

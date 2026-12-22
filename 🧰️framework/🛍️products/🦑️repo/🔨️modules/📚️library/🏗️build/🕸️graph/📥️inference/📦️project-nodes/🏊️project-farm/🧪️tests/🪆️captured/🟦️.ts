@@ -16,6 +16,7 @@ import{closeProjectFarmsV1,openProjectFarmV1 as openFarmV1}from"../../🟨️.mj
 const openProjectFarmV1=(options:Parameters<typeof openFarmV1>[0])=>openFarmV1({adopt:(()=>({published:1,present:0,declined:false})) as never,availableMegabytes:262144,liveMegabytes:0,hostMegabytes:262144,maximumWorkers:1,...options});
 import{inferenceRecordIdentityV1}from"../../../../../../👁️observation/🟨️.mjs";
 import{buildSourceClosureStreamLoaderV1}from"../../../../../../📥️source/🔏️closure/🟦️.ts";
+import{manifestOfFilesV1}from"../../../../../../📥️source/🔏️closure/🧪️tests/🗃️contents/🟦️.ts";
 
 const here=dirname(fileURLToPath(import.meta.url)),farmDirectory=join(here,"..",".."),fixtures=join(here,"..","🧫️fixtures"),python=testPythonV1();
 const root=(()=>{let at=here;while(basename(at)!=="🧰️framework")at=dirname(at);return dirname(at);})(),rel=(file:string)=>relative(root,file).split(sep).join("/");
@@ -27,12 +28,12 @@ const pythonDigest=(file:string)=>Bun.spawnSync([python!,"-I","-c","import hashl
 
 /** 📦️ Writes the canonical snapshot of the role module, the real worker loop, the stand-in entry and the stand-in service, and answers its file and the digest Python computes for it. */
 const snapshot=()=>{
- const row=(file:string,imports:Record<string,string>)=>{const bytes=readFileSync(file);return{path:rel(file),sha256:sha(bytes),base64:bytes.toString("base64"),imports};};
- const files=[row(entry,{"../../../🪆️captured/🟨️.mjs":rel(role),"../../../👷️worker/🟨️.mjs":rel(worker)}),row(service,{"../../../🪆️captured/🟨️.mjs":rel(role)}),row(role,{"../👷️worker/🟨️.mjs":rel(worker)}),row(worker,{"../🐕️watchdog/🟨️.mjs":rel(watchdog)}),row(watchdog,{})].sort((a,b)=>Buffer.compare(Buffer.from(a.path),Buffer.from(b.path)));
- const file=join(area(),"snapshot.json");writeFileSync(file,JSON.stringify({version:1,root,entry:rel(entry),files}),{mode:0o600});
- return{file,digest:pythonDigest(file)};
+ const members:[string,Record<string,string>][]=[[entry,{"../../../🪆️captured/🟨️.mjs":rel(role),"../../../👷️worker/🟨️.mjs":rel(worker)}],[service,{"../../../🪆️captured/🟨️.mjs":rel(role)}],[role,{"../👷️worker/🟨️.mjs":rel(worker)}],[worker,{"../🐕️watchdog/🟨️.mjs":rel(watchdog)}],[watchdog,{}]],imports=new Map(members.map(([file,rows])=>[rel(file),rows]));
+ const made=manifestOfFilesV1(mkdtempSync(join(realpathSync(tmpdir()),"graph-farm-contents-")),root,rel(entry),Object.fromEntries(members.map(([file])=>[rel(file),readFileSync(file,"utf8")])),path=>imports.get(path)!);areas.push(made.environment[Object.keys(made.environment)[0]]);
+ const file=join(area(),"snapshot.json");writeFileSync(file,made.text,{mode:0o600});
+ return{file,digest:pythonDigest(file),environment:made.environment};
 };
-const capturedPool=(image:{file:string;digest:string},own:ReturnType<typeof graphFarmIdentityV1>,options:Record<string,unknown>={})=>createFarmV1({entry:GRAPH_FARM_WORKER_ROLE_V1,service:pathToFileURL(service).href,session:{records:"law-records"},workers:2,megabytes:100000,environment:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"},command:process.execPath,commandArguments:[...capturedLoaderPrefixV1(buildSourceClosureStreamLoaderV1),image.digest],auxiliaryFile:image.file,accept:(identity:unknown)=>sameGraphFarmIdentityV1(own,identity),...options} as never);
+const capturedPool=(image:{file:string;digest:string;environment:Readonly<Record<string,string>>},own:ReturnType<typeof graphFarmIdentityV1>,options:Record<string,unknown>={})=>createFarmV1({entry:GRAPH_FARM_WORKER_ROLE_V1,service:pathToFileURL(service).href,session:{records:"law-records"},workers:2,megabytes:100000,environment:{...process.env,...image.environment,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"},command:process.execPath,commandArguments:[...capturedLoaderPrefixV1(buildSourceClosureStreamLoaderV1),image.digest],auxiliaryFile:image.file,accept:(identity:unknown)=>sameGraphFarmIdentityV1(own,identity),...options} as never);
 
 test("the farm identity is the captured implementation and the record identity, and only an equal pair is accepted",()=>{
  const own=graphFarmIdentityV1("r","a".repeat(64));

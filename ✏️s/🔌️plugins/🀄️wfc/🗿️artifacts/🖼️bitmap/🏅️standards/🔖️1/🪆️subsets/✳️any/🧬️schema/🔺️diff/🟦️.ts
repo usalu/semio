@@ -3,7 +3,7 @@
  * here rather than declared, because it is the one step where two languages can genuinely disagree: op order, the pad rule of a resize, and the canonical pin
  * position are all decisions, and the cross-language oracle is what pins them. */
 
-import { pinKey, type BitmapColor, type BitmapOutputSpec, type BitmapOverlappingModel, type BitmapPinnedPixel, type BitmapSnapshot, type BitmapSolver } from "../📸️snapshot/🟦️.ts";
+import { pinKey, type BitmapColor, type BitmapOutputSpec, type BitmapOverlappingModel, type BitmapPinnedPixel, type BitmapRestrictedPixel, type BitmapSnapshot, type BitmapSolver } from "../📸️snapshot/🟦️.ts";
 
 export interface BitmapPixelRegion {
   x: number;
@@ -106,6 +106,7 @@ export interface BitmapDiff {
   output?: BitmapOutputSpec | null;
   model?: BitmapOverlappingModel | null;
   pinned: BitmapRows<BitmapPinnedPixel, BitmapPinnedPatch>;
+  restricted?: BitmapRestrictedPixel[] | null;
 }
 
 /** 📐️ Keeps the overlapping top-left region and pads the new margin with palette index `0` — the exact rule the Rust `apply` performs for a resize op. */
@@ -174,5 +175,6 @@ export function applyBitmapDiff(base: BitmapSnapshot, diff: BitmapDiff): BitmapS
     (pin) => pinKey(pin.x, pin.y),
     (row, patch) => ({ ...row, color: patch.color ?? row.color }),
   );
+  if (diff.restricted != null) next.restricted = structuredClone(diff.restricted);
   return next;
 }

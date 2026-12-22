@@ -1,0 +1,29 @@
+{
+ "$schema": "./🧬️schema/🔣️.json",
+ "version": 1,
+ "name": {
+  "en": "the fleet boot program",
+  "de": "das Boot-Programm der Flotte"
+ },
+ "description": {
+  "en": "Scripts lying directly in the fleet entry directory are self-contained bundles: they need nothing from node_modules, so an unusable dependency namespace does not block them.",
+  "de": "Skripte unmittelbar im Einstiegsverzeichnis der Flotte sind in sich geschlossene Bündel: Sie brauchen nichts aus node_modules, daher blockiert ein nicht benutzbarer Abhängigkeits-Namensraum sie nicht."
+ },
+ "environment": "SEMIO_FLEET_ENTRY_DIR",
+ "directories": {
+  "darwin": {
+   "fallback": ["Library", "Application Support"],
+   "path": ["semio", "fleet", "entry"]
+  },
+  "linux": {
+   "environment": "XDG_DATA_HOME",
+   "fallback": [".local", "share"],
+   "path": ["semio", "fleet", "entry"]
+  },
+  "win32": {
+   "environment": "LOCALAPPDATA",
+   "fallback": ["AppData", "Local"],
+   "path": ["semio", "fleet", "entry"]
+  }
+ }
+}

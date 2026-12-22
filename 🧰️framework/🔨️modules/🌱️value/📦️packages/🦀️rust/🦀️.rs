@@ -73,4 +73,4 @@ pub mod effect_fixture;
 
 pub use semio_framework_value_persistent::work;
 pub use semio_framework_value_persistent::list::persistent;
-pub use semio_framework_value_persistent::list::{PagedList,PagedListReleaseFailure,PagedListReleaseOutcome,PagedListReservationFailure,PagedListReservationOutcome};
+pub use semio_framework_value_persistent::list::{PagedList,PagedListReleaseFailure,PagedListReleaseOutcome,PagedListReservationFailure,PagedListReservationOutcome,PagedListReservationSelection};

@@ -26,7 +26,7 @@ pub fn subset<A: crate::FormsApplication>() -> semio_plugin::app::declarations::
 
     SubsetDeclaration {
         dialect: FORMS_DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::forms_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::FormsInference, _>(FORMS_DIALECT.artifact_kind, schema::forms_artifact_schema_descriptor(), inference_descriptors()),
         io: io::io(),
         viewer: viewer_surface::<viewer::FormsViewer, A>(viewer::create_forms_viewer()),
         editor: editor_surface::<editor::FormsPlayApp, A>(editor::create_forms_app()),

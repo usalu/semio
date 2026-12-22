@@ -1,4 +1,5 @@
 /** 🎨️ Platform canvas painting for typed scene geometry and authored appearance. */
+import { canvasInkCss, type CanvasInk, type CanvasInkPalette } from "../🖋️ink/🟦️.ts";
 import { pathSegmentsToSvgD, drawingTextLines, DRAWING_TEXT_LINE_HEIGHT, constantGradientColor, type PathSegment } from "@semio-tech/framework/2d";
 
 type CanvasPoint = readonly [x: number, y: number];
@@ -21,6 +22,7 @@ export type CanvasSceneNode = {
   readonly fill?: {
     readonly kind?: string;
     readonly color?: readonly number[];
+    readonly ink?: CanvasInk;
     readonly x1?: number;
     readonly y1?: number;
     readonly x2?: number;
@@ -30,7 +32,7 @@ export type CanvasSceneNode = {
     readonly r?: number;
     readonly stops?: readonly CanvasGradientStop[];
   };
-  readonly stroke?: { readonly color?: readonly number[]; readonly width?: number; readonly dash?: readonly number[]; readonly dashOffset?: number; readonly miterLimit?: number; readonly cap?: string; readonly join?: string; readonly screenSpace?: boolean };
+  readonly stroke?: { readonly color?: readonly number[]; readonly ink?: CanvasInk; readonly width?: number; readonly dash?: readonly number[]; readonly dashOffset?: number; readonly miterLimit?: number; readonly cap?: string; readonly join?: string; readonly screenSpace?: boolean };
   readonly opacity?: number;
   readonly blendMode?: string;
   readonly fillRule?: string;
@@ -43,6 +45,11 @@ function rgbaToCss(color: readonly number[] | undefined, opacity = 1): string {
   if (!color || color.length < 3) return `rgba(148, 163, 184, ${opacity})`;
   const alpha = (color[3] ?? 1) * opacity;
   return `rgba(${color[0]! * 255}, ${color[1]! * 255}, ${color[2]! * 255}, ${alpha})`;
+}
+
+function inkToCss(inks: CanvasInkPalette | undefined, ink: CanvasInk, opacity: number): string {
+  if (!inks) throw new Error("Canvas ink requires a theme ink palette");
+  return canvasInkCss(inks, ink, opacity);
 }
 
 /** 🎨️ Maps a `draw.document` blend mode to its `GlobalCompositeOperation` equivalent (16 modes, matches `DRAW_BLEND_MODES`). */
@@ -70,8 +77,9 @@ function blendModeToComposite(mode: string | undefined): GlobalCompositeOperatio
 }
 
 /** 🪣️ Resolves a fill record into a canvas paint — solid color or gradient (linear/radial, in local layer coordinates). */
-function fillStyleToPaint(ctx: CanvasRenderingContext2D, fill: CanvasSceneNode["fill"], opacity: number): string | CanvasGradient | null {
+function fillStyleToPaint(ctx: CanvasRenderingContext2D, fill: CanvasSceneNode["fill"], opacity: number, inks: CanvasInkPalette | undefined): string | CanvasGradient | null {
   if (!fill) return null;
+  if (fill.ink) return inkToCss(inks, fill.ink, opacity);
   if (fill.kind === "linearGradient" || fill.kind === "radialGradient") {
     const degenerate = fill.kind === "linearGradient" ? (fill.x1 ?? 0) === (fill.x2 ?? 0) && (fill.y1 ?? 0) === (fill.y2 ?? 0) : (fill.r ?? 0) <= 0;
     const constant = constantGradientColor(fill.stops ?? [], degenerate);
@@ -124,7 +132,7 @@ export function canvasImageSource(layer: CanvasSceneNode, rasterSources?: Readon
   return image?.assetId === undefined ? image?.src : rasterSources?.get(image.assetId);
 }
 
-export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneNode, imageCache: ReadonlyMap<string, HTMLImageElement>, pixelRatio = 1, rasterSources?: ReadonlyMap<string, string>): void {
+export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneNode, imageCache: ReadonlyMap<string, HTMLImageElement>, pixelRatio = 1, rasterSources?: ReadonlyMap<string, string>, inks?: CanvasInkPalette): void {
   if (layer.visible === false) return;
   const clipRect = layer.clipRect;
   if (clipRect && (!clipRect.every(Number.isFinite) || clipRect[2] <= 0 || clipRect[3] <= 0)) return;
@@ -158,12 +166,12 @@ export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneN
   }
   applySceneTransform(ctx, layer.transform);
   const path = buildScenePath(layer.segments);
-  const fillPaint = fillStyleToPaint(ctx, layer.fill, opacity);
+  const fillPaint = fillStyleToPaint(ctx, layer.fill, opacity, inks);
   const strokeWidth = layer.stroke?.width ?? 1;
   const hasStroke = Boolean(layer.stroke && Number.isFinite(strokeWidth) && strokeWidth > 0);
   if (fillPaint) ctx.fillStyle = fillPaint;
   if (hasStroke) {
-    ctx.strokeStyle = rgbaToCss(layer.stroke!.color, opacity);
+    ctx.strokeStyle = layer.stroke!.ink ? inkToCss(inks, layer.stroke!.ink, opacity) : rgbaToCss(layer.stroke!.color, opacity);
     const unit = layer.stroke!.screenSpace === true ? 1 / screenSpaceStrokeScale(ctx, pixelRatio) : 1;
     ctx.lineWidth = strokeWidth * unit;
     ctx.lineCap = (layer.stroke!.cap as CanvasLineCap) ?? "butt";

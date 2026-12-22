@@ -18,6 +18,7 @@ use crate::artifact_inference::validate_inference_execution;
 use crate::artifact_inference::validate_wire_request_metadata;
 use crate::artifact_inference::validate_wire_request_resources;
 use semio_framework_pack_json::JsonMemberPolicy;
+use semio_framework_value::{DslValue, FromValue, ToValue};
 pub async fn wire_artifact_infer_cold(request: &[u8],operation:u64,generation:u64,cx:&mut semio_framework_job::StepContext<'_>) -> Result<Vec<u8>, ArtifactInferenceExecutionError> {
     let registry = artifact_inference_service_registry().read().map_err(|_| ArtifactInferenceExecutionError::new("artifact-inference.unavailable", "artifact inference registry is poisoned"))?;
     wire_artifact_infer_from_cold(&registry, request,operation,generation,cx)
@@ -54,10 +55,68 @@ pub fn wire_artifact_infer_from_cold(registry: &ArtifactInferenceServiceRegistry
     wire_artifact_infer_from_context_cold(registry, request, None,operation,generation,cx)
 }
 
+/// 🖼️ Reads a request frame: the header record with byte members as lengths, followed by their bytes.
+fn decode_cold_inference_request(frame: &[u8]) -> Result<WireArtifactInferenceRequest, ArtifactInferenceExecutionError> {
+    let refused = |message: String| ArtifactInferenceExecutionError::new("artifact-inference.request-decode", message);
+    let (header, mut body) = semio_framework::split_inference_frame(frame).ok_or_else(|| refused("inference frame is truncated or unframed".into()))?;
+    let header = std::str::from_utf8(header).map_err(|error| refused(error.to_string()))?;
+    let mut header: DslValue = semio_framework_pack_json::from_json_str(header, JsonMemberPolicy::Reject).map_err(|error| refused(error.to_string()))?;
+    let DslValue::Object(members) = &mut header else { return Err(refused("inference frame header is not an object".into())) };
+    let mut declared = [0_u64, 0, 0];
+    let mut previous = false;
+    let mut rows = Vec::<(String, u64)>::new();
+    for (key, value) in members.iter_mut() {
+        let slot = match key.as_str() {
+            "policy" => 0,
+            "previousState" if matches!(value, DslValue::Null) => continue,
+            "previousState" => 1,
+            "canonicalPayload" => 2,
+            "dependencies" => {
+                rows = FromValue::from_value(std::mem::replace(value, DslValue::Array(Vec::new()))).map_err(|error| refused(error.to_string()))?;
+                continue;
+            }
+            _ => continue,
+        };
+        declared[slot] = u64::from_value(std::mem::replace(value, DslValue::Array(Vec::new()))).map_err(|error| refused(error.to_string()))?;
+        previous |= slot == 1;
+    }
+    let mut request = WireArtifactInferenceRequest::from_value(header).map_err(|error| refused(error.to_string()))?;
+    let mut segment = |length: u64| semio_framework::take_inference_segment(&mut body, length).map(<[u8]>::to_vec).ok_or_else(|| refused("inference frame body is shorter than its header declares".into()));
+    request.policy = segment(declared[0])?;
+    request.previous_state = previous.then(|| segment(declared[1])).transpose()?;
+    request.canonical_payload = segment(declared[2])?;
+    request.dependencies = rows.into_iter().map(|(name, length)| Ok((name, segment(length)?))).collect::<Result<_, ArtifactInferenceExecutionError>>()?;
+    if !body.is_empty() {
+        return Err(refused("inference frame body is longer than its header declares".into()));
+    }
+    Ok(request)
+}
+
+/// 🖼️ Writes a result frame: the header record with byte members as lengths, then policy, previous state and canonical payload.
+fn encode_cold_inference_result(mut result: WireArtifactInferenceResult) -> Result<Vec<u8>, ArtifactInferenceExecutionError> {
+    let policy = std::mem::take(&mut result.policy);
+    let previous_state = result.previous_state.take();
+    let canonical_payload = result.canonical_payload.take();
+    let dependencies: Vec<(String, u64)> = std::mem::take(&mut result.dependencies).into_iter().map(|(name, bytes)| (name, bytes.len() as u64)).collect();
+    let length = |bytes: Option<&Vec<u8>>| bytes.map_or(DslValue::Null, |bytes| DslValue::uint(bytes.len() as u64));
+    let mut header = result.to_value();
+    if let DslValue::Object(members) = &mut header {
+        for (key, value) in members.iter_mut() {
+            match key.as_str() {
+                "policy" => *value = length(Some(&policy)),
+                "previousState" => *value = length(previous_state.as_ref()),
+                "canonicalPayload" => *value = length(canonical_payload.as_ref()),
+                "dependencies" => *value = dependencies.to_value(),
+                _ => {}
+            }
+        }
+    }
+    semio_framework::encode_inference_frame(semio_framework_pack_json::to_json_string(&header).as_bytes(), &[&policy, previous_state.as_deref().unwrap_or_default(), canonical_payload.as_deref().unwrap_or_default()])
+        .ok_or_else(|| ArtifactInferenceExecutionError::new("artifact-inference.result-encode", "inference result header exceeds the frame limit"))
+}
+
 fn wire_artifact_infer_from_context_cold(registry: &ArtifactInferenceServiceRegistry, request: &[u8], context: Option<&dyn std::any::Any>,operation:u64,generation:u64,cx:&mut semio_framework_job::StepContext<'_>) -> Result<Vec<u8>, ArtifactInferenceExecutionError> {
-    let request_text = std::str::from_utf8(request).map_err(|error| ArtifactInferenceExecutionError::new("artifact-inference.request-decode", error.to_string()))?;
-    let request: WireArtifactInferenceRequest =
-        semio_framework_pack_json::from_json_str(request_text, JsonMemberPolicy::Reject).map_err(|error| ArtifactInferenceExecutionError::new("artifact-inference.request-decode", error.to_string()))?;
+    let request = decode_cold_inference_request(request)?;
     if request.wire_version != ARTIFACT_INFERENCE_WIRE_VERSION {
         return Err(ArtifactInferenceExecutionError::new("artifact-inference.wire-version", format!("expected {}, got {}", ARTIFACT_INFERENCE_WIRE_VERSION, request.wire_version)));
     }
@@ -136,5 +195,5 @@ fn wire_artifact_infer_with_service_cold(request: WireArtifactInferenceRequest, 
         actual_cache_mode: execution.actual_cache_mode,
         cancellation_id: request.cancellation_id,
     };
-    Ok(semio_framework_pack_json::to_json_string(&result).into_bytes())
+    encode_cold_inference_result(result)
 }

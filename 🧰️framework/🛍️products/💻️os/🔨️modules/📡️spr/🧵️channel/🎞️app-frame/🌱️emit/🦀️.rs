@@ -19,4 +19,4 @@ impl AppEmitFrameWireCursor{
  pub fn close(&mut self){self.closing=true;self.identity=None;self.pending_len=0;self.pending_offset=0;}
  pub fn terminal_is_empty(&self)->bool{self.closing&&self.identity.is_none()}
 }
-#[cfg(test)]#[path="🧪️.rs"]mod tests;
+

@@ -27,7 +27,7 @@ test("truncated Darwin data never proves availability",async()=>{
 });
 
 test("Linux evidence retains the canonical cgroup bound in the single sample",async()=>{
- let reads=0;const files:Record<string,string>={"/proc/meminfo":"MemTotal: 16777216 kB\nMemAvailable: 10000000 kB\n","/proc/vmstat":"pswpout 0\npswpin 0\n","/proc/self/cgroup":"0::/slice\n","/sys/fs/cgroup/slice/memory.max":"8589934592","/sys/fs/cgroup/slice/memory.current":"3221225472"};
+ let reads=0;const files:Record<string,string>={"/proc/meminfo":"MemTotal: 16777216 kB\nMemAvailable: 10000000 kB\n","/proc/vmstat":"pswpout 0\npswpin 0\n","/proc/self/cgroup":"0::/slice\n","/proc/self/mountinfo":"15 9 0:27 / /sys/fs/cgroup rw - cgroup2 none rw","/sys/fs/cgroup/slice/cpu.max":"max 100000","/sys/fs/cgroup/slice/memory.max":"8589934592","/sys/fs/cgroup/slice/memory.current":"3221225472"};
  const probe={platform:"linux" as const,load:()=>0,run:async()=>"",read:async(path:string)=>{if(path==="/proc/meminfo")reads++;return files[path]??null;}};
  const sample=await readWardenHostSampleV1(hostSchema.definitions.SamplingPolicy.const as unknown as HostCapacityPolicyV1,probe,undefined,()=>12345,{});
  expect(reads).toBe(1);expect(sample.evidence.availableObserved).toBe(true);expect(sample.record.host.availableMegabytes).toBe(5120);

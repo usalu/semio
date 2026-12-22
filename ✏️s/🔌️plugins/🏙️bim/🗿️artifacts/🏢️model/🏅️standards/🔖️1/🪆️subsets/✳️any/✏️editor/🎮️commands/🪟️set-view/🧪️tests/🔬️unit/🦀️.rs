@@ -2,7 +2,8 @@ use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, world};
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
-use semio_plugin::{Emit, Fault, NoConfigMutation};
+use semio_plugin::{Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet;
 #[allow(unused_imports)]
@@ -10,7 +11,8 @@ use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::in
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 #[allow(unused_imports)]
-use semio_plugin::{ArtifactView, ConfigView, NoConfig};
+use semio_plugin::{ArtifactView, ConfigView};
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
 #[allow(unused_imports)]
 use value_derive::{FromValue, ToValue};
 use semio_s_artifact_bim_model_coordination::editor::bim::commands::set_view::{handle, SetView};
@@ -20,7 +22,7 @@ use semio_ui_locale::Locale;
 
 
 
-fn set(kind: &str, field: &str, value: &str, pressed: Option<bool>) -> (Result<Emit<ModelMutation, NoConfigMutation>, Fault>, bool) {
+fn set(kind: &str, field: &str, value: &str, pressed: Option<bool>) -> (Result<Emit<ModelMutation, BimConfigMutation>, Fault>, bool) {
     let snapshot = demo();
     let mut view = view(Locale::En, &[("window", kind)], Some("window"));
     view.active_utility_by_window_id.cold_insert("window".into(), Some("utility".into()));
@@ -32,7 +34,7 @@ fn set(kind: &str, field: &str, value: &str, pressed: Option<bool>) -> (Result<E
     (result, storey_shared)
 }
 
-fn code(result: Result<Emit<ModelMutation, NoConfigMutation>, Fault>) -> Option<String> {
+fn code(result: Result<Emit<ModelMutation, BimConfigMutation>, Fault>) -> Option<String> {
     result.err().map(|fault| fault.code.0)
 }
 
@@ -65,15 +67,20 @@ async fn the_world_parameters_and_the_views_of_the_plan_and_section_windows_each
 }
 
 #[semio_framework_async_macros::async_test]
+async fn a_view_chosen_in_a_window_that_cannot_show_it_opens_the_window_that_can() {
+    for (kind, view) in [(plan::WINDOW_KIND_ID, "v-section-a"), (section::WINDOW_KIND_ID, "v-plan-st-ground"), (world::WINDOW_KIND_ID, "v-plan-st-ground"), ("bim-edit-schedule", "v-section-a")] {
+        let emit = set(kind, "view", view, None).0.expect("opens");
+        assert_eq!((emit.effects.len(), emit.window_config_mutations.len()), (1, 0), "{kind} {view}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn bad_values_unknown_fields_and_missing_windows_are_refused_with_their_own_code() {
     assert_eq!(code(set(world::WINDOW_KIND_ID, "view_phase", "planned", None).0), Some("bim.view.value-invalid".to_string()));
     assert_eq!(code(set(plan::WINDOW_KIND_ID, "view", "nowhere", None).0), Some("bim.view.view-missing".to_string()));
-    assert_eq!(code(set(plan::WINDOW_KIND_ID, "view", "v-section-a", None).0), Some("bim.view.view-missing".to_string()), "a section is no plan view");
     assert_eq!(code(set(world::WINDOW_KIND_ID, "section_axis", "w", None).0), Some("bim.view.value-invalid".to_string()));
-    assert_eq!(code(set(section::WINDOW_KIND_ID, "view", "v-plan-st-ground", None).0), Some("bim.view.view-missing".to_string()), "a plan is no section");
     assert_eq!(code(set(plan::WINDOW_KIND_ID, "projection", "x", None).0), Some("bim.view.field-unknown".to_string()));
-    assert_eq!(code(set("bim-edit-family", "view", "v-plan-st-first", None).0), Some("bim.view.window-unsupported".to_string()));
-    assert_eq!(code(set("bim-edit-schedule", "view", "v-plan-st-first", None).0), Some("bim.view.field-unknown".to_string()), "a schedule window has view parameters, but not this one");
+    assert_eq!(code(set("bim-edit-family", "projection", "x", None).0), Some("bim.view.window-unsupported".to_string()));
     let snapshot = demo();
     let mut windowless = BimDispatchCtx::default();
     let refused = run(&snapshot, |doc, cfg| handle(&SetView { field: "view".into(), value: "v-plan-st-first".into(), pressed: None }, doc, cfg, &mut windowless));

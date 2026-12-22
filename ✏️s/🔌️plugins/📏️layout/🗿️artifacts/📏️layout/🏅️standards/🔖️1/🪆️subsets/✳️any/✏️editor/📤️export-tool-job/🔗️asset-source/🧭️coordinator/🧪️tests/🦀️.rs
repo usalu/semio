@@ -94,9 +94,21 @@ fn actual_source_coordinator_deduplicates_and_retires() {
     let (parent,provider)= fixture(None);let mut caller=OriginalJobFixtureCaller::admit(OperationId(3101),Generation(1),grant(),semio_framework_job::default_now_us,u64::MAX,1<<20);caller.retain_dispatch().unwrap();
     let mut output=ChunkRope::new();let mut zip=metadata(&mut output,&mut caller);reserve(&mut output,&mut caller,4096);let mut archive=ZipAssetState::default();
     let mut coordinator=PackageAssetCoordinator::<5>::new(parent.borrow(),&provider,[7;32],OperationId(3101),Generation(1)).unwrap();
+    assert_eq!(coordinator.current_link(), Some(0));
+    assert_eq!(coordinator.required_source(), None);
+    assert!(coordinator.lookup_demand(()).is_err());
+    coordinator.phase = Phase::Scan;
+    assert_eq!(coordinator.required_source(), Some(0));
+    assert_eq!(coordinator.demand_with_source_depth(&output, 3).unwrap().depth, 3);
+    coordinator.phase = Phase::Select;
     let checks=&corpus["scopedOwnerChecks"];let (foreign,other)= fixture(None);assert_eq!(coordinator.with_sources(parent.borrow(),&provider).is_ok(),checks["original"].as_bool().unwrap());assert_eq!(coordinator.with_sources(foreign.borrow(),&provider).is_ok(),checks["differentParent"].as_bool().unwrap());assert_eq!(coordinator.with_sources(parent.borrow(),&other).is_ok(),checks["differentProvider"].as_bool().unwrap());
     let denied=RetainedCloneGrant{maximum_copy_bytes:0,..grant()};let before=output.len;assert!(!caller.turn(denied,|cx|coordinator.with_sources(parent.borrow(),&provider)?.advance(&zip,&mut archive,&mut output,cx)).unwrap());assert_eq!(output.len,before);
     let mut done=false;for _ in 0..10000{let demand=coordinator.demand(&output).unwrap();let quoted=RetainedCloneGrant{maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth,..grant()};if caller.bare_turn(quoted,|cx|cx.with_original_work_loan(1,u64::MAX,|same|coordinator.with_sources(parent.borrow(),&provider)?.advance(&zip,&mut archive,&mut output,same))).unwrap(){done=true;break;}}assert!(done);
+    assert_eq!(coordinator.current_link(), None);
+    assert_eq!(coordinator.required_source(), None);
+    let (lookup, ()) = coordinator.lookup_demand(()).unwrap();
+    assert_eq!(lookup.copy_bytes, size_of::<Option<usize>>() + size_of::<Option<AssetEntry>>());
+    assert_eq!(lookup.depth, 1);
     for(index,expected)in corpus["linkToMember"].as_array().unwrap().iter().enumerate(){assert_eq!(coordinator.member_for_link(index).map(|entry|entry.ordinal()as u64),expected.as_u64());}
     for(index,row)in corpus["sources"].as_array().unwrap().iter().enumerate(){let digest=coordinator.member_at(index).unwrap().digest();let actual:String=digest.iter().map(|byte|format!("{byte:02x}")).collect();assert_eq!(actual,row["sha256"].as_str().unwrap());}
     assert!(coordinator.member_at(2).is_none());

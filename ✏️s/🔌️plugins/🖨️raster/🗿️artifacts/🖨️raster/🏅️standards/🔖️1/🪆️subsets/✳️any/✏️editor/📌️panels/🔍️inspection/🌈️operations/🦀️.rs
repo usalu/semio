@@ -28,6 +28,15 @@ pub(super) fn render(document: &RasterDocument, config: &RasterConfig, layer: &R
         for (key, method, label) in [("select-all", "all", labels.select_all), ("select-none", "none", labels.select_none), ("select-invert", "invert", labels.select_invert)] {
             rows.push(action(key, "selectPixels", label, id, editable && selection_target, vec![("target", ui_value_text(&config.paint_target)?), ("method", ui_value_text(method)?)])?);
         }
+        let refinable = config.pixel_selection.as_ref().is_some_and(|selection| selection.layer_id == id && selection.target == config.paint_target && !selection.spans.is_empty());
+        for (key, method, label, ready) in [("select-grow", "grow", labels.selection_grow, refinable), ("select-shrink", "shrink", labels.selection_shrink, refinable), ("select-feather", "feather", labels.selection_feather, refinable), ("select-color-range", "colorRange", labels.selection_color_range, true)] {
+            rows.push(action(key, "selectPixels", label, id, editable && selection_target && ready, vec![("target", ui_value_text(&config.paint_target)?), ("method", ui_value_text(method)?)])?);
+        }
+        for (key, command, label, value, min, max) in [("selection-radius", "setSelectionRadius", labels.selection_radius, config.selection_radius, 1.0, f64::from(crate::selection::refinement::RASTER_SELECTION_RADIUS_MAXIMUM)), ("selection-tolerance", "setFillTolerance", labels.fill_tolerance, config.fill_tolerance, 0.0, 255.0)] {
+            let (command, args) = raster_action(command, Some(ui_value_map([])?))?;
+            let input = ui::input(InputKind::Number).value(text(&value.to_string())?).min(min).max(max).step(1.0).commit(text("blur")?).try_id(format!("{ROOT}.{key}.input")).map_err(|_| capacity())?.try_label(label.as_str()).map_err(|_| capacity())?.try_on_with(Trigger::Commit, command, args.ok_or_else(capacity)?).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?;
+            rows.push(control(key, label, input)?);
+        }
     }
     if let RasterLayerNode::Pixel { image_key, .. } = layer {
         let expected = match image_key { Some(key) => ui_value_text(key)?, None => UiValue::Null };

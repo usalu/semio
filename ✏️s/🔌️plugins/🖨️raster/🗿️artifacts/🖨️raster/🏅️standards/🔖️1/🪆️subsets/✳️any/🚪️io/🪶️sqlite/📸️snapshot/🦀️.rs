@@ -38,7 +38,7 @@ fn project(s:&RasterSnapshot,control:&mut SqliteSnapshotControl<'_>)->Result<Sql
  RasterLayerNode::Pixel{id,name,visible,locked,opacity,blend_mode,transform,mask,..}=>("pixel",id,name,visible,locked,opacity,blend_mode,transform,mask.as_ref()),
  RasterLayerNode::Group{id,name,visible,locked,opacity,blend_mode,transform,mask,..}=>("group",id,name,visible,locked,opacity,blend_mode,transform,mask.as_ref()),
  RasterLayerNode::Adjustment{id,name,visible,locked,opacity,blend_mode,transform,..}=>("adjustment",id,name,visible,locked,opacity,blend_mode,transform,None)};
- let opacity=scalar32(&mut p,*opacity)?;let key=p.insert("raster_layer",&[if parent.is_none(){Cell::Integer(1)}else{Cell::Null},parent.map(Cell::Integer).unwrap_or(Cell::Null),Cell::Integer(ordinal(i)?),Cell::Text(kind),Cell::Text(id),Cell::Text(name),Cell::Integer(i64::from(*visible)),Cell::Integer(i64::from(*locked)),Cell::Integer(opacity),Cell::Text(blend)])?;transform(&mut p,"raster_transform",key,t)?;
+ let opacity=scalar32(&mut p,*opacity)?;let key=p.insert("raster_layer",&[if parent.is_none(){Cell::Integer(1)}else{Cell::Null},parent.map(Cell::Integer).unwrap_or(Cell::Null),Cell::Integer(ordinal(i)?),Cell::Text(kind),Cell::Text(id),Cell::Text(name),Cell::Integer(i64::from(*visible)),Cell::Integer(i64::from(*locked)),Cell::Integer(opacity),Cell::Text(blend.name())])?;transform(&mut p,"raster_transform",key,t)?;
  if let Some(mask)=mask{p.insert_key("raster_mask",key,&[Cell::Integer(i64::from(mask.enabled)),Cell::Integer(i64::from(mask.linked)),Cell::Integer(i64::from(mask.invert)),optional_unsigned(mask.width),optional_unsigned(mask.height),mask.image_key.as_deref().map(Cell::Text).unwrap_or(Cell::Null)])?;transform(&mut p,"raster_mask_transform",key,&mask.transform)?;}
  match node{
  RasterLayerNode::Pixel{width,height,image_key,..}=>p.insert_key("raster_pixel",key,&[optional_unsigned(*width),optional_unsigned(*height),image_key.as_deref().map(Cell::Text).unwrap_or(Cell::Null)])?,
@@ -109,7 +109,7 @@ fn ordered_keys(a:&str,b:&str,control:&mut SqliteSnapshotControl<'_>)->Result<bo
 impl Reader<'_,'_,'_>{
  fn leaf(&mut self,row:&SqliteRow)->Result<RasterLayerNode,ValueError>{
  if Self::null(row,1)?==Self::null(row,2)?{return Err(invalid("Raster ambiguous forest owner"))}
- let key=row.rowid;let id=self.text(row,5)?;let name=self.text(row,6)?;let visible=Self::boolean(row,7)?;let locked=Self::boolean(row,8)?;let opacity=self.opacity(row)?;let blend_mode=self.text(row,10)?;let transform=self.transform("raster_transform",key)?;let mask=self.mask(key)?;
+ let key=row.rowid;let id=self.text(row,5)?;let name=self.text(row,6)?;let visible=Self::boolean(row,7)?;let locked=Self::boolean(row,8)?;let opacity=self.opacity(row)?;let blend_mode:crate::RasterBlendMode=self.text(row,10)?.parse().map_err(invalid)?;let transform=self.transform("raster_transform",key)?;let mask=self.mask(key)?;
  Ok(match row.text(4)?{
  "pixel"=>{let v=self.take("raster_pixel",key)?;RasterLayerNode::Pixel{id,name,visible,locked,opacity,blend_mode,transform,mask,width:Self::optional_unsigned(v,1)?,height:Self::optional_unsigned(v,2)?,image_key:self.optional_text(v,3)?}},
  "group"=>{self.take("raster_group",key)?;RasterLayerNode::Group{id,name,visible,locked,opacity,blend_mode,transform,mask,children:Vec::new()}},

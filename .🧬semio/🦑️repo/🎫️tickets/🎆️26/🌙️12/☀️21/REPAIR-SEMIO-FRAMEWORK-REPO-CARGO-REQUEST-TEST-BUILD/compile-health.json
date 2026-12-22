@@ -4,15 +4,15 @@
  "family": "tests",
  "workspace": "Cargo.toml",
  "status": "broken",
- "revision": "tree-20261221T1200",
- "origin": "g1-m13",
- "atMs": 1797862778156,
- "digest": "53c9fd73f2209689",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797916692143,
+ "digest": "3dc614a20aa3b8ab",
  "firstError": {
   "code": "E0425",
   "target": "lib:semio_framework_repo_cargo_request",
   "message": "cannot find function `transaction_check` in this scope",
-  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/🧪️tests/🦀️.rs",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/📦️packages/🦀️rust/../../🧪️tests/🦀️.rs",
   "line": 106
  }
 }

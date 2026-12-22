@@ -54,7 +54,7 @@ impl RasterStackAssets<'_> {
                     (RasterStackContent::BrightnessContrast {brightness:parameter("brightness")?,contrast:parameter("contrast")?},None)
                 }
             };
-            output.push(RasterStackLayer {id:layer_node_id(layer).to_owned(),visible:layer_visible(layer),opacity:f64::from(layer_opacity(layer)),blend_mode:layer_blend_mode(layer).parse().map_err(|_|format!("unsupported blend mode {:?}",layer_blend_mode(layer)))?,transform:stack_transform(layer_transform(layer)),mask,content});
+            output.push(RasterStackLayer {id:layer_node_id(layer).to_owned(),visible:layer_visible(layer),opacity:f64::from(layer_opacity(layer)),blend_mode:layer_blend_mode(layer).composite(),transform:stack_transform(layer_transform(layer)),mask,content});
         }
         Ok(output)
     }

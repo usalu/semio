@@ -24,6 +24,7 @@ use semio_plugin::WindowOptions;
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::BimWorldWindowConfig;
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::{scene, config, section_options, visible_solids, framing_camera, INITIAL_CAMERA, definition, WINDOW_KIND_ID, BODY_KEY, view_phase};
 use protocol::Inference;
+use semio_s_artifact_bim_model_kit::editor::bim::kit::{shown_under, Shown};
 use serde_json::Value;
 
 fn demo() -> (ModelSnapshot, ModelInference) {
@@ -66,12 +67,38 @@ async fn the_scene_names_the_elements_domain_so_picks_are_not_index_addressed() 
 }
 
 #[semio_framework_async_macros::async_test]
-async fn the_selection_marks_its_instances_and_the_hover_marks_another() {
+async fn selection_and_hover_move_only_the_selection_lane() {
     let (snapshot, inference) = demo();
-    let scene = scene(&snapshot, &inference, &BimWorldWindowConfig::default(), &["w-south".to_string()], &["w-east".to_string()], 1);
-    let flags = |id: &str, flag: &str| instances(&scene).iter().find(|instance| instance["id"] == id).map(|instance| instance[flag].as_bool().expect("flag")).expect("instance");
-    assert!(flags("w-south", "selected") && !flags("w-north", "selected"));
-    assert!(flags("w-east", "hovered") && !flags("w-south", "hovered"));
+    let plain = scene(&snapshot, &inference, &BimWorldWindowConfig::default(), &[], &[], 1);
+    let marked = scene(&snapshot, &inference, &BimWorldWindowConfig::default(), &["w-south".to_string()], &["w-east".to_string()], 1);
+    assert_eq!((&marked.meshes_json, &marked.instances_json, &marked.camera_json), (&plain.meshes_json, &plain.instances_json, &plain.camera_json));
+    let selection: Value = serde_json::from_str(&marked.selection_json).expect("selection");
+    assert_eq!(selection["ids"], serde_json::json!(["w-south"]));
+    assert_eq!(selection["hoveredId"], "w-east");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_hide_and_isolate_rule_follows_the_shared_fixture() {
+    let fixture: Value = serde_json::from_str(include_str!("🗃️hidden-elements.json")).expect("fixture");
+    let set = |value: &Value| value.as_array().expect("ids").iter().map(|id| id.as_str().expect("id")).collect::<std::collections::BTreeSet<_>>();
+    for case in fixture["rule"].as_array().expect("cases") {
+        assert_eq!(shown_under(case["id"].as_str().expect("id"), case["host"].as_str(), &set(&case["hidden"]), &set(&case["isolated"])), case["shown"].as_bool().expect("shown"), "{case}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn hidden_and_isolated_elements_are_left_out_and_counted_and_unknown_ids_are_ignored() {
+    let (snapshot, inference) = demo();
+    let fixture: Value = serde_json::from_str(include_str!("🗃️hidden-elements.json")).expect("fixture");
+    let list = |value: &Value| value.as_array().expect("ids").iter().map(|id| id.as_str().expect("id").to_string()).collect::<Vec<_>>();
+    for case in fixture["demo"].as_array().expect("cases") {
+        let config = BimWorldWindowConfig { hidden_elements: list(&case["hidden"]), isolated_elements: list(&case["isolated"]), ..BimWorldWindowConfig::default() };
+        let drawn: Vec<String> = instances(&scene(&snapshot, &inference, &config, &[], &[], 1)).iter().map(|instance| instance["id"].as_str().expect("id").to_string()).collect();
+        assert_eq!(drawn, list(&case["drawn"]), "{case}");
+        let shown = Shown::of(&snapshot, &config.hidden_elements, &config.isolated_elements);
+        assert!(drawn.iter().all(|id| shown.element(id)));
+        assert_eq!(shown.hidden_count() > 0, case["counted"].as_bool().expect("counted"), "{case}");
+    }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -96,7 +123,7 @@ async fn the_section_plane_exists_only_while_enabled_and_follows_the_axis() {
 #[semio_framework_async_macros::async_test]
 async fn an_unnavigated_window_frames_the_content_and_a_navigated_one_keeps_its_camera() {
     let (snapshot, inference) = demo();
-    let solids = visible_solids(&inference, &BimWorldWindowConfig::default());
+    let solids = visible_solids(&snapshot, &inference, &BimWorldWindowConfig::default());
     let camera = framing_camera(&solids);
     assert!(camera.target[0] > 0.0 && camera.target[0] < 8.0, "targets the middle of the 8 m house, got {:?}", camera.target);
     let navigated = BimWorldWindowConfig { framed: true, camera: store::Viewport3dOrbit { position: [1.0, 2.0, 3.0], target: [0.0, 0.0, 0.0], zoom: 1.0, up: None }, ..BimWorldWindowConfig::default() };

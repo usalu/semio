@@ -9,7 +9,7 @@ use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
 #[path="🧪️tests/🦀️.rs"]
 mod tests;
 /// 🪪️ One literal question identity and its actual first-party value.
-#[derive(Clone,Debug,semio_framework_dsl_record_derive::DslRecord,semio_framework_value::RetireOwned,semio_framework_value::RetainedClone)]
+#[derive(Clone,Debug,semio_framework_dsl_record_derive::DslRecord,semio_framework_dsl_record_derive::DslOwnedReceiving,semio_framework_value::RetireOwned,semio_framework_value::RetainedClone)]
 pub struct QuestionDictionaryEntry{pub question_id:String,pub value:DslValue}
 /// ❓️ An ordered dictionary distinguishes absent ownership, empty entries and member null.
 #[derive(Clone,Debug,Default,PartialEq,semio_framework_dsl_record_derive::DslRecord,semio_framework_value::RetireOwned,semio_framework_value::RetainedClone)]

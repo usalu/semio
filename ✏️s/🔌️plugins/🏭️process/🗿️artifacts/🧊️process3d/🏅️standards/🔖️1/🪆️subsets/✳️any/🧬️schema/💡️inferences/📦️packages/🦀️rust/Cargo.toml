@@ -36,6 +36,7 @@ name = "process3d_inferences_tree"
 path = "../../🌳tree/🧪️tests/🔬️cases/🦀️.rs"
 
 [dependencies]
+semio-s-artifact-stdio-semio-flow = { workspace = true }
 process3d-capability-rules = { workspace = true }
 semio-s-artifact-process-process3d-machine-planning = { workspace = true }
 semio-s-artifact-process-process3d-kernel-replay = { workspace = true }
@@ -49,6 +50,9 @@ semio-framework-schema-registry = { workspace = true }
 semio-framework-schema-state = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
 semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
+semio-framework = { workspace = true }
+semio-framework-pack = { workspace = true }
+semio-framework-pack-json = { workspace = true }
 semio-s-artifact-process-process3d-model = { workspace = true }
 semio-s-artifact-stdio-semio-brep = { workspace = true }
 semio-ui-locale = { workspace = true }

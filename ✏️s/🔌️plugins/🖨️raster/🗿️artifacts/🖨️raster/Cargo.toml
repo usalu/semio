@@ -24,7 +24,9 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️media-bridge/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎯️selection/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️descriptor/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📇️descriptor/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust",
@@ -202,6 +204,9 @@ path = "../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/�
 [workspace.dependencies.semio-framework-pixels]
 path = "../../../../../🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-framework-pixels-gif]
+path = "../../../../../🧰️framework/🔨️modules/🔲️pixels/🎞️gif/📥️decode/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-plugin]
 path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust"
 package = "semio-plugin"
@@ -246,6 +251,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️p
 [workspace.dependencies.semio-s-artifact-raster-raster-examples]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-raster-raster-fault-notices]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-raster-raster-host]
 path = "🔨️modules/🏠️host/🧰️owned/📦️packages/🦀️rust"
 
@@ -275,6 +283,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️
 
 [workspace.dependencies.semio-s-artifact-raster-raster-mutations-pixels]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️pixels/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-selection]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎯️selection/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-raster-raster-viewer]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust"

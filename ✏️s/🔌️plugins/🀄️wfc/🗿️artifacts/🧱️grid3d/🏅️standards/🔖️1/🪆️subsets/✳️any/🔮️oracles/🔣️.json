@@ -61,7 +61,7 @@
         "secondImplementationLanguage": "python",
         "specificationSource": "../🧬️schema/📸️snapshot/🔣️.json; ../🧬️schema/🧬️mutations/🔣️.json; ../🧬️schema/🧫️fixtures/🧬️mutations",
         "fixtureCoverage": {
-          "vectors": 17,
+          "vectors": 20,
           "capabilitiesCovered": [
             "wfc-grid3d-1-mutate"
           ]
@@ -94,7 +94,9 @@
         "change-rule",
         "change-tile-label",
         "rename-tile",
-        "change-solver"
+        "change-solver",
+        "restrict-cell",
+        "unrestrict-cell"
       ],
       "vectors": [
         {
@@ -292,6 +294,28 @@
             {
               "id": "retunes-the-solve",
               "directoryName": "🎛️retunes-the-solve"
+            }
+          ]
+        },
+        {
+          "mutationId": "restrict-cell",
+          "sourceMutationDirectoryName": "🎚️restrict-cell",
+          "mutationDirectoryName": "🎚️restrict-cell",
+          "scenarios": [
+            {
+              "id": "narrows-the-far-cell-to-two-tiles",
+              "directoryName": "🎚️narrows-the-far-cell-to-two-tiles"
+            }
+          ]
+        },
+        {
+          "mutationId": "unrestrict-cell",
+          "sourceMutationDirectoryName": "🕊️unrestrict-cell",
+          "mutationDirectoryName": "🕊️unrestrict-cell",
+          "scenarios": [
+            {
+              "id": "lifts-the-far-cell-restriction",
+              "directoryName": "🕊️lifts-the-far-cell-restriction"
             }
           ]
         }
@@ -669,6 +693,47 @@
             "operation": "change-solver",
             "bridgeVersion": 1,
             "variant": "ChangeSolver"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc-grid3d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "restrict-cell",
+          "capability": "wfc-grid3d-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "restrict-cell",
+            "bridgeVersion": 1,
+            "variant": "RestrictCell"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc-grid3d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "unrestrict-cell",
+          "capability": "wfc-grid3d-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "unrestrict-cell",
+            "bridgeVersion": 1,
+            "variant": "UnrestrictCell"
           },
           "oracleRequirements": [
             {

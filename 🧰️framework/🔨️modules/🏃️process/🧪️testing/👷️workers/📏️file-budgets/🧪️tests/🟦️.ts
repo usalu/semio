@@ -44,7 +44,7 @@ test("Every stored vector of a file's limits, of a cohort's size and of the admi
  expect([...kinds].sort()).toEqual(["admit","limits","ratio"]);
  const python=testPythonV1()??Bun.which("python3")??Bun.which("python");
  if(!python)throw Error("Independent Python oracle required");
- expect(await captureOwnedCommandV1(python,[join(import.meta.dir,"🐍️oracle/🐍️.py"),"--check"],join(import.meta.dir,".."),{output:{maximumBytes:4096,maximumLines:8}})).toContain("equal the model");
+ expect(await captureOwnedCommandV1(python,[join(import.meta.dir,"🐍️oracle/🐍️.py")],join(import.meta.dir,".."),{output:{maximumBytes:4096,maximumLines:8}})).toContain("equal the model");
  const exact=testFileLimitsV1(table,"alpha/b/c/🟦️.ts",1);
  expect(exact.ceilingMegabytes,"731 x 1.5137 = 1106.5 rounds up").toBe(1107);
 });

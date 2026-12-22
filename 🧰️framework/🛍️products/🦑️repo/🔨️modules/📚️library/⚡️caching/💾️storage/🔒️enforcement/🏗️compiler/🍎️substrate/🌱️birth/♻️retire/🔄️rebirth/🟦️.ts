@@ -6,7 +6,7 @@ import substrate from "../../../🧬️schema/🔣️.json" with {type:"json"};
 export const DARWIN_COMPILER_CHILD_REBIRTH_V1=Object.freeze(substrate.definitions.Rebirth.const);
 const rule=DARWIN_COMPILER_CHILD_REBIRTH_V1,MEBIBYTE=1048576;
 
-/** 🎚️ The mode of the rebirth a command was explicitly asked for, since a rebirth deletes the child with its published binaries: `waiting` when the command was started with the declared variable set to the declared value (`SEMIO_COMPILER_CHILD_REBIRTH=waiting repo cargo --store=shared --configuration=prototype -- --version` is the focused trigger), `opportunistic` when set to that word, otherwise none and the child is kept. Pure and language-agnostic.
+/** 🎚️ The mode of the rebirth a command was explicitly asked for, since a rebirth deletes the child with its published binaries: `waiting` when the command was started with the declared variable set to the declared value (on any compiler-lane command, such as `SEMIO_COMPILER_CHILD_REBIRTH=waiting repo dev playground <variant> react prototype`), `opportunistic` when set to that word, otherwise none and the child is kept. Pure and language-agnostic.
  * @see ./🧪️tests/🟦️.json */
 export function compilerChildRebirthModeV1(environment:Readonly<Record<string,string|undefined>>):CompilerChildRebirthModeV1|undefined{
  const asked=environment[rule.modeVariable];

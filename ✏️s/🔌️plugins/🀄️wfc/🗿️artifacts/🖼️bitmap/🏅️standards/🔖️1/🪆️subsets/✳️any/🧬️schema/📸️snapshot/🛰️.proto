@@ -60,6 +60,12 @@ message BitmapPinnedPixel {
   uint32 color = 3;
 }
 
+message BitmapRestrictedPixel {
+  uint32 x = 1;
+  uint32 y = 2;
+  uint32 color = 3;
+}
+
 message BitmapSnapshot {
   string schema = 1;
   uint64 seed = 2;
@@ -68,4 +74,5 @@ message BitmapSnapshot {
   BitmapOverlappingModel model = 5;
   repeated BitmapPinnedPixel pinned = 6;
   BitmapSolver solver = 7;
+  repeated BitmapRestrictedPixel restricted = 8;
 }

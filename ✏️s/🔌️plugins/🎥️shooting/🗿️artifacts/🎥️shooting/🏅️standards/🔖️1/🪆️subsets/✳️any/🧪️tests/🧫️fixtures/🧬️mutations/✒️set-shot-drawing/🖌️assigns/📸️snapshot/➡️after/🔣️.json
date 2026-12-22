@@ -133,7 +133,24 @@
         "hiddenWidth": 1.0,
         "outlineWidth": 3.0,
         "lineEasing": 0.0,
-        "mergeLines": true
+        "creaseAngle": 45.0,
+        "intersectionLines": false,
+        "fillStyle": "tones",
+        "fillTones": 5,
+        "layerMappings": [
+          {
+            "source": "Walls",
+            "target": "Structure",
+            "color": "#123456",
+            "width": 0.5,
+            "fillColor": "#abc",
+            "visible": true
+          },
+          {
+            "source": "Roof",
+            "visible": false
+          }
+        ]
       }
     }
   ],

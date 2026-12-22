@@ -4,11 +4,13 @@
 use semio_s_artifact_bim_model_kit::editor::bim::kit::{OptionSelection, WorksetVisibility};
 use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, sheet, world};
+use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::markers::{open_effect, window_kind_of};
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::inferences::phase_visibility::ViewPhase;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use value_derive::{FromValue, ToValue};
 
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetainedClone)]
@@ -161,7 +163,7 @@ fn sheet_view(payload: &SetView, snapshot: &ModelSnapshot, ctx: &BimDispatchCtx)
     Ok(config)
 }
 
-pub fn handle(payload: &SetView, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &SetView, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     if payload.field == "workset_owner" {
         if !doc.snapshot.worksets.contains_key(&payload.value) { return Err(fault("bim.view.workset-missing", "Workset is missing")); }
         let claim = payload.pressed.unwrap_or_else(|| !ctx.presence.owned_worksets.contains(&payload.value));
@@ -169,6 +171,11 @@ pub fn handle(payload: &SetView, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &C
         return Ok(Emit::default());
     }
     let view = ctx.view.ok_or_else(|| fault("bim.view.window-required", "a view parameter belongs to one open window"))?;
+    if payload.field == "view" {
+        if let Some(shown) = doc.snapshot.views.get(&payload.value).filter(|shown| window_kind_of(shown.kind).is_some_and(|wanted| wanted != ctx.window_kind)) {
+            return Ok(Emit { effects: vec![open_effect(view, shown.kind, &payload.value)], ..Default::default() });
+        }
+    }
     let mut emit = Emit::default();
     let mutation = match ctx.window_kind.as_str() {
         semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::addressed(view, plan_view(payload, doc.snapshot, ctx)?)?,

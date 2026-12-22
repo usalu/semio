@@ -50,6 +50,9 @@ pub fn app_command_seq_mut(command: &mut store::AppCommand) -> &mut u64 {
         | store::AppCommand::CancelMediaExport { seq, .. }
         | store::AppCommand::ReadDocumentIdentity { seq }
         | store::AppCommand::ReadChildHeads { seq }
+        | store::AppCommand::ReadDraft { seq }
+        | store::AppCommand::ReadState { seq, .. }
+        | store::AppCommand::ApplyViewOps { seq, .. }
         | store::AppCommand::BeginProjectionCapture { seq, .. }
         | store::AppCommand::PollProjectionCapture { seq, .. }
         | store::AppCommand::ReadProjectionCapturePage { seq, .. }
@@ -83,6 +86,7 @@ pub fn app_frame_reply_seq(frame: &store::AppFrame) -> Option<u64> {
         | store::AppFrame::MediaExportStatus { in_reply_to, .. }
         | store::AppFrame::DocumentIdentity { in_reply_to, .. }
         | store::AppFrame::ChildHeads { in_reply_to, .. }
+        | store::AppFrame::State { in_reply_to, .. }
         | store::AppFrame::ProjectionCaptureStatus { in_reply_to, .. }
         | store::AppFrame::ProjectionCapturePage { in_reply_to, .. }
         | store::AppFrame::MediaExportChunk { in_reply_to, .. } => Some(*in_reply_to),
@@ -142,6 +146,7 @@ pub fn app_frame_tag(frame: &store::AppFrame) -> &'static str {
         store::AppFrame::LocalInteractionQuery { .. } => "LocalInteractionQuery",
         store::AppFrame::DocumentIdentity { .. } => "DocumentIdentity",
         store::AppFrame::ChildHeads { .. } => "ChildHeads",
+        store::AppFrame::State { .. } => "State",
         store::AppFrame::ProjectionCaptureStatus { .. } => "ProjectionCaptureStatus",
         store::AppFrame::ProjectionCapturePage { .. } => "ProjectionCapturePage",
         store::AppFrame::DocumentArchive { .. } => "DocumentArchive",

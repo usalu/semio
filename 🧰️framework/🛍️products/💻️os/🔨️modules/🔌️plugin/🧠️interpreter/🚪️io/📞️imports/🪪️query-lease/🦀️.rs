@@ -105,4 +105,15 @@ mod tests {
   }
   caller.retire(stock);foreign.retire(stock);
  }
+ #[test]
+ fn host_projects_only_the_source_owned_actor_and_retires_it() {
+  let stock=grant();let mut caller=OriginalJobFixtureCaller::admit(OperationId(103),Generation(1),stock,clock,100000,1000000);let authority=Authority("actor-ü".into());
+  let mut host=caller.turn(stock,|cx|{cx.bind_original_source_epoch(1)?;super::super::OriginalHostState::new(cx)}).unwrap();
+  let mut lease=caller.turn(stock,|cx|{cx.bind_original_source_epoch(2)?;OriginalQueryHostLease::admit(&authority,cx)}).unwrap();
+  assert!(caller.turn(stock,|cx|{cx.bind_original_source_epoch(3)?;host.admit_query_lease(&mut lease,cx)}).unwrap());
+  caller.turn(stock,|cx|{cx.bind_original_source_epoch(4)?;assert_eq!(host.query_actor_index(u32::MAX,cx)?,8);assert_eq!(host.query_actor_index(0,cx)?,97);assert_eq!(host.query_actor_index(99,cx)?,-1);Ok(())}).unwrap();
+  for epoch in 5..20 {if caller.turn(stock,|cx|{cx.bind_original_source_epoch(epoch)?;host.close_step(cx)}).unwrap(){break}}
+  assert!(host.terminal_is_empty());caller.retire(stock);
+ }
+
 }

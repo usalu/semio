@@ -81,7 +81,7 @@ test("compiler planning sees pressure derived from host counters",async()=>{
   }:{
    platform:"linux",
    run:async()=>"",
-   read:async path=>path==="/proc/meminfo"?`MemAvailable: ${Math.floor(bytes/1024)} kB\n`:path==="/proc/vmstat"?"":path==="/proc/pressure/memory"?`some avg10=${row.stallPercent} avg60=0.00 avg300=0.00 total=0\n`:null,
+   read:async path=>path==="/proc/self/cgroup"?"":path==="/proc/meminfo"?`MemAvailable: ${Math.floor(bytes/1024)} kB\n`:path==="/proc/vmstat"?"":path==="/proc/pressure/memory"?`some avg10=${row.stallPercent} avg60=0.00 avg300=0.00 total=0\n`:null,
   };
   const host=await readCompileUnitsHostV1({environment:{},cores:10,probe});
   expect(host.pressure,row.name).toBe(row.expected);

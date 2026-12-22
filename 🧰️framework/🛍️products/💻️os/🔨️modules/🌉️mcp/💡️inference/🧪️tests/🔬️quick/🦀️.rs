@@ -4,7 +4,7 @@ use semio_framework_test_fixtures::fixture_text;
 use semio_ui_locale::Locale;
 use semio_ui_locale::Terminology;
 use std::sync::Arc;
-use crate::inference::{DeclaredInference, InferenceLookup, declared_inferences_for_artifact, declared_inferences_for_workspace, execution_not_wired_error, inference_job_payload, inference_call_request, inference_resources, inference_retained_policy, lookup_inference, read_inference_resource, register_inference_job_tools, register_inference_tools, validate_inference_request};
+use crate::inference::{DeclaredInference, InferenceLookup, declared_inferences_for_artifact, declared_inferences_for_workspace, inference_job_payload, InferenceRequestDefaults, inference_call_request, inference_resources, inference_retained_policy, lookup_inference, read_inference_resource, register_inference_job_tools, register_inference_tools, validate_inference_read, validate_inference_request};
 use semio_os_mcp_capabilities::capability_declarations::inference_capabilities;
 use semio_os_mcp_catalog::catalog::{CapabilityAudience, CapabilityDefinition, CapabilityKind, CapabilityOwner, CapabilityPresentation, CapabilityRef, CapabilitySource, Catalog, CatalogSource, ToolExposure, compile};
 use semio_os_mcp_dispatch::actions::ActionAdapter;
@@ -62,6 +62,16 @@ fn open_workspace(catalog: Arc<Catalog>) -> Arc<HeadlessWorkspace> {
     Arc::new(workspace)
 }
 
+/// 🧰️ `inference_list` and `inference_get` registered the way the gateway registers them.
+fn read_registry(workspace: Option<Arc<HeadlessWorkspace>>) -> InMemoryToolRegistry {
+    let mut registry = InMemoryToolRegistry::new();
+    register_inference_tools(&mut registry, workspace.clone());
+    let actions = Arc::new(ActionAdapter::new(Box::new(ArtifactChannels::Mock(MockArtifactChannel::new())), Arc::new(HandleTable::new()), Arc::new(IdempotencyStore::new()), Arc::new(AuditSinks::InMemory(InMemoryAuditSink::new())), AutoApprovePolicy::Never, ClientInfo { name: "test".into(), version: "0".into() }));
+    let principal = AgentPrincipal::from_scope_names("agent:test", "claude-code", &["artifacts.read".to_string()], None);
+    register_inference_job_tools(&mut registry, empty_catalog(), workspace, actions, principal, SessionHandle::new("sess_read"));
+    registry
+}
+
 //#region 🧪️Capabilities
 
 #[test]
@@ -88,8 +98,7 @@ fn tool_names_are_valid_mcp_names() {
 
 #[test]
 fn bare_registry_still_registers_both_inference_tools() {
-    let mut registry = InMemoryToolRegistry::new();
-    register_inference_tools(&mut registry, None);
+    let registry = read_registry(None);
     let names: Vec<String> = registry.list().into_iter().map(|tool| tool.name).collect();
     assert!(names.contains(&"inference_list".to_string()));
     assert!(names.contains(&"inference_get".to_string()));
@@ -97,8 +106,7 @@ fn bare_registry_still_registers_both_inference_tools() {
 
 #[test]
 fn bare_tier_every_inference_tool_is_a_retryable_plugin_unavailable() {
-    let mut registry = InMemoryToolRegistry::new();
-    register_inference_tools(&mut registry, None);
+    let registry = read_registry(None);
     for (name, arguments) in [("inference_list", serde_json::json!({})), ("inference_get", serde_json::json!({ "artifactId": "a", "inferenceSchema": "s" }))] {
         let result = registry.call(name, arguments).expect("registered tool");
         assert!(result.is_error, "{name} must fail with no workspace bound");
@@ -187,8 +195,7 @@ fn declared_inferences_for_artifact_is_not_found_for_an_unknown_id() {
 async fn inference_get_on_an_open_probe_names_the_missing_service_not_found() {
     let workspace = open_workspace(neutral_only_catalog());
     workspace.ensure_probe_artifact("probe-get", serde_json::json!({ "n": 1 }).into()).await.expect("seed");
-    let mut registry = InMemoryToolRegistry::new();
-    register_inference_tools(&mut registry, Some(workspace));
+    let registry = read_registry(Some(workspace));
     let result = registry.call("inference_get", serde_json::json!({ "artifactId": "probe-get", "inferenceSchema": "test.neutral.wfc3d.solve" })).expect("registered tool");
     assert!(result.is_error);
     let payload = result.structured_content.expect("structured error payload");
@@ -250,43 +257,16 @@ fn lookup_inference_distinguishes_no_such_service_from_execute() {
 }
 
 #[test]
-fn execute_lookup_reports_a_retryable_channel_not_wired_gap() {
-    let item = DeclaredInference {
-        owner: "neutral".to_string(),
-        artifact_kind: "test.neutral.wfc3d".to_string(),
-        artifact_schema: "test.neutral.wfc3d".to_string(),
-        artifact_schema_version: 1,
-        inference_schema: "test.neutral.wfc3d.solve".to_string(),
-        inference_schema_version: 1,
-        algorithm_version: 1,
-        policy_version: 1,
-        contributor: "neutral".to_string(),
-        depends_on: Vec::new(),
-        payload: None,
-    };
-    let error = execution_not_wired_error(&item);
-    assert_eq!(error.code, GatewayErrorCode::PluginUnavailable);
-    assert!(error.retryable);
-    let payload = inference_job_payload("art-1", &item, "cancel-1");
-    assert_eq!(payload.artifact_kind, "test.neutral.wfc3d");
-    assert_eq!(payload.inference_schema, "test.neutral.wfc3d.solve");
-}
-
-//#endregion 🧪️ExecutionSeam
-
-//#region 🧪️Resources
-
-#[test]
 fn a_non_inference_uri_falls_through_as_none() {
     for uri in ["semio://workspace", "semio://artifact/a", "semio://artifact/a/schema", "semio://artifact/a/history"] {
-        assert!(read_inference_resource(uri, None).is_none(), "{uri}");
+        assert!(read_inference_resource(uri, None, None).is_none(), "{uri}");
     }
 }
 
 #[test]
 fn a_malformed_inference_uri_is_a_well_formed_not_found() {
     for uri in ["semio://artifact//inference", "semio://artifact/a/inference/", "semio://artifact/a/inference/field/extra"] {
-        let result = read_inference_resource(uri, None).unwrap_or_else(|| panic!("{uri} must be recognized as ours"));
+        let result = read_inference_resource(uri, None, None).unwrap_or_else(|| panic!("{uri} must be recognized as ours"));
         let error = result.expect_err("malformed");
         assert_eq!(error.code, GatewayErrorCode::NotFound, "{uri}");
     }
@@ -294,7 +274,7 @@ fn a_malformed_inference_uri_is_a_well_formed_not_found() {
 
 #[test]
 fn bare_tier_inference_index_read_is_retryable_plugin_unavailable() {
-    let result = read_inference_resource("semio://artifact/a/inference", None).expect("ours");
+    let result = read_inference_resource("semio://artifact/a/inference", None, None).expect("ours");
     let error = result.expect_err("no workspace bound");
     assert_eq!(error.code, GatewayErrorCode::PluginUnavailable);
     assert!(error.retryable);
@@ -304,7 +284,7 @@ fn bare_tier_inference_index_read_is_retryable_plugin_unavailable() {
 async fn bound_tier_inference_index_read_lists_the_real_declared_roster() {
     let workspace = open_workspace(neutral_only_catalog());
     workspace.ensure_probe_artifact("probe-idx", serde_json::json!({ "n": 1 }).into()).await.expect("seed");
-    let result = read_inference_resource("semio://artifact/probe-idx/inference", Some(&workspace)).expect("ours");
+    let result = read_inference_resource("semio://artifact/probe-idx/inference", Some(&workspace), None).expect("ours");
     let contents = result.expect("bound workspace resolves");
     let body: serde_json::Value = serde_json::from_str(contents[0].text.as_ref().unwrap()).unwrap();
     assert_eq!(body["artifactKind"], PROBE_SCHEMA);
@@ -466,17 +446,14 @@ async fn inference_run_is_scope_gated() {
 /// 📖️ A caller-specific body stays in its job response and is not published as a document-only result.
 #[tokio::test]
 async fn inference_get_does_not_reuse_a_caller_specific_result() {
-    let (mut registry, _channel, workspace) = inference_run_harness(neutral_only_catalog());
+    let (registry, _channel, workspace) = inference_run_harness(neutral_only_catalog());
     workspace.bind_declared_artifact_kind("probe-retained", "neutral", "neutral.editor", "test.neutral.wfc3d");
-    register_inference_tools(&mut registry, Some(workspace));
-    let read = || registry.call("inference_get", serde_json::json!({ "artifactId": "probe-retained", "inferenceSchema": "test.neutral.wfc3d.solve" })).expect("registered tool");
-    assert_eq!(read().structured_content.expect("structured error payload")["code"], "NOT_FOUND");
-    let run = call_inference_run(&registry, serde_json::json!({ "documentGeneration":0,"retainedPolicy":{"maximumItems":1,"maximumCopyBytes":3,"maximumCapacityBytes":524288,"maximumReleaseBytes":1048576,"maximumDepth":128},"revision":7,"workUnits":11,"maximumElapsedMilliseconds":13, "artifactId": "probe-retained", "inferenceSchema": "test.neutral.wfc3d.solve", "cancellationId":"retained wfc cancellation","payload": { "seed": 7 } }));
+    let run = call_inference_run(&registry, serde_json::json!({ "artifactId": "probe-retained", "inferenceSchema": "test.neutral.wfc3d.solve", "payload": { "seed": 7 } }));
     assert!(!run.is_error, "{run:?}");
     assert_eq!(run.structured_content.expect("run result")["payload"], serde_json::json!({ "seed": 7 }));
-    let read = read();
-    assert!(read.is_error, "{read:?}");
-    assert_eq!(read.structured_content.expect("structured error payload")["code"], "NOT_FOUND");
+    let read = registry.call("inference_get", serde_json::json!({ "artifactId": "probe-retained", "inferenceSchema": "test.neutral.wfc3d.solve" })).expect("registered tool");
+    assert!(read.is_error, "a service without a payload contract cannot be computed from the artifact alone: {read:?}");
+    assert_eq!(read.structured_content.expect("structured error payload")["details"]["field"], "payload");
 }
 
 //#endregion 🧪️Execution
@@ -535,6 +512,21 @@ fn a_payload_missing_a_contract_required_field_names_that_field() {
     assert_eq!(error.details.get("field").and_then(serde_json::Value::as_str), Some("snapshot"));
 }
 
+/// ✍️ A read or a run that names only the artifact is refused with the caller input the contract requires.
+#[test]
+fn a_required_caller_input_is_named_when_only_the_artifact_is_given() {
+    let row = contract_row(true, "{\"type\":\"object\",\"required\":[\"document\",\"neuronId\"]}");
+    let error = validate_inference_request(&row, None, Some("art-1")).expect_err("a required caller input is missing");
+    assert_eq!(error.code, GatewayErrorCode::InputInvalid);
+    assert_eq!(error.details.get("field").and_then(serde_json::Value::as_str), Some("neuronId"));
+    let read = validate_inference_read(&row, "art-1").expect_err("a read cannot carry the input");
+    assert_eq!(read.details["tool"], "inference_run");
+    assert_eq!(read.details["inputSchema"]["required"], serde_json::json!(["document", "neuronId"]));
+    assert!(read.details["remedy"]["en"].as_str().is_some_and(|text| text.contains("inference_run") && text.contains("neuronId")));
+    assert!(read.details["remedy"]["de"].as_str().is_some_and(|text| text.contains("inference_run") && text.contains("neuronId")));
+    validate_inference_request(&contract_row(true, "{\"type\":\"object\",\"required\":[\"document\"],\"properties\":{\"neuronId\":{\"type\":\"string\"}}}"), None, Some("art-1")).expect("an optional input may be left out");
+}
+
 /// 🫙 An inference that publishes no contract at all and is called with no payload says so — the
 /// honest answer when nothing in the tree can tell a client what to send.
 #[test]
@@ -572,30 +564,6 @@ fn a_committed_contract_reaches_the_published_roster_row() {
 
 //#endregion 🧪️PayloadContract
 
-/// 📜️ A READ of an artifact-bound inference is still a gap, but it is now an INSTRUCTION: the
-/// refusal names `inference_run`, the field the binding fills, and carries the whole published
-/// contract in its details — so a client learns what to send in the same round trip it asked in.
-#[test]
-fn a_read_of_an_artifact_bound_inference_answers_with_its_contract() {
-    let error = execution_not_wired_error(&contract_row(true, "{\"type\":\"object\"}"));
-    assert_eq!(error.code, GatewayErrorCode::PluginUnavailable);
-    assert!(error.retryable);
-    assert!(error.message.contains("inference_run") && error.message.contains("payload.document"), "{}", error.message);
-    assert_eq!(error.details["payload"]["payloadSchemaId"], "test.neutral.bitmap.inference.request.v1");
-    assert_eq!(error.details["payload"]["artifactBinding"]["field"], "document");
-}
-
-/// 🫙 …and a row with no published contract keeps the older wording, so nothing is claimed for a
-/// plugin that has declared nothing.
-#[test]
-fn a_read_of_an_unbound_inference_keeps_its_plain_refusal() {
-    let mut row = contract_row(true, "{}");
-    row.payload = None;
-    let error = execution_not_wired_error(&row);
-    assert!(error.message.contains("carries no canonical request payload"), "{}", error.message);
-    assert!(error.details["payload"].is_null());
-}
-
 /// 📏️ Requested retained limits use exact bounded axes, without granting native authority.
 #[test]
 fn inference_requested_retained_policy_has_exact_axes() {
@@ -614,17 +582,18 @@ fn inference_requested_retained_policy_has_exact_axes() {
 #[test]
 fn inference_request_data_preserves_bounds_without_accepting_raw_turn() {
  let source:serde_json::Value=serde_json::from_str(fixture_text!("../../../💡️inference/🧪️tests/🧫️fixtures/call-request.json")).unwrap();
+ let defaults=InferenceRequestDefaults::derived(None,"derived cancellation");
  let pointer=source["cancellationId"].as_str().unwrap().as_ptr();
- let (request,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||inference_call_request(&source));let request=request.unwrap();
+ let (request,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||inference_call_request(&source,&defaults));let request=request.unwrap();
  assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
  assert_eq!((request.document_generation,request.revision,request.work_units,request.maximum_elapsed_milliseconds),(3,7,11,13));
  assert_eq!(request.cancellation_id.as_ptr(),pointer);assert_eq!(request.retained_policy.maximum_copy_bytes,3);
  let oracle:serde_json::Value=serde_json::from_str(&source.to_string()).unwrap();assert_eq!(oracle["documentGeneration"],request.document_generation);assert_eq!(oracle["retainedPolicy"]["maximumCopyBytes"],request.retained_policy.maximum_copy_bytes);
- for field in ["retainedPolicy","revision","documentGeneration","cancellationId","workUnits","maximumElapsedMilliseconds"] {let mut denied=source.clone();denied.as_object_mut().unwrap().remove(field);assert!(inference_call_request(&denied).is_err());}
+ for field in ["retainedPolicy","revision","documentGeneration","cancellationId","workUnits","maximumElapsedMilliseconds"] {let mut partial=source.clone();partial.as_object_mut().unwrap().remove(field);assert!(inference_call_request(&partial,&defaults).is_ok(),"{field} has a server default");}
  for field in ["revision","documentGeneration","workUnits","maximumElapsedMilliseconds"] {
-  for value in [serde_json::json!(-1),serde_json::json!(1.5),serde_json::json!(9007199254740992u64)] {let mut denied=source.clone();denied[field]=value;assert!(inference_call_request(&denied).is_err());}
+  for value in [serde_json::json!(-1),serde_json::json!(1.5),serde_json::json!(9007199254740992u64)] {let mut denied=source.clone();denied[field]=value;assert!(inference_call_request(&denied,&defaults).is_err());}
  }
- for (field,value) in [("maximumElapsedMilliseconds",serde_json::json!(0)),("workUnits",serde_json::json!(0)),("cancellationId",serde_json::json!(""))] {let mut denied=source.clone();denied[field]=value;assert!(inference_call_request(&denied).is_err());}
- let mut denied=source.clone();denied["turn"]=serde_json::json!({"operation":71,"generation":3,"epoch":19});assert!(inference_call_request(&denied).is_err());
- let mut requested=source.clone();requested["workUnits"]=serde_json::json!(65);assert_eq!(inference_call_request(&requested).unwrap().work_units,65);
+ for (field,value) in [("maximumElapsedMilliseconds",serde_json::json!(0)),("workUnits",serde_json::json!(0)),("cancellationId",serde_json::json!(""))] {let mut denied=source.clone();denied[field]=value;assert!(inference_call_request(&denied,&defaults).is_err());}
+ let mut denied=source.clone();denied["turn"]=serde_json::json!({"operation":71,"generation":3,"epoch":19});assert!(inference_call_request(&denied,&defaults).is_err());
+ let mut requested=source.clone();requested["workUnits"]=serde_json::json!(65);assert_eq!(inference_call_request(&requested,&defaults).unwrap().work_units,65);
 }

@@ -11,7 +11,8 @@ use semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 
 /// 🎯️ The pick radius around a press, in canvas pixels.
 const PICK_TOLERANCE_PIXELS: f64 = 6.0;
@@ -30,13 +31,14 @@ macro_rules! canvas_pointer {
             pub height: f64,
             pub shift: bool,
             pub ctrl: bool,
+            pub alt: bool,
             pub meta: bool,
             $(pub $extra: $ty,)*
         }
 
         impl $name {
             pub fn raw(&self) -> semio_s_artifact_bim_model_gestures::editor::bim::gestures::Raw {
-                semio_s_artifact_bim_model_gestures::editor::bim::gestures::Raw { x: self.x, y: self.y, width: self.width, height: self.height, modifiers: semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Modifiers { shift: self.shift, ctrl: self.ctrl, meta: self.meta }, ground: None }
+                semio_s_artifact_bim_model_gestures::editor::bim::gestures::Raw { x: self.x, y: self.y, width: self.width, height: self.height, modifiers: semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Modifiers { shift: self.shift, ctrl: self.ctrl, alt: self.alt, meta: self.meta }, ground: None, pixel: None }
             }
         }
     };
@@ -51,10 +53,10 @@ canvas_pointer! {
 
 /// 🔀️ The framework merge mode of the held modifiers.
 pub fn merge_mode(shift: bool, ctrl: bool, meta: bool) -> &'static str {
-    semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Modifiers { shift, ctrl, meta }.merge()
+    semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Modifiers { shift, ctrl, alt: false, meta }.merge()
 }
 
-pub fn handle(payload: &CanvasPointerDown, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &CanvasPointerDown, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     if ctx.gestures.is_some() {
         return semio_s_artifact_bim_model_gestures::editor::bim::gestures::run(ctx, doc, |pointer| ToolEvent::Down(*pointer), &payload.raw());
     }
@@ -66,7 +68,13 @@ pub fn handle(payload: &CanvasPointerDown, doc: &ArtifactView<'_, ModelSnapshot>
     let at = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::pixel_to_model(&ctx.plan.viewport, payload.x, payload.y, payload.width, payload.height);
     let tolerance = PICK_TOLERANCE_PIXELS / ctx.plan.viewport.zoom.max(0.01);
     let instance = ctx.gestures.as_ref();
-    let hit = storey.and_then(|storey| semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(instance, snapshot, |inference| inference.plan_linework.get(&storey).and_then(|linework| semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::pick(linework, at, tolerance))));
+    let hit = storey.and_then(|storey| semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_document_demand(instance, doc, &semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::Demand::default().with(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::ModelNode::Plan(storey.clone())), |inference, _| inference.plan_linework.get(&storey).and_then(|linework| {
+        let shown = semio_s_artifact_bim_model_kit::editor::bim::kit::Shown::of(snapshot, &ctx.plan.hidden_elements, &ctx.plan.isolated_elements);
+        let mut linework = linework.clone();
+        linework.regions.retain(|region| region.element.is_empty() || shown.element(&region.element));
+        linework.polylines.retain(|line| line.element.is_empty() || shown.element(&line.element));
+        semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::pick(&linework, at, tolerance)
+    })));
     let merge = merge_mode(payload.shift, payload.ctrl, payload.meta);
     let mut emit = Emit::default();
     match hit.and_then(|id| kind_holding(snapshot, &id).map(|row| (row.kind.to_string(), id))) {

@@ -1,8 +1,8 @@
 import { sayBuildV1 } from "../../../../📖️texts/🟦️.ts";
 import{writeFileSync}from"node:fs";
-import{Worker}from"node:worker_threads";
+import{startParentWatchdogV1}from"../../📦️project-nodes/🏊️project-farm/🐕️watchdog/🟨️.mjs";
 
-try{new Worker(new URL("../../📦️project-nodes/🏊️project-farm/🐕️watchdog/🟨️.mjs",import.meta.url),{workerData:{parentPid:process.ppid}}).unref();}catch{}
+startParentWatchdogV1();
 const{HEAVY_QUESTION_POLICY_V1}=await import("./🟨️.mjs"),{openPlannerDeriverV1}=await import("../../../../🧭️invocation/🕸️graph/🧠️memo/🧮️derive/🟦️.ts"),{isRepoErrorV1,repoErrorDataV1}=await import("../../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts");
 
 /** 🪆️ The child of one heavy derived question: opens the planner's deriver, answers the question read from stdin, writes the answer to the file named by the parent and stops at its resident memory cap; its first act is the parent-gone watchdog thread of the farm workers (a child whose parent was killed ends within a second, whatever it computes), and every `heartbeatMilliseconds` its event loop writes one line of life with its phase and the lateness of that turn (`\u0001alive <phase> <lag ms>`), so a long synchronous stretch shows as lag and a stretch that waits on a lease keeps its line; a failure is written to the same file (the refusal as data, any other error as its message) and ends the child with status 1, so the parent re-raises it with its code and values instead of the tail of a stack. */

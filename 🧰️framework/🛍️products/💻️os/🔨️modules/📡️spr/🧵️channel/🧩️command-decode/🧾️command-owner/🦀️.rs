@@ -32,6 +32,13 @@ pub(super) enum PagedAppCommandDecodeState {
     ReadDocumentArchive { seq: u64 },
     ReadDocumentIdentity { seq: u64 },
     ReadChildHeads { seq: u64 },
+    ReadDraft { seq: u64 },
+    ReadState { seq: u64 },
+    SetMergePolicy { seq: u64 },
+    ResolveConflictId { seq: u64 },
+    ResolveConflictResolution { seq: u64, conflict_id: Option<String> },
+    ViewOpsConfig { seq: u64, held: u64 },
+    ViewOpsDraft { seq: u64, held: u64, config_ops: Option<Vec<u8>> },
     LoadDocumentArchive { seq: u64, merge: bool, decode: PagedDocumentArchiveDecode },
     DocumentArchiveOperation { seq: u64, kind: u8 },
     ProjectionCapture { seq: u64, kind: u8 },
@@ -141,7 +148,7 @@ impl DecodedAppCommandOwner {
             }
         }
         let field = match (self.close_stage, command) {
-            (0, AppCommand::ConfigCommand { command, .. }) | (0, AppCommand::ContextMenu { request: command, .. }) | (0, AppCommand::ArtifactCommand { command, .. }) | (0, AppCommand::Command { command, .. }) => Some(std::mem::take(command)),
+            (0, AppCommand::ReadState { query: command, .. }) | (0, AppCommand::ConfigCommand { command, .. }) | (0, AppCommand::ContextMenu { request: command, .. }) | (0, AppCommand::ArtifactCommand { command, .. }) | (0, AppCommand::Command { command, .. }) => Some(std::mem::take(command)),
             (0, AppCommand::CommandText { line, .. }) => Some(std::mem::take(line).into_bytes()),
             (0, AppCommand::LoadConfig { pack, .. }) => Some(std::mem::take(pack)),
             (0, AppCommand::LoadWindowConfig { entry, .. }) => Some(std::mem::take(&mut entry.window_id).into_bytes()),
@@ -154,6 +161,9 @@ impl DecodedAppCommandOwner {
             (2, AppCommand::MediaIn { port, .. }) => Some(std::mem::take(port).into_bytes()),
             (0, AppCommand::MediaOut { request, .. }) => Some(std::mem::take(request)),
             (1, AppCommand::MediaOut { port, .. }) | (0, AppCommand::MediaFingerprint { port, .. }) => Some(std::mem::take(port).into_bytes()),
+            (0, AppCommand::ApplyViewOps { config_ops, .. }) => Some(std::mem::take(config_ops)),
+            (0, AppCommand::ResolveConflict { conflict_id, .. }) => Some(std::mem::take(conflict_id).into_bytes()),
+            (1, AppCommand::ApplyViewOps { draft_ops, .. }) => Some(std::mem::take(draft_ops)),
             (0, AppCommand::TransactionPrepare { payload, .. }) => Some(std::mem::take(payload)),
             (1, AppCommand::TransactionPrepare { origin, .. }) => Some(std::mem::take(origin)),
             (2, AppCommand::TransactionPrepare { txn_id, .. }) => Some(std::mem::take(txn_id).into_bytes()),
@@ -170,7 +180,7 @@ impl DecodedAppCommandOwner {
         if let Some(field) = field {
             if field.len() > maximum_bytes {
                 match (self.close_stage, self.command.as_mut().expect("decoded command owner was present")) {
-                    (0, AppCommand::ConfigCommand { command, .. }) | (0, AppCommand::ContextMenu { request: command, .. }) | (0, AppCommand::ArtifactCommand { command, .. }) | (0, AppCommand::Command { command, .. }) => *command = field,
+                    (0, AppCommand::ReadState { query: command, .. }) | (0, AppCommand::ConfigCommand { command, .. }) | (0, AppCommand::ContextMenu { request: command, .. }) | (0, AppCommand::ArtifactCommand { command, .. }) | (0, AppCommand::Command { command, .. }) => *command = field,
                     (0, AppCommand::CommandText { line, .. }) => *line = String::from_utf8(field).expect("decoded command text remains valid UTF-8"),
                     (0, AppCommand::LoadConfig { pack, .. }) => *pack = field,
                     (0, AppCommand::LoadWindowConfig { entry, .. }) => entry.window_id = String::from_utf8(field).expect("decoded window id remains valid UTF-8"),
@@ -183,6 +193,9 @@ impl DecodedAppCommandOwner {
                     (2, AppCommand::MediaIn { port, .. }) => *port = String::from_utf8(field).expect("decoded media port remains valid UTF-8"),
                     (0, AppCommand::MediaOut { request, .. }) => *request = field,
                     (1, AppCommand::MediaOut { port, .. }) | (0, AppCommand::MediaFingerprint { port, .. }) => *port = String::from_utf8(field).expect("decoded media port remains valid UTF-8"),
+                    (0, AppCommand::ApplyViewOps { config_ops, .. }) => *config_ops = field,
+                    (0, AppCommand::ResolveConflict { conflict_id, .. }) => *conflict_id = String::from_utf8(field).expect("decoded conflict id remains valid UTF-8"),
+                    (1, AppCommand::ApplyViewOps { draft_ops, .. }) => *draft_ops = field,
                     (0, AppCommand::TransactionPrepare { payload, .. }) => *payload = field,
                     (1, AppCommand::TransactionPrepare { origin, .. }) => *origin = field,
                     (2, AppCommand::TransactionPrepare { txn_id, .. }) => *txn_id = String::from_utf8(field).expect("decoded transaction id remains valid UTF-8"),

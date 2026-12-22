@@ -224,6 +224,10 @@ mod agent_lane_preview_tests {
         assert_eq!(lanes, AGENT_LANE_UNCARRIED_LANES, "the fixture names every uncarried lane in refusal order");
         let presentation = fixture["presentation"].as_array().expect("presentation").iter().map(|lane| lane.as_str().expect("lane name")).collect::<Vec<_>>();
         assert_eq!(presentation, AGENT_LANE_PRESENTATION_LANES, "the fixture names the presentation lanes");
+        let held = fixture["held"].as_array().expect("held").iter().map(|lane| lane.as_str().expect("lane name")).collect::<Vec<_>>();
+        assert_eq!(held, semio_plugin_job::AGENT_LANE_HELD_LANES, "the fixture names the held lanes");
+        let view = fixture["viewLanes"].as_array().expect("viewLanes").iter().map(|lane| lane.as_str().expect("lane name")).collect::<Vec<_>>();
+        assert_eq!(view, semio_plugin_job::AGENT_LANE_VIEW_LANES, "the fixture names the view lanes");
         let interaction_verbs = fixture["interactionVerbs"].as_array().expect("interactionVerbs").iter().map(|verb| verb.as_str().expect("verb")).collect::<Vec<_>>();
         assert_eq!(interaction_verbs, INTERACTION_ACTION_IDS, "the fixture names the framework's interaction verbs");
         let cases = fixture["cases"].as_array().expect("cases");
@@ -235,6 +239,7 @@ mod agent_lane_preview_tests {
             let count = |key: &str| publication[key].as_u64().expect(key) as usize;
             let publication = AgentLanePublication {
                 carried_ops: count("carriedOps"),
+                document_ops: count("documentOps"),
                 effects: &effects,
                 window_config_ops: count("windowConfigOps"),
                 extension_calls: count("extensionCalls"),
@@ -250,6 +255,7 @@ mod agent_lane_preview_tests {
             let verdict = match agent_lane_carriage(&publication) {
                 AgentLaneCarriage::Carried => "carried",
                 AgentLaneCarriage::NoEffect => "noEffect",
+                AgentLaneCarriage::ViewOnly(_) => "viewOnly",
                 AgentLaneCarriage::Uncarried(_) => "uncarried",
             };
             assert_eq!(Some(verdict), case["verdict"].as_str(), "{name}");

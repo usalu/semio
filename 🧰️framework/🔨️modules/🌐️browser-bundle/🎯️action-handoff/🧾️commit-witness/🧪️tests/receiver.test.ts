@@ -7,7 +7,7 @@ import fixture from "../../../../../🛍️products/💻️os/🔨️modules/�
 import {BrowserActorActionMailboxV1} from "../../📮️requests/🟦️.ts";
 import {CommitWitnessReceiversV1} from "../📥️receiver/🟦️.ts";
 const hash=async(bytes:Uint8Array)=>createHash("sha256").update(bytes).digest("hex");
-const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:25 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
+const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:26 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
 const request={...owner,kind:"browser-actor-action" as const,payload:{kind:"app-command" as const,bytes:[1]}};
 const result={...owner,kind:"browser-actor-action-result" as const,outcome:"guest-applied" as const,mutationCount:0,commit:null,hostEffects:[],historyPatches:[],started:{operationId:"17",generation:"4"}};
 const [fragment,terminal]=fixture.valid;

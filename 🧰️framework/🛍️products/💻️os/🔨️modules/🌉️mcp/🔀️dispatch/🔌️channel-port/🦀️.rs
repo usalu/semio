@@ -64,6 +64,19 @@ impl PreparedOps {
     }
 }
 
+/// 📄️ A previewed whole-document replacement: the canonical pair a verb loads in place of the document and its history.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
+pub struct DocumentReplacement {
+    pub pack: Vec<u8>,
+    pub spr: Vec<u8>,
+}
+
+/// ⚠️ The notice a preview that replaces the document reports, and the invocation that applies it reports again.
+pub const REPLACEMENT_NOTICE: &str = "notice: replaces the whole document and its history; this cannot be undone";
+
+/// ✋️ The fault of a shell that ran a verb and found it replaces the document without an approval: nothing was applied.
+pub const REPLACEMENT_APPROVAL_FAULT_CODE: &str = "approval.required";
+
 /// 📭️ The one warning an invocation whose preview produced no operation answers with. Such a verb
 /// changed nothing (a selection verb with nothing selected, or a verb whose change is a host effect
 /// the two-phase agent lane does not carry), so no transaction is opened, the revision stays where
@@ -125,8 +138,18 @@ impl FrameworkHistoryAction {
     }
 }
 
+#[path = "🎥️view/🦀️.rs"]
+mod view;
+pub use view::*;
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum AppCommand {
+    /// 🎥️ Reads or drives the headless view session.
+    View(ViewRequest),
+    /// 📄️ Loads an approved replacement as the whole document.
+    ReplaceDocument { pack: Vec<u8>, spr: Vec<u8> },
+    /// ✅️ Lets the prepared transaction's run replace the document, once a human approved exactly that.
+    ApproveReplacement { txn_id: String },
     ReadHistory,
     FrameworkHistory { action: FrameworkHistoryAction },
     PureCommand { capability_id: String, input: serde_json::Value, view_state: Option<ViewModel> },
@@ -144,6 +167,28 @@ pub enum AppCommand {
     /// 🆕️ Read the guest's own freshly-opened (genesis) document — how a plugin-typed artifact is
     /// created without this host ever knowing that plugin's schema.
     ReadArtifact,
+    /// 🪆️ The HEAD snapshot pack of every owned member of the instance's composed document; answered [`AppFrame::ChildHeads`].
+    ReadChildHeads,
+    /// 🕰️ The guest's complete history patch: entries, undo and redo state, active line and command filter.
+    ReadHistoryPatch,
+    /// ⏳️ One history verb on the artifact: a document verb (`undo`, `redo`, `commitCheckpoint`,
+    /// `createAlternative`, `switchAlternative`, `checkoutCheckpoint`) or a framework action
+    /// (`revertToCommand`, `setHistoryCommandFilter`) with its own arguments.
+    HistoryVerb { verb: String, args: serde_json::Value },
+    /// 🎚️ The app's local config document.
+    ReadConfigState,
+    /// 📝️ Reads the draft lane's envelope; answered `AppFrame::State`.
+    ReadDraftState,
+    /// 🔎️ Decoded app state for one `{part, at?, warm?}` query; answered `AppFrame::State`.
+    ReadDecodedState { query: serde_json::Value },
+    /// 🪟️ Every window config document of the app instance.
+    ReadWindowConfigState,
+    /// ⚔️ Every open conflict of the artifact.
+    ReadConflictState,
+    /// 🤝️ Accepts (`0`) or discards (`1`) one open conflict.
+    ResolveConflict { conflict_id: String, resolution: u8 },
+    /// ⚖️ Pins the merge policy: `0` laissez-faire, `1` normal, `2` vigilant.
+    SetMergePolicy { policy: u8 },
 }
 
 /// 💡️ One plugin-declared inference execution — the `Infer` command's whole payload, kept as its own [Design notes](README.md#source-notes-124).
@@ -194,23 +239,60 @@ pub struct InferCommand {
     pub cancel: InferenceCancel,
 }
 
-/// 🛑️ The inference job's cancellation and activation reporting scope.
+/// 👁️ What one running inference has shown so far: its host turns and its newest intermediate result.
+#[derive(Default)]
+struct InferenceObservation {
+    turns: std::sync::atomic::AtomicU64,
+    partial: std::sync::Mutex<Option<InferencePartial>>,
+}
+
+/// 📶️ The newest intermediate result envelope of a run; `sequence` counts every one published so far.
 #[derive(Clone)]
-pub struct InferenceCancel(std::sync::Arc<ActivationScope>);
+pub struct InferencePartial {
+    pub sequence: u64,
+    pub envelope: std::sync::Arc<[u8]>,
+}
+
+/// 🛑️ The inference job's cancellation and activation reporting scope, and what its run has shown.
+#[derive(Clone)]
+pub struct InferenceCancel {
+    scope: std::sync::Arc<ActivationScope>,
+    observed: std::sync::Arc<InferenceObservation>,
+}
 
 impl Default for InferenceCancel {
     fn default() -> Self {
-        Self(std::sync::Arc::new(ActivationScope::detached()))
+        Self { scope: std::sync::Arc::new(ActivationScope::detached()), observed: Default::default() }
     }
 }
 
 impl InferenceCancel {
     pub fn activation(&self) -> &ActivationScope {
-        &self.0
+        &self.scope
+    }
+
+    /// 💓️ Counts one host turn of the running guest.
+    pub fn count_turn(&self) {
+        self.observed.turns.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    pub fn turns(&self) -> u64 {
+        self.observed.turns.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// 📶️ Keeps only the newest intermediate result, so a slow reader never holds up the guest.
+    pub fn publish_partial(&self, envelope: &[u8]) {
+        let mut newest = self.observed.partial.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let sequence = newest.as_ref().map_or(0, |partial| partial.sequence) + 1;
+        *newest = Some(InferencePartial { sequence, envelope: envelope.into() });
+    }
+
+    pub fn partial(&self) -> Option<InferencePartial> {
+        self.observed.partial.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
     }
 
     pub fn with_activation_report(&self, report: impl Fn(ActivationPhase, f64) + Send + Sync + 'static) -> Self {
-        Self(std::sync::Arc::new(ActivationScope::new(self.activation().cancel().clone(), report)))
+        Self { scope: std::sync::Arc::new(ActivationScope::new(self.activation().cancel().clone(), report)), observed: std::sync::Arc::clone(&self.observed) }
     }
 }
 
@@ -425,6 +507,8 @@ impl ActivationScope {
 pub struct ArtifactDocumentBinding {
     pub pack: Vec<u8>,
     pub spr: Vec<u8>,
+    /// 🪆️ Every owned member of a composed document, nested ones included: `child:<slot>/<childId>` and that member's HEAD snapshot pack, in the guest's order.
+    pub children: Vec<(String, Vec<u8>)>,
 }
 
 /// 📮️ Whether a hub document acknowledged the envelopes one commit relayed to it — and, when its link is
@@ -441,8 +525,13 @@ pub struct HubRelayOutcome {
 /// `Err(Fault)` at the [`ArtifactChannel::exchange`] boundary instead.
 #[derive(Clone, Debug, PartialEq)]
 pub enum AppFrame {
+    /// 🎥️ The headless view session's answer.
+    View(ViewReply),
     HistorySnapshot(RevisionStamp),
     Emit { ops: PreparedOps, warnings: Vec<String>, output: Option<serde_json::Value> },
+    /// 📄️ A preview whose verb replaces the document; nothing is applied yet.
+    Replacement { ops: PreparedOps, replacement: DocumentReplacement, warnings: Vec<String>, output: Option<serde_json::Value> },
+    DocumentReplaced,
     TransactionPrepared { txn_id: String },
     /// 💠️ `relay` is present when the commit relayed envelopes to a hub document: whether the hub
     /// acknowledged them within [`crate::workspace::HUB_RELAY_ACK_WAIT_MS`].
@@ -459,6 +548,10 @@ pub enum AppFrame {
     Exported { port: String, descriptor: Vec<u8>, data: Vec<u8> },
     /// 🆕️ The guest's own document pack+spr bytes, host-opaque.
     Artifact { pack: Vec<u8>, spr: Vec<u8> },
+    /// 🪆️ One `child:<slot>/<childId>` key and HEAD snapshot pack per owned member.
+    ChildHeads(Vec<(String, Vec<u8>)>),
+    /// 📖️ One state or history read as JSON: the answer to the history and state commands.
+    State(serde_json::Value),
     Error(Fault),
 }
 
@@ -541,6 +634,10 @@ pub trait HistoryUndoPort: Send + Sync {
 /// ephemeral lanes). The preview fails closed, so the verb runs only from the shell.
 pub const AGENT_LANE_UNCARRIED_FAULT_CODE: &str = "interactive-job.agent-lane-uncarried";
 
+/// 🪟️ The fault the same preview answers for a verb with no document operation whose other lanes are view state only: it
+/// runs statefully in the headless view session.
+pub const AGENT_LANE_VIEW_ONLY_FAULT_CODE: &str = "interactive-job.agent-lane-view-only";
+
 /// 🫥️ The fault the same preview answers for a verb that, in the document's current state, carries no operation and only
 /// presents something to its human — a notice (each one a structured `app.notice` cause of the fault) or a selection.
 pub const COMMAND_NO_EFFECT_FAULT_CODE: &str = "app.command.no-effect";
@@ -559,6 +656,18 @@ pub const COMMAND_TARGETS_REQUIRED_FAULT_CODE: &str = "app.command.targets-requi
 /// 👁️ The fault an edit answers on a hub session whose principal only reads: the hub holds it as a spectator of its
 /// space (its delegation's audience is `read`). Refused before any guest runs.
 pub const VIEWER_READ_ONLY_FAULT_CODE: &str = "viewer.read-only";
+
+/// 🔭️ The preview notice of a live shell run that will replace the whole document: it is approved as such, once.
+pub const LIVE_REPLACEMENT_WARNING: &str = "notice: this run replaces the whole document and its history for good";
+
+/// 🌐️ The fault of a whole-document replacement asked for a document that is shared through a hub.
+pub const HUB_REPLACEMENT_FAULT_CODE: &str = "document.hub-replacement";
+
+/// 🩹️ What a caller can do instead of replacing a hub-shared document, in English and German.
+pub const HUB_REPLACEMENT_REMEDY: (&str, &str) = (
+    "A document shared through a hub keeps its shared history and cannot be replaced as a whole. Run this in a local workspace (a folder without a hub), or make the change with the editor's individual edit actions.",
+    "Ein über einen Hub geteiltes Dokument behält seinen gemeinsamen Verlauf und kann nicht als Ganzes ersetzt werden. Führen Sie dies in einem lokalen Arbeitsbereich (einem Ordner ohne Hub) aus, oder nehmen Sie die Änderung mit den einzelnen Bearbeitungsaktionen des Editors vor.",
+);
 
 /// 🗣️ What the agent tells its human about a [`VIEWER_READ_ONLY_FAULT_CODE`] refusal, `(en, de)`.
 pub const VIEWER_READ_ONLY_REMEDY: (&str, &str) = (
@@ -607,6 +716,9 @@ pub const AGENT_LANE_UNCARRIED_REMEDY: (&str, &str) = (
 /// 🧯️ `Fault.code` → `GatewayErrorCode` — `📋️master.md` §3.3's Fault code table, plus this crate's [Design notes](README.md#source-notes-437).
 pub fn map_fault(fault: &Fault) -> GatewayError {
     match fault.code.as_str() {
+        REPLACEMENT_APPROVAL_FAULT_CODE => GatewayError::new(GatewayErrorCode::ApprovalRequired, fault.message.clone()),
+        HUB_REPLACEMENT_FAULT_CODE => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone())
+            .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": HUB_REPLACEMENT_REMEDY.0, "de": HUB_REPLACEMENT_REMEDY.1 } })),
         VIEWER_READ_ONLY_FAULT_CODE => GatewayError::new(GatewayErrorCode::PermissionDenied, fault.message.clone())
             .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": VIEWER_READ_ONLY_REMEDY.0, "de": VIEWER_READ_ONLY_REMEDY.1 } })),
         "capability-denied" => GatewayError::new(GatewayErrorCode::PermissionDenied, fault.message.clone()),
@@ -730,12 +842,18 @@ struct MockInstanceState {
     child_preview: Option<Vec<u8>>,
     preview_output: Option<serde_json::Value>,
     commit_output: Option<serde_json::Value>,
+    view_only: bool,
+    view_run_fails: bool,
+    replacing_preview: bool,
+    live_replacing_preview: bool,
+    shell_replaces: bool,
+    replacement_approved: bool,
 }
 
 #[cfg(any(test, feature = "testkit"))]
 impl MockInstanceState {
     fn new(instance: u32) -> Self {
-        Self { artifact_id: format!("mock-artifact-{instance}"), generation: 0, head_edit_id: 0, pending: None, prepared: BTreeMap::new(), force_budget_exceeded: false, force_commit_fault: None, force_relay: None, force_undo_fails: false, empty_preview: false, child_preview: None, preview_output: None, commit_output: None }
+        Self { view_only: false, view_run_fails: false, replacing_preview: false, live_replacing_preview: false, shell_replaces: false, replacement_approved: false, artifact_id: format!("mock-artifact-{instance}"), generation: 0, head_edit_id: 0, pending: None, prepared: BTreeMap::new(), force_budget_exceeded: false, force_commit_fault: None, force_relay: None, force_undo_fails: false, empty_preview: false, child_preview: None, preview_output: None, commit_output: None }
     }
 
     pub fn revision(&self) -> RevisionStamp {
@@ -750,6 +868,20 @@ impl MockInstanceState {
                 self.generation += 1;
                 AppFrame::HistorySnapshot(self.revision())
             }
+            AppCommand::ReplaceDocument { .. } => {
+                self.generation += 1;
+                AppFrame::DocumentReplaced
+            }
+            AppCommand::ApproveReplacement { txn_id } => {
+                self.replacement_approved = true;
+                AppFrame::TransactionPrepared { txn_id }
+            }
+            AppCommand::TransactionCommit { .. } if self.shell_replaces && !self.replacement_approved => AppFrame::Error(Fault { code: REPLACEMENT_APPROVAL_FAULT_CODE.into(), message: "this run replaces the document; nothing was applied".into() }),
+            AppCommand::PureCommand { .. } if self.replacing_preview => AppFrame::Replacement { ops: PreparedOps::default(), replacement: DocumentReplacement { pack: b"pack".to_vec(), spr: b"spr".to_vec() }, warnings: Vec::new(), output: None },
+            AppCommand::PureCommand { .. } if self.live_replacing_preview => AppFrame::Emit { ops: PreparedOps { document: vec![b"plan".to_vec()], ..PreparedOps::default() }, warnings: vec![LIVE_REPLACEMENT_WARNING.to_string()], output: None },
+            AppCommand::PureCommand { .. } if self.view_only => AppFrame::Emit { ops: PreparedOps::default(), warnings: vec![VIEW_SESSION_WARNING.to_string()], output: self.preview_output.clone() },
+            AppCommand::View(ViewRequest::Run { .. }) if self.view_run_fails => AppFrame::Error(Fault { code: "app.command.rejected".into(), message: "the view run was refused".into() }),
+            AppCommand::View(ViewRequest::Run { .. }) if self.view_only => AppFrame::View(ViewReply::Ran { output: self.commit_output.clone(), mutations: 1, diagnostics: Vec::new() }),
             AppCommand::PureCommand { .. } if self.empty_preview => AppFrame::Emit { ops: PreparedOps::default(), warnings: Vec::new(), output: self.preview_output.clone() },
             AppCommand::PureCommand { .. } if self.child_preview.is_some() => AppFrame::Emit { ops: PreparedOps { children: self.child_preview.clone().unwrap_or_default(), ..PreparedOps::default() }, warnings: Vec::new(), output: self.preview_output.clone() },
             AppCommand::PureCommand { capability_id, input, .. } => {
@@ -818,7 +950,10 @@ impl MockInstanceState {
                 AppFrame::Inferred { inference_schema: command.inference_schema, complete: true, payload: Some(command.canonical_payload) }
             }
             AppCommand::ExportMedia { port, .. } => AppFrame::Error(Fault { code: "plugin.unavailable".into(), message: format!("the scripted in-memory channel has no guest to read media port `{port}` from — bind a workspace with --folder/--hub") }),
+            AppCommand::View(_) => AppFrame::Error(Fault { code: "plugin.unavailable".into(), message: "the scripted in-memory channel has no guest view session — bind a workspace with --folder/--hub".into() }),
+            AppCommand::ReadChildHeads => AppFrame::ChildHeads(Vec::new()),
             AppCommand::ReadArtifact => AppFrame::Error(Fault { code: "plugin.unavailable".into(), message: "the scripted in-memory channel has no guest to read a genesis document from — bind a workspace with --folder/--hub".into() }),
+            AppCommand::ReadHistoryPatch | AppCommand::HistoryVerb { .. } | AppCommand::ReadConfigState | AppCommand::ReadDraftState | AppCommand::ReadDecodedState { .. } | AppCommand::ReadWindowConfigState | AppCommand::ReadConflictState | AppCommand::ResolveConflict { .. } | AppCommand::SetMergePolicy { .. } => AppFrame::Error(Fault { code: "plugin.unavailable".into(), message: "the scripted in-memory channel holds no history or state — bind a workspace with --folder/--hub".into() }),
         }
     }
 }
@@ -910,6 +1045,34 @@ impl MockArtifactChannel {
         self.with_instance(instance, |state| state.empty_preview = true);
     }
 
+    /// 🎥️ Every later verb on `instance` changes only view state: it previews no operation and runs in the view session.
+    pub fn force_view_only(&self, instance: u32) {
+        self.with_instance(instance, |state| state.view_only = true);
+    }
+
+    /// 💥️ Every later view run on `instance` is refused.
+    /// 📄️ Scripts `instance`'s previews to replace the document.
+    pub fn force_replacing_preview(&self, instance: u32) {
+        self.with_instance(instance, |state| state.replacing_preview = true);
+    }
+
+    /// 🔭️ Makes `instance` behave as a live shell that previews the replacement before it runs it.
+    pub fn force_live_replacing_preview(&self, instance: u32) {
+        self.with_instance(instance, |state| {
+            state.live_replacing_preview = true;
+            state.shell_replaces = true;
+        });
+    }
+
+    /// 🐚️ Scripts `instance` as a shell whose live run replaces the document: its commit is refused until approved.
+    pub fn force_shell_replacement(&self, instance: u32) {
+        self.with_instance(instance, |state| state.shell_replaces = true);
+    }
+
+    pub fn force_view_run_fails(&self, instance: u32) {
+        self.with_instance(instance, |state| state.view_run_fails = true);
+    }
+
     /// 🧩️ Every later preview on `instance` edits only owned children, carrying `children` as the guest's child groups.
     pub fn force_child_preview(&self, instance: u32, children: Vec<u8>) {
         self.with_instance(instance, |state| state.child_preview = Some(children));
@@ -988,12 +1151,20 @@ impl ArtifactChannel for MockArtifactChannel {
 /// action without re-running prepare/preview.
 #[derive(Clone, Debug, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
 pub struct PreparedActionRecord {
+    /// 🎥️ The view context of a verb whose whole effect is view state: invoke runs it in the headless view session.
+    pub session_run: Option<ViewModel>,
+    /// 🚦️ Whether this invocation waits for a human approval, which only a single `action_invoke` can ask for.
+    pub approval_gated: bool,
+    /// 📣️ The notices the previewed verb publishes, reported again by the invocation that commits it.
+    pub notices: Vec<String>,
     pub capability_id: String,
     #[value(serialize_with = "json_value_to_dsl", deserialize_with = "dsl_to_json_value")]
     pub input: serde_json::Value,
     pub instance: u32,
     pub baseline: RevisionStamp,
     pub ops: PreparedOps,
+    /// 📄️ Set when the previewed verb replaces the document, which always waits for a human.
+    pub replacement: Option<DocumentReplacement>,
     pub deferred: Option<DeferredAction>,
     pub principal_id: String,
     #[value(serialize_with = "json_value_to_dsl", deserialize_with = "dsl_to_json_value")]
@@ -1013,6 +1184,17 @@ pub struct SagaMember {
     pub capability_id: String,
     pub instance: u32,
     pub ops: PreparedOps,
+    /// 🎥️ The stateful run of the one view-only member a saga may hold; it is the last step, after every document member
+    /// committed, so a failed or rolled back saga leaves no view change behind.
+    pub view_run: Option<SagaViewRun>,
+}
+
+/// 🎥️ What a view-only saga member runs with: the previewed input and the caller's view.
+#[derive(Clone, Debug, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
+pub struct SagaViewRun {
+    #[value(serialize_with = "json_value_to_dsl", deserialize_with = "dsl_to_json_value")]
+    pub input: serde_json::Value,
+    pub view_state: ViewModel,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
@@ -1111,6 +1293,7 @@ pub struct InvokeRequest {
 pub struct SagaMemberResult {
     pub prepared_handle: String,
     pub capability_id: String,
+    /// ✏️ Empty for a view-only member, which commits no edit.
     pub edit_id: String,
 }
 

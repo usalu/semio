@@ -34,13 +34,14 @@ pub async fn authorize_test_admin(state: &mut HubState, email: &str) -> HeaderMa
     headers
 }
 
+/// 🌱️ A fresh session of the seeded author on its own device instance, so two tokens are two principals.
 pub async fn seed_author_token(state: &HubState) -> String {
     let issue = AuthSessionIssue {
         user_id: "seed".into(),
         identity_provider: "test-verifier".into(),
         identity_subject_digest: identity_subject_digest("test-verifier", "seed").expect("seed subject digest"),
         ttl_secs: 3_600,
-        device_instance_id: "seed-device".into(),
+        device_instance_id: format!("seed-device-{}", directory::os_identity::time_ordered_id()),
         session_kind: AuthSessionKind::DevelopmentLocal,
         correlation_id: directory::os_identity::time_ordered_id(),
         peer_class: "test".into(),

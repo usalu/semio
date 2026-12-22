@@ -180,6 +180,16 @@ fn area_load_on_region_produces_reactions() {
     let expected = 5000.0 * region_area;
     assert!((total_ty_reaction - expected).abs() / expected < 0.02, "reaction sum {total_ty_reaction} vs expected {expected}");
 }
+
+/// ⚖️ The statics report of a self-weight document balances the weight ρ·t·A·g of the slab.
+#[test]
+fn self_weight_statics_report_balances_the_weight() {
+    let cases = with(&rectangle_region_doc(), |d| semio_s_fem_model::StaticCaseReport::ordered(fem2d_solve_all(d).expect("self-weight solves")));
+    assert_eq!(cases.len(), 1);
+    let vertical: f64 = cases[0].reactions.iter().filter(|reaction| reaction.dof == Dof::Ty).map(|reaction| reaction.value).sum();
+    let weight = 7850.0 * 0.02 * (4.0 * 2.0) * 9.81;
+    assert!((vertical - weight).abs() / weight < 0.02, "reaction sum {vertical} vs weight {weight}");
+}
 // #endregion 🔖️Regions
 
 // #region 🔖️SelfWeight

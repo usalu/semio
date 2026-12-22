@@ -63,6 +63,7 @@ message Wfc2dSlot {
   double width = 4;
   double height = 5;
   string pinned_tile_id = 6;
+  repeated string allowed_tile_ids = 7;
 }
 
 message Wfc2dSlotEdge {

@@ -15,7 +15,7 @@ fn tile(id: &str, weight: f64) -> Tile {
 }
 
 fn slot(id: &str, x: f64) -> Slot3d {
-    Slot3d { id: id.into(), x, y: 0.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None }
+    Slot3d { id: id.into(), x, y: 0.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: None, restricted_tile_ids: Vec::new() }
 }
 
 /// 🧸️ Two slots, one `beside` edge, two tiles, and the ONE rule that admits them next to each other —
@@ -130,6 +130,30 @@ fn a_relation_scoped_rule_only_constrains_its_own_relation() {
     assert!(resumable_result(&snapshot).is_ok(), "the beside relation is admitted");
     snapshot.edges[0].relation = "above".into();
     assert!(resumable_result(&snapshot).is_err(), "a beside rule cannot admit another relation");
+}
+
+#[test]
+fn a_restricted_slot_resolves_within_its_restriction_and_has_that_entropy() {
+    let mut snapshot = two_slot_two_tile();
+    assert!(crate::schema::snapshot::allowed_patterns(&snapshot).is_none());
+    snapshot.slots[0].restricted_tile_ids = vec!["b".into()];
+    let domains = crate::schema::snapshot::allowed_patterns(&snapshot).expect("one slot is restricted");
+    assert_eq!(domains.iter().map(|domain| domain.count_ones()).collect::<Vec<_>>(), vec![1, 2]);
+    let commit = resumable_result(&snapshot).expect("the restricted pair completes");
+    assert_eq!(commit.assignments["s1"], "b");
+    assert_eq!(commit.assignments["s2"], "a");
+    let entropy = store::infer_field::<Wfc3dSnapshot, Wfc3dEntropy>(&snapshot, None);
+    assert_eq!(entropy["s1"], 0.0);
+    assert!((entropy["s2"] - std::f64::consts::LN_2).abs() < 1e-9);
+}
+
+#[test]
+fn restrictions_no_rule_admits_are_a_contradiction() {
+    let mut snapshot = two_slot_two_tile();
+    for slot in &mut snapshot.slots {
+        slot.restricted_tile_ids = vec!["a".into()];
+    }
+    assert!(resumable_result(&snapshot).is_err());
 }
 
 #[test]

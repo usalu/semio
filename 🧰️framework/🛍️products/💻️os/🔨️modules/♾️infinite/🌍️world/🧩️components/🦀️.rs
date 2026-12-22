@@ -109,6 +109,21 @@ pub struct WorldCameraState {
     pub camera_sync: WorldCameraSync,
 }
 
+/// 📐️ The plane an engaged tool works on: an origin and two unit axes in world units; the ground when the scene states none.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorldWorkingPlane {
+    pub origin: [f32; 3],
+    pub x_axis: [f32; 3],
+    pub y_axis: [f32; 3],
+}
+
+impl Default for WorldWorkingPlane {
+    fn default() -> Self {
+        Self { origin: [0.0; 3], x_axis: [1.0, 0.0, 0.0], y_axis: [0.0, 1.0, 0.0] }
+    }
+}
+
 /// 🧩️ World3d selection component: hover, selection, marquee and pick-target state.
 pub struct WorldSelectionState {
 
@@ -164,6 +179,12 @@ pub struct WorldSelectionState {
     pub interaction_mode: String,
 
     pub engagement_session_active: bool,
+
+    pub engagement_plane: WorldWorkingPlane,
+
+    pub engagement_drag: bool,
+
+    pub engagement_on_selection: bool,
 
     pub marquee_preview_ids: Vec<String>,
 
@@ -383,6 +404,16 @@ impl WorldCameraState {
 }
 
 impl WorldSelectionState {
+    /// ✏️ Whether the armed tool owns every left press.
+    pub fn engaged_everywhere(&self) -> bool {
+        self.engagement_session_active && !self.engagement_on_selection
+    }
+
+    /// 👆️ Whether the instance under the pointer is already selected.
+    pub fn press_hits_selection(&self) -> bool {
+        self.local_hover_id.as_ref().is_some_and(|id| self.selected_ids.contains(id))
+    }
+
     /// 🪪️ Tracks pointer publication without turning a graph-projected group into pointer debt.
     pub fn has_published_pointer_instance_hover(&self) -> bool {
         self.pointer_instance_hover_published || (self.scene_hovered_ids.is_none() && self.local_hover_id.is_some())
@@ -447,6 +478,9 @@ impl WorldSelectionState {
                         right_press_point: None,
             scene_selection_digest: None,
             engagement_session_active: false,
+            engagement_plane: WorldWorkingPlane::default(),
+            engagement_drag: false,
+            engagement_on_selection: false,
             provisional_instance_ids: HashSet::new(),
             highlighted_instance_ids: HashSet::new(),
             disabled_instance_ids: HashSet::new(),

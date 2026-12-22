@@ -4,25 +4,63 @@ use super::*;
 use semio_framework_job::{InteractiveJobCloseStep, OriginalTurnFailure, RetainedCloneGrant, StepContext, close_original_quoted_retained_step};
 use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetirementDemand, ValueError};
 use semio_framework_value_source_turn::OriginalSourceTurnIssuerIdentity;
-pub use semio_renderer_wgpu_raster_decode::{CheckedRasterSource, PendingRasterDecode, PendingRasterDecodeStatus, RASTER_UPLOAD_KEY_BYTE_CAPACITY, RasterDecodeMime, RasterRequestStamp, ReadyCanvasRasterKeys, admit_raster_request_stamp};
+pub use semio_ui_wgpu_raster_index::SharedRasterUri;
+pub use semio_renderer_wgpu_raster_decode::{CheckedRasterSource, PendingRasterDecode, PendingRasterDecodeStatus, RASTER_DATA_URI_BYTE_CAPACITY, RASTER_UPLOAD_KEY_BYTE_CAPACITY, RasterDecodeMime, RasterRequestStamp, ReadyCanvasRasterKeys, admit_raster_request_stamp};
 use semio_renderer_wgpu_raster_decode::{CachedRaster, PendingRasterOffer, ReadyRetirement, ReadyRasterPages, READY_RASTER_CAPACITY, READY_RASTER_SCAN_WORK, raster_key_has_stamp, raster_key_matches_parts};
 pub use semio_renderer_wgpu_raster_decode::{PendingRasterQueue, PendingRasterQueueToken, PendingRasterDecodeSlot, RASTER_PRESSURE_SCAN_WORK, prepaint_raster_upload_pressure_demand, take_prepaint_raster_upload_pressure};
 use semio_renderer_wgpu_raster_decode::note_raster_upload_pressure;
 #[path = "🪪️surface.rs"]
 mod surface_admission;
 pub use surface_admission::{RasterSurfaceAdmission, OwnedRasterAdmission, next_owned_raster_admission_demand, advance_owned_raster_admission, close_owned_raster_admission};
+pub use semio_renderer_wgpu_raster_decode::{EscapedRasterSource, close_pending_raster_producer};
+use semio_renderer_wgpu_raster_decode::{close_raster_refusal, close_pending_decode, close_pending_offer, close_ready_retirement};
 #[path = "🪪️row.rs"]
 mod staged_row;
-pub use staged_row::{OwnedMountedRasterRow, MountedRasterRowState, mounted_raster_row_work, mounted_raster_row_state, with_mounted_raster_row, mounted_raster_row_stage_demand, stage_mounted_raster_row, close_owned_mounted_raster_row};
+pub use staged_row::{OwnedMountedRasterRow, MountedRasterRowState, mounted_raster_row_work, mounted_raster_row_state, mounted_raster_row_index, mounted_raster_row_host_matches, with_mounted_raster_row, with_staged_mounted_raster_row, mounted_raster_row_stage_demand, stage_mounted_raster_row, cancel_owned_mounted_raster_row, close_owned_mounted_raster_row, reconcile_mounted_raster_host};
 
 //#region SceneRuntime
+
+/// 🧵️ Reports raster work that a live frame has submitted to its asset owner.
+pub fn has_pending_canvas_raster_decode() -> bool {
+    PENDING_RASTER_STATE.with(|surfaces| {
+        let Ok(surfaces) = surfaces.try_borrow() else { return true; };
+        surfaces.as_ref().is_some_and(|map| {
+            !map.closing && map.values().any(|surface| surface.decode.as_ref().is_some_and(PendingRasterDecodeSlot::needs_worker_turn))
+        })
+    })
+}
+
+/// 🎟️ Advances one requested retained raster with the asset lane's original grant.
+pub fn advance_canvas_raster_decode(cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+    if !has_pending_canvas_raster_decode() { return Ok(false); }
+    let grant = cx.retained_grant();
+    let Some((result, spent)) = cx.with_original_effect(grant, |_, effect| -> Result<RetainedCloneProgress, semio_framework_value::OriginalRetirementFailure> {
+        let scan = SCENE_SURFACE_CAPACITY as u64 + 1;
+        if !effect.funds(RetirementDemand { depth: 1, ..Default::default() }, scan)? { return Ok(Default::default()); }
+        if !effect.performed(scan)? {
+            return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "raster asset selection exceeded its original work").into());
+        }
+        PENDING_RASTER_STATE.with(|surfaces| {
+            let Ok(mut surfaces) = surfaces.try_borrow_mut() else { return Ok(Default::default()); };
+            let Some(map) = surfaces.as_mut().filter(|map| !map.closing) else { return Ok(Default::default()); };
+            let Some(decode) = map.values_mut().filter_map(|surface| surface.decode.as_mut()).find(|decode| decode.needs_worker_turn())
+                else { return Ok(Default::default()); };
+            decode.advance_worker(effect)
+        })
+    })? else { return Ok(true); };
+    cx.consume_fuel(u64::try_from(spent).unwrap_or(u64::MAX));
+    let progress = result.map_err(|error| OriginalTurnFailure::debit_original(error, cx))?;
+    cx.consume_retained(progress)?;
+    Ok(true)
+}
+
 const RASTER_SURFACE_CAPACITY: usize = 256;
 #[cfg(not(target_arch = "wasm32"))]
 fn raster_wake() -> Option<fn()> { Some(semio_renderer_wgpu_host_base::request_retained_image_raster_frame) }
 #[cfg(target_arch = "wasm32")]
 fn raster_wake() -> Option<fn()> { None }
 
-type RasterMapBirth = crate::element_contracts::AdmittedSurfaceMapBirth<PendingRasterSurface>;
+type RasterMapBirth = crate::element_contracts::AdmittedSurfaceMapBirth<Box<PendingRasterSurface>>;
 
 /// 📏️ Quotes the next retained global map bootstrap action.
 pub fn next_pending_raster_map_demand() -> (RetirementDemand, u64) {
@@ -72,6 +110,11 @@ const RASTER_REFUSALS_PER_SURFACE: usize = 4;
 pub struct PendingRasterSurface {
     pub queue: PendingRasterQueue,
     pub mounted_roster: semio_ui_wgpu_raster_index::MountedRasterRoster,
+    pub escaped_source: Option<EscapedRasterSource>,
+    pub roster_decode: Option<semio_framework_value::native_decoding::NativeDecodeContinuation>,
+    pub roster_source: Option<OriginalSourceTurnIssuerIdentity>,
+    pub roster_failure: Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_ui_wgpu_raster_index::JsonError>>,
+    roster_closing: bool,
     decode: Option<PendingRasterDecodeSlot>,
     offer: Option<PendingRasterOffer>,
     ready: ReadyRasterPages,
@@ -93,6 +136,57 @@ pub struct PendingRasterSurface {
 }
 
 impl PendingRasterSurface {
+    /// ♻️ Closes escaped pages and their original source lease without losing child authority.
+    pub fn close_escaped_source(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        semio_renderer_wgpu_raster_decode::close_escaped_raster_source(&mut self.escaped_source, cx)
+    }
+
+    /// ♻️ Closes the same roster, parser continuation and owned failure under the original caller.
+    pub fn close_mounted_roster(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if let Some(issuer) = self.roster_source {
+            let current = cx.original_source_turn_identity().ok_or_else(|| ValueError::invariant("mounted raster close requires original source"))?.issuer();
+            if current != issuer { return Ok(false); }
+        }
+        if !self.close_escaped_source(cx)? { return Ok(false); }
+        if let Some(owner) = self.roster_failure.as_mut() {
+            if !owner.terminal_is_empty() {
+                let body = cx.retained_grant().maximum_copy_bytes;
+                let demand = owner.next_demand(body)?;
+                semio_framework_job::close_original_effect_step(cx, demand, |effect| owner.step(body, effect))?;
+                return Ok(false);
+            }
+            let bytes = std::mem::size_of::<Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_ui_wgpu_raster_index::JsonError>>>();
+            close_original_quoted_retained_step(cx, RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }, 1, |_| {
+                self.roster_failure = None;
+                RetainedWorkOutcome::<RetainedCloneStep, ValueError> { result: Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })), work: 1 }
+            })?;
+            return Ok(false);
+        }
+        if !self.mounted_roster.terminal_is_empty() {
+            if !self.roster_closing {
+                let bytes = (2 + usize::from(self.mounted_roster.is_born())) * std::mem::size_of::<bool>();
+                close_original_quoted_retained_step(cx, RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }, 1, |_| {
+                    self.mounted_roster.cancel(); self.roster_closing = true;
+                    RetainedWorkOutcome::<RetainedCloneStep, ValueError> { result: Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })), work: 1 }
+                })?;
+            } else {
+                let body = cx.retained_grant().maximum_copy_bytes;
+                let demand = self.mounted_roster.close_demand(body)?;
+                semio_framework_job::close_original_effect_step(cx, demand, |effect| self.mounted_roster.close_step(body, effect))?;
+            }
+            return Ok(false);
+        }
+        if self.roster_decode.is_some() || self.roster_source.is_some() || self.roster_closing {
+            let bytes = std::mem::size_of::<Option<semio_framework_value::native_decoding::NativeDecodeContinuation>>() + std::mem::size_of::<Option<OriginalSourceTurnIssuerIdentity>>() + std::mem::size_of::<bool>();
+            close_original_quoted_retained_step(cx, RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }, 1, |_| {
+                self.roster_decode = None; self.roster_source = None; self.roster_closing = false;
+                RetainedWorkOutcome::<RetainedCloneStep, ValueError> { result: Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })), work: 1 }
+            })?;
+            return Ok(false);
+        }
+        Ok(true)
+    }
+
     /// 🔑️ Lends only keys belonging to the currently indexed source and generation.
     pub fn lend_canvas_raster_keys<'a>(&'a self, host: &str, source: &semio_framework_value::SharedUtf8, generation: u64, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<(ReadyCanvasRasterKeys<'a>, RetainedCloneProgress)>, ValueError> {
         let length = self.mounted_roster.len(source, generation).ok_or_else(|| ValueError::invariant("mounted raster roster is unavailable"))?;
@@ -108,7 +202,7 @@ impl PendingRasterSurface {
         let demand = Self::funded_fifo_demand();
         if !effect.funds(demand, 1)? { return Ok(None); }
         if !effect.performed(1)? { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "funded surface transfer refused")); }
-        *output = Some(Self { queue: PendingRasterQueue { slots: slots.take(), epochs: [0; RASTER_UPLOADS_PER_SURFACE_CAPACITY], head: 0, len: 0, checked_out: None }, mounted_roster: Default::default(), decode: None, offer: None, ready: Default::default(), retiring_ready: None, admission: None, rejected: None, retiring: None, closing: None, refused: std::array::from_fn(|_| None) });
+        *output = Some(Self { queue: PendingRasterQueue { slots: slots.take(), epochs: [0; RASTER_UPLOADS_PER_SURFACE_CAPACITY], head: 0, len: 0, checked_out: None }, mounted_roster: Default::default(), escaped_source: None, roster_decode: None, roster_source: None, roster_failure: None, roster_closing: false, decode: None, offer: None, ready: Default::default(), retiring_ready: None, admission: None, rejected: None, retiring: None, closing: None, refused: std::array::from_fn(|_| None) });
         Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
     }
     /// 🚦️ Whether one more image may be admitted: a free FIFO slot, no admission in flight, no authority owner retained or
@@ -119,6 +213,11 @@ impl PendingRasterSurface {
 
     /// 📏️ Quotes the next retained Canvas offer action and its original work before ingress.
     pub fn next_canvas_raster_demand(&self, host: &str, layer: &str, source: &semio_framework_value::SharedUtf8, range: &std::ops::Range<usize>, mime: RasterDecodeMime, generation: u64, body: usize) -> Result<(RetirementDemand, u64), ValueError> {
+        if let Some(decode) = self.decode.as_ref().filter(|decode| decode.has_transferred()) {
+            if !decode.terminal_is_empty() { return decode.next_close_demand(body); }
+            let copy_bytes = std::mem::size_of::<Option<PendingRasterDecodeSlot>>();
+            return Ok((RetirementDemand { copy_bytes, depth: 1, ..Default::default() }, 1));
+        }
         let lookup = if self.ready.iter().any(Option::is_some) { raster_ready_lookup_work(host, layer) } else { 0 };
         let mut stale = false;
         if lookup != 0 {
@@ -136,23 +235,32 @@ impl PendingRasterSurface {
         if let Some(decode) = self.decode.as_ref() {
             if decode.is_enqueued() && self.ready.needs_page() {
                 let demand = self.ready.birth_demand().ok_or_else(|| ValueError::invariant("ready raster page quote disappeared"))?;
-                return Ok((demand, lookup.saturating_add(host.len().saturating_add(layer.len()).saturating_add(33) as u64).saturating_add(READY_RASTER_SCAN_WORK)));
+                return Ok((demand, lookup.saturating_add(PendingRasterDecodeSlot::identity_work()).saturating_add(RASTER_UPLOADS_PER_SURFACE_CAPACITY as u64 + 1)));
             }
-            if decode.is_enqueued() { return Ok((PendingRasterDecodeSlot::ready_transfer_demand(), lookup.saturating_add(host.len().saturating_add(layer.len()).saturating_add(33) as u64).saturating_add(READY_RASTER_SCAN_WORK))); }
+            if decode.is_enqueued() { return Ok((PendingRasterDecodeSlot::ready_transfer_demand(), lookup.saturating_add(PendingRasterDecodeSlot::identity_work()).saturating_add(READY_RASTER_SCAN_WORK + 1))); }
             let (demand, work) = decode.next_demand(&self.queue, host, layer, source, range, mime, generation, body)?;
             return Ok((demand, lookup.saturating_add(work)));
         }
         if let Some(offer) = self.offer.as_ref() {
+            if let Some(escaped) = self.escaped_source.as_ref() {
+                if !escaped.boxed_attached() {
+                    let (original, original_generation, original_range) = escaped.source_identity().ok_or_else(|| ValueError::invariant("escaped raster source is retiring"))?;
+                    if !original.same_allocation(source) || original_generation != generation || original_range != *range || !escaped.boxed_ready() { return Err(ValueError::invariant("escaped raster offer changed its original source")); }
+                    return Ok((RetirementDemand { copy_bytes: 2 * std::mem::size_of::<Option<Box<semio_renderer_wgpu_raster_decode::PagedRasterUri>>>(), depth: 1, ..Default::default() }, lookup.saturating_add(1)));
+                }
+            }
             let handoff = std::mem::size_of::<Option<PendingRasterOffer>>() + std::mem::size_of::<PendingRasterDecodeSlot>();
             let (demand, work) = offer.next_demand(host, layer, source, range, mime, generation, handoff)?;
             return Ok((demand, lookup.saturating_add(work)));
         }
         if !self.admits_upload() { let signal = self.queue.is_full(); return Ok((RetirementDemand { copy_bytes: if signal { std::mem::size_of::<Option<OriginalSourceTurnIssuerIdentity>>() } else { 0 }, depth: usize::from(signal), ..Default::default() }, lookup + if signal { RASTER_PRESSURE_SCAN_WORK * 2 + 1 } else { 0 })); }
         let length = host.len().checked_add(layer.len()).ok_or_else(|| ValueError::invariant("raster offer identity overflow"))?;
-        if length > RASTER_UPLOAD_KEY_BYTE_CAPACITY || !source.has_owner() || range.start >= range.end || range.end.saturating_sub(range.start) > RASTER_UPLOAD_BYTE_CAPACITY.saturating_mul(2) || source.as_str().get(range.clone()).is_none() {
+        let escaped = self.escaped_source.as_ref().is_some_and(|owner| owner.source_identity().is_some_and(|(held, original_generation, original_range)| held.same_allocation(source) && original_generation == generation && original_range == *range) && (owner.boxed_ready() || owner.boxed_attached()));
+        if length > RASTER_UPLOAD_KEY_BYTE_CAPACITY || !source.has_owner() || range.start >= range.end || (!escaped && range.end.saturating_sub(range.start) > RASTER_UPLOAD_BYTE_CAPACITY.saturating_mul(2)) || source.as_str().get(range.clone()).is_none() {
             return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "invalid raster offer source or identity"));
         }
-        Ok((RetirementDemand { copy_bytes: std::mem::size_of::<PendingRasterOffer>() + std::mem::size_of::<CheckedRasterSource>() + length, depth: 1, ..Default::default() }, lookup.saturating_add(1 + length as u64)))
+        let (demand, work) = PendingRasterOffer::admission_demand(host, layer);
+        Ok((demand, lookup.saturating_add(work)))
     }
 
     /// 🧾️ Settles an offer against the caller's original effect, preserving pending and failed child receipts.
@@ -178,6 +286,19 @@ impl PendingRasterSurface {
 
     /// 📨 Stages and advances a borrowed Canvas raster offer under the live caller's original effect.
     pub fn offer_canvas_raster(&mut self, host: &str, layer: &str, source: &semio_framework_value::SharedUtf8, range: std::ops::Range<usize>, mime: RasterDecodeMime, generation: u64, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(PendingRasterDecodeStatus, RetainedCloneProgress), semio_framework_value::RetirementPollExit> {
+        if let Some(decode) = self.decode.as_mut().filter(|decode| decode.has_transferred()) {
+            let progress = if decode.terminal_is_empty() {
+                let copy_bytes = std::mem::size_of::<Option<PendingRasterDecodeSlot>>();
+                let demand = RetirementDemand { copy_bytes, depth: 1, ..Default::default() };
+                if !effect.funds(demand, 1)? { return Ok((PendingRasterDecodeStatus::Pending, Default::default())); }
+                if !effect.performed(1)? { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "completed raster decoder unlink refused").into()); }
+                self.decode = None;
+                RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, ..Default::default() }
+            } else {
+                decode.close_step(effect.grant().maximum_copy_bytes, effect)?.progress()
+            };
+            return Ok((PendingRasterDecodeStatus::Pending, progress));
+        }
         let mut stale = None;
         if self.ready.iter().any(Option::is_some) {
             let work = raster_ready_lookup_work(host, layer);
@@ -226,6 +347,13 @@ impl PendingRasterSurface {
             self.offer = Some(offer);
             return Ok((PendingRasterDecodeStatus::Pending, progress));
         }
+        if let Some(escaped) = self.escaped_source.as_mut() {
+            if !escaped.boxed_attached() {
+                let slot = escaped.boxed_slot(effect)?.ok_or_else(|| ValueError::invariant("escaped raster page owner is unavailable"))?;
+                let progress = self.offer.as_mut().unwrap().attach_decoded(source, &range, generation, slot, effect)?.unwrap_or_default();
+                return Ok((PendingRasterDecodeStatus::Pending, progress));
+            }
+        }
         let offer = self.offer.as_mut().unwrap();
         let (status, progress) = offer.advance(host, layer, source, &range, mime, generation, effect)?;
         if status != PendingRasterDecodeStatus::Pending || progress != RetainedCloneProgress::default() || !offer.ready() { return Ok((status, progress)); }
@@ -237,7 +365,7 @@ impl PendingRasterSurface {
             Ok(parts) => parts,
             Err(offer) => { self.offer = Some(offer); return Err(ValueError::invariant("ready raster offer lost its owners").into()); }
         };
-        self.decode = Some(PendingRasterDecodeSlot::new(decoder, reservation, original_generation, raster_wake()));
+        self.decode = Some(PendingRasterDecodeSlot::new(decoder, reservation, original_generation, raster_wake(), effect.work_source_turn().map(|turn| turn.issuer())));
         Ok((PendingRasterDecodeStatus::Pending, RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() }))
     }
 
@@ -249,7 +377,7 @@ impl PendingRasterSurface {
         let bytes = std::mem::size_of::<PendingRasterDecodeSlot>() + std::mem::size_of::<Option<RasterRequestStamp>>();
         if !effect.funds(RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }, 1)? { return Ok(None); }
         if !effect.performed(1)? { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "raster offer work refused")); }
-        self.decode = Some(PendingRasterDecodeSlot::new(decoder.take().unwrap(), reservation.take().unwrap(), generation, raster_wake()));
+        self.decode = Some(PendingRasterDecodeSlot::new(decoder.take().unwrap(), reservation.take().unwrap(), generation, raster_wake(), effect.work_source_turn().map(|turn| turn.issuer())));
         *stamp = None;
         Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() }))
     }
@@ -349,100 +477,6 @@ impl PendingRasterSurface {
         close_raster_refusal(slot, cx)?;
         Ok(true)
     }
-}
-
-fn close_raster_slot<O>(
-    slot: &mut Option<O>,
-    cx: &mut StepContext<'_>,
-    terminal: fn(&O) -> bool,
-    demands: fn(&O, usize) -> Result<RetainedCloneGrant, ValueError>,
-    close: fn(&mut O, RetainedCloneGrant) -> Result<InteractiveJobCloseStep, ValueError>,
-) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
-    let Some(owner) = slot.as_mut() else {
-        return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() });
-    };
-    if terminal(owner) {
-        let copy_bytes = std::mem::size_of::<Option<O>>();
-        let step = close_original_quoted_retained_step(cx, RetirementDemand { copy_bytes, depth: 1, ..Default::default() }, 1, |_| {
-            *slot = None;
-            RetainedWorkOutcome::<RetainedCloneStep, ValueError> {
-                result: Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, ..Default::default() })),
-                work: 1,
-            }
-        })?;
-        return Ok(if slot.is_none() { InteractiveJobCloseStep::Complete { progress: step.progress() } } else { step });
-    }
-    let quote = demands(owner, cx.retained_grant().maximum_copy_bytes)?;
-    let demand = RetirementDemand { copy_bytes: quote.maximum_copy_bytes, capacity_bytes: quote.maximum_capacity_bytes, release_bytes: quote.maximum_release_bytes, depth: quote.maximum_depth };
-    close_original_quoted_retained_step(cx, demand, 1, |grant| {
-        let result = close(owner, grant);
-        let work = result.as_ref().map_or(0, |step| step.progress().copied_items as u128);
-        let result = result.and_then(|step| step.admit(grant, terminal(owner))).map(|step| RetainedCloneStep::Progress(step.progress()));
-        RetainedWorkOutcome { result, work }
-    })
-}
-
-/// ♻️ Retires one raster owner and unlinks its slot only after its terminal witness.
-pub fn close_pending_raster_producer(slot: &mut Option<PreparedRasterProducer>, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
-    close_raster_slot(slot, cx, PreparedRasterProducer::terminal_is_empty, PreparedRasterProducer::next_close_demands, PreparedRasterProducer::close_step)
-}
-
-fn close_raster_refusal(slot: &mut Option<PreparedRasterRejected>, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
-    close_raster_slot(slot, cx, PreparedRasterRejected::terminal_is_empty, PreparedRasterRejected::next_close_demands, PreparedRasterRejected::close_step)
-}
-
-fn close_pending_decode(slot: &mut Option<PendingRasterDecodeSlot>, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
-    let Some(owner) = slot.as_mut() else { return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() }) };
-    if owner.terminal_is_empty() {
-        let bytes = std::mem::size_of::<Option<PendingRasterDecodeSlot>>();
-        let step = close_original_quoted_retained_step(cx, RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }, 1, |_| {
-            *slot = None;
-            RetainedWorkOutcome::<RetainedCloneStep, ValueError> { result: Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })), work: 1 }
-        })?;
-        return Ok(if slot.is_none() { InteractiveJobCloseStep::Complete { progress: step.progress() } } else { step });
-    }
-    let body = cx.retained_grant().maximum_copy_bytes;
-    let (demand, _) = owner.next_close_demand(body)?;
-    semio_framework_job::close_original_effect_step(cx, demand, |effect| {
-        let result = owner.close_step(body, effect);
-        semio_framework_value::RetirementPollExit::settle(effect, result)
-    })
-}
-
-fn close_pending_offer(slot: &mut Option<PendingRasterOffer>, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
-    let Some(owner) = slot.as_mut() else { return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() }) };
-    if owner.terminal_is_empty() {
-        let bytes = std::mem::size_of::<Option<PendingRasterOffer>>();
-        let step = close_original_quoted_retained_step(cx, RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }, 1, |_| {
-            *slot = None;
-            RetainedWorkOutcome::<RetainedCloneStep, ValueError> { result: Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })), work: 1 }
-        })?;
-        return Ok(if slot.is_none() { InteractiveJobCloseStep::Complete { progress: step.progress() } } else { step });
-    }
-    let body = cx.retained_grant().maximum_copy_bytes;
-    let (demand, _) = owner.next_close_demand(body)?;
-    semio_framework_job::close_original_effect_step(cx, demand, |effect| {
-        let result = owner.close_step(body, effect);
-        semio_framework_value::RetirementPollExit::settle(effect, result)
-    })
-}
-
-fn close_ready_retirement(slot: &mut Option<ReadyRetirement>, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
-    let Some(owner) = slot.as_mut() else { return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() }) };
-    if owner.terminal_is_empty() {
-        let bytes = std::mem::size_of::<Option<ReadyRetirement>>();
-        let step = close_original_quoted_retained_step(cx, RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }, 1, |_| {
-            *slot = None;
-            RetainedWorkOutcome::<RetainedCloneStep, ValueError> { result: Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })), work: 1 }
-        })?;
-        return Ok(if slot.is_none() { InteractiveJobCloseStep::Complete { progress: step.progress() } } else { step });
-    }
-    let body = cx.retained_grant().maximum_copy_bytes;
-    let (demand, _) = owner.next_demand(body)?;
-    semio_framework_job::close_original_effect_step(cx, demand, |effect| {
-        let result = owner.close_step(body, effect);
-        semio_framework_value::RetirementPollExit::settle(effect, result)
-    })
 }
 
 pub enum PendingRasterUploadStep {
@@ -557,36 +591,31 @@ impl PendingRasterUploadCursor {
     }
 }
 
+enum RasterSurfaceRetirement { Inline(PendingRasterSurface), Boxed(Option<Box<PendingRasterSurface>>) }
+impl std::ops::Deref for RasterSurfaceRetirement { type Target=PendingRasterSurface; fn deref(&self)->&Self::Target { match self { Self::Inline(value)=>value, Self::Boxed(value)=>value.as_deref().expect("retained raster surface") } } }
+impl std::ops::DerefMut for RasterSurfaceRetirement { fn deref_mut(&mut self)->&mut Self::Target { match self { Self::Inline(value)=>value, Self::Boxed(value)=>value.as_deref_mut().expect("retained raster surface") } } }
+
 pub struct PendingRasterSurfaceRetirement {
     pub(crate) id: String,
-    pub(crate) surface: PendingRasterSurface,
+    surface: RasterSurfaceRetirement,
     producer: Option<PreparedRasterProducer>,
     id_released: bool,
     scalars_released: bool,
-    roster_closing: bool,
     ready_scanned: bool,
 }
 
 impl PendingRasterSurfaceRetirement {
     pub(crate) fn new(owner: AdmittedSurfaceCloseOwner<PendingRasterSurface>) -> Self {
-        Self { id: owner.id, surface: owner.value, producer: None, id_released: false, scalars_released: false, roster_closing: false, ready_scanned: false }
+        Self { id: owner.id, surface: RasterSurfaceRetirement::Inline(owner.value), producer: None, id_released: false, scalars_released: false, ready_scanned: false }
+    }
+
+    pub(crate) fn new_boxed(owner: AdmittedSurfaceCloseOwner<Box<PendingRasterSurface>>) -> Self {
+        Self { id: owner.id, surface: RasterSurfaceRetirement::Boxed(Some(owner.value)), producer: None, id_released: false, scalars_released: false, ready_scanned: false }
     }
 
     pub(crate) fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
-        if !self.surface.mounted_roster.terminal_is_empty() {
-            if !self.roster_closing {
-                let bytes = 2 * std::mem::size_of::<bool>();
-                close_original_quoted_retained_step(cx, RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }, 1, |_| {
-                    self.surface.mounted_roster.cancel(); self.roster_closing = true;
-                    RetainedWorkOutcome::<RetainedCloneStep, ValueError> { result: Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })), work: 1 }
-                })?;
-            } else {
-                let body = cx.retained_grant().maximum_copy_bytes;
-                let demand = self.surface.mounted_roster.close_demand(body)?;
-                semio_framework_job::close_original_effect_step(cx, demand, |effect| self.surface.mounted_roster.close_step(body, effect))?;
-            }
-            return Ok(false);
-        }
+        if matches!(&self.surface, RasterSurfaceRetirement::Boxed(None)) { return Ok(true); }
+        if !self.surface.close_mounted_roster(cx)? { return Ok(false); }
         if self.producer.is_some() {
             close_pending_raster_producer(&mut self.producer, cx)?;
             return Ok(false);
@@ -609,7 +638,8 @@ impl PendingRasterSurfaceRetirement {
             close_original_quoted_retained_step(cx, RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }, work, |_| {
                 let index = self.surface.ready.iter().position(Option::is_some);
                 if let Some(index) = index {
-                    self.surface.retiring_ready = Some(ReadyRetirement::new(self.surface.ready[index].take().unwrap()));
+                    let ready = self.surface.ready[index].take().unwrap();
+                    self.surface.retiring_ready = Some(ReadyRetirement::new(ready));
                 } else { self.ready_scanned = true; }
                 RetainedWorkOutcome::<RetainedCloneStep, ValueError> { result: Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })), work: work as u128 }
             })?;
@@ -676,15 +706,30 @@ impl PendingRasterSurfaceRetirement {
             self.scalars_released = true;
             return Ok(false);
         }
+        if let RasterSurfaceRetirement::Boxed(value) = &mut self.surface {
+            let bytes = std::mem::size_of::<Option<Box<PendingRasterSurface>>>();
+            let released = std::mem::size_of::<PendingRasterSurface>();
+            close_original_quoted_retained_step(cx, RetirementDemand { copy_bytes: bytes, release_bytes: released, depth: 1, ..Default::default() }, 1, |_| {
+                drop(value.take());
+                RetainedWorkOutcome::<RetainedCloneStep, ValueError> { result: Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, released_bytes: released, ..Default::default() })), work: 1 }
+            })?;
+            return Ok(false);
+        }
         Ok(true)
     }
 
     pub(crate) fn terminal_is_empty(&self) -> bool {
+        if matches!(&self.surface, RasterSurfaceRetirement::Boxed(None)) { return true; }
         self.id.is_empty()
             && self.id.capacity() == 0
             && self.id_released
             && self.producer.is_none()
+            && self.surface.escaped_source.is_none()
             && self.surface.mounted_roster.terminal_is_empty()
+            && self.surface.roster_decode.is_none()
+            && self.surface.roster_source.is_none()
+            && self.surface.roster_failure.is_none()
+            && !self.surface.roster_closing
             && self.surface.offer.is_none()
             && self.surface.decode.is_none()
             && self.surface.retiring_ready.is_none()
@@ -718,7 +763,7 @@ impl PendingRasterAuthorityClose {
             return Ok(true);
         }
         if PENDING_RASTER_ROW.with(|cell| cell.borrow().is_some()) {
-            staged_row::close_any_mounted_raster_row(cx)?;
+            staged_row::cancel_any_mounted_raster_row(cx)?;
             return Ok(false);
         }
         if PENDING_RASTER_ADMISSION.with(|cell| cell.borrow().is_some()) {
@@ -737,7 +782,7 @@ impl PendingRasterAuthorityClose {
                     })?;
                 } else {
                     let demand = birth.close_demand();
-                    semio_framework_job::close_original_effect_step(cx, demand, |effect| { let result = birth.close_step(effect).map_err(Into::into); semio_framework_value::RetirementPollExit::settle(effect, result) })?;
+                    semio_framework_job::close_original_source_effect_step(cx, demand, |effect| { let result = birth.close_step(effect).map_err(Into::into); semio_framework_value::RetirementPollExit::settle(effect, result) })?;
                 }
                 Ok(())
             })?;
@@ -758,7 +803,7 @@ impl PendingRasterAuthorityClose {
         }
         if PENDING_RASTER_STATE.with(|cell| cell.borrow().as_ref().is_some_and(|map| map.close_transfer_pending())) {
             let extra = std::mem::size_of::<Option<PendingRasterSurfaceRetirement>>();
-            let mut demand = AdmittedSurfaceMap::<PendingRasterSurface>::close_transfer_demand(); demand.copy_bytes += extra;
+            let mut demand = AdmittedSurfaceMap::<Box<PendingRasterSurface>>::close_transfer_demand(); demand.copy_bytes += extra;
             semio_framework_job::close_original_effect_step(cx, demand, |effect| {
                 let result = PENDING_RASTER_CLOSE_OWNER.with(|owner| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> {
                     let mut retained = owner.borrow_mut();
@@ -768,7 +813,7 @@ impl PendingRasterAuthorityClose {
                         let Some(map) = state.as_mut() else { return Ok(RetainedCloneStep::Progress(Default::default())) };
                         let mut transferred = None;
                         let Some(mut progress) = map.close_transfer_funded(&mut transferred, effect)? else { return Ok(RetainedCloneStep::Progress(Default::default())) };
-                        *retained = transferred.map(PendingRasterSurfaceRetirement::new);
+                        *retained = transferred.map(PendingRasterSurfaceRetirement::new_boxed);
                         progress.copied_bytes += extra;
                         Ok(RetainedCloneStep::Progress(progress))
                     })
@@ -779,8 +824,8 @@ impl PendingRasterAuthorityClose {
         }
         let empty = PENDING_RASTER_STATE.with(|cell| cell.borrow().as_ref().is_none_or(|map| map.terminal_is_empty()));
         if empty && PENDING_RASTER_STATE.with(|cell| cell.borrow().is_some()) {
-            let bytes = std::mem::size_of::<Option<AdmittedSurfaceMap<PendingRasterSurface>>>();
-            let released = std::mem::size_of::<[Option<AdmittedSurfaceEntry<PendingRasterSurface>>; SCENE_SURFACE_CAPACITY]>();
+            let bytes = std::mem::size_of::<Option<AdmittedSurfaceMap<Box<PendingRasterSurface>>>>();
+            let released = std::mem::size_of::<[Option<AdmittedSurfaceEntry<Box<PendingRasterSurface>>>; SCENE_SURFACE_CAPACITY]>();
             let work = 3 * SCENE_SURFACE_CAPACITY as u64 + 1;
             close_original_quoted_retained_step(cx, RetirementDemand { copy_bytes: bytes, release_bytes: released, depth: 1, ..Default::default() }, work, |_| {
                 let removed = PENDING_RASTER_STATE.with(|cell| { let mut state = cell.borrow_mut(); if state.as_ref().is_some_and(|map| map.terminal_is_empty()) { drop(state.take()); true } else { false } });

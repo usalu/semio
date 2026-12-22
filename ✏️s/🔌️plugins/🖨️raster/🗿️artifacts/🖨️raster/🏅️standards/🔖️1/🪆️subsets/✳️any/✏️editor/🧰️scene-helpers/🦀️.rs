@@ -6,7 +6,7 @@ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_plugin::ActionDescriptor;
 use semio_plugin::ActionFactory;
 use pack::snapshot::ArtifactPack;
-use semio_s_artifact_raster_raster_model::{find_layer, layer_blend_mode, layer_node_id, layer_visible, locate_layer, require_layer_edit};
+use semio_s_artifact_raster_raster_model::{RasterBlendMode, find_layer, layer_blend_mode, layer_node_id, layer_visible, locate_layer, require_layer_edit};
 use semio_plugin::Fault;
 
 /// 🧭️ Where a duplicate of layer `id` lands: next to its source, in the source coordinate frame, and only below an editable parent. Shared by the duplicate command and the inspection panel, which both ask the same question.
@@ -31,7 +31,7 @@ pub fn merge_down_plan<'a>(document:&'a RasterSnapshot,layer_id:&str)->Result<(O
     if index==0 {return Err(Fault::from("raster.merge-no-lower-layer"));}
     let siblings=match parent.as_deref().and_then(|id|find_layer(&document.layers,id)) {Some(RasterLayerNode::Group {children,..})=>children.as_slice(),_=>document.layers.as_slice()};
     let pair=&siblings[index-1..=index];
-    if pair.iter().any(|layer|!layer_visible(layer)||layer_blend_mode(layer)!="normal"||matches!(layer,RasterLayerNode::Adjustment {..})) {return Err(Fault::from("raster.merge-backdrop-dependent"));}
+    if pair.iter().any(|layer|!layer_visible(layer)||layer_blend_mode(layer)!=RasterBlendMode::Normal||matches!(layer,RasterLayerNode::Adjustment {..})) {return Err(Fault::from("raster.merge-backdrop-dependent"));}
     for layer in pair {semio_s_artifact_raster_raster_model::require_layer_edit(&document.layers,layer_node_id(layer),true).map_err(Fault::from)?;}
     Ok((parent,index-1,pair))
 }

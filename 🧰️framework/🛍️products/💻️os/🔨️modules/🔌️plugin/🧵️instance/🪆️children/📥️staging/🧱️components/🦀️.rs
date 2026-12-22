@@ -129,6 +129,16 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
         Ok(entries)
     }
 
+    /// 🔎️ Every live owned child's decoded content as `(slot, child id, JSON)`, sorted.
+    pub async fn child_documents(&self) -> Result<Vec<(String, String, String)>, semio_framework::Fault> where M: ReferenceSpaceMember {
+        let mut rows = Vec::with_capacity(self.children.len());
+        for (_, entry) in self.children.keyed_entries() {
+            rows.push((entry.owner.slot.clone(), entry.owner.child_id.clone(), entry.member.document_json().await.map_err(|error| error.into_fault())?));
+        }
+        rows.sort();
+        Ok(rows)
+    }
+
     pub async fn child_head_packs(&self) -> Result<Vec<protocol::ChildHeadPackEntry>, semio_framework::Fault> where M: ReferenceSpaceMember {
 use semio_framework_artifact_reference::io::text::artifact_reference::DialectCoordinateText as _;
 

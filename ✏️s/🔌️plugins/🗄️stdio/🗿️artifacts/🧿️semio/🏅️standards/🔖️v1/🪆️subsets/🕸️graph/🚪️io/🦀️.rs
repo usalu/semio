@@ -101,7 +101,7 @@ pub mod derived_composition {
             .schemas([crate::schema::semio_graph_artifact_schema_descriptor()])
             .document_codec_bare::<SemioGraphSnapshot, crate::schema::mutations::SemioGraphMutation>(crate::schema::snapshot::STDIO_SEMIOGRAPH_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.semio", standard: StandardId("v1"), subset: SubsetId("graph") })
             .subset_validators(std::slice::from_ref(validator_entry()))
-            .inferences([crate::schema::inferences::semio_graph_artifact_inference_descriptor()])
+            .snapshot_inference::<crate::schema::inferences::SemioGraphInference, _>(crate::schema::inferences::semio_graph_artifact_inference_descriptor())
             .composers(semio_s_artifact_stdio_semio_base::semio_written(io_entries(), &COMPOSERS))
     }
 

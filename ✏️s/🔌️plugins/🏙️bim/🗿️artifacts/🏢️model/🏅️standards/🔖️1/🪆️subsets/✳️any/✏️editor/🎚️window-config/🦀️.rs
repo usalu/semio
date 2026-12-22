@@ -54,7 +54,7 @@ macro_rules! window_config {
             }
         }
 
-        semio_s_artifact_bim_model_tests::bim_window_config! { config: $Config, diff: $Diff, mutation: $Mutation, owner: $Owner, window: $window, schema: $schema, owner_path: $owner_path, display: $display, bytes: 4_096, fields: { $($field: $ty),+ } }
+        semio_s_artifact_bim_model_tests::bim_window_config! { config: $Config, diff: $Diff, mutation: $Mutation, owner: $Owner, window: $window, schema: $schema, owner_path: $owner_path, display: $display, bytes: 65_536, fields: { $($field: $ty),+ } }
 
         pub fn register(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), semio_plugin::Fault> {
             registry.register::<$Owner>()

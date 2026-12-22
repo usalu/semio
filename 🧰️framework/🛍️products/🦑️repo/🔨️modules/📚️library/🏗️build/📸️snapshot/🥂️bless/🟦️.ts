@@ -4,15 +4,16 @@ import {dirname,isAbsolute,join} from "node:path";
 import {snapshotEnumerateV1,snapshotFingerprintV1,snapshotStatV1} from "../🟦️.ts";
 import {type SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+import {FIXTURE_UPDATE_SWITCH_V1,fixtureModeV1} from "../../../../../../../🔨️modules/🧪️test/🧫️fixture-update/🟦️.ts";
 
 const place=(root:string,path:string):string=>join(root,...path.split("/"));
 const bytes=(left:string,right:string):number=>Buffer.compare(Buffer.from(left),Buffer.from(right));
 const hashOf=(file:string):string|null=>{try{return createHash("sha256").update(readFileSync(file)).digest("hex");}catch{return null;}};
 const printOf=(file:string):string|null=>{const stat=snapshotStatV1(file);return stat===undefined?null:snapshotFingerprintV1(stat);};
 
-/** 🥂️ The switch that marks a run as a bless run (golden files rewritten on purpose): the first policy variable whose value is not one of the disabled spellings, nothing for an ordinary run.
- * @see ../🔣️.json `bless.environment` */
-export const snapshotBlessSwitchV1=(environment:NodeJS.ProcessEnv,limits:Pick<SnapshotPolicyV1,"bless">):string|undefined=>limits.bless.environment.find(name=>environment[name]!==undefined&&!limits.bless.disabled.includes(environment[name]!.trim().toLowerCase()));
+/** 🥂️ The switch that marks a run as a bless run (fixtures rewritten on purpose): the one fixture update switch when it is on, nothing for an ordinary run.
+ * @see ../../../../../../../🔨️modules/🧪️test/🧫️fixture-update/🔣️.json `definitions.Switch` */
+export const snapshotBlessSwitchV1=(environment:NodeJS.ProcessEnv):string|undefined=>fixtureModeV1(environment)==="update"?FIXTURE_UPDATE_SWITCH_V1.environment:undefined;
 
 /** 🛂️ What happens to one rewritten file: `publish` it, `same` the live file already holds it, `conflict` the live file changed since the snapshot was taken (or appeared or vanished), `refused` the path is not a safe source path. */
 export type BlessDecisionV1="publish"|"same"|"conflict"|"refused";

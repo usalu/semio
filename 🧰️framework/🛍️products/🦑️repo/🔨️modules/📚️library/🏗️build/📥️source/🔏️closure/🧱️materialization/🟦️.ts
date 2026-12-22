@@ -23,14 +23,14 @@ export function nativeSourceMaterializerV1(root:string, environment:Readonly<Rec
 }
 
 /** 🧱️ Spools a verified snapshot for the original build command and retires it after the child has drained. */
-export async function withNativeSourceSnapshotV1(executable:string, inventory:SourceInventoryV1, original:ScriptInvocation, control:ResourceLeaseControl, use:(snapshot:Readonly<{file:string;sha256:string;bytes:number}>)=>Promise<void>):Promise<boolean>{
+export async function withNativeSourceSnapshotV1(executable:string, inventory:SourceInventoryV1, original:ScriptInvocation, control:ResourceLeaseControl, contents:string, use:(snapshot:Readonly<{file:string;sha256:string;bytes:number}>)=>Promise<void>):Promise<boolean>{
  requireIssuedResourceControlInvocationV1(control,original);
  checkResourceLeaseControl(control);
  const directory=await mkdtemp(join(await realpath(tmpdir()),`semio-source-${process.pid}-`)),file=join(directory,"snapshot.json");
  let failed=false;
  try{
   checkResourceLeaseControl(control);
-  const bytes=Buffer.from(JSON.stringify({...inventory,output:file}));
+  const bytes=Buffer.from(JSON.stringify({...inventory,contents,output:file}));
   if(bytes.length>port.maximumInventoryBytes)return false;
   const result=await profilePhaseV1("source.materialize.native",()=>captureOwnedCommandResultV1(executable,[port.argument],inventory.root,{
    control,env:{},input:{version:1,base64:bytes.toString("base64")},output:{maximumBytes:1024,maximumLines:1},

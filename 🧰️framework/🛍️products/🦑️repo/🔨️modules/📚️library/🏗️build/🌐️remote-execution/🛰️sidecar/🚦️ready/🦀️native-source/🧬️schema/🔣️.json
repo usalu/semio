@@ -1,0 +1,156 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/products/repo/build/remote-execution/sidecar/ready/native-inputs.json",
+ "title": "Ready Native Inputs",
+ "description": "EN: The inputs of the readiness stage that installs the native `repo` command are derived, never listed by hand: every Rust source (`suffixes`), manifest, lock file and build script (`names`) below the declared `roots`, the workspace files in `files`, and every path the dep-info of the build that produced the installed release names (`Record`, written by the release beside its binary at `record`). Dep-info lists the `include_str!`/`include_bytes!` targets of every compiled crate, so a schema or text file that no crate reads is no input and a file a crate embeds is one wherever it lives. A path in a skipped directory (build output, caches) is never an input. Without a valid record the inputs are unknown: they are the Rust sources and everything a scan of them derives, so the unknown set is never narrower than what the build reads: the target of every `include_str!`/`include_bytes!` (`embeddingMacros`) whose path is a string literal (against the source's folder) or `concat!(env!(\"CARGO_MANIFEST_DIR\"), …)` of literals (against the folder of every package whose manifest or target folder lies above the source, where the result exists), and for every package with a build script (`cargo`) the paths it declares with `cargo:rerun-if-changed=` (`lexer.rerun`, against the package folder, a folder with every file below it) or, when it declares none, its whole package folder as Cargo itself reruns it then; a declaration it computes adds its whole package folder and every file a string literal of the script names against the package folder or the tree root, and is named. A build script is the program its file and its `mod` declarations make up. An embedding of `OUT_DIR` reads what a build script wrote, and every build script below the roots counts. The scan reads tokens (`lexer`), so text in strings and comments and template bodies (`lexer.templates`) are no embedding site. Everything it cannot follow is named in the line, never skipped silently; the stage is due once to learn the record and the readiness says so in `texts`. The digest over a list of inputs (`readyNativeInputDigestV1`) is SHA-256 over `digest.prefix` and a newline, then for every input, unique and ordered by its UTF-8 bytes, its root-relative path with `/` as separator, a NUL, the lowercase SHA-256 of its bytes or `digest.absent` when it is no regular file, and a newline; so a missing file differs from an empty one and the digest is the same on every platform. DE: Die Eingaben der Bereitschaftsstufe, die den nativen `repo`-Befehl installiert, werden abgeleitet und nie von Hand aufgezählt: jede Rust-Quelle (`suffixes`), jedes Manifest, jede Lock-Datei und jedes Build-Skript (`names`) unter den erklärten `roots`, die Arbeitsbereichsdateien in `files` und jeder Pfad, den die Dep-Info des Builds nennt, der das installierte Release erzeugt hat (`Record`, vom Release neben seine Binärdatei unter `record` geschrieben). Dep-Info nennt die Ziele von `include_str!`/`include_bytes!` jeder kompilierten Crate, deshalb ist eine Schema- oder Textdatei, die keine Crate liest, keine Eingabe, und eine Datei, die eine Crate einbettet, ist eine, wo immer sie liegt. Ein Pfad in einem übersprungenen Verzeichnis (Build-Ausgabe, Caches) ist nie eine Eingabe. Ohne gültigen Eintrag sind die Eingaben unbekannt: sie sind die Rust-Quellen und alles, was ein Durchsuchen von ihnen ableitet, sodass die unbekannte Menge nie enger ist als das, was der Build liest: das Ziel jedes `include_str!`/`include_bytes!` (`embeddingMacros`), dessen Pfad ein Zeichenkettenliteral (gegen den Ordner der Quelle) oder `concat!(env!(\"CARGO_MANIFEST_DIR\"), …)` aus Literalen ist (gegen den Ordner jedes Pakets, dessen Manifest- oder Zielordner über der Quelle liegt, wo das Ergebnis existiert), und für jedes Paket mit Build-Skript (`cargo`) die Pfade, die es mit `cargo:rerun-if-changed=` erklärt (`lexer.rerun`, gegen den Paketordner, ein Ordner mit jeder Datei darunter), oder, wenn es keine erklärt, sein ganzer Paketordner, wie Cargo es dann selbst neu ausführt; eine berechnete Erklärung fügt den ganzen Paketordner und jede Datei hinzu, die ein Zeichenkettenliteral des Skripts gegen den Paketordner oder die Baumwurzel nennt, und wird genannt. Ein Build-Skript ist das Programm aus seiner Datei und ihren `mod`-Deklarationen. Eine Einbettung von `OUT_DIR` liest, was ein Build-Skript geschrieben hat, und jedes Build-Skript unter den Wurzeln zählt. Das Durchsuchen liest Token (`lexer`), deshalb sind Text in Zeichenketten und Kommentaren und Vorlagenrümpfe (`lexer.templates`) keine Einbettungsstelle. Alles, was es nicht verfolgen kann, wird in der Zeile genannt und nie stillschweigend übergangen; die Stufe ist einmal fällig, um den Eintrag zu lernen, und die Bereitschaft sagt es mit `texts`. Der Digest über eine Liste von Eingaben (`readyNativeInputDigestV1`) ist SHA-256 über `digest.prefix` und einen Zeilenumbruch, dann für jede Eingabe, eindeutig und nach ihren UTF-8-Bytes geordnet, ihr wurzelrelativer Pfad mit `/` als Trenner, ein NUL, das kleingeschriebene SHA-256 ihrer Bytes oder `digest.absent`, wenn sie keine reguläre Datei ist, und ein Zeilenumbruch; so unterscheidet sich eine fehlende Datei von einer leeren und der Digest ist auf jeder Plattform gleich.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "stage": "repo-mcp",
+    "roots": [
+     "🧰️framework/🔨️modules",
+     "🧰️framework/🛍️products/🦑️repo"
+    ],
+    "files": [
+     "Cargo.toml",
+     "Cargo.lock",
+     "rust-toolchain.toml",
+     ".cargo/config.toml"
+    ],
+    "suffixes": [
+     ".rs"
+    ],
+    "names": [
+     "Cargo.toml",
+     "Cargo.lock",
+     "build.rs"
+    ],
+    "skipDirectories": [
+     "node_modules",
+     "target",
+     ".cache",
+     ".git",
+     "🗑️generated"
+    ],
+    "embeddingMacros": [
+     "include_str",
+     "include_bytes"
+    ],
+    "listingMilliseconds": 30000,
+    "record": {
+     "directory": [
+      ".🧬semio",
+      "🦑️repo",
+      "⚡️cache",
+      "🗃️bin",
+      "release",
+      "repo"
+     ],
+     "file": "native-inputs.json"
+    },
+    "digest": {
+     "prefix": "semio.ready.native-inputs.v1",
+     "absent": "absent"
+    },
+    "texts": {
+     "absent": {
+      "en": "the stage {stage}: native inputs unknown, building once to learn them (the release left no input record at {record}); until then the Rust sources, their literal include_str!/include_bytes! targets and what the build scripts declare count, {count} files",
+      "de": "die Stufe {stage}: native Eingaben unbekannt, es wird einmal gebaut, um sie zu lernen (das Release hat unter {record} kein Eingabeverzeichnis hinterlassen); bis dahin zählen die Rust-Quellen, ihre wörtlichen include_str!/include_bytes!-Ziele und was die Build-Skripte erklären, {count} Dateien"
+     },
+     "invalid": {
+      "en": "the stage {stage}: native inputs unknown, building once to learn them (the input record at {record} is invalid); until then the Rust sources, their literal include_str!/include_bytes! targets and what the build scripts declare count, {count} files",
+      "de": "die Stufe {stage}: native Eingaben unbekannt, es wird einmal gebaut, um sie zu lernen (das Eingabeverzeichnis unter {record} ist ungültig); bis dahin zählen die Rust-Quellen, ihre wörtlichen include_str!/include_bytes!-Ziele und was die Build-Skripte erklären, {count} Dateien"
+     },
+     "unfollowed": {
+      "en": "; {unfollowed} embeddings or build-script inputs cannot be followed from literal paths (concat!/env! that no package resolves, a macro argument, a computed rerun-if-changed, which adds its whole package), the first at {first}",
+      "de": "; {unfollowed} Einbettungen oder Build-Skript-Eingaben lassen sich nicht über wörtliche Pfade verfolgen (concat!/env!, das kein Paket auflöst, ein Makroargument, ein berechnetes rerun-if-changed, das sein ganzes Paket hinzufügt), die erste bei {first}"
+     },
+     "known": {
+      "en": "the stage {stage}: native inputs known from the build record at {record}, input count {count}",
+      "de": "die Stufe {stage}: native Eingaben aus dem Build-Eintrag unter {record} bekannt, Anzahl Eingaben {count}"
+     },
+     "path": {
+      "en": "a native input must be a root-relative path inside the tree: {path}",
+      "de": "eine native Eingabe muss ein wurzelrelativer Pfad im Baum sein: {path}"
+     },
+     "record": {
+      "en": "the native input record of the release is invalid",
+      "de": "das native Eingabeverzeichnis des Releases ist ungültig"
+     }
+    },
+    "lexer": {
+     "space": "[\\t\\n\\u000b\\f\\r \\u0085\\u200e\\u200f\\u2028\\u2029]+",
+     "escapes": {
+      "n": "\n",
+      "t": "\t",
+      "r": "\r",
+      "0": "\u0000",
+      "\\": "\\",
+      "\"": "\"",
+      "'": "'"
+     },
+     "templates": [
+      "quote",
+      "quote_spanned"
+     ],
+     "rerun": [
+      "cargo:rerun-if-changed=",
+      "cargo::rerun-if-changed="
+     ],
+     "packageVariable": "CARGO_MANIFEST_DIR",
+     "buildVariable": "OUT_DIR"
+    },
+    "cargo": {
+     "manifest": "Cargo.toml",
+     "buildScript": "build.rs",
+     "targets": [
+      "lib",
+      "bin",
+      "test",
+      "bench",
+      "example"
+     ]
+    }
+   }
+  },
+  "Digest": {
+   "type": "string",
+   "pattern": "^[a-f0-9]{64}$"
+  },
+  "Path": {
+   "type": "string",
+   "minLength": 1,
+   "pattern": "^[^/\\\\]([^\\\\]*[^/\\\\])?$"
+  },
+  "Record": {
+   "description": "EN: The input record a native release writes beside its binary (`Policy.record`) and carries wherever the release travels: `source` is the digest of the source cut it was built from, `inputs` the Rust sources of its build tree and every root-relative path the dep-info of its compiled units names inside the tree and outside the skipped directories, unique, `/`-separated and ordered by UTF-8 bytes, `digest` the input digest over `inputs` as read from the build tree: a worker may adopt the release when its own tree gives the same digest over `inputs`. DE: Das Eingabeverzeichnis, das ein natives Release neben seine Binärdatei schreibt (`Policy.record`) und überallhin mitnimmt: `source` ist der Digest des Quellschnitts, aus dem es gebaut wurde, `inputs` jeder wurzelrelative Pfad, den die Dep-Info seiner kompilierten Einheiten im Baum und außerhalb der übersprungenen Verzeichnisse nennt, eindeutig, mit `/` getrennt und nach UTF-8-Bytes geordnet.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "source",
+    "inputs",
+    "digest"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "source": {
+     "$ref": "#/definitions/Digest"
+    },
+    "inputs": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "$ref": "#/definitions/Path"
+     }
+    },
+    "digest": {
+     "$ref": "#/definitions/Digest"
+    }
+   }
+  }
+ }
+}

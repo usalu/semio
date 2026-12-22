@@ -25,6 +25,10 @@ impl UnitSource for DinV18599Family {
 
 impl semio_s_plugin_norm_compliance::IncrementalNormFamily for DinV18599Family {}
 
+impl semio_s_plugin_norm_compliance::NormReportFamily for DinV18599Family {
+    const REPORT_INFERENCE_ID: &'static str = "s.norm-energy.din18599.report";
+}
+
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;

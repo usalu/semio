@@ -1,9 +1,10 @@
 /** 🎯️ The focused program, history, time travel, introduction and tutorial state of the focus and input hook. */
 import { shouldStartIntroduction } from "@semio-tech/ui/introduction";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { FRAMEWORK_PANEL_TAB_TOOL_RUN_ID, type TutorialDefinition } from "@semio-tech/framework";
 import { focusedProgramKeyV1, focusedProgramV1, programEntriesV1, programHistoryKeyV1, programHistoryProjectionV1, programHistoryProjectionsRetainedV1, spawnedBridgeCensusV1, spawnedProgramViewStateV1, spawnedWindowInstanceIdV1, type FocusedProgramV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { createHubIdentitySettleV1, createInputLedgerV1, createRefusalNoticeThrottleV1, createVersionedRegisterV1, inputAwaitsHubIdentityV1, type HubIdentityGateV1, type VersionedRegisterCellV1 } from "../../🎯️input-ledger/🟦️.ts";
+import { claimShellInputSequenceBaseV1 } from "../../🚧️agent-replacement-guard/🟦️";
 import { readStoredIntroductionSeen } from "@semio-tech/ui-react";
 import { resolveAppSurfaceSessionFactory } from "../../../🪪️WasmSessionLoader/🟦️.tsx";
 import { shouldPersistIntroductionSeen, shouldReplayIntroductionOnLoad } from "../../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
@@ -234,7 +235,8 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
   /** 🎯️ The Input Causality Ledger (ticket 26/09/16/INPUT-CAUSALITY-LEDGER): `onAction` is its one funnel —
    * every input becomes an entry and reaches `applied | refused(reason) | superseded`, never a silent
    * `return`. `refusalNoticeThrottleRef` folds a burst of one refusal reason into one notice (§G). */
-  const inputLedgerRef = useRef(createInputLedgerV1());
+  const [ledger] = useState(() => createInputLedgerV1({ seqBase: claimShellInputSequenceBaseV1() }));
+  const inputLedgerRef = useRef(ledger);
   const refusalNoticeThrottleRef = useRef(createRefusalNoticeThrottleV1());
   /** 🔐️ A user input that arrives while a just-granted hub session is still being resolved to a human waits for it
    * (bounded, {@link inputAwaitsHubIdentityV1}) instead of reaching the guest identity-less and being refused. */

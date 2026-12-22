@@ -8,13 +8,20 @@ import{open,lstat}from"node:fs/promises";
 import{isBuiltin}from"node:module";
 import{dirname,extname,isAbsolute,join,relative,resolve,sep}from"node:path";
 import schema from"./🧬️schema/🔣️.json" with { type: "json" };
+import{ContentStoreV1,leaseContentsV1,manifestTextV1,pinContentsV1}from"../../🏛️sealed/🌳️state/🟦️.ts";
 import{advanceScriptInvocation,checkScriptInvocation,requireIssuedScriptInvocationV1,type ScriptInvocation}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{validateJsonSchemaSubset}from"../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import{withMovedClosureReadmittedV1}from"./🛂️readmission/🟦️.ts";
 import{findWorkspaceRoot}from"../../../../../../../🔨️modules/🏃️process/🧭️routing/🏠️workspace/🟦️.ts";
 
 /** 🧊️ Bounded original module images and module-owned schemas for immutable execution. */
-export interface BuildSourceClosureV1{readonly version:1;readonly root:string;readonly entry:string;readonly files:readonly{readonly path:string;readonly sha256:string;readonly base64:string;readonly imports:Readonly<Record<string,string>>}[]}
+export interface BuildSourceClosureV1{readonly version:1;readonly root:string;readonly entry:string;readonly files:readonly{readonly path:string;readonly sha256:string;readonly size:number;readonly imports:Readonly<Record<string,string>>}[]}
+const closureContentsV1=new WeakMap<BuildSourceClosureV1,ReadonlyMap<string,Uint8Array>>();
+/** 🗃️ The bytes a captured closure holds, by sha256: the manifest names a file by its content, the bytes travel beside it (in memory here, in the content store once published).
+ * @see ../../🏛️sealed/🌳️state/🟦️.ts */
+export const buildSourceClosureContentsV1=(value:BuildSourceClosureV1):ReadonlyMap<string,Uint8Array>|undefined=>closureContentsV1.get(value);
+/** 🗃️ Attaches the bytes to a closure so that it can be published. */
+export const attachBuildSourceClosureContentsV1=(value:BuildSourceClosureV1,contents:ReadonlyMap<string,Uint8Array>):BuildSourceClosureV1=>{closureContentsV1.set(value,contents);return value;};
 const installedTargetPattern=/^installed:(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+@[^\s]{1,64}$/u,installedTargetV1=(target:string)=>target.startsWith(closureTargetSchemesV1.installed)&&installedTargetPattern.test(target);
 const policy=schema.definitions.Policy.const,hash=(bytes:Uint8Array|string)=>createHash("sha256").update(bytes).digest("hex"),names=(a:string,b:string)=>Buffer.compare(Buffer.from(a),Buffer.from(b));
 function pathIn(root:string,path:string):string{if(!path||isAbsolute(path)||/[:\\\0]/u.test(path)||path.split("/").some(part=>!part||part==="."||part===".."))throw Error("Closed implementation Source path required");const target=join(root,path);if(target.length>256)throw Error("Implementation Source path exceeds 256 characters");return target;}
@@ -93,12 +100,31 @@ async function captureAdmittedBuildSourceClosureV1(workspace:string,entry:string
   if(files.size%policy.progressFiles===0){await advanceScriptInvocation(original,"build:implementation-source","running");await original.control.publish({owner:original.policy.owner,command:"build:implementation-source",stage:"running",activity:{resource:"source:implementation-closure:"+files.size,mode:"shared",elapsedMs:Math.round(performance.now()-began)}});await original.control.yieldContinuation();checkScriptInvocation(original);}
  }
  if(scope.kind==="static")for(const path of scope.leaves){checkScriptInvocation(original);if(files.has(path))continue;const selected=admitted.get(path);if(!selected)throw refuseBuildV1("refused","closure.source-not-admitted",{path:String(path)});pathIn(root,path);const bytes=await sourceBytes(root,path,original,selectedSources);requireIssuedScriptInvocationV1(original);const observedSha256=hash(bytes);if(observedSha256!==selected.sha256)throw refuseBuildV1("stale","closure.source-differs",{path,expectedSha256:selected.sha256,observedSha256});files.set(path,bytes);resolutions.set(path,selected.imports);total+=bytes.length;if(files.size>policy.maximumFiles||total>policy.maximumSourceBytes)throw refuseBuildV1("refused","closure.capacity-exceeded",{path:String(path)});}
- const value:BuildSourceClosureV1=Object.freeze({version:1,root,entry,files:Object.freeze([...files].sort(([a],[b])=>names(a,b)).map(([path,bytes])=>Object.freeze({path,sha256:hash(bytes),base64:bytes.toString("base64"),imports:Object.freeze(Object.fromEntries(Object.entries(resolutions.get(path)!).filter(([,target])=>installedTargetV1(target)||files.has(target))))})))});if(validateJsonSchemaSubset(schema,value).length||Buffer.byteLength(JSON.stringify(value))>policy.maximumSnapshotBytes)throw refuseBuildV1("invalid","source.closed-implementation-source-snapshot-required");if(fresh){requireIssuedScriptInvocationV1(original);requireSourceSelectionDataV1(value,selectedSources);requireIssuedScriptInvocationV1(original);readmittedSnapshotsV1.add(value);}else requireAdmittedBuildSourceClosureV1(value,original);checkScriptInvocation(original);return value;
+ const contents=new Map<string,Uint8Array>(),value:BuildSourceClosureV1=Object.freeze({version:1,root,entry,files:Object.freeze([...files].sort(([a],[b])=>names(a,b)).map(([path,bytes])=>{const sha256=hash(bytes);contents.set(sha256,bytes);return Object.freeze({path,sha256,size:bytes.length,imports:Object.freeze(Object.fromEntries(Object.entries(resolutions.get(path)!).filter(([,target])=>installedTargetV1(target)||files.has(target))))})}))});attachBuildSourceClosureContentsV1(value,contents);if(validateJsonSchemaSubset(schema,value).length||Buffer.byteLength(JSON.stringify(value))>policy.maximumSnapshotBytes)throw refuseBuildV1("invalid","source.closed-implementation-source-snapshot-required");if(fresh){requireIssuedScriptInvocationV1(original);requireSourceSelectionDataV1(value,selectedSources);requireIssuedScriptInvocationV1(original);readmittedSnapshotsV1.add(value);}else requireAdmittedBuildSourceClosureV1(value,original);checkScriptInvocation(original);return value;
 }
 
 const sealedClosureTextsV1=new WeakMap<BuildSourceClosureV1,Readonly<{text:string;sha256:string}>>();
-/** 📜️ The exact serialized text of one snapshot and its sha256, validated once: a deeply frozen snapshot (every capture freezes its rows) keeps them, so the bound check, the identity and the publication of one capture share one ~19 MB string instead of building four (the door kept ~90 MB more resident for the whole run). */
-export function buildSourceClosureTextV1(value:BuildSourceClosureV1):Readonly<{text:string;sha256:string}>{const kept=sealedClosureTextsV1.get(value);if(kept)return kept;if(validateJsonSchemaSubset(schema,value).length)throw refuseBuildV1("invalid","source.closed-implementation-source-snapshot-required");const text=JSON.stringify(value),sealed=Object.freeze({text,sha256:hash(text)});if(Object.isFrozen(value)&&Object.isFrozen(value.files)&&value.files.every(row=>Object.isFrozen(row)&&Object.isFrozen(row.imports)))sealedClosureTextsV1.set(value,sealed);return sealed;}
+/** 📜️ The canonical manifest text of one snapshot and its sha256, validated once: a deeply frozen snapshot (every capture freezes its rows) keeps them, so the bound check, the identity and the publication of one capture share one string. The text names every file by content and holds no file bytes.
+ * @see ../../🏛️sealed/🌳️state/🧬️schema/🔣️.json */
+export function buildSourceClosureTextV1(value:BuildSourceClosureV1):Readonly<{text:string;sha256:string}>{const kept=sealedClosureTextsV1.get(value);if(kept)return kept;if(validateJsonSchemaSubset(schema,value).length)throw refuseBuildV1("invalid","source.closed-implementation-source-snapshot-required");const text=manifestTextV1(value),sealed=Object.freeze({text,sha256:hash(text)});if(Object.isFrozen(value)&&Object.isFrozen(value.files)&&value.files.every(row=>Object.isFrozen(row)&&Object.isFrozen(row.imports)))sealedClosureTextsV1.set(value,sealed);return sealed;}
+
+/** 📥️ Stores the bytes of a captured closure in the content store below `directory` (each content once, read-only) and leases them for this process, so the loader of the command that runs from the manifest finds them and the collection does not take them; returns the release of the lease.
+ * @see ../../🏛️sealed/🌳️state/🟦️.ts */
+export function publishBuildSourceClosureV1(value:BuildSourceClosureV1,directory:string,now:number=Date.now()):()=>void{
+ const contents=closureContentsV1.get(value);if(!contents)throw refuseBuildV1("invalid","source.closed-implementation-source-snapshot-required");
+ const store=new ContentStoreV1(directory);
+ for(const row of value.files){const bytes=contents.get(row.sha256);if(!bytes)throw refuseBuildV1("invalid","source.closed-implementation-source-snapshot-required");store.put(row.sha256,bytes);}
+ return leaseContentsV1(store,value.files.map(row=>row.sha256),now);
+}
+/** 📌️ Stores the bytes of a captured closure and pins them under a name, for a consumer that runs from the manifest later and for as long as that name keeps this version (a build tool's published implementation); the next pin of the same name releases the previous version. */
+export function pinBuildSourceClosureV1(value:BuildSourceClosureV1,directory:string,name:string,now:number=Date.now()):void{
+ const contents=closureContentsV1.get(value);if(!contents)throw refuseBuildV1("invalid","source.closed-implementation-source-snapshot-required");
+ const store=new ContentStoreV1(directory);
+ for(const row of value.files){const bytes=contents.get(row.sha256);if(!bytes)throw refuseBuildV1("invalid","source.closed-implementation-source-snapshot-required");store.put(row.sha256,bytes);}
+ pinContentsV1(store,name,value.files.map(row=>row.sha256),now);
+}
+/** 🎫️ Leases the contents a native materializer stored for a manifest. */
+export const leaseBuildSourceContentsV1=(directory:string,shas:readonly string[],now:number=Date.now()):()=>void=>leaseContentsV1(new ContentStoreV1(directory),shas,now);
 
 /** 🏗️ Hashes the exact serialized executable images rather than mutable disk aliases. */
 export function buildSourceClosureIdentityV1(value:BuildSourceClosureV1):string{return buildSourceClosureTextV1(value).sha256;}

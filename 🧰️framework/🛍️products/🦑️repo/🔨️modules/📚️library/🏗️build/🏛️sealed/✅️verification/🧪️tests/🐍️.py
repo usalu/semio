@@ -1,5 +1,11 @@
 """✅️ Independent Python oracle of the verified promotion: the measured time a candidate may take to load (the larger of the floor and the multiple of its predecessor's measured load time, stretched by the load per core of the host, never above the ceiling), the stretched time of one self-check command, which starts count as test operations, and when a promotion commits or rolls back (only when no entry is refused and, for a test operation, the suites ran and passed). Reads every number from the policy of the sealed store. `python3 🐍️.py` rewrites the vectors, `--check` fails when they are stale."""
 import json,os,sys,math
+import importlib.util,pathlib
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixtures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixtures)
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 POLICY=json.load(open(os.path.join(HERE,"..","..","🔣️.json"),encoding="utf8"))
@@ -103,6 +109,7 @@ def build():
 
 if __name__=="__main__":
     text=json.dumps(build(),ensure_ascii=False,indent=1)+"\n"
-    if "--check" in sys.argv:
-        if open(TARGET,encoding="utf8").read()!=text:sys.exit("stale vectors: run python3 🐍️.py")
-    else:open(TARGET,"w",encoding="utf8").write(text)
+    try:
+        fixtures.expect_fixture(TARGET, text)
+    except fixtures.FixtureMismatch as mismatch:
+        sys.exit(str(mismatch))

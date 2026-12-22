@@ -37,6 +37,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         C { identity: "s.norm-eurocode-materials.en1999.standard.v1.profile.any", kind: "profile", descriptor: "any", claims: &[], localizations: &[] },
         C { identity: "s.norm-eurocode-materials.en1999.schema.artifact", kind: "schema", descriptor: "s.norm-eurocode-materials.en1999", claims: S, localizations: &[] },
         C { identity: "s.norm-eurocode-materials.en1999.inference.outline", kind: "inference", descriptor: "s.norm-eurocode-materials.en1999.inference", claims: I, localizations: &[] },
+        C { identity: "s.norm-eurocode-materials.en1999.report", kind: "inference", descriptor: "s.norm-eurocode-materials.en1999.report", claims: &[Q { namespace: "schema", value: "s.norm-eurocode-materials.en1999.report" }], localizations: &[] },
         C { identity: "s.norm-eurocode-materials.en1999.composer.any", kind: "composer", descriptor: "s.norm-eurocode-materials.en1999@1/*", claims: M, localizations: &[] },
         C { identity: "s.norm-eurocode-materials.en1999.grammar.document", kind: "grammar", descriptor: "en1999.document", claims: &[Q { namespace: "grammar", value: "en1999.document" }], localizations: &[] },
         C { identity: "s.norm-eurocode-materials.en1999.grammar.op", kind: "grammar", descriptor: "en1999.op", claims: &[Q { namespace: "grammar", value: "en1999.op" }], localizations: &[] },
@@ -53,7 +54,8 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
 pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(semio_s_artifact_norm_en1999_schema::en1999_artifact_schema_descriptor())
-        .inferences([semio_s_artifact_norm_en1999_inferences::en1999_artifact_inference_descriptor()])
+        .snapshot_inference::<semio_s_artifact_norm_en1999_inferences::En1999Inference, _>(semio_s_artifact_norm_en1999_inferences::en1999_artifact_inference_descriptor())
+        .snapshot_inference::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_en1999_editor::En1999Family>, _>(semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_en1999_editor::En1999Family>())
         .composers(semio_s_artifact_norm_en1999_io::io_registry::entries())
         .languages(pilot_languages())
         .document_codec::<semio_plugin::EditorApp<semio_s_artifact_norm_en1999_editor::En1999PlayApp>>()

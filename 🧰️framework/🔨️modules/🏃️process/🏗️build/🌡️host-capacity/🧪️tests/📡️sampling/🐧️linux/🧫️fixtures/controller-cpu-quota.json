@@ -1,0 +1,72 @@
+[
+  {
+    "name": "v2 fractional core is rounded up",
+    "version": 2,
+    "quota": "150000 100000\n",
+    "period": null,
+    "cores": 2
+  },
+  {
+    "name": "v2 explicit unlimited",
+    "version": 2,
+    "quota": "max 100000\n",
+    "period": null,
+    "cores": null
+  },
+  {
+    "name": "v2 malformed quota",
+    "version": 2,
+    "quota": "broken 100000\n",
+    "period": null,
+    "unavailable": true
+  },
+  {
+    "name": "v2 imported additional token is invalid",
+    "version": 2,
+    "quota": "150000 100000 junk",
+    "period": null,
+    "unavailable": true
+  },
+  {
+    "name": "v2 zero period is unavailable",
+    "version": 2,
+    "quota": "max 0",
+    "period": null,
+    "unavailable": true
+  },
+  {
+    "name": "v1 explicit unlimited",
+    "version": 1,
+    "quota": "-1\n",
+    "period": "100000\n",
+    "cores": null
+  },
+  {
+    "name": "v1 single bound",
+    "version": 1,
+    "quota": "50000\n",
+    "period": "100000\n",
+    "cores": 1
+  },
+  {
+    "name": "v1 missing period",
+    "version": 1,
+    "quota": "150000",
+    "period": null,
+    "unavailable": true
+  },
+  {
+    "name": "v1 malformed negative",
+    "version": 1,
+    "quota": "-2",
+    "period": "100000",
+    "unavailable": true
+  },
+  {
+    "name": "a configured zero quota is invalid",
+    "version": 1,
+    "quota": "0",
+    "period": "100000",
+    "unavailable": true
+  }
+]

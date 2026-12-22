@@ -8,7 +8,7 @@
 use crate::schema::snapshot::ObjSnapshot;
 use framework_schema::ArtifactSchema;
 
-use super::bounds::compute_obj_bounds;
+use super::bounds::{compute_obj_bounds, compute_obj_bounds_checkpointed};
 //#region 🔖️Inference
 /// 💡️ Everything inferable from an obj snapshot. One field per named inference under
 /// `💡️inferences/` (currently: `bounds`, backed by the `📦bounds/` slug dir).
@@ -22,10 +22,11 @@ pub struct ObjInference {
 
 impl protocol::Inference<ObjSnapshot> for ObjInference {
     fn infer(snapshot: &ObjSnapshot) -> Result<Self, semio_framework_value::ValueError> {
-        Ok({
-        Self { bounds: compute_obj_bounds(snapshot) }
-    
-        })
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &ObjSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        Ok(Self { bounds: compute_obj_bounds_checkpointed(snapshot, checkpoint)? })
     }
 }
 

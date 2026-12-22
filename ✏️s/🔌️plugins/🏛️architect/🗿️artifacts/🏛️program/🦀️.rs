@@ -35,6 +35,11 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::schema(), "s.architect.program.inference")?)?,
         )?
         .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.architect.program.inference.analysis")?, ArtifactCapabilityKind::inference())
+                .descriptor(b"s.architect.program.analysis")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::schema(), "s.architect.program.analysis")?)?,
+        )?
+        .capability(
             ArtifactCapability::new(ArtifactIdentity::parse("s.architect.program.composer.native")?, ArtifactCapabilityKind::composer())
                 .descriptor(b"s.architect.program@1/*")?
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::dialect(), "s.architect.program@1/*")?)?,
@@ -80,7 +85,8 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
 pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     semio_plugin::ArtifactDeclaration::builder(definition()?)
         .schema(standards::v1::subsets::any::schema::program_artifact_schema_descriptor())
-        .inferences([standards::v1::subsets::any::schema::inferences::program_artifact_inference_descriptor()])
+        .snapshot_inference::<standards::v1::subsets::any::schema::inferences::ProgramInference, _>(standards::v1::subsets::any::schema::inferences::program_artifact_inference_descriptor())
+        .snapshot_inference::<standards::v1::subsets::any::schema::inferences::ProgramAnalysisInference, _>(standards::v1::subsets::any::schema::inferences::program_analysis_inference_descriptor())
         .composers(standards::v1::subsets::any::io::io_registry::entries())
         .document_codec::<semio_plugin::EditorApp<editor::architect::ArchitectPlayApp>>()
         .try_build()

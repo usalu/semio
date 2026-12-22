@@ -22,7 +22,7 @@ export type Wfc2dInferenceCommit = {
 /** 🎲 One slot's pre-propagation Shannon entropy over the tile weights — `0` for a pinned slot. */
 export function slotEntropy(snapshot: Wfc2dSnapshot, slot: Wfc2dSlot): number {
   if (slot.pinnedTileId !== undefined) return 0;
-  const weights = snapshot.tiles.map((tile) => {
+  const weights = snapshot.tiles.filter((tile) => slot.allowedTileIds === undefined || slot.allowedTileIds.includes(tile.id)).map((tile) => {
     const weight = binary64Value(tile.weight);
     return Number.isFinite(weight) && weight > 0 ? weight : 1;
   });

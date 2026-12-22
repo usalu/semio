@@ -46,7 +46,7 @@ impl CropBounds {
         height: u32,
         effect: &mut RetainedAllocationEffect<'_>,
     ) -> Result<RetainedCloneStep, ValueError> {
-        if spans.is_empty() { return Err(invalid("clipboard selection contains no pixels")); }
+        if spans.is_empty() { return Err(invalid("raster.clipboard.selection-empty")); }
         if self.rank == spans.len() { return Ok(RetainedCloneStep::Complete(Default::default())); }
 
         let mut demand = spans.rank_observation_demand(self.rank)?;

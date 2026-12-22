@@ -1,0 +1,144 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/architect/program/analysis.json",
+  "title": "ProgramAnalysisInference",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "analyses"
+  ],
+  "properties": {
+    "analyses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/result"
+      },
+      "minItems": 20,
+      "maxItems": 20
+    }
+  },
+  "$defs": {
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "title",
+        "summary",
+        "findings",
+        "metrics",
+        "diagnostics",
+        "entityIds"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "gap",
+            "conflict",
+            "dependency",
+            "capacity",
+            "demand",
+            "utilization",
+            "workflow",
+            "risk",
+            "cost",
+            "scenario",
+            "sensitivity",
+            "impact",
+            "trend",
+            "requirementComparison",
+            "requirementClustering",
+            "requirementFiltering",
+            "requirementSorting",
+            "requirementScoring",
+            "requirementWeighting",
+            "relationshipAnalysis"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/metric"
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/diagnostic"
+          }
+        },
+        "entityIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "severity",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "severity": {
+          "enum": [
+            "info",
+            "warning",
+            "error"
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "entityId": {
+          "type": "string"
+        },
+        "register": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

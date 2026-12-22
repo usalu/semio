@@ -3,13 +3,14 @@ import { resolveRuntimeKeyV1 } from "../../🗄️shell-uri-documents/🔑️run
 import { useCallback, useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { FOCUS_ROW_CONTROL_ACTION_ID, FOCUS_ROW_CONTROL_ARG_ROW, type LocalizedLabel, panelTabKindId, resolveModeTools, resolveProgramCommandAddressV1, resolveWindowActions, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID } from "@semio-tech/framework";
 import { focusedRowKeyV1, isFocusRowControlKeyV1 } from "../../🎯️focus-row-control/🟦️.ts";
+import { createEntryStepsV1, cycleWindowV1, drawingSurfaceWindowV1, entryWindowV1, gestureWindowV1, resolveGestureKeyV1 } from "../../⌨️gesture-keys/🟦️.ts";
 import { handleGripFocusKeyV1 } from "../../🎯️grip-focus/🟦️.ts";
 import { KEYBINDING_UNOWNED_CODE, effectiveChordsV1, hoveredWindowIdV1, historyVerbForChordV1, keybindingUnownedTextV1, modeLayoutStacksV1, reservedShellChordsV1, routeAppKeybindingV1, type WindowScopeInstanceV1, type WindowScopeKindV1 } from "../../⌨️window-scope/🟦️.ts";
-import { SHELL_KEYBINDINGS, formatKeybindingShortcut, useShellKeydown } from "@semio-tech/ui-react";
+import { SEARCH_LINE_RELEASE_EVENT_V1, SHELL_KEYBINDINGS, formatKeybindingShortcut, useShellKeydown } from "@semio-tech/ui-react";
 import { localDocumentOwnerIdentityForSessionV1 } from "../../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { actionStageKey } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { actionRequiresStagedForm } from "../../../🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx";
-import { controlOwnsKeyboardEvent, keyboardEventMatchesChord, resolveKeybindingIntent, keybindingInvokesWithArgs, resolveToolShortcutIdV1, toolShortcutBlockedByFocus } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
+import { cleanInterpreterFieldYieldsHistory, controlOwnsKeyboardEvent, isEditableEventTarget, keyboardEventMatchesChord, resolveKeybindingIntent, keybindingInvokesWithArgs, resolveToolShortcutIdV1, toolShortcutBlockedByFocus } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import { resolveAppLabel, resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { panelAnchorForGroup } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import type { BrowserActorPanelHostV1 } from "../../../🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx";
@@ -24,6 +25,7 @@ import { createKeyChainV1 } from "../../⛓️key-chain/🟦️.ts";
 import { installNaturalFileDropV1 } from "../../🛬️natural-file-drop/🟦️.ts";
 
 const chainKeyDispatch = createKeyChainV1();
+const entrySteps = createEntryStepsV1();
 
 
 /** 🔹 Builds documentTransferRef, revealAgentApproval, revealedApprovalIdsRef, handleAppKeydown of useDocumentTransferAndTabs. */
@@ -58,10 +60,10 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
     }
   }, [agentBridge.pendingApprovals, revealAgentApproval]);
 
+  const spaceTapRef = useRef<(() => void) | null>(null);
   const handleAppKeydown = useCallback(
     (event: globalThis.KeyboardEvent) => {
-      if (event.defaultPrevented || controlOwnsKeyboardEvent(event)) return;
-      if (!session) return;
+      if (event.defaultPrevented || event.isComposing || !session) return;
       const keyApp = focusedApp ?? session.app;
       const instances = focusedWindowInstancesRef.current;
       const focusedWindowId = activeWindowIdRef.current ?? (focusedSpawnedId !== null ? (instances[0]?.id ?? null) : (session.viewState.windowId ?? session.viewState.activeWindowKindId ?? null));
@@ -74,6 +76,51 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
         const kind = keyApp.windowKinds.find((entry) => entry.id === windowKindId);
         return kind ? resolveWindowActions(keyApp, kind).find((action) => action.id === actionId) : undefined;
       };
+      const gestureWindowId = gestureWindowV1([hoveredWindowIdV1(scope.rootRef.current), focusedWindowId, ...mounted.map((instance) => instance.id)]);
+      const surfaceWindowId = drawingSurfaceWindowV1(event.target);
+      const entryWindowId = entryWindowV1(event.target);
+      const gestureTargetId = entryWindowId ?? (event.key === "Tab" || event.key === "Escape" ? surfaceWindowId : null) ?? gestureWindowId ?? focusedWindowId;
+      const editable = isEditableEventTarget(event.target) && !cleanInterpreterFieldYieldsHistory(event);
+      const entry = editable && entryWindowId !== null;
+      const running = entry ? gestureWindowV1([entryWindowId]) !== null : gestureWindowId !== null;
+      const cycle = cycleWindowV1(entry ? entryWindowId : surfaceWindowId);
+      if (entry && (!running || event.key === "Enter" || event.key === "Escape")) entrySteps.reset(entryWindowId);
+      const gestureOverridesFocus = editable ? entry && (event.key === "Tab" ? (running || cycle) && !event.defaultPrevented : event.key === "Escape" && running) : gestureWindowId !== null && (event.key === "Escape" || event.key === "Backspace" || event.key === "Delete");
+      if (controlOwnsKeyboardEvent(event) && !gestureOverridesFocus) return;
+      const targetKindId = mounted.find((instance) => instance.id === gestureTargetId)?.windowKindId;
+      const declares = (actionId: string) => scopeKinds.some((kind) => kind.actionIds.includes(actionId)) ? scopeKinds.some((kind) => kind.id === targetKindId && kind.actionIds.includes(actionId)) : keyApp.keybindings.some((binding) => binding.action.action === actionId);
+      const gestureBinding = keyApp.keybindings.find((binding) => binding.action.action.startsWith("gesture") && declares(binding.action.action) && effectiveChordsV1(binding.keys, binding.action.action, uiKeybindingOverrides).some((chord) => keyboardEventMatchesChord(event, chord)));
+      const decision = resolveGestureKeyV1({
+        key: event.key,
+        modified: event.ctrlKey || event.metaKey || event.altKey || event.shiftKey,
+        running,
+        utility: gestureTargetId ? (activeUtilityByWindowIdRef.current[gestureTargetId] ?? "") : "",
+        editable,
+        entry,
+        bound: gestureBinding?.action.action ?? null,
+        declaresEscape: declares("canvasEscape"),
+        declaresBack: declares("gestureBack"),
+        surface: surfaceWindowId !== null,
+        cycle,
+        previous: entrySteps.previous(entryWindowId) && declares("gesturePrevious"),
+      });
+      if (decision.kind === "native") return;
+      if (decision.kind !== "continue") {
+        event.preventDefault();
+        if (decision.kind === "swallow") return;
+        const bound = keyApp.keybindings.find((binding) => binding.action.action === decision.actionId)?.action ?? { controllerId: keyApp.controllerId, action: decision.actionId };
+        const dispatchGestureKey = () => void runAfterGestureLanesV1(() => onAction({ ...bound, args: { ...(typeof bound.args === "object" && bound.args !== null ? (bound.args as Record<string, unknown>) : {}), windowId: gestureTargetId } }));
+        if (decision.kind === "tap") {
+          if (!event.repeat) spaceTapRef.current = dispatchGestureKey;
+          return;
+        }
+        dispatchGestureKey();
+        if (entry && event.key === "Tab" && entryWindowId !== null) {
+          entrySteps.step(entryWindowId, event.shiftKey ? -1 : 1);
+          event.target?.dispatchEvent(new CustomEvent(SEARCH_LINE_RELEASE_EVENT_V1, { bubbles: true }));
+        }
+        if (decision.kind === "dispatch") return;
+      }
       if (handleGripFocusKeyV1(event)) {
         event.preventDefault();
         return;
@@ -177,6 +224,24 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
     [onAction, session, focusedApp, focusedSpawnedId, appLabelsOverlay, showTransientNotice, uiKeybindingOverrides, uiLocale, uiTerminology, utilityGenerationFor, toolGeneration],
   );
   useShellKeydown(scope.rootRef, handleAppKeydown, [handleAppKeydown]);
+  useEffect(() => {
+    const forget = () => { spaceTapRef.current = null; };
+    const onKeyUp = (event: globalThis.KeyboardEvent) => {
+      const tap = spaceTapRef.current;
+      if (event.key !== " " || !tap) return;
+      event.preventDefault();
+      forget();
+      tap();
+    };
+    document.addEventListener("keyup", onKeyUp);
+    window.addEventListener("pointerdown", forget, true);
+    window.addEventListener("blur", forget);
+    return () => {
+      document.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("pointerdown", forget, true);
+      window.removeEventListener("blur", forget);
+    };
+  }, []);
 
   /** 📌️ Reverse-lookup: `openDocumentSessionsRef` is keyed by exact runtime identity, never
    * the other way around (no `ActiveSession.documentId` field exists — see `📓️w3-a-report.md`'s

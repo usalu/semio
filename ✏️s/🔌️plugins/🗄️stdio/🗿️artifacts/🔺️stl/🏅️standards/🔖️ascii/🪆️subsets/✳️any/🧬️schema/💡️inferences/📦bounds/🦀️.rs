@@ -40,15 +40,23 @@ fn expand_triangle(min: &mut [f64; 3], max: &mut [f64; 3], seen: &mut bool, tria
 /// 📦️ Computes [`StlBounds`] over every triangle's own 3 vertices.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn compute_stl_bounds(snapshot: &StlSnapshot) -> StlBounds {
+    compute_stl_bounds_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`compute_stl_bounds`] with a cancellation checkpoint every 4096 records.
+pub fn compute_stl_bounds_checkpointed(snapshot: &StlSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<StlBounds, semio_framework_value::ValueError> {
     let mut min = [0.0f64; 3];
     let mut max = [0.0f64; 3];
     let mut seen = false;
 
-    for triangle in &snapshot.triangles {
+    for (at, triangle) in snapshot.triangles.iter().enumerate() {
+        if at % 4096 == 0 {
+            checkpoint()?;
+        }
         expand_triangle(&mut min, &mut max, &mut seen, triangle);
     }
 
-    StlBounds { min, max, triangle_count: snapshot.triangles.len() as u32 }
+    Ok(StlBounds { min, max, triangle_count: snapshot.triangles.len() as u32 })
 }
 //#endregion 🔖️Bounds
 

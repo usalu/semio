@@ -32,10 +32,11 @@ pub struct RuntimeLiveCleanupPump<PA: PluginApp> {
     pub closing: bool,
     pub faulted: bool,
     pub resume_pending: bool,
+    pub moved: bool,
 }
 impl<PA: PluginApp> RuntimeLiveCleanupPump<PA> {
     pub fn new() -> Self {
-        Self { session: None, rejected: None, outcome_pending: false, terminal: false, pending_status: RuntimeMaintenanceStatus::Ready, closing: false, faulted: false, resume_pending: false }
+        Self { session: None, rejected: None, outcome_pending: false, terminal: false, pending_status: RuntimeMaintenanceStatus::Ready, closing: false, faulted: false, resume_pending: false, moved: false }
     }
     pub fn retirement_demands(&self,body:usize)->Result<RetirementDemand,semio_framework_value::ValueError>{
         let metadata=|bytes|RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};

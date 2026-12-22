@@ -17,11 +17,132 @@
   "drawingCases": [
     {
       "drawing": {
+        "creaseAngle": 180,
+        "intersectionLines": false,
+        "fillStyle": "tones",
+        "fillTones": 16,
+        "layerMappings": [
+          {
+            "source": "Walls",
+            "target": "Structure",
+            "color": "#123456",
+            "width": 0,
+            "fillColor": "#abc",
+            "visible": false
+          },
+          {
+            "source": "Roof"
+          }
+        ]
+      },
+      "accept": true
+    },
+    {
+      "drawing": {
+        "fillStyle": "flat",
+        "creaseAngle": 0,
+        "fillTones": 2,
+        "layerMappings": []
+      },
+      "accept": true
+    },
+    {
+      "drawing": {
+        "creaseAngle": 181
+      },
+      "accept": false
+    },
+    {
+      "drawing": {
+        "fillStyle": "toon"
+      },
+      "accept": false
+    },
+    {
+      "drawing": {
+        "fillTones": 1
+      },
+      "accept": false
+    },
+    {
+      "drawing": {
+        "fillTones": 2.5
+      },
+      "accept": false
+    },
+    {
+      "drawing": {
+        "layerMappings": [
+          {
+            "target": "Structure"
+          }
+        ]
+      },
+      "accept": false
+    },
+    {
+      "drawing": {
+        "layerMappings": [
+          {
+            "source": ""
+          }
+        ]
+      },
+      "accept": false
+    },
+    {
+      "drawing": {
+        "layerMappings": [
+          {
+            "source": "a",
+            "width": 65
+          }
+        ]
+      },
+      "accept": false
+    },
+    {
+      "drawing": {
+        "layerMappings": [
+          {
+            "source": "a",
+            "color": "red"
+          }
+        ]
+      },
+      "accept": false
+    },
+    {
+      "drawing": {
+        "layerMappings": [
+          {
+            "source": "a",
+            "extra": 1
+          }
+        ]
+      },
+      "accept": false
+    },
+    {
+      "drawing": {
+        "layerMappings": [
+          {
+            "source": "a"
+          },
+          {
+            "source": "a"
+          }
+        ]
+      },
+      "accept": false,
+      "schemaAccepts": true
+    },
+    {
+      "drawing": {
         "visibleColor": "#345",
         "hiddenWidth": 1.25,
         "fillOpacity": 0.6,
-        "lineEasing": 3,
-        "mergeLines": true
+        "lineEasing": 3
       },
       "accept": true
     },

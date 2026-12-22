@@ -1,4 +1,6 @@
 """🧳️ Independent Python oracle (standard library only) of the backfill of lent requests, the work of another machine: the local requests of the queue are decided first, in order, each admitted when its memory fits what is left; a local request that waits holds the lent class back only for the memory it needs once the host is drained (one that can never fit this host, above the memory within the budget, holds back nothing), so a lent request is admitted when it fits now and its memory stays within what the drained host leaves after the waiting local requests and the lent requests admitted before it. Reads the numbers from the policy of the decision fixtures. `python3 🐍️.py` rewrites the vectors, `--check` fails when they are stale."""
+import importlib.util
+from pathlib import Path
 import json
 import os
 import sys
@@ -6,6 +8,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 MEMORY = json.load(open(os.environ.get("BASE_FIXTURE") or os.path.join(HERE, "..", "🧫️fixtures", "🔣️.json"), encoding="utf-8"))["policy"]["memory"]
 TARGET = os.path.join(HERE, "🔣️.json")
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 
 
 def floor_of(total):
@@ -65,9 +71,4 @@ def build():
 
 
 if __name__ == "__main__":
-    text = json.dumps(build(), ensure_ascii=False, indent=1) + "\n"
-    if "--check" in sys.argv:
-        if open(TARGET, encoding="utf-8").read() != text:
-            sys.exit("stale vectors")
-    else:
-        open(TARGET, "w", encoding="utf-8").write(text)
+    fixture_update.expect_fixture(TARGET, json.dumps(build(), ensure_ascii=False, indent=1) + "\n")

@@ -114,6 +114,8 @@ impl GuestRelayColdController{
  /// 🔤️ The two retained JSON layers are authored before the first guest input call.
  pub fn encode_step<S:JsonWriteSource+?Sized>(&mut self,source:&S,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if self.stage!=Stage::Encode{return Err(refused().into())}if self.input.encode_step(source,cx)?&&pay(cx,size_of::<Stage>(),false)?{self.stage=Stage::NeedLoan;return Ok(true)}Ok(false)}
  /// 📄️ Binary job inputs retain their exact caller-owned bytes under the same Source.
+ /// 📚️ Encodes the borrowed segmented view under its original Source.
+ pub fn encode_byte_view_step(&mut self,source:&super::GuestRelayBytes<'_>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if self.stage!=Stage::Encode{return Err(refused().into())}if self.input.encode_byte_view_step(source,cx)?&&pay(cx,size_of::<Stage>(),false)?{self.stage=Stage::NeedLoan;return Ok(true)}Ok(false)}
  pub fn encode_bytes_step(&mut self,source:&[u8],cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if self.stage!=Stage::Encode{return Err(refused().into())}if self.input.encode_bytes_step(source,cx)?&&pay(cx,size_of::<Stage>(),false)?{self.stage=Stage::NeedLoan;return Ok(true)}Ok(false)}
  /// 🎫️ The descriptor is issued by the actual driver and remains retained until its exact receipt settles.
  pub fn begin_loan_step(&mut self,loan:GuestRelayGuestSubloan,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
@@ -180,8 +182,8 @@ impl GuestRelayColdController{
      _=>{},
     }
    },
-   Stage::Page=>{if self.failure_fetching(){return Err(refused().into())}let(pointer,length)=self.scalar.as_ref().ok_or_else(refused)?.page_extent().ok_or_else(refused)?;let(offset,expected)=self.frontier.as_ref().unwrap().chunk();if length!=expected{return Err(refused().into())}let total=self.frontier.as_ref().unwrap().output_length();let mut copied=false;if output.prepare(total,cx)?{runtime.with_original_scalar_bytes(instance,pointer,length,cx,|bytes,cx|{copied=output.append_page(offset,bytes,&mut self.page_cursor,cx)?;Ok(())})?}if copied&&pay(cx,size_of::<GuestRelayScalarFlow>()+size_of::<Stage>(),false)?{self.frontier.as_mut().unwrap().copied().map_err(|_|refused())?;self.scalar.take();self.page_cursor=0;self.stage=Stage::NeedLoan}},
-   Stage::NeedLoan if self.action()==ColdJobAction::Complete=>{let length=self.frontier.as_ref().ok_or_else(refused)?.output_length();if output.prepare(length,cx)?&&output.seal(cx)?&&pay(cx,size_of::<Stage>(),false)?{self.stage=Stage::Done}},
+   Stage::Page=>{if self.failure_fetching(){return Err(refused().into())}let(pointer,length)=self.scalar.as_ref().ok_or_else(refused)?.page_extent().ok_or_else(refused)?;let(offset,expected)=self.frontier.as_ref().unwrap().chunk();if length!=expected{return Err(refused().into())}let total=self.frontier.as_ref().unwrap().output_length();if output.holds_intermediate()&&!output.recycle_step(cx)?{return Ok(())}let mut copied=false;if output.prepare(total,cx)?{runtime.with_original_scalar_bytes(instance,pointer,length,cx,|bytes,cx|{copied=output.append_page(offset,bytes,&mut self.page_cursor,cx)?;Ok(())})?}if copied&&pay(cx,size_of::<GuestRelayScalarFlow>()+size_of::<Stage>(),false)?{if self.frontier.as_ref().unwrap().is_progress()&&offset+length==total{output.mark_intermediate()}self.frontier.as_mut().unwrap().copied().map_err(|_|refused())?;self.scalar.take();self.page_cursor=0;self.stage=Stage::NeedLoan}},
+   Stage::NeedLoan if self.action()==ColdJobAction::Complete=>{let length=self.frontier.as_ref().ok_or_else(refused)?.output_length();if output.holds_intermediate()&&!output.recycle_step(cx)?{return Ok(())}if output.prepare(length,cx)?&&output.seal(cx)?&&pay(cx,size_of::<Stage>(),false)?{self.stage=Stage::Done}},
    _=>return Err(refused().into())
   }Ok(())
  }

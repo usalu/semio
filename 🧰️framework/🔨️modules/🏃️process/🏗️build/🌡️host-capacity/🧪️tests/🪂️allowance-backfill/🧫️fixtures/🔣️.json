@@ -1,5 +1,5 @@
 {
- "_comment": "Inputs hand-authored; every expectation is computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript or Rust implementation. 16 GB host, one running grant of 1750 MB without a learned duration: with a spare of 2364 to 3800 MB the head (4096 MB) is reachable by draining yet no later request is spared by the far-head yield (reachable minus the head is below one request): the spare is the room the gate measures (the live queue of 2026-12-09 had 2364 MB spare). Requests are 1549 MB cargo-like commands.",
+ "_comment": "Inputs hand-authored; every expectation is computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript or Rust implementation. 16 GB host, one running grant of 1750 MB without a learned duration: with a spare of 2364 to 3800 MB the head (4096 MB) is reachable by draining yet no later request fits beside it (reachable minus the head is below one request); a spare below 3072 MB makes the head far, so past the batch deadline (300 s) the far-head bypass also lets what fits the room run ahead: the spare is the room the gate measures (the live queue of 2026-12-09 had 2364 MB spare). Requests are 1549 MB cargo-like commands.",
  "policy": {
   "marginBasisPoints": 5000,
   "allowanceMilliseconds": 600000,
@@ -153,7 +153,7 @@
    ]
   },
   {
-   "name": "a learned duration of 401 s exceeds the allowance and waits",
+   "name": "a learned duration of 401 s exceeds the allowance, yet the far head past its batch deadline lets one request run ahead",
    "spareMegabytes": 2364,
    "headWaitedSeconds": 567,
    "headMegabytes": 4096,

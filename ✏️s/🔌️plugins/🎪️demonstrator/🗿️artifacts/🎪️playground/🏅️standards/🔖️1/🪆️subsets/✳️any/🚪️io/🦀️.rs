@@ -292,7 +292,7 @@ pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::
     semio_plugin::ArtifactDeclaration::builder(definition()?)
         .schema(crate::standards::v1::subsets::any::schema::playground_artifact_schema_descriptor())
         .document_codec_bare::<crate::standards::v1::subsets::any::schema::snapshot::PlaygroundSnapshot, crate::standards::v1::subsets::any::schema::mutations::PlaygroundMutation>(PLAYGROUND_DOCUMENT_SCHEMA, PLAYGROUND_DIALECT)
-        .inferences([crate::standards::v1::subsets::any::schema::inferences::playground_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::standards::v1::subsets::any::schema::inferences::PlaygroundInference, _>(crate::standards::v1::subsets::any::schema::inferences::playground_artifact_inference_descriptor())
         .composers(crate::standards::v1::subsets::any::io::io_registry::entries())
         .languages(pilot_languages())
         .try_build()

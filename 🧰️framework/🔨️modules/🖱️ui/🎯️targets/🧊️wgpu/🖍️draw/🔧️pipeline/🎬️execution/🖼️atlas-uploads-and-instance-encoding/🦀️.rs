@@ -186,7 +186,7 @@ impl UiPipelines {
         }
         let Some(mesh) = mesh_store.get_versioned(mesh_key, mesh_version) else { return Ok(false) };
         let (Some(vertex_buffer), Some(index_buffer)) = (&mesh.vertex_buffer, &mesh.index_buffer) else { return Ok(false) };
-        let globals = World3dGlobals::from_pass(pass_owner);
+        let globals = self.world_globals(pass_owner);
         self.resources.world_globals_ring.ensure_slots(device, &self.resources.world_bind_group_layout, 1);
         self.resources.world_globals_ring.write_passes(queue, std::slice::from_ref(&globals));
         let gpu_instance =
@@ -243,7 +243,7 @@ impl UiPipelines {
     ) -> Result<bool, &'static str> {
         let Some(mesh) = mesh_store.get_versioned(mesh_key, mesh_version) else { return Ok(false) };
         let (Some(vertex_buffer), Some(index_buffer)) = (&mesh.vertex_buffer, &mesh.index_buffer) else { return Ok(true) };
-        let globals = World3dGlobals::from_pass(pass_owner);
+        let globals = self.world_globals(pass_owner);
         self.resources.world_globals_ring.ensure_slots(device, &self.resources.world_bind_group_layout, 1);
         self.resources.world_globals_ring.write_passes(queue, std::slice::from_ref(&globals));
         let gpu_instance =

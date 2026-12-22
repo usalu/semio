@@ -1,4 +1,4 @@
-/** 🧹️ The coordinator side sweep of the disk content of the workers: every round reads a rolling window of the manifests (`Cargo.toml`, `Cargo.lock`, `package.json`, `📋️project.json`) of every live worker through the read-only gate verb `read` and answers a file that holds other bytes than the coordinator's with the existing authority republish (`reassert-authority`), only while the coordinator's file is the content of the newest journal event of the path and the worker did not touch its file for `quietMilliseconds`. The journal and the attestation vouch for heads, never for the bytes on a worker's disk (g1-m11, g1-m13, g1-m20 and five more held the 3025 bytes of an older `gateway-tools/Cargo.toml` for two days, `sync` true, every digest equal). Plain `.mjs` so the healer sidecar runs it without a type step. Oracle: `./🧪️tests/🐍️oracle/🐍️.py`.
+/** 🧹️ The coordinator side sweep of the disk content of the workers: every round reads a rolling window of the manifests (`Cargo.toml`, `Cargo.lock`, `package.json`, `📋️project.json`) of every live worker through the read-only gate verb `read` and answers a file that holds other bytes than the coordinator's with the existing authority republish (`reassert-authority`), only while the coordinator's file is the content of the newest journal event of the path, the worker's bytes are the content of an earlier put of the path (an edit the fleet never held is not published yet and is left alone: 2026-12-22, three republishes over an unpublished manifest edit) and the worker did not touch its file for `quietMilliseconds`. The journal and the attestation vouch for heads, never for the bytes on a worker's disk (g1-m11, g1-m13, g1-m20 and five more held the 3025 bytes of an older `gateway-tools/Cargo.toml` for two days, `sync` true, every digest equal). Plain `.mjs` so the healer sidecar runs it without a type step. Oracle: `./🧪️tests/🐍️oracle/🐍️.py`.
  * @see ./🧬️schema/🔣️.json
  * @see ../🩹️held-release/↩️restore/🟨️.mjs
  * @see ../../../🏛️authority/🟨️.mjs
@@ -63,6 +63,7 @@ export function diskSweepVerdictV1(input,policy=diskSweepPolicyV1){
  if(input.worker===null)return "absent";
  if(input.worker===input.coordinator)return "equal";
  if(input.head!==input.coordinator)return "unregistered";
+ if(input.older!==true)return "unproven";
  if(input.ageMilliseconds===null||input.ageMilliseconds<policy.quietMilliseconds)return "recent";
  if(input.attempts>=policy.maximumAttempts)return "exhausted";
  if(input.sinceMilliseconds!==null&&input.sinceMilliseconds<policy.cooldownMilliseconds)return "cooling";
@@ -110,7 +111,7 @@ export async function diskSweepRoundV1(input){
  try{ignoredSet=(input.ignored??(paths=>heldReleaseIgnoredV1(input.worktree,paths)))(window);}catch(error){input.log?.({error:String(error.message??error)});ignoredSet=new Set(window);}
  const coordinator=new Map(window.map(path=>[path,heldReleaseCurrentV1(join(input.worktree,path),policy)]));
  const attemptsOf=path=>(state.attempts[path]??[]).filter(ms=>Number.isSafeInteger(ms)&&nowMs-ms<policy.windowMilliseconds);
- const judge=(path,worker,head)=>{const times=attemptsOf(path);return diskSweepVerdictV1({path,coordinator:coordinator.get(path),head,worker:worker.sha256,ageMilliseconds:Number.isFinite(worker.mtimeMs)?Math.max(0,Math.round(nowMs-worker.mtimeMs)):null,attempts:times.length,sinceMilliseconds:times.length===0?null:nowMs-Math.max(...times),ignored:ignoredSet.has(path)},policy);};
+ const judge=(path,worker,head,older=true)=>{const times=attemptsOf(path);return diskSweepVerdictV1({path,coordinator:coordinator.get(path),head,worker:worker.sha256,ageMilliseconds:Number.isFinite(worker.mtimeMs)?Math.max(0,Math.round(nowMs-worker.mtimeMs)):null,attempts:times.length,sinceMilliseconds:times.length===0?null:nowMs-Math.max(...times),ignored:ignoredSet.has(path),older},policy);};
  const found=[],others=input.roster.filter(entry=>entry.originId!==input.self),turn=Number.isSafeInteger(state.turn)?state.turn:0,order=others.length===0?[]:[...others.slice(turn%others.length),...others.slice(0,turn%others.length)];
  let cut=false,at=0;
  const worker=async()=>{
@@ -132,11 +133,12 @@ export async function diskSweepRoundV1(input){
  found.sort((left,right)=>diskSweepCompareV1(left.path,right.path)||(left.origin<right.origin?-1:1));
  stats.differing=found.length;
  const paths=[...new Set(found.map(item=>item.path))].slice(0,policy.maximumHistoryPaths),history=paths.length===0?new Map():(input.history??heldRestoreHistoryV1)(input.storeRoot,paths);
+ const olderOf=(path,sha256)=>{const rows=history.get(path)??[],newest=rows.reduce((best,row)=>best===undefined||heldReleaseHlcCompareV1(row.hlc,best.hlc)>0?row:best,undefined);return newest!==undefined&&rows.some(row=>row.operation==="put"&&row.sha256===sha256&&heldReleaseHlcCompareV1(row.hlc,newest.hlc)<0);};
  const headOf=path=>{const newest=(history.get(path)??[]).reduce((best,row)=>best===undefined||heldReleaseHlcCompareV1(row.hlc,best.hlc)>0?row:best,undefined);return newest?.operation==="put"&&isSha(newest.sha256)?newest.sha256:null;};
  const waiting=paths.length===0?0:pendingAuthorityRequestsV1(input.worktree),requests=stats.requests,asked=new Set();
  for(const item of found){
   if(!paths.includes(item.path)){stats.deferred++;continue;}
-  const verdict=judge(item.path,item.worker,headOf(item.path));
+  const verdict=judge(item.path,item.worker,headOf(item.path),olderOf(item.path,item.worker.sha256));
   if(verdict!=="republish"){count(verdict);continue;}
   if(asked.has(item.path))continue;
   if(requests.length>=policy.maximumRepublishes||waiting+requests.length>=policy.maximumRepublishPending||input.signal?.aborted){stats.deferred++;continue;}

@@ -767,3 +767,199 @@ fn syncing_the_settled_revision_costs_the_same_for_a_small_and_a_large_model() {
     assert_eq!((costs[0].1, costs[0].2, costs[0].3), (0, 0, true), "{costs:?}");
     assert_eq!((costs[1].1, costs[1].2, costs[1].3), (costs[0].1, costs[0].2, costs[0].3), "the cost does not grow with the model: {costs:?}");
 }
+
+mod demand {
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, Demand, ModelInferenceSession, ModelNode, NodeKind, SnapshotStamp};
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::parse_dsl;
+    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, Opening, Wall};
+    use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::building_elements::ceilings_roofs_openings::OpeningPatch;
+    use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::building_elements::walls_and_curtain_walls::WallPatch;
+    use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::Entry;
+    use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
+    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, Point2};
+    use protocol::Inference;
+    use std::collections::BTreeMap;
+
+    static LAW: std::sync::LazyLock<&str> = std::sync::LazyLock::new(|| super::fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/💡️inferences/🎯️demand/🔣️.json"));
+
+    fn law() -> serde_json::Value {
+        serde_json::from_str(*LAW).expect("the law decodes")
+    }
+
+    fn strings(value: &serde_json::Value) -> Vec<String> {
+        value.as_array().expect("a list").iter().map(|item| item.as_str().expect("a name").to_string()).collect()
+    }
+
+    fn kind(name: &str) -> NodeKind {
+        NodeKind::ALL.into_iter().find(|kind| kind.name() == name).expect("a known kind")
+    }
+
+    fn moved(snapshot: &ModelSnapshot, id: &str, dx: f64, dy: f64) -> ModelDiff {
+        let at = |p: &Point2| Point2 { x: p.x + dx, y: p.y + dy };
+        let axis = match &snapshot.walls[id].axis {
+            Axis::Line { start, end } => Axis::Line { start: at(start), end: at(end) },
+            Axis::Arc { start, end, bulge } => Axis::Arc { start: at(start), end: at(end), bulge: *bulge },
+        };
+        ModelDiff::walls(id, Entry::Patched(WallPatch { axis: Some(axis), ..Default::default() }))
+    }
+
+    fn revision(n: usize) -> SnapshotStamp {
+        let mut bytes = [0; 32];
+        bytes[..8].copy_from_slice(&(n as u64).to_le_bytes());
+        SnapshotStamp(bytes)
+    }
+
+    fn drain(session: &mut ModelInferenceSession, stamp: SnapshotStamp, snapshot: &ModelSnapshot, computed: &mut BTreeMap<&'static str, usize>) {
+        let mut slices = 0;
+        while session.open_progress().is_some() {
+            session.try_toward(Some(stamp), snapshot, &Demand::all(), 7).expect("slices");
+            for (kind, count) in &session.report().computed_by_kind {
+                *computed.entry(*kind).or_insert(0) += count;
+            }
+            slices += 1;
+            assert!(slices < 100_000, "the background run ends");
+        }
+    }
+
+    /// 🎲️ Any sequence of edits, undos, partial demands and interrupted background slices ends at the from-scratch inference, and what was demanded is current at once.
+    #[test]
+    fn any_edit_sequence_under_demand_equals_a_fresh_inference() {
+        let start: ModelSnapshot = semio_framework_pack_json::from_json_str(*super::FULL, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the house decodes");
+        let wall: Wall = start.walls["w-free"].clone();
+        let window: Opening = start.openings["o-win-1"].clone();
+        for seed in 1..=4u64 {
+            let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+            let mut random = |below: usize| {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                (state % below as u64) as usize
+            };
+            let mut snapshot = start.clone();
+            let mut history = vec![snapshot.clone()];
+            let mut added: Vec<String> = Vec::new();
+            let mut session = ModelInferenceSession::new();
+            session.try_sync_at(Some(revision(0)), &snapshot).expect("settles");
+            for step in 1..=30usize {
+                let ids: Vec<String> = snapshot.walls.keys().cloned().collect();
+                let diff = match random(7) {
+                    0 | 1 => Some(moved(&snapshot, &ids[random(ids.len())], (random(5) as f64 - 2.0) * 0.25, (random(5) as f64 - 2.0) * 0.25)),
+                    2 => {
+                        let id = format!("x-{step}");
+                        let (x, y) = (random(8) as f64, random(6) as f64);
+                        added.push(id.clone());
+                        Some(ModelDiff::walls(&id, Entry::Created(Wall { axis: Axis::Line { start: Point2 { x, y }, end: Point2 { x: x + 2.0, y } }, ..wall.clone() })))
+                    }
+                    3 => added.iter().position(|id| snapshot.walls.contains_key(id)).map(|at| ModelDiff::walls(&added.remove(at), Entry::Deleted)),
+                    4 => Some(if snapshot.openings.contains_key("o-win-1") {
+                        ModelDiff::openings("o-win-1", Entry::Patched(OpeningPatch { offset: Some(0.5 + random(8) as f64 * 0.5), ..Default::default() }))
+                    } else {
+                        ModelDiff::openings("o-win-1", Entry::Created(window.clone()))
+                    }),
+                    5 => Some(if snapshot.openings.contains_key("o-win-1") { ModelDiff::openings("o-win-1", Entry::Deleted) } else { ModelDiff::openings("o-win-1", Entry::Created(window.clone())) }),
+                    _ => None,
+                };
+                match diff {
+                    Some(diff) => {
+                        snapshot = protocol::apply_diff_cold(&diff, &snapshot).expect("applies");
+                        session.record(diff);
+                    }
+                    None => snapshot = history[random(history.len())].clone(),
+                }
+                history.push(snapshot.clone());
+                let stamp = revision(step);
+                let demand = match random(3) {
+                    0 => Demand::of(kinds::LAYOUTS | kinds::FRAMES).with(ModelNode::View("v-plan-st-ground".into())),
+                    1 => Demand::of(kinds::SOLIDS),
+                    _ => Demand::of(kinds::SCHEDULES),
+                };
+                assert!(session.try_toward(Some(stamp), &snapshot, &demand, usize::MAX).expect("demands"), "seed {seed} step {step}");
+                let fresh = ModelInference::infer(&snapshot).expect("infers");
+                if demand.kinds & kinds::LAYOUTS != 0 {
+                    assert_eq!(session.inference().wall_layout, fresh.wall_layout, "seed {seed} step {step}");
+                    assert_eq!(session.inference().opening_frames, fresh.opening_frames, "seed {seed} step {step}");
+                    assert_eq!(session.inference().view_linework.get("v-plan-st-ground"), fresh.view_linework.get("v-plan-st-ground"), "seed {seed} step {step}");
+                } else if demand.kinds & kinds::SOLIDS != 0 {
+                    assert_eq!(session.inference().element_solids, fresh.element_solids, "seed {seed} step {step}");
+                } else {
+                    assert_eq!(session.inference().schedules, fresh.schedules, "seed {seed} step {step}");
+                }
+                match random(4) {
+                    0 => {
+                        drain(&mut session, stamp, &snapshot, &mut BTreeMap::new());
+                        assert_eq!(session.inference(), &fresh, "seed {seed} step {step}");
+                    }
+                    1 => {
+                        session.try_toward(Some(stamp), &snapshot, &Demand::all(), 1 + random(20)).expect("an interrupted slice");
+                    }
+                    2 => {
+                        session.try_sync_at(Some(stamp), &snapshot).expect("a full run");
+                        assert_eq!(session.inference(), &fresh, "seed {seed} step {step}");
+                    }
+                    _ => {}
+                }
+            }
+            drain(&mut session, revision(30), &snapshot, &mut BTreeMap::new());
+            assert_eq!(session.inference(), &ModelInference::infer(&snapshot).expect("infers"), "seed {seed}");
+        }
+    }
+
+    /// 📤️ Whoever writes a file or checks the model reads through a full run, which misses no kind a partial demand left out.
+    #[test]
+    fn a_full_read_after_a_partial_demand_misses_no_kind() {
+        let house = parse_dsl(semio_s_artifact_bim_model_examples::examples::house::PRIMARY_TEXT).expect("the house parses");
+        let diff = moved(&house, "w-g-cross", 0.0, 0.05);
+        let after = protocol::apply_diff_cold(&diff, &house).expect("applies");
+        let fresh = ModelInference::infer(&after).expect("infers");
+        for refresh in [false, true] {
+            let mut session = ModelInferenceSession::new();
+            session.try_sync_at(Some(revision(0)), &house).expect("settles");
+            session.record(diff.clone());
+            session.try_toward(Some(revision(1)), &after, &Demand::of(kinds::LAYOUTS), usize::MAX).expect("demands");
+            assert!(session.open_progress().is_some() && session.inference() != &fresh, "the rest is still open");
+            let full = if refresh { session.try_refresh(&after) } else { session.try_sync(&after) };
+            assert_eq!(full.expect("reads everything"), &fresh);
+            assert!(session.open_progress().is_none());
+        }
+    }
+
+    /// 🧮️ One dragged wall of the example house: the plan window computes at most the walls within two touches and what hangs on them; the background run computes the rest once.
+    #[test]
+    fn one_wall_edit_on_the_house_computes_the_neighbourhood_first_and_nothing_twice() {
+        let law = law();
+        let house = parse_dsl(semio_s_artifact_bim_model_examples::examples::house::PRIMARY_TEXT).expect("the house parses");
+        let id = law["edit"]["wall"].as_str().expect("a wall");
+        let (dx, dy) = (law["edit"]["shift"][0].as_f64().expect("x"), law["edit"]["shift"][1].as_f64().expect("y"));
+        let diff = moved(&house, id, dx, dy);
+        let after = protocol::apply_diff_cold(&diff, &house).expect("applies");
+        let walls = strings(&law["edit"]["reach"]);
+        let hosted = house.openings.values().filter(|opening| walls.contains(&opening.host)).count();
+        let kinds_mask = strings(&law["plan"]["kinds"]).iter().fold(0, |mask, name| mask | kind(name).bit());
+        let demand = Demand::of(kinds_mask).with(ModelNode::View(law["plan"]["view"].as_str().expect("a view").into()));
+        for (name, required) in law["plan"]["requires"].as_object().expect("requirements") {
+            let listed = kind(name).requires().iter().map(|kind| kind.name().to_string()).filter(|required_name| law["plan"]["requires"].get(required_name).is_some()).collect::<Vec<_>>();
+            assert_eq!(listed, strings(required), "{name}");
+        }
+        let mut twin = ModelInferenceSession::new();
+        twin.try_sync_at(Some(revision(0)), &house).expect("settles");
+        twin.try_update(&after, &diff).expect("updates");
+        let whole = twin.report().computed_by_kind.clone();
+        let mut session = ModelInferenceSession::new();
+        session.try_sync_at(Some(revision(0)), &house).expect("settles");
+        session.record(diff);
+        assert!(session.try_toward(Some(revision(1)), &after, &demand, usize::MAX).expect("demands"));
+        let mut computed = session.report().computed_by_kind.clone();
+        for name in strings(&law["plan"]["untouched"]) {
+            assert_eq!(computed.get(kind(&name).name()), None, "{name}: {computed:?}");
+        }
+        assert!(computed.get("wall-layout").copied().unwrap_or(0) <= walls.len(), "{computed:?}");
+        assert!(computed.get("opening-frame").copied().unwrap_or(0) <= hosted, "{computed:?}");
+        assert!(computed.get("view").copied().unwrap_or(0) <= 1, "{computed:?}");
+        assert!(session.open_progress().is_some());
+        drain(&mut session, revision(1), &after, &mut computed);
+        assert_eq!(computed, whole, "the demanded run and its slices compute exactly what one full update computes");
+        assert_eq!(session.inference(), twin.inference());
+        assert_eq!(session.inference(), &ModelInference::infer(&after).expect("infers"));
+    }
+}

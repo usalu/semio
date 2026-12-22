@@ -130,10 +130,30 @@
         }
       }
     },
+    "RuntimeBackingShortfall": {
+      "type": "object", "additionalProperties": false,
+      "required": ["homeDevice", "hostBytes", "neededBytes", "mounts", "stageActive", "effectsStarted"],
+      "properties": {
+        "homeDevice": { "type": "string", "minLength": 1 }, "hostBytes": { "type": "number", "minimum": 0 }, "neededBytes": { "type": "number", "exclusiveMinimum": 0 },
+        "stageActive": { "type": "boolean" }, "effectsStarted": { "type": "boolean" },
+        "mounts": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["device", "available"], "properties": { "device": { "type": "string", "minLength": 1 }, "available": { "type": "number", "minimum": 0 } } } }
+      }
+    },
+    "BackingShortfall": {
+      "type": "object", "additionalProperties": false,
+      "required": ["homeDevice", "hostBytes", "neededBytes", "mounts"],
+      "properties": {
+        "homeDevice": { "type": "string", "minLength": 1 },
+        "hostBytes": { "type": "number", "minimum": 0 },
+        "neededBytes": { "type": "number", "exclusiveMinimum": 0 },
+        "mounts": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["device", "available"], "properties": { "device": { "type": "string", "minLength": 1 }, "available": { "type": "number", "minimum": 0 } } } }
+      }
+    },
     "Policy": {
       "const": {
         "version": 1,
         "pollMilliseconds": 5000,
+        "backingWaitMilliseconds": 900000,
         "progressMilliseconds": 60000,
         "ledgerFile": "storage-growth.jsonl",
         "ledgerMinimumRows": 2,
@@ -373,6 +393,39 @@
         "expectedBytes": {
           "type": "integer",
           "minimum": 0
+        }
+      }
+    },
+    "RetainedRunFixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["headroomMiB", "reserveMiB", "context", "groups", "cases"],
+      "properties": {
+        "headroomMiB": { "type": "integer", "minimum": 0 },
+        "reserveMiB": { "type": "integer", "minimum": 0 },
+        "context": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["lane", "source", "toolchain"],
+          "properties": { "lane": { "type": "string", "minLength": 1 }, "source": { "type": "string", "minLength": 1 }, "toolchain": { "type": "string", "minLength": 1 } }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "units", "unitKiB", "earlier", "run"],
+            "properties": { "name": { "type": "string", "minLength": 1 }, "units": { "type": "integer", "minimum": 1 }, "unitKiB": { "type": "integer", "minimum": 1 }, "earlier": { "type": "boolean" }, "run": { "enum": ["none", "restored", "compiled"] } }
+          }
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "fate", "neededMiB", "admitted"],
+            "properties": { "name": { "type": "string", "minLength": 1 }, "fate": { "enum": ["kept", "removed", "failed", "superseded", "restored-twice"] }, "neededMiB": { "type": "integer", "minimum": 0 }, "admitted": { "type": "boolean" } }
+          }
         }
       }
     },

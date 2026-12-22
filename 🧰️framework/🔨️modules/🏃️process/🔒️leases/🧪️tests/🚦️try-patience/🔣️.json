@@ -1,0 +1,48 @@
+{
+ "gatePatienceMilliseconds": 1000,
+ "resource": "native-fixed-image:/x/p-0",
+ "cases": [
+  {
+   "name": "a free image is taken although the gate is busy for a moment",
+   "held": null,
+   "requested": "shared",
+   "gateBusyMilliseconds": 200,
+   "outcome": "acquired"
+  },
+  {
+   "name": "a shared holder admits a second shared try behind a busy gate",
+   "held": "shared",
+   "requested": "shared",
+   "gateBusyMilliseconds": 200,
+   "outcome": "acquired"
+  },
+  {
+   "name": "an exclusive holder refuses a shared try at once",
+   "held": "exclusive",
+   "requested": "shared",
+   "gateBusyMilliseconds": 0,
+   "outcome": "held"
+  },
+  {
+   "name": "a shared holder refuses an exclusive try at once",
+   "held": "shared",
+   "requested": "exclusive",
+   "gateBusyMilliseconds": 0,
+   "outcome": "held"
+  },
+  {
+   "name": "an exclusive holder still refuses once a busy gate opens",
+   "held": "exclusive",
+   "requested": "shared",
+   "gateBusyMilliseconds": 200,
+   "outcome": "held"
+  },
+  {
+   "name": "a gate that stays busy refuses after the patience",
+   "held": null,
+   "requested": "shared",
+   "gateBusyMilliseconds": null,
+   "outcome": "gate"
+  }
+ ]
+}

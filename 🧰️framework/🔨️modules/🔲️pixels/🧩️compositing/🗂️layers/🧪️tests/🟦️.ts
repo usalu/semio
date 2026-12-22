@@ -3,6 +3,7 @@ import {expect,test,spyOn} from "bun:test";
 import Ajv from "ajv";
 import sharp from "sharp";
 import fixture from "./🧫️fixtures/🔣️.json";
+import bands from "./🧫️fixtures/🎞️bands.json";
 import schema from "../🧬️schema/🔣️.json";
 import {CompositeJob} from "../../🟦️.ts";
 import {RasterStackJob,type RasterStackLayer} from "../🟦️.ts";
@@ -88,5 +89,25 @@ test("raster stack waits for actual compositor retirement before publication",()
     const source={layers:admitted(row.layers),images:images()},before=structuredClone(source),job=new RasterStackJob(source),state=job as any;let closed:any=null,work=0,adopted=0;
     const spy=spyOn(CompositeJob.prototype,"intoRetirement").mockImplementation(function(this:CompositeJob){adopted++;closed=original.call(this);expect(closed.output).not.toBeNull();const advance=closed.job.advance.bind(closed.job);closed.job.advance=(unit:number)=>{expect(unit).toBe(1);expect(state.composite).toBeNull();expect(state.output).toBe(closed.output);expect(()=>job.result()).toThrow();const p=advance(unit);expect(p.work-work).toBe(1);work=p.work;return p;};return closed;});
     try{let done=false;for(let at=0;at<10000;at++){const p=job.advance(grant);if(p.done){done=true;break;}}expect(done).toBe(true);expect(adopted).toBe(1);expect(work).toBeGreaterThanOrEqual(5);expect(closed.job.terminalIsEmpty()).toBe(true);expect(state.compositeRetirement).toBeNull();expect(job.result().image).toBe(closed.output);expect(source).toEqual(before);}finally{spy.mockRestore();}
+  }
+});
+
+test("the odd-sized band canvas matches libvips at every probe",async()=>{
+  const {width,height,layers,probes}=bands;
+  const solid=(row:typeof layers[number])=>Uint8Array.from(Array.from({length:row.width*row.height},()=>row.rgba).flat());
+  const reference=await sharp({create:{width,height,channels:4,background:{r:0,g:0,b:0,alpha:0}}})
+    .composite(layers.map(row=>({input:Buffer.from(solid(row)),raw:{width:row.width,height:row.height,channels:4 as const},left:row.left,top:row.top})))
+    .raw().toBuffer();
+  const job=new RasterStackJob({
+    images:Object.fromEntries(layers.map(row=>[row.key,{width:row.width,height:row.height,pixels:solid(row)}])),
+    layers:layers.map(row=>({id:row.key,visible:true,opacity:1,blendMode:"normal",transform:{x:row.left+row.width/2-width/2,y:row.top+row.height/2-height/2,a:1,b:0,c:0,d:1},mask:null,kind:"pixel",imageKey:row.key,width:null,height:null})) as RasterStackLayer[],
+  });
+  while(!job.advance(65536).done){}
+  const {image}=job.result();
+  expect([image.width,image.height]).toEqual([width,height]);
+  for(const probe of probes){
+    const at=(probe.y*width+probe.x)*4;
+    expect([...image.pixels.subarray(at,at+4)]).toEqual(probe.rgba);
+    probe.rgba.forEach((value,channel)=>expect(Math.abs(reference[at+channel]!-value)).toBeLessThanOrEqual(1));
   }
 });

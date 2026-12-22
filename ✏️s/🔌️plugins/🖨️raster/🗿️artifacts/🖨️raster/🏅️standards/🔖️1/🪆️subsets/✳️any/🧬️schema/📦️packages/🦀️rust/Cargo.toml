@@ -33,6 +33,7 @@ semio-framework-value = { workspace = true }
 semio-framework-value-native-owned = { workspace = true }
 semio-framework-value-native-owned-try-map = { workspace = true }
 semio-framework-value-derive = { workspace = true }
+semio-s-artifact-raster-raster-selection = { workspace = true }
 semio-s-artifact-stdio-semio-image = { workspace = true }
 semio-framework-pack = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 

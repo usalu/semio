@@ -63,7 +63,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(semio_s_artifact_stdio_step_base::standards::v_ap214::subsets::base::schema::step_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([semio_s_artifact_stdio_step_inferences::standards::v_ap214::subsets::base::schema::inferences::step_artifact_inference_descriptor()])
+        .snapshot_inference::<semio_s_artifact_stdio_step_inferences::standards::v_ap214::subsets::base::schema::inferences::StepInference, _>(semio_s_artifact_stdio_step_inferences::standards::v_ap214::subsets::base::schema::inferences::step_artifact_inference_descriptor())
         .composers(io_registry::composers())
         .subset_validators(step_subset_validators())
         .languages(pilot_languages())

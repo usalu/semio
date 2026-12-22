@@ -6,7 +6,7 @@ import{affectedFilesOfSnapshotV1,missingExportRowsOfSnapshotV1,schemaRowsOfSnaps
 import onDemand from "./on-demand.json" with {type:"json"};
 import policy from"../../🔣️.json"with{type:"json"};
 
-const encode=(path:string,text:string)=>({path,base64:Buffer.from(text).toString("base64")});
+const encode=(path:string,text:string)=>({path,bytes:()=>Buffer.from(text)});
 const files=(rows:Record<string,string>)=>Object.entries(rows).map(([path,text])=>encode(path,text));
 
 function oracle(rows:Record<string,string>):string[]{
@@ -77,5 +77,5 @@ test("checking only the files that changed and their importers finds exactly the
 });
 
 test("only checked importers and referenced export tables are decoded",()=>{
- for(const row of onDemand){const present=Object.fromEntries(Object.entries(row.files).filter((entry):entry is [string,string]=>entry[1]!==undefined));const reads:Record<string,number>=Object.fromEntries(Object.keys(present).map(path=>[path,0]));const input=Object.entries(present).map(([path,text])=>({path,get base64(){reads[path]++;return Buffer.from(text).toString("base64");}}));const got=missingExportRowsOfSnapshotV1(input,policy as never,row.checked.map(path=>({path}))).map(value=>value.path+" "+/\{name\}|`([^`]+)`/u.exec(value.message)?.[1]).sort();expect(got,row.name).toEqual(oracle(present));expect<unknown>(reads,row.name).toEqual(row.reads);}
+ for(const row of onDemand){const present=Object.fromEntries(Object.entries(row.files).filter((entry):entry is [string,string]=>entry[1]!==undefined));const reads:Record<string,number>=Object.fromEntries(Object.keys(present).map(path=>[path,0]));const input=Object.entries(present).map(([path,text])=>({path,bytes:()=>{reads[path]++;return Buffer.from(text);}}));const got=missingExportRowsOfSnapshotV1(input,policy as never,row.checked.map(path=>({path}))).map(value=>value.path+" "+/\{name\}|`([^`]+)`/u.exec(value.message)?.[1]).sort();expect(got,row.name).toEqual(oracle(present));expect<unknown>(reads,row.name).toEqual(row.reads);}
 });

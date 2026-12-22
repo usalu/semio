@@ -87,7 +87,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(schema::dxf_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([schema::inferences::dxf_artifact_inference_descriptor()])
+        .snapshot_inference::<schema::inferences::DxfInference, _>(schema::inferences::dxf_artifact_inference_descriptor())
         .composers(engine::io_registry::entries())
         .languages(pilot_languages())
         .document_codec_bare::<DxfSnapshot, DxfMutation>(STDIO_DXF_DOCUMENT_SCHEMA, semio_framework_artifact_reference::Dialect { artifact_kind: "s.stdio.dxf", standard: semio_framework_artifact_reference::StandardId("r12"), subset: semio_framework_artifact_reference::SubsetId("*") })

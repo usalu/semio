@@ -117,6 +117,10 @@ impl<T: Topology + Clone> WfcJob<T> {
             attempt_backtracks: 0,
             restarting: false,
             failure: None,
+            scoped: false,
+            scope: Vec::new(),
+            scope_marks: Vec::new(),
+            scope_open: 0,
         };
         Self { operation, model, topology, config, initial_domains, fixed, state, checkpoint_build: None, final_checkpoint: None, commit_build: None, completed_commit: None, preview_units: 0, last_preview_ms: None, publication: None, publish_intermediate: true, closing: false, visible: Vec::new() }
     }
@@ -125,6 +129,69 @@ impl<T: Topology + Clone> WfcJob<T> {
     pub fn with_terminal_publications(mut self) -> Self {
         self.publish_intermediate = false;
         self
+    }
+
+    /// 🎯️ Observes only these nodes and completes once all of them are decided, propagation is quiescent and no domain is empty. `Some(vec![])` only propagates, `None` solves everything. Ids outside the topology are ignored. Set it before the first step; a restored job carries the scope of its checkpoint.
+    pub fn with_scope(mut self, scope: Option<Vec<NodeId>>) -> Self {
+        let node_count = self.state.topology_nodes;
+        let scope = scope.map(|mut nodes| {
+            nodes.retain(|node| node.index() < node_count);
+            nodes.sort_unstable();
+            nodes.dedup();
+            nodes
+        });
+        if self.state.stage != WfcStage::InitializeDomains || self.state.init_node != 0 {
+            assert!(self.scope() == scope.as_deref(), "the scope of a started WFC job cannot change");
+            return self;
+        }
+        match scope {
+            Some(nodes) => self.state.assign_scope(nodes),
+            None => {
+                self.state.scoped = false;
+                self.state.scope = Vec::new();
+                self.state.scope_marks = Vec::new();
+                self.state.scope_open = 0;
+            }
+        }
+        self
+    }
+
+    /// 🎯️ The observed nodes in ascending order, `None` for an unscoped job.
+    pub fn scope(&self) -> Option<&[NodeId]> {
+        self.state.scoped.then_some(self.state.scope.as_slice())
+    }
+
+    /// 🔢️ Remaining candidates per node; shorter than the topology while domains are still initializing.
+    pub fn domain_counts(&self) -> &[u32] {
+        &self.state.domain_counts
+    }
+
+    /// 🎭️ The candidates of one node, `None` outside the topology or before the node is initialized.
+    pub fn domain(&self, node: NodeId) -> Option<&PatternSet> {
+        self.state.domains.get(node.index())
+    }
+
+    /// 🌡️ Weighted Shannon entropy of one node in nats: `0` once decided, `None` for an empty or uninitialized domain.
+    pub fn entropy(&self, node: NodeId) -> Option<f64> {
+        let index = node.index();
+        match *self.state.domain_counts.get(index)? {
+            0 => None,
+            1 => Some(0.0),
+            _ => Some(heuristics::shannon_entropy(self.state.domain_weight_sums[index], self.state.domain_weighted_log_sums[index]).max(0.0)),
+        }
+    }
+
+    /// 🌊️ The cells the search is touching, without cloning.
+    pub fn activity(&self) -> WfcActivity<'_> {
+        WfcActivity { active: self.state.active_slot, wave: &self.state.propagation_wave, contradiction: self.state.contradiction, backtrack: &self.state.backtrack_path }
+    }
+
+    /// 🧩️ One entry per node: the pattern of every decided node, `None` for open ones; all `None` after a failed run. It is the result of a scoped run once the job reports [`SearchPulse::Solved`].
+    pub fn partial_assignment(&self) -> Vec<Option<u32>> {
+        let failed = self.failure().is_some();
+        (0..self.state.topology_nodes)
+            .map(|index| (!failed && self.state.domain_counts.get(index) == Some(&1)).then(|| self.state.domains[index].first_set().map(PatternId::get)).flatten())
+            .collect()
     }
 
     pub fn from_checkpoint(operation: Operation, model: CompiledModel, topology: T, config: WfcJobConfig, initial_domains: Option<Vec<PatternSet>>, fixed: Vec<(NodeId, PatternId)>, bytes: &[u8], now_us:fn()->Option<u64>, site:HeadlessSite) -> Result<Self, HeadlessFailure<WfcRestore<T>,Self>>
@@ -215,7 +282,7 @@ impl<T: Topology + Clone> WfcJob<T> {
     }
 
     pub fn commit(&self) -> Option<WfcCommit> {
-        (self.state.stage == WfcStage::Complete && self.terminal_pulse() == SearchPulse::Solved).then(|| WfcCommit {
+        (self.state.stage == WfcStage::Complete && self.terminal_pulse() == SearchPulse::Solved && self.state.singleton_count == self.state.domains.len()).then(|| WfcCommit {
             assignment: self.state.domains.iter().map(|domain| domain.first_set().expect("complete WFC domain").get()).collect(),
             observations: self.state.observations,
             compatibility_edges: self.state.compatibility_edges,
@@ -281,7 +348,7 @@ impl<T: Topology + Clone> WfcJob<T> {
     }
 
     fn terminal_pulse(&self) -> SearchPulse {
-        if self.state.contradiction.is_some() || self.state.empty_count > 0 || self.state.singleton_count != self.state.domains.len() {
+        if self.state.contradiction.is_some() || self.state.empty_count > 0 || !self.state.goal_reached() {
             SearchPulse::Unsatisfiable
         } else {
             SearchPulse::Solved

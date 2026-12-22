@@ -18,6 +18,7 @@ describe("Shell document opening", () => {
     const opening = runDocumentOpeningAttemptV1({
       deadlineMs: 1000,
       current: () => true,
+      superseded: () => false,
       socket: async () => { observed.push("socket"); },
       attach: async () => { observed.push("attach"); attaching(); await ready; },
       commit: () => { observed.push("commit"); },
@@ -204,16 +205,17 @@ describe("Shell document opening", () => {
         let route: string | null = "opening-a";
         const work = runDocumentOpeningAttemptV1({
           current: () => mounted === "opening-a",
+          superseded: () => mounted !== "opening-a",
           socket: async () => {
             sequence.push("socket");
-            if (row.fail === "socket") throw new Error("socket rejected");
+            if (row.fail === "socket") { if (row.replace === "socket") mounted = route = "opening-b"; throw new Error("socket rejected"); }
             if (row.fail === "deadline") await new Promise(() => {});
             if (row.replace === "socket") mounted = route = "opening-b";
           },
           attach: async () => {
             sequence.push("attach");
             if (row.fail === "ready") await new Promise(() => {});
-            if (row.fail === "attach") throw new Error("attach rejected");
+            if (row.fail === "attach") { if (row.replace === "attach") mounted = route = "opening-b"; throw new Error("attach rejected"); }
             if (row.replace === "attach") mounted = route = "opening-b";
           },
           commit: () => { sequence.push("commit"); },
@@ -236,6 +238,7 @@ describe("Shell document opening", () => {
       const sequence: string[] = [];
       await expect(runDocumentOpeningAttemptV1({
         current: () => row.attached,
+        superseded: () => false,
         socket: async () => { sequence.push("socket"); },
         attach: async () => { sequence.push("attach"); throw new Error("attach rejected"); },
         commit: () => {},

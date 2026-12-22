@@ -15,6 +15,16 @@ pub fn is_scene_resource_lane_key(key: &str) -> bool {
     (key.starts_with(semio_ui_scene::WORLD3D_SCENE_LANE_KEY_PREFIX) || key.starts_with(semio_ui_scene::CANVAS2D_SCENE_LANE_KEY_PREFIX) || key == semio_ui_scene::ICON_RENDER_REQUEST_LANE_KEY) && semio_ui_scene::SceneResourceLane::from_body_key(key).is_some()
 }
 
+/// 🗝️ Resolves a lane name to its canonical body key within the surface's own lane family.
+pub fn declared_scene_lane_key(kind: ui_contract::SurfaceKind, name: &str) -> Option<&'static str> {
+    let kind = resource_kind(kind)?;
+    (0..).map_while(|index| kind.lane(index)).find(|lane| lane.name() == name).map(semio_ui_scene::SceneResourceLane::body_key)
+}
+
+fn resource_kind(kind: ui_contract::SurfaceKind) -> Option<semio_ui_scene::SceneResourceKind> {
+    match kind { ui_contract::SurfaceKind::World3d => Some(semio_ui_scene::SceneResourceKind::World3d), ui_contract::SurfaceKind::Canvas2d => Some(semio_ui_scene::SceneResourceKind::Canvas2d), ui_contract::SurfaceKind::IconRender => Some(semio_ui_scene::SceneResourceKind::IconRender), _ => None }
+}
+
 /// 🪪️ A resource carrier is valid only for its concrete surface family.
 pub fn scene_lane_matches_surface(key: &str, kind: ui_contract::SurfaceKind) -> bool {
     matches!((semio_ui_scene::SceneResourceLane::from_body_key(key), kind), (Some(semio_ui_scene::SceneResourceLane::World3d(_)), ui_contract::SurfaceKind::World3d) | (Some(semio_ui_scene::SceneResourceLane::Canvas2d(_)), ui_contract::SurfaceKind::Canvas2d) | (Some(semio_ui_scene::SceneResourceLane::IconRenderRequest), ui_contract::SurfaceKind::IconRender))
@@ -60,6 +70,10 @@ impl SceneResourceDriver {
             SceneResourcePhase::FindSurface => "find-surface", SceneResourcePhase::SelectLane => "select-lane", SceneResourcePhase::Manifest => "manifest", SceneResourcePhase::Segment => "segment", SceneResourcePhase::Store => "store", SceneResourcePhase::CloseManifest => "close-manifest", SceneResourcePhase::Restart => "restart-page", SceneResourcePhase::Handoff => "handoff", SceneResourcePhase::CloseDisplaced => "close-displaced", SceneResourcePhase::Reset => "reset", SceneResourcePhase::Discard => "discard", SceneResourcePhase::Done => "done",
         }
     }
+    /// 🏁️ Records a fully scanned candidate without scene resources as ready for its exact document revision.
+    pub fn complete_inline_discovery(&mut self, generation: u64, revision: ui_contract::UiRevision) { *self = Self { phase: SceneResourcePhase::Done, ready_generation: Some(generation), ready_revision: Some(revision), ..Self::default() }; }
+    /// 🚦️ Whether every declared lane was handed off for exactly this document revision.
+    pub fn publication_ready(&self, generation: u64, revision: ui_contract::UiRevision) -> bool { self.phase == SceneResourcePhase::Done && self.ready_generation == Some(generation) && self.ready_revision == Some(revision) }
     pub fn begin_discard(&mut self) { self.phase = SceneResourcePhase::Discard; self.restart_after_discard = false; }
     pub fn candidate_reconciled(&mut self) { if matches!(self.phase, SceneResourcePhase::Handoff | SceneResourcePhase::CloseDisplaced) { self.phase = SceneResourcePhase::Reset; } }
     pub fn select_surface(&mut self, surface: ui_contract::UiNodeId) -> bool {
@@ -93,8 +107,7 @@ impl WindowSceneResourceParts<'_> {
     fn selected_lane(&self, index: usize) -> Option<semio_ui_scene::SceneResourceLane> {
         let record = self.tree.document()?.record(self.driver.surface?)?;
         let ui_contract::Component::Surface(props) = &record.component else { return None };
-        let kind = match props.kind { ui_contract::SurfaceKind::World3d => semio_ui_scene::SceneResourceKind::World3d, ui_contract::SurfaceKind::Canvas2d => semio_ui_scene::SceneResourceKind::Canvas2d, ui_contract::SurfaceKind::IconRender => semio_ui_scene::SceneResourceKind::IconRender, _ => return None };
-        kind.lane(index)
+        resource_kind(props.kind)?.lane(index)
     }
 
     /// 🩺️ Borrows only fixed-size identity and progress metadata for a diagnostic observer.

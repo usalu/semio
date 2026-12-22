@@ -1,0 +1,280 @@
+{
+  "note": "📢️ Raster refusal coverage: internal refusals are told the one internalNotice; notFault identifiers are UI ids, stage names and schema ids; every other raster refusal identifier needs a declared notice. limits tie a notice's number to the constant that enforces it.",
+  "internalNotice": "raster.internal.invariant",
+  "internalPrefixes": [
+    "raster-store.",
+    "raster-map."
+  ],
+  "internal": [
+    "raster-recenter-requires-retained-work",
+    "raster-select-pixels-requires-retained-work",
+    "raster-selection-job-missing",
+    "raster-selection-merge-requires-retained-work",
+    "raster-selection-original-command-required",
+    "raster-selection-previous-span-missing",
+    "raster-selection-publication-reservation-failed",
+    "raster-selection-request-missing",
+    "raster-selection-result-incomplete",
+    "raster-selection-result-missing",
+    "raster-selection-route-mismatch",
+    "raster-selection-work-closed",
+    "raster-view-action-unknown",
+    "raster-view-command-invalid",
+    "raster-window-camera-requires-retained-work",
+    "raster-window-viewport-requires-retained-work",
+    "raster.asset-owner-unavailable",
+    "raster.bake-close-intent",
+    "raster.bake-command-invalid",
+    "raster.bake-destination-content-conflict",
+    "raster.bake-destination-grant-changed",
+    "raster.bake-destination-owner",
+    "raster.bake-hash-grant-changed",
+    "raster.bake-layer-allocation",
+    "raster.bake-owned-field-budget",
+    "raster.bake-owner-transferred",
+    "raster.bake-phase",
+    "raster.bake-work-inactive",
+    "raster.composite-close-intent",
+    "raster.composite-output-unavailable",
+    "raster.composite-work-grant",
+    "raster.composite-work-inactive",
+    "raster.composite-work-phase",
+    "raster.composite-work-transferred",
+    "raster.export-allocation-marker-occupied",
+    "raster.export-close-intent-required",
+    "raster.export-command-mismatch",
+    "raster.export-inactive",
+    "raster.export-job-required",
+    "raster.export-operation-authority-invalid",
+    "raster.export-page-allocation-refused",
+    "raster.export-page-limit",
+    "raster.export-page-unavailable",
+    "raster.export-phase",
+    "raster.export-snapshot-missing",
+    "raster.flatten-requires-retained-work",
+    "raster.import.requires-retained-work",
+    "raster.mask-action-fields",
+    "raster.mask-command-invalid",
+    "raster.mask-destination-conflict",
+    "raster.mask-destination-unavailable",
+    "raster.mask-frame-reservation",
+    "raster.mask-hash-incomplete",
+    "raster.mask-header-overflow",
+    "raster.mask-intent-invalid",
+    "raster.mask-layer-walk-invalid",
+    "raster.mask-output-already-taken",
+    "raster.mask-output-missing",
+    "raster.mask-owner-failed",
+    "raster.mask-owner-missing",
+    "raster.mask-owner-unavailable",
+    "raster.mask-pixel-reservation",
+    "raster.mask-prior-field-limit",
+    "raster.mask-prior-missing",
+    "raster.mask-requires-retained-work",
+    "raster.mask-resource-receipt",
+    "raster.mask-result-missing",
+    "raster.mask-row-invalid",
+    "raster.mask-row-reservation",
+    "raster.mask-schema-reservation",
+    "raster.mask-span-missing",
+    "raster.mask-work-complete",
+    "raster.mask-work-mismatch",
+    "raster.merge-requires-retained-work",
+    "raster.stack-close-intent",
+    "raster.stack-copy-budget",
+    "raster.stack-group-slot",
+    "raster.stack-output-path-changed",
+    "raster.stack-output-unavailable",
+    "raster.stack-owned-field-budget",
+    "raster.stack-pixel-key-slot",
+    "raster.stack-preparation-inactive",
+    "raster.stack-preparation-phase",
+    "raster.stack-preparation-transferred"
+  ],
+  "notFault": [
+    "raster-catalogue.adjustment",
+    "raster-catalogue.group",
+    "raster-catalogue.layer-kinds",
+    "raster-catalogue.pixel",
+    "raster-clipboard-clear",
+    "raster-clipboard-crop",
+    "raster-clipboard-fragment",
+    "raster-clipboard-layer",
+    "raster-clipboard-png",
+    "raster-clipboard-publish",
+    "raster-envelope.conflict-retirement-work",
+    "raster-envelope.fresh-conflict-not-admitted",
+    "raster-import-decode",
+    "raster-import-publish",
+    "raster-mask-value",
+    "raster-paint-target",
+    "raster-paste-decode",
+    "raster-paste-layer",
+    "raster-paste-publish",
+    "raster-play-layers",
+    "raster-play-masks",
+    "raster-selection-merge",
+    "raster-selection-radius",
+    "raster-tool-options-brush",
+    "raster-tool-options-fill",
+    "raster-tool-options-selection",
+    "raster-tool-options-target",
+    "raster-view-navigator",
+    "raster-view-window-zoom",
+    "raster-window-zoom",
+    "raster.composite-window.config",
+    "raster.document.diff",
+    "raster.layers.with-progress",
+    "raster.panel.masks",
+    "raster.play.catalogue",
+    "raster.play.composite",
+    "raster.play.layers",
+    "raster.play.masks",
+    "raster.play.navigator",
+    "raster.play.properties",
+    "raster.raster.download-png.v1",
+    "raster.raster.media-export.v1",
+    "raster.tool-command.v1",
+    "raster.view.navigator",
+    "raster.viewer-navigation.v1"
+  ],
+  "internalSentences": [
+    "selection intent requires original owned action arguments",
+    "Layer selection requires an identity"
+  ],
+  "traces": [
+    {
+      "id": "locked layer, German",
+      "fault": {
+        "code": "app.message",
+        "message": "raster-layer-locked"
+      },
+      "locale": "de",
+      "expected": {
+        "code": "raster.layer.locked",
+        "text": "Die Ebene oder eine umgebende Gruppe ist gesperrt. Entsperren und erneut versuchen."
+      }
+    },
+    {
+      "id": "nothing to export from a worker",
+      "fault": {
+        "code": "interactive-job.worker-continuation",
+        "message": "InvalidValue: raster.export-no-visible-pixels"
+      },
+      "locale": "en",
+      "expected": {
+        "code": "raster.export.no-visible-pixels",
+        "text": "There is nothing to export. Show at least one layer with pixels."
+      }
+    },
+    {
+      "id": "64 image cap",
+      "fault": {
+        "code": "mutation.apply.capacity",
+        "message": "The asset pool already holds 64 images."
+      },
+      "locale": "de",
+      "expected": {
+        "code": "mutation.apply.capacity",
+        "text": "Das Bild enthält bereits 64 Bilder, mehr geht nicht. Ebenen löschen oder reduzieren und erneut versuchen."
+      }
+    },
+    {
+      "id": "internal owner slot",
+      "fault": {
+        "code": "value.refusal",
+        "message": "raster.export-page-unavailable"
+      },
+      "locale": "en",
+      "expected": {
+        "code": "raster.internal.invariant",
+        "text": "Something went wrong inside the raster editor, so the action was not carried out. Try again; if it keeps happening, reload the document and report it."
+      }
+    }
+  ],
+  "limits": [
+    {
+      "constant": "MAX_FILE_BYTES",
+      "source": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🦀️.rs",
+      "value": 16777216,
+      "codes": [
+        "raster.import.png-file"
+      ],
+      "en": "16,777,216",
+      "de": "16.777.216"
+    },
+    {
+      "constant": "RASTER_STROKE_MAXIMUM_LEAF_POINTS",
+      "source": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🦀️.rs",
+      "value": 131072,
+      "codes": [
+        "raster.paint.stroke-too-long"
+      ],
+      "en": "131072",
+      "de": "131072"
+    },
+    {
+      "constant": "RASTER_SELECTION_RADIUS_MAXIMUM",
+      "source": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎯️selection/🪄️refinement/🦀️.rs",
+      "value": 256,
+      "codes": [
+        "raster.selection.radius-invalid"
+      ],
+      "en": "256",
+      "de": "256"
+    },
+    {
+      "constant": "RASTER_OWNED_MAP_CAPACITY",
+      "source": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🗺️owned-map/🦀️.rs",
+      "value": 64,
+      "codes": [
+        "mutation.apply.capacity",
+        "raster.bake.asset-capacity",
+        "raster.mask.asset-capacity",
+        "raster.stack.asset-budget"
+      ],
+      "en": "64",
+      "de": "64"
+    },
+    {
+      "constant": "MAX_IMAGE_SIDE",
+      "source": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📜️contract/🦀️.rs",
+      "value": 16384,
+      "codes": [
+        "raster.import.png",
+        "raster.clipboard.selection-too-large",
+        "raster.selection.extent-invalid",
+        "raster.mask.extent-invalid",
+        "raster.stack.image-extent"
+      ],
+      "en": "16384",
+      "de": "16384"
+    },
+    {
+      "constant": "MAX_IMAGE_PIXELS",
+      "source": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📜️contract/🦀️.rs",
+      "value": 16777216,
+      "codes": [
+        "raster.import.png",
+        "raster.clipboard.selection-too-large",
+        "raster.selection.extent-invalid",
+        "raster.mask.extent-invalid",
+        "raster.stack.image-extent"
+      ],
+      "en": "16,777,216",
+      "de": "16.777.216"
+    },
+    {
+      "constant": "RASTER_MAXIMUM_NESTED_DEPTH",
+      "source": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧱️retirement-bounds/🦀️.rs",
+      "value": 32,
+      "codes": [
+        "raster.bake.depth-budget",
+        "raster.stack.depth-budget",
+        "raster.mask.layer-depth"
+      ],
+      "en": "32",
+      "de": "32"
+    }
+  ]
+}

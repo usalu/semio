@@ -15,7 +15,8 @@ export type Verdict = {step: string; status: "pass" | "fail"; detail: string};
 /** 🧭 One headless shell session with notice capture, a scripted file picker, downloads and fault capture, shared by the probe and the end-to-end journey. */
 export async function session(locale: "en" | "de", serve: string, out: string, launch?: import("playwright").LaunchOptions) {
   mkdirSync(out, {recursive: true});
-  const {awaitBeacon, dismissIntroduction, seatLocale, windowIds, readShell, unfoldActionsRail, clickUncovered} = matrix;
+  const {awaitBeacon, dismissIntroduction, seatLocale, readShell, unfoldActionsRail, clickUncovered} = matrix;
+  const windowIds = matrix.windowIds as (page: Page) => Promise<string[]>;
   const wasmFlags = process.env.SEMIO_XLSX_TEST_LOW_MEMORY === "1" ? "--experimental-wasm-jspi --liftoff-only --wasm-lazy-compilation" : "--experimental-wasm-jspi";
   const browser = await chromium.launch({args: [`--js-flags=${wasmFlags}`, "--use-angle=swiftshader", "--in-process-gpu", "--disable-accelerated-2d-canvas"], env: {...process.env}, ...launch});
   const page: Page = await browser.newPage({viewport: {width: 1600, height: 1000}, acceptDownloads: true, locale: locale === "de" ? "de-DE" : "en-US"});
@@ -165,5 +166,5 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
     const lang = await page.evaluate(() => document.documentElement.lang);
     record("locale", lang.startsWith(locale), `html.lang=${lang}`);
   }
-  return {browser, page, downloads, faults, verdicts, record, notices, shot, waitFor, railHas, clickAction, clickAppCommand, closeCommandPanel, clearNotices, openViaPicker, closeWindows, download, boot, spawnFromPalette, windowIds: () => windowIds(page) as Promise<string[]>};
+  return {browser, page, downloads, faults, verdicts, record, notices, shot, waitFor, railHas, clickAction, clickAppCommand, closeCommandPanel, clearNotices, openViaPicker, closeWindows, download, boot, spawnFromPalette, windowIds: () => windowIds(page)};
 }

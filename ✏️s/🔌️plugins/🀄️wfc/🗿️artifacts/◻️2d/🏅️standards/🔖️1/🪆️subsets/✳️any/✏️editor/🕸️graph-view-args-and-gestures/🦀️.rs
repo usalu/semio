@@ -31,7 +31,7 @@ impl graph::SlotGraphView for Wfc2dGraphView<'_> {
             .collect()
     }
     fn graph_edges(&self) -> Vec<graph::GraphEdgeView> {
-        self.0.edges.iter().map(|edge| graph::GraphEdgeView { id: edge.id.clone(), from_slot_id: edge.from_slot_id.clone(), to_slot_id: edge.to_slot_id.clone(), relation: edge.relation.clone() }).collect()
+        self.0.edges.iter().map(|edge| graph::GraphEdgeView { id: artifact_panel::edge_target_id(edge), from_slot_id: edge.from_slot_id.clone(), to_slot_id: edge.to_slot_id.clone(), relation: edge.relation.clone() }).collect()
     }
 }
 //#endregion 🔖️GraphView
@@ -79,6 +79,16 @@ pub(super) fn arg_string(args: Option<&semio_framework_value::DslValue>, key: &s
         Some(other) => semio_framework_pack_json::to_json_string(other),
         None => String::new(),
     }
+}
+
+/// 📚️ An id list argument: a JSON array of strings or one comma-separated string.
+pub(super) fn arg_list(args: Option<&semio_framework_value::DslValue>, key: &str) -> Vec<String> {
+    let parts: Vec<String> = match arg(args, key) {
+        Some(semio_framework_value::DslValue::Array(values)) => values.iter().filter_map(|value| match value { semio_framework_value::DslValue::String(text) => Some(text.clone()), _ => None }).collect(),
+        Some(semio_framework_value::DslValue::String(text)) => text.split(',').map(str::to_string).collect(),
+        _ => Vec::new(),
+    };
+    parts.into_iter().map(|part| part.trim().to_string()).filter(|part| !part.is_empty()).collect()
 }
 
 /// 🏷️ An optional string argument: absent or empty answers `None`, so a rule with no relation scope
@@ -200,6 +210,7 @@ pub fn wfc2d_node_graph_edit(document: &Wfc2dSnapshot, operations_json: &str) ->
 
 /// ✂️ Cuts the adjacency `id` names, once per gesture, when the document holds it.
 fn wfc2d_cut_wire(document: &Wfc2dSnapshot, prepared: &mut Vec<Wfc2dMutation>, id: String) {
+    let id = id.strip_prefix("edge:").map(str::to_string).unwrap_or(id);
     if document.edges.iter().any(|edge| edge.id == id) && !prepared.iter().any(|leaf| matches!(leaf, Wfc2dMutation::DisconnectSlots(cut) if cut.id == id)) {
         prepared.push(disconnect_slots(id));
     }

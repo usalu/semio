@@ -80,7 +80,7 @@ test("digests, back-off, jobs, tree size and the decision equal an independent i
   expect(ours.digests[0]!.stages[0]!.digest).toBe(ours.digests[1]!.stages[0]!.digest);
  const named=(index:number,name:string)=>ours.digests[index]!.stages.find(stage=>stage.name===name)!.digest;
  expect(named(0,"dependencies")).not.toBe(named(1,"dependencies"));
- for(const name of ["worker-status","tools","workspace"])expect(named(0,name),`a lock file edit touches only the stage that reads it: ${name}`).toBe(named(1,name));
+ for(const name of ["fleet-host","worker-status","tools","workspace"])expect(named(0,name),`a lock file edit touches only the stage that reads it: ${name}`).toBe(named(1,name));
  const python=spawnSync("python3",["-I",join(import.meta.dir,"🧫️fixtures","🐍️oracle.py"),fixtureFile,schemaFile,nativeSchemaFile],{encoding:"utf8"});
  expect(python.status).toBe(0);
  expect(JSON.parse(python.stdout)).toEqual(JSON.parse(JSON.stringify(ours)));
@@ -136,7 +136,7 @@ test("every refusal code has its text in English and German and the stage table 
  expect(Object.keys(schema.definitions.Texts.const.en).sort()).toEqual([...codes,"ready"].sort());
  expect(Object.keys(schema.definitions.Texts.const.de).sort()).toEqual([...codes,"ready"].sort());
  for(const code of codes){const refusal=readyRefusalV1(code,{stage:"tools",exit:7,available:100,needed:1536});expect(refusal.en).not.toBe(refusal.de);expect(refusal.en).not.toContain("{");expect(refusal.de).not.toContain("{");}
- expect(STAGES.map(stage=>stage.name)).toEqual(["native","repo-mcp","dependencies","worker-status","tools","workspace"]);
+ expect(STAGES.map(stage=>stage.name)).toEqual(["native","repo-mcp","dependencies","fleet-host","worker-status","tools","workspace"]);
  expect(STAGES.find(stage=>stage.name==="tools")!.arguments).toEqual(["tools","setup","all"]);
 });
 
@@ -208,9 +208,9 @@ test("a machine that is not ready runs every stage in order, records each, write
 });
 
 test("a failed stage is recorded with both texts, waits for its back-off exactly, is retried, and a success clears the attempts",async()=>{
- const store=await settledTemp("store"),w=world({store,outcomes:[{},{},{},{},{exit:7,tail:["boom"]},{exit:7,tail:["boom again"]}],stopAfterSleeps:12});
+ const store=await settledTemp("store"),w=world({store,outcomes:[{},{},{},{},{},{exit:7,tail:["boom"]},{exit:7,tail:["boom again"]}],stopAfterSleeps:12});
  await runReadyV1(w.ports,w.controller.signal);
- expect(w.shared.calls.slice(0,8)).toEqual(["native","repo-mcp","dependencies","worker-status","tools","tools","tools","workspace"]);
+ expect(w.shared.calls.slice(0,9)).toEqual(["native","repo-mcp","dependencies","fleet-host","worker-status","tools","tools","tools","workspace"]);
  expect(w.sleeps.slice(0,2)).toEqual([30000,60000]);
  const failed=w.updates.filter(update=>update.state==="backoff");
  expect(failed.length).toBeGreaterThan(1);
@@ -223,7 +223,7 @@ test("a failed stage is recorded with both texts, waits for its back-off exactly
 });
 
 test("a stage that ends with the retry exit of the repo command (75, run again) waits the first back-off every time instead of doubling it, and a real failure still doubles (the third failed attempt in a row degrades the worker instead, see the degraded rule)",async()=>{
- const w=world({outcomes:[{},{},{},{},{exit:75},{exit:75},{exit:7},{exit:7}],stopAfterSleeps:8});
+ const w=world({outcomes:[{},{},{},{},{},{exit:75},{exit:75},{exit:7},{exit:7}],stopAfterSleeps:8});
  await runReadyV1(w.ports,w.controller.signal);
  expect(w.sleeps.slice(0,2)).toEqual([30000,30000]);expect(w.sleeps[2]!).toBeGreaterThan(60000);
 });
@@ -710,9 +710,9 @@ test("the lease names its holder and is free at once when its pid belongs to ano
 });
 
 test("a stalled stage is stopped and started again after its first pause of 30 s: no failure, no attempt, the reason in English and German in status, log line and the next start",async()=>{
- const store=await settledTemp("store"),w=world({store,outcomes:[{},{},{},{},{exit:null,stalled:true,tail:["Reading the project graph slice (4313 s): verification 3575 of 3575."]},{}],stopAfterSleeps:6});
+ const store=await settledTemp("store"),w=world({store,outcomes:[{},{},{},{},{},{exit:null,stalled:true,tail:["Reading the project graph slice (4313 s): verification 3575 of 3575."]},{}],stopAfterSleeps:6});
  await runReadyV1(w.ports,w.controller.signal);
- expect(w.shared.calls.slice(0,7)).toEqual(["native","repo-mcp","dependencies","worker-status","tools","tools","workspace"]);
+ expect(w.shared.calls.slice(0,8)).toEqual(["native","repo-mcp","dependencies","fleet-host","worker-status","tools","tools","workspace"]);
  expect(w.sleeps).toEqual([30000,P.idlePollMilliseconds,P.idlePollMilliseconds,P.idlePollMilliseconds,P.idlePollMilliseconds,P.idlePollMilliseconds]);
  expect(w.updates.some(update=>update.state==="backoff")).toBe(false);
  expect(w.shared.state.failure).toBeNull();expect(w.shared.state.attempts).toBe(0);
@@ -804,7 +804,7 @@ posix("the move failure probe of a failed installer stays whole in the mirror, l
 
 test("a stage refused by the host commitment below the host floor is a host-room refusal that sweeps once, backs off without counting a code fault and names the megabytes in both languages",async()=>{
  const refusal='Internal error: APFS host commitment would exceed free space above its reserve: {"version":1,"reason":"insufficient-free-after-floor","availableBytes":22788431872,"floorBytes":24510719591,"heldBytes":0,"requestedBytes":4294967296,"shortfallBytes":"2796029543"} (reference ba74d75d)';
- const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{},{exit:1,tail:[refusal,"repository:command failed with exit code 1"]},{exit:1,tail:[refusal,"repository:command failed with exit code 1"]}],stopAfterSleeps:1});
+ const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{},{},{exit:1,tail:[refusal,"repository:command failed with exit code 1"]},{exit:1,tail:[refusal,"repository:command failed with exit code 1"]}],stopAfterSleeps:1});
  await runReadyV1(w.ports,w.controller.signal);
  const refused=w.updates.find(update=>update.state==="backoff")!;
  expect(refused.refusal!.code).toBe("host-room");expect(w.shared.state.failure!.code).toBe("host-room");
@@ -817,21 +817,21 @@ test("a stage that failed because the disk or the quota is full is a store-full 
  expect(readyStoreFullV1(["a",full,"repository:command failed with exit code 1"])).toEqual({errno:"EDQUOT",path:"/home/deck/.cache/semio/leases"});
  expect(readyStoreFullV1(["Internal error: unable to open database file"])).toBeNull();
  expect(readyStoreFullV1(["Internal error: No space left (ENOSPC) in C:\\Users\\x\\leases: the disk"])).toEqual({errno:"ENOSPC",path:"C:\\Users\\x\\leases"});
- const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{},{exit:1,tail:['[script] {"activity":{"resource":"dependencies:selected-plan:7"}}',full,"repository:command failed with exit code 1"]}],stopAfterSleeps:1});
+ const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{},{},{exit:1,tail:['[script] {"activity":{"resource":"dependencies:selected-plan:7"}}',full,"repository:command failed with exit code 1"]}],stopAfterSleeps:1});
  await runReadyV1(w.ports,w.controller.signal);
  const refused=w.updates.find(update=>update.state==="backoff")!;
  expect(refused.refusal!.code).toBe("store-full");expect(w.shared.state.failure!.code).toBe("store-full");
  expect(refused.refusal!.en).toContain("/home/deck/.cache/semio/leases");expect(refused.refusal!.en).toContain("EDQUOT");expect(refused.refusal!.en).toContain("tools");
  expect(refused.refusal!.de).toContain("/home/deck/.cache/semio/leases");expect(refused.refusal!.de).toContain("Stufe tools");expect(refused.refusal!.de).toContain("Quote");
- const plain=world({store:await settledTemp("store"),outcomes:[{},{},{},{},{exit:1,tail:["Internal error: unable to open database file"]}],stopAfterSleeps:1});
+ const plain=world({store:await settledTemp("store"),outcomes:[{},{},{},{},{},{exit:1,tail:["Internal error: unable to open database file"]}],stopAfterSleeps:1});
  await runReadyV1(plain.ports,plain.controller.signal);
  expect(plain.updates.find(update=>update.state==="backoff")!.refusal!.code).toBe("stage-failed");
 });
 
 test("a stage stopped because it waited on a holder while its code changed starts again at once: no failure, no attempt, no back-off, its own refusal and reason in both languages",async()=>{
- const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{},{exit:null,stalled:true,codeChanged:"🧰️framework/🔨️modules/🏃️process/x.ts",tail:["Process 48352 (x show projects) holds the dependency store since 2026-11-14T16:34:21.027Z; waiting for it (700 s of at most 21600 s)"]},{}],stopAfterSleeps:6});
+ const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{},{},{exit:null,stalled:true,codeChanged:"🧰️framework/🔨️modules/🏃️process/x.ts",tail:["Process 48352 (x show projects) holds the dependency store since 2026-11-14T16:34:21.027Z; waiting for it (700 s of at most 21600 s)"]},{}],stopAfterSleeps:6});
  await runReadyV1(w.ports,w.controller.signal);
- expect(w.shared.calls.slice(0,7)).toEqual(["native","repo-mcp","dependencies","worker-status","tools","tools","workspace"]);
+ expect(w.shared.calls.slice(0,8)).toEqual(["native","repo-mcp","dependencies","fleet-host","worker-status","tools","tools","workspace"]);
  expect(w.updates.some(update=>update.state==="backoff")).toBe(false);expect(w.shared.state.failure).toBeNull();expect(w.shared.state.attempts).toBe(0);
  const stopped=w.updates.find(update=>update.refusal?.code==="stage-code-changed")!;
  expect(stopped.refusal!.en).toContain("10 minutes");expect(stopped.refusal!.en).toContain("x.ts");expect(stopped.refusal!.de).toContain("10 Minuten");expect(stopped.refusal!.de).toContain("neuen Code");
@@ -875,7 +875,7 @@ test("the status file is still written when the rename over the old file is refu
 
 test("what a stage run reaped and what survived its stop is in ready.json in English and German until the next run, and the file still validates",async()=>{
  const store=await settledTemp("store"),containment={reaped:[{pid:91672,name:"bun.exe",kind:"registry" as const}],survivors:[{pid:610,startMs:1,name:"stubborn.exe"}]};
- const w=world({store,outcomes:[{},{},{},{},{exit:null,stalled:true,containment},{}],stopAfterSleeps:6});
+ const w=world({store,outcomes:[{},{},{},{},{},{exit:null,stalled:true,containment},{}],stopAfterSleeps:6});
  await runReadyV1(w.ports,w.controller.signal);
  const stalled=w.updates.find(update=>update.refusal?.code==="stage-stalled")!;
  expect(stalled.containment).toEqual(readyContainmentStatusV1({stage:"tools",...containment}));
@@ -989,9 +989,9 @@ test("a stop in a row is forgotten by a stage that ends: a stalled stage that th
 });
 
 test("a stage stopped because it had run long while its code changed starts again at once: no failure, no attempt, no back-off, its own refusal and reason in both languages",async()=>{
- const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{},{exit:null,stalled:true,codeChanged:"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🟦️.ts",codeStale:true,tail:["Reading the project graph slice (13930 s): taken 1657 of 4455."]},{}],stopAfterSleeps:6});
+ const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{},{},{exit:null,stalled:true,codeChanged:"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🟦️.ts",codeStale:true,tail:["Reading the project graph slice (13930 s): taken 1657 of 4455."]},{}],stopAfterSleeps:6});
  await runReadyV1(w.ports,w.controller.signal);
- expect(w.shared.calls.slice(0,7)).toEqual(["native","repo-mcp","dependencies","worker-status","tools","tools","workspace"]);
+ expect(w.shared.calls.slice(0,8)).toEqual(["native","repo-mcp","dependencies","fleet-host","worker-status","tools","tools","workspace"]);
  expect(w.updates.some(update=>update.state==="backoff")).toBe(false);expect(w.shared.state.failure).toBeNull();expect(w.shared.state.attempts).toBe(0);
  const stopped=w.updates.find(update=>update.refusal?.code==="stage-code-stale")!;
  expect(stopped.refusal!.en).toContain("30 minutes");expect(stopped.refusal!.en).toContain("load/");expect(stopped.refusal!.de).toContain("30 Minuten");expect(stopped.refusal!.de).toContain("neuen Code");
@@ -1009,7 +1009,7 @@ test("a stopped current attempt replaces the historical failure tail while it wa
  await runReadyV1({...w.ports,mirror:(stage,lines)=>{mirrors.set(stage,lines);}},w.controller.signal);
  const waiting=w.updates.find(update=>update.refusal?.code==="stage-stalled");
  expect(waiting?.tail).toEqual([current]);expect(waiting?.exit).toBe(expectedExit);
- expect(mirrors.get("workspace-stalled")).toEqual(failure);
+ expect(mirrors.get("workspace-stalled"),"the stalled mirror closes with the stage cause").toEqual([...failure,expect.stringMatching(/^Cause: stopped by supervisor after \d+ s last line: Reading the project graph slice .* \/ Ursache: vom Aufseher nach \d+ s gestoppt /)]);
  expect(w.shared.state.failure?.tail).toEqual([previous]);
 });
 

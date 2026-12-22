@@ -23,7 +23,7 @@ pub fn ui_focus_output_schema() -> serde_json::Value {
 pub fn ui_reveal_input_shape() -> serde_json::Value {
     serde_json::json!({
         "type": "object",
-        "properties": { "anchor": { "type": "string", "enum": ["left", "right", "top", "bottom"] }, "path": { "type": "array", "items": { "type": "string" } } },
+        "properties": { "anchor": { "type": "string", "enum": ["top-left", "top-middle", "top-right", "right-middle", "bottom-right", "bottom-middle", "bottom-left", "left-middle"] }, "path": { "type": "array", "items": { "type": "string" } } },
         "required": ["anchor", "path"],
         "additionalProperties": false,
     })
@@ -39,6 +39,64 @@ pub fn ui_reveal_output_shape() -> serde_json::Value {
 
 pub fn ui_reveal_output_schema() -> serde_json::Value {
     wire("ui.reveal", "output", ui_reveal_output_shape())
+}
+
+pub fn ui_state_input_shape() -> serde_json::Value {
+    serde_json::json!({ "type": "object", "properties": { "includeCommands": { "type": "boolean" } }, "additionalProperties": false })
+}
+
+pub fn ui_state_input_schema() -> serde_json::Value {
+    wire("ui.state", "input", ui_state_input_shape())
+}
+
+pub fn ui_state_output_shape() -> serde_json::Value {
+    serde_json::json!({
+        "type": "object",
+        "properties": {
+            "shell": { "type": "string", "enum": ["attached", "headless"] },
+            "revision": { "type": "integer" },
+            "untrusted": untrusted_content_shape_with(serde_json::json!({ "type": "object" })),
+            "catalog": { "type": "object", "properties": { "commands": { "type": "array", "items": { "type": "object" } }, "$defs": { "type": "object" } } },
+        },
+        "required": ["shell", "revision", "untrusted"],
+    })
+}
+
+pub fn ui_state_output_schema() -> serde_json::Value {
+    wire("ui.state", "output", ui_state_output_shape())
+}
+
+/// 📐️ `ui.command` — one `shell_capabilities()` id plus that command's own arguments, which the gateway validates against the shell schema.
+pub fn ui_command_input_shape() -> serde_json::Value {
+    serde_json::json!({
+        "type": "object",
+        "properties": { "command": { "type": "string" }, "arguments": { "type": "object" }, "approvalHandle": { "type": "string" } },
+        "required": ["command"],
+        "additionalProperties": false,
+    })
+}
+
+pub fn ui_command_input_schema() -> serde_json::Value {
+    wire("ui.command", "input", ui_command_input_shape())
+}
+
+pub fn ui_command_output_shape() -> serde_json::Value {
+    serde_json::json!({
+        "type": "object",
+        "properties": {
+            "ok": { "type": "boolean" },
+            "shell": { "type": "string", "enum": ["attached", "headless"] },
+            "command": { "type": "string" },
+            "revision": { "type": "integer" },
+            "events": { "type": "array", "items": { "type": "object" } },
+            "untrusted": untrusted_content_shape_with(serde_json::json!({ "type": "object" })),
+        },
+        "required": ["ok", "shell", "command", "revision", "untrusted"],
+    })
+}
+
+pub fn ui_command_output_schema() -> serde_json::Value {
+    wire("ui.command", "output", ui_command_output_shape())
 }
 
 /// 📐️ `conversation.reply` — the agent's own free-text turn. `text` is the only required field:
@@ -105,6 +163,7 @@ pub fn job_snapshot_output_shape() -> serde_json::Value {
             "result": {},
             "error": {},
             "cancelRequested": { "type": "boolean" },
+            "partial": { "type": "object" },
         },
     })
 }

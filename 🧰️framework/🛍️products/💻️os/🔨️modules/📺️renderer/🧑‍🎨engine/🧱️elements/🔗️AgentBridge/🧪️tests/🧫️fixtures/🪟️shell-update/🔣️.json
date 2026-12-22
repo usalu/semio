@@ -1,4 +1,4 @@
 [
-  { "command": { "type": "setPanelPath", "anchor": "left", "path": ["artifacts"] }, "frames": ["shellCommandResult", "shellState"] },
+  { "command": { "type": "setPanelPath", "anchor": "top-left", "path": ["artifacts"] }, "frames": ["shellState", "shellCommandResult"] },
   { "command": { "type": "selectConflict", "conflictId": "missing" }, "frames": ["shellCommandResult"] }
 ]

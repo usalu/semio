@@ -69,7 +69,7 @@ test("the fixture of the scenarios obeys its schema",()=>{
 });
 
 test("the independent Python model (os.walk) holds the stored members of every step",async()=>{
-  const run=Bun.spawnSync([python!,"-I",join(here,"🐍️.py"),"--check"]);
+  const run=Bun.spawnSync([python!,"-I",join(here,"🐍️.py")]);
   expect(run.stderr.toString()).toBe("");
   expect(run.exitCode).toBe(0);
   expect(JSON.parse(run.stdout.toString()).mismatches).toEqual([]);

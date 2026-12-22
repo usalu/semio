@@ -47,6 +47,35 @@ fn scene_rgba(color: Option<&[f64]>, opacity: f32) -> Rgba {
     canvas_color_channels(color.filter(|channels| channels.len() >= 3).unwrap_or(&[]), opacity)
 }
 
+/// 🖋️ `canvasInkCss`: the theme paint an ink role names, kept legible on the canvas surface, with the ink's alpha times `opacity`; the slate fallback for an unknown role.
+fn scene_ink(theme: &Theme, ink: &CanvasInkJson, opacity: f32) -> Rgba {
+    let surface = theme.canvas_clear;
+    let paint = match ink.role.as_str() {
+        "surface" => Some(surface),
+        "foreground" => Some(theme.text),
+        "muted" => Some(theme.text_muted),
+        "accent" => Some(theme.accent),
+        "info" => Some(theme.info_ink),
+        "success" => Some(theme.success_ink),
+        "warning" => Some(theme.warning_ink),
+        "danger" => Some(theme.error_ink),
+        _ => None,
+    };
+    let Some(paint) = paint else { return scene_rgba(None, opacity) };
+    let paint = if ink.role == "surface" {
+        surface
+    } else {
+        let [r, g, b] = crate::canvas2d_paint::ink::legible_ink(paint.to_srgb8(), surface.to_srgb8());
+        Rgba::from_srgb8(r, g, b, 255)
+    };
+    paint.with_alpha((ink.alpha.unwrap_or(1.0) as f32 * opacity).clamp(0.0, 1.0))
+}
+
+/// 🪣️ The colour of one solid paint: its ink when it names one, else its literal channels.
+fn scene_paint(theme: &Theme, color: Option<&[f64]>, ink: Option<&CanvasInkJson>, opacity: f32) -> Rgba {
+    ink.map_or_else(|| scene_rgba(color, opacity), |ink| scene_ink(theme, ink, opacity))
+}
+
 pub fn screen_points(points: &[[f64; 2]]) -> Vec<[f32; 2]> {
     points.iter().map(|point| [point[0] as f32, point[1] as f32]).collect()
 }
@@ -111,7 +140,7 @@ pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, image_key: i
     let contours = flatten(layer.segments.as_deref().unwrap_or_default(), &map);
     let stroke = layer.stroke.as_ref().filter(|stroke| stroke.width.unwrap_or(1.0).is_finite() && stroke.width.unwrap_or(1.0) > 0.0);
     if let Some(fill) = &layer.fill {
-        push_scene_path_fill(ctx.draw, &contours, FillRule::of(layer.fill_rule.as_deref()), (f64::from(inner.y), f64::from(inner.y + inner.h)), fill, &map, opacity, blend, backdrop);
+        push_scene_path_fill(ctx.draw, ctx.theme, &contours, FillRule::of(layer.fill_rule.as_deref()), (f64::from(inner.y), f64::from(inner.y + inner.h)), fill, &map, opacity, blend, backdrop);
         layer_order.vector();
     }
     if let Some(stroke) = stroke {
@@ -124,7 +153,7 @@ pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, image_key: i
             miter_limit: stroke.miter_limit.unwrap_or(crate::canvas2d_paint::MITER_LIMIT),
         };
         let geometry = if stroke.screen_space { geometry.screen_space(&map) } else { geometry };
-        let color = canvas_apply_blend_mode(blend, backdrop, scene_rgba(stroke.color.as_deref(), opacity));
+        let color = canvas_apply_blend_mode(blend, backdrop, scene_paint(ctx.theme, stroke.color.as_deref(), stroke.ink.as_ref(), opacity));
         for polygon in affine_stroke_polygons(&contours, &geometry, &map) {
             ctx.draw.push_triangle_fan(&screen_points(&polygon), color);
         }
@@ -137,8 +166,8 @@ pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, image_key: i
         let pixels = (size * text_scale) as f32;
         let paint = match &layer.fill {
             Some(fill) if matches!(fill.kind.as_deref(), Some("linearGradient" | "radialGradient")) && !fill.stops.is_empty() => Some(canvas_gradient_color_at(&fill.stops, 0.5, opacity)),
-            Some(fill) if fill.color.is_some() => Some(scene_rgba(fill.color.as_deref(), opacity)),
-            _ => stroke.map(|stroke| scene_rgba(stroke.color.as_deref(), opacity)),
+            Some(fill) if fill.color.is_some() || fill.ink.is_some() => Some(scene_paint(ctx.theme, fill.color.as_deref(), fill.ink.as_ref(), opacity)),
+            _ => stroke.map(|stroke| scene_paint(ctx.theme, stroke.color.as_deref(), stroke.ink.as_ref(), opacity)),
         };
         if let Some(color) = paint.filter(|_| pixels.is_finite() && pixels >= CANVAS_TEXT_MIN_PIXELS && text_scale.is_finite() && text_scale > 0.0) {
             layer_order.quad(ctx.draw);
@@ -174,13 +203,13 @@ pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, image_key: i
 /// gradient (layer units) as pieces of at most a tenth of its screen extent, each coloured at its centre. A gradient whose
 /// ends coincide paints nothing, as on the platform canvas.
 #[allow(clippy::too_many_arguments, reason = "one argument per resolved paint/geometry input of the scene node")]
-fn push_scene_path_fill(draw: &mut semio_ui_draw_contract::DrawList, contours: &[crate::canvas2d_paint::Contour], rule: crate::canvas2d_paint::FillRule, clip: (f64, f64), fill: &CanvasFillJson, map: &crate::canvas2d_paint::Affine, opacity: f32, blend: Option<&str>, backdrop: Rgba) {
+fn push_scene_path_fill(draw: &mut semio_ui_draw_contract::DrawList, theme: &Theme, contours: &[crate::canvas2d_paint::Contour], rule: crate::canvas2d_paint::FillRule, clip: (f64, f64), fill: &CanvasFillJson, map: &crate::canvas2d_paint::Affine, opacity: f32, blend: Option<&str>, backdrop: Rgba) {
     let linear = match fill.kind.as_deref() {
         Some("linearGradient") if !fill.stops.is_empty() => true,
         Some("radialGradient") if !fill.stops.is_empty() => false,
         _ => {
-            if fill.color.is_some() {
-                let color = canvas_apply_blend_mode(blend, backdrop, scene_rgba(fill.color.as_deref(), opacity));
+            if fill.color.is_some() || fill.ink.is_some() {
+                let color = canvas_apply_blend_mode(blend, backdrop, scene_paint(theme, fill.color.as_deref(), fill.ink.as_ref(), opacity));
                 for trapezoid in crate::canvas2d_paint::fill_trapezoids(contours, rule, clip) {
                     draw.push_triangle_fan(&screen_points(&trapezoid.corners()), color);
                 }

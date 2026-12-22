@@ -284,6 +284,9 @@ use semio_s_plugin_flow_brep_mesh as mesh;
 #[path = "💡️inferences/📐️geometry/🦀️.rs"]
 pub mod geometry_inference;
 
+#[path = "💡️inferences/🧮️evaluation/🦀️.rs"]
+pub mod evaluation_inference;
+
 // #region 🔖️ExtensionGuest
 pub mod extension_guest {
     use flow_extension_sdk::flow_extension_topic_contribution;
@@ -313,7 +316,8 @@ pub mod extension_guest {
         let bundle = bundle.mode(ExecutionMode::Linked);
         let bundle = ::semio_framework_async::poll::resolve_ready(async {
             bundle.contributes(semio_plugin::app::ArtifactContribution::builder(super::geometry_inference::GEOMETRY_ARTIFACT_KIND).await
-                .inference_service(super::geometry_inference::geometry_inference_service()).await).await
+                .inference_service(super::geometry_inference::geometry_inference_service()).await
+                .inference_service(super::evaluation_inference::flow_evaluation_inference_service()).await).await
         });
         let bundle = bundle.contributes_topic(flow_topic.topic, flow_topic.payload);
         let bundle = bundle.contributes_topic(procedural3d_topic.topic, procedural3d_topic.payload);
@@ -338,7 +342,7 @@ pub mod extension_guest {
             }
         }
         fn inference_context(&self) -> Option<&dyn std::any::Any> { Some(&self.context) }
-        fn cancel_inference(&self, cancellation_id: &str) -> bool { self.context.evaluation().registry().is_some_and(|registry|flow_extension_sdk::cancel_inference_evaluation(registry,cancellation_id)) }
+        fn cancel_inference(&self, cancellation_id: &str) -> bool { let flow=self.context.cancel_flow(cancellation_id); let operator=self.context.evaluation().registry().is_some_and(|registry|flow_extension_sdk::cancel_inference_evaluation(registry,cancellation_id)); flow||operator }
         fn begin_close(&mut self) { self.context.begin_close(); }
         fn close_step(&mut self, cx:&mut semio_framework_job::StepContext<'_>) -> Result<PluginLifecycleStep, semio_framework_job::OriginalTurnFailure> {self.context.close_step(cx)}
         fn terminal_is_empty(&self) -> bool { self.context.terminal_is_empty() }

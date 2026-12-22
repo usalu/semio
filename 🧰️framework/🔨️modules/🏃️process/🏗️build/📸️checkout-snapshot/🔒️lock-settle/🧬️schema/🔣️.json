@@ -20,6 +20,10 @@
     },
     "Messages": {
       "const": {
+        "scopeRefused": {
+          "en": "Cargo lock scope could not be proven: {reason}.",
+          "de": "Der Cargo-Sperrdateibereich konnte nicht nachgewiesen werden: {reason}."
+        },
         "settled": {
           "en": "Cargo lockfile of {root} was behind its manifests; refreshed inside the snapshot copy (the live lockfile is untouched).",
           "de": "Die Cargo-Sperrdatei von {root} lag hinter ihren Manifesten; sie wurde in der Snapshot-Kopie aktualisiert (die Live-Sperrdatei bleibt unberührt)."

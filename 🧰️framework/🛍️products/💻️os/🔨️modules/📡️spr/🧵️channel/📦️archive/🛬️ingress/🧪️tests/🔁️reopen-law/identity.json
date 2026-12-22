@@ -1,0 +1,1 @@
+[{"label":"document-a","probe":"document-a","witness":[7,9],"other":[7,9],"matches":true},{"label":"document-a","probe":"document-b","witness":[7,9],"other":[7,9],"matches":false},{"label":"document-a","probe":"document-a","witness":[7,9],"other":[7,10],"matches":false}]

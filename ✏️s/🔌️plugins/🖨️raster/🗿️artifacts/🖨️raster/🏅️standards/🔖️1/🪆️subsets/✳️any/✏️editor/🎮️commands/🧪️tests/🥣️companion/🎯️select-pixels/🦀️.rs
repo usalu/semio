@@ -7,7 +7,7 @@ fn spans(rows:Vec<RasterSelectionSpan>)->crate::selection::RasterSelectionSpans{
 fn retire<T:semio_framework_value::retirement::RetireOwned>(value:T){let mut fixture=OriginalWorkFixture::new();fixture.retire_owned(value,OriginalWorkFixture::stock());fixture.finish();}
 
 fn wallet()->RetainedCloneGrant{RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:32768,maximum_capacity_bytes:128*1024*1024,maximum_release_bytes:128*1024*1024,maximum_depth:128}}
-fn document(width:u32,height:u32)->RasterSnapshot{RasterSnapshot {schema:"raster.document".into(),id:"selection".into(),title:None,layers:vec![RasterLayerNode::Pixel {id:"p".into(),name:"Pixels".into(),visible:true,locked:false,opacity:1.0,blend_mode:"normal".into(),transform:RasterTransform::default(),mask:None,width:Some(width),height:Some(height),image_key:None}],assets:RasterOwnedMap::new()}}
+fn document(width:u32,height:u32)->RasterSnapshot{RasterSnapshot {schema:"raster.document".into(),id:"selection".into(),title:None,layers:vec![RasterLayerNode::Pixel {id:"p".into(),name:"Pixels".into(),visible:true,locked:false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:None,width:Some(width),height:Some(height),image_key:None}],assets:RasterOwnedMap::new()}}
 fn config(width:u32,height:u32)->RasterConfig{RasterConfig {pixel_selection:Some(RasterPixelSelection {layer_id:"p".into(),target:"pixels".into(),width,height,spans:spans(vec![RasterSelectionSpan {start:0,length:width*height,coverage:128}])}),..Default::default()}}
 fn request(method:&str,mode:&str,path:&str,width:u32,height:u32)->SelectPixels{SelectPixels {layer_id:"p".into(),target:"pixels".into(),expected_image_key:None,width,height,method:method.into(),mode:mode.into(),path:path.into()}}
 fn advance(caller:&mut OriginalWorkFixture,work:&mut SelectPixelsWork,base:&RasterSnapshot,config:&RasterConfig)->Result<bool,OriginalTurnFailure>{
@@ -256,4 +256,46 @@ fn action_selection_extents_accept_integral_ui_numbers_and_reject_invalid_values
         assert!(SelectPixels::from_original_action_value(&mut invalid).is_err());
         retire(invalid);
     }
+}
+
+fn finish(work:&mut SelectPixelsWork,base:&RasterSnapshot,config:&RasterConfig)->RasterPixelSelection{
+    let mut caller=OriginalWorkFixture::new();let mut done=false;for _ in 0..4096{if advance(&mut caller,work,base,config).unwrap(){done=true;break;}}
+    assert!(done);let result=work.take_result().unwrap().unwrap();close(work);caller.finish();result
+}
+
+#[test]
+fn refinement_commands_match_neutral_vectors_and_undo_restores_the_prior_selection(){
+    use protocol::Mutation;
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../🧬️schema/🎯️selection/🪄️refinement/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let width=fixture["width"].as_u64().unwrap() as u32;let height=fixture["height"].as_u64().unwrap() as u32;
+    let rows=|value:&serde_json::Value|serde_json::from_value::<Vec<[u32;3]>>(value.clone()).unwrap();
+    let base=document(width,height);
+    for case in fixture["cases"].as_array().unwrap(){
+        let selection=RasterPixelSelection{layer_id:"p".into(),target:"pixels".into(),width,height,spans:spans(rows(&fixture["selection"]).into_iter().map(|[start,length,coverage]|RasterSelectionSpan{start,length,coverage}).collect())};
+        let config=RasterConfig{selection_radius:case["radius"].as_u64().unwrap() as u32,pixel_selection:Some(selection),..Default::default()};
+        let method=case["method"].as_str().unwrap();
+        let mut work=SelectPixelsWork{request:Some(request(method,"replace","[]",width,height)),..Default::default()};
+        let result=finish(&mut work,&base,&config);
+        assert_eq!(result.spans.iter().map(|span|[span.start,span.length,span.coverage]).collect::<Vec<_>>(),rows(&case["spans"]),"{case}");
+        let operation=RasterConfigMutation::SetPixelSelection(crate::config::SetPixelSelectionEdit{selection:Some(result)});
+        let next=protocol::apply_diff_cold(operation.diff(&config).diff(),&config).unwrap();
+        let inverse=operation.inverse(&config).unwrap();
+        assert_eq!(protocol::apply_diff_cold(inverse[0].diff(&next).diff(),&next).unwrap(),config);
+        retire((operation,inverse,next,config));
+    }
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(base);
+}
+
+#[test]
+fn colour_range_reads_the_foreground_or_sample_and_refinement_needs_a_selection(){
+    let base=document(8,8);
+    let config=RasterConfig{brush_color:"#000000".into(),fill_tolerance:0,..Default::default()};
+    for(path,expected)in[("[]",0),("[[3,3]]",64)]{
+        let mut work=SelectPixelsWork{request:Some(request("colorRange","replace",path,8,8)),..Default::default()};
+        let result=finish(&mut work,&base,&config);assert_eq!(coverage(&result).iter().filter(|value|**value==255).count(),expected,"{path}");retire(result);
+    }
+    let mut work=SelectPixelsWork{request:Some(request("grow","replace","[]",8,8)),..Default::default()};
+    let mut caller=OriginalWorkFixture::new();let mut refused=false;for _ in 0..100{if advance(&mut caller,&mut work,&base,&config).is_err(){refused=true;break;}}
+    assert!(refused);close(&mut work);caller.finish();
+    retire(config);semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(base);
 }

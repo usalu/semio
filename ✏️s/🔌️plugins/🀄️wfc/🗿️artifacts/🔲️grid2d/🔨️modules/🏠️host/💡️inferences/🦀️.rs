@@ -6,6 +6,9 @@ use semio_s_plugin_wfc_engine as wfc;
 use std::collections::BTreeMap;
 use crate::standards::v1::subsets::any::schema::inferences::*;
 
+#[path = "🧩️problem/🦀️.rs"]
+pub mod problem;
+
 pub const GRID2D_INFERENCE_JOB_KIND: &str = "semio.infer";
 
 pub const GRID2D_INFERENCE_TOOL_ID: &str = "s.wfc.grid2d.solve";
@@ -162,6 +165,7 @@ impl Grid2dInferenceJob {
             || snapshot.rules.len() > MAX_GRID2D_RULES
             || snapshot.pinned.len() > MAX_GRID2D_CELLS
             || snapshot.masked.len() > MAX_GRID2D_CELLS
+            || snapshot.restricted.len() > MAX_GRID2D_CELLS
             || request.checkpoint.as_ref().is_some_and(|checkpoint| checkpoint.len() > wfc::job::MAX_CHECKPOINT_BYTES)
         {
             return Err("grid2d-inference-admission-exceeded".into());
@@ -271,9 +275,8 @@ impl Grid2dInferenceJob {
             Grid2dInferenceStage::Tiles => {
                 if let Some(tile) = self.snapshot.tiles.get(self.cursor) {
                     Self::validate_id(&tile.id)?;
-                    let weight = if tile.weight.is_finite() && tile.weight > 0.0 { tile.weight } else { 1.0 };
                     let builder = self.builder.as_mut().expect("tiled model builder");
-                    let id = builder.tile(weight);
+                    let id = builder.tile(problem::tile_weight(tile.weight));
                     self.tiles.push(id);
                     self.tile_of.insert(tile.id.clone(), self.cursor);
                     self.tile_ids.push(tile.id.clone());
@@ -292,32 +295,11 @@ impl Grid2dInferenceJob {
                 }
             }
             Grid2dInferenceStage::Rules => {
-                let transforms = wfc::symmetry::Transform2d::ALL;
-                if let Some(rule) = self.snapshot.rules.get(self.cursor / transforms.len()) {
+                if let Some(rule) = self.snapshot.rules.get(self.cursor / wfc::symmetry::Transform2d::ALL.len()) {
                     Self::validate_id(&rule.tile_a_id)?;
                     Self::validate_id(&rule.tile_b_id)?;
-                    if rule.allowed {
-                        if let (Some(&a), Some(&b)) = (self.tile_of.get(&rule.tile_a_id), self.tile_of.get(&rule.tile_b_id)) {
-                            if let Some(direction) = crate::schema::snapshot::unique_symmetry_direction(self.snapshot.tiles[a].symmetry, self.snapshot.tiles[b].symmetry, rule.direction, self.cursor % transforms.len()) {
-                                if direction != rule.direction {
-                                    if let Some(explicit) = self.snapshot.rules.get(self.rule_scan) {
-                                        if crate::schema::snapshot::blocks_derived_rule(rule, direction, self.cursor / transforms.len(), explicit, self.rule_scan, self.snapshot.tiles[a].symmetry, self.snapshot.tiles[b].symmetry) {
-                                            self.rule_scan = 0;
-                                            self.cursor += 1;
-                                        } else {
-                                            self.rule_scan += 1;
-                                        }
-                                        return Ok(());
-                                    }
-                                }
-                                let relation = self.relations[relation_slot(direction)];
-                                self.builder.as_mut().expect("tiled model builder").allow_mirrored(relation, self.tiles[a], self.tiles[b]);
-                            }
-                        }
-                    }
-                    self.rule_scan = 0;
-                    self.cursor += 1;
-                } else {
+                }
+                if !problem::compile_rule_step(&self.snapshot, self.builder.as_mut().expect("tiled model builder"), &self.tiles, &self.relations, &self.tile_of, &mut self.cursor, &mut self.rule_scan) {
                     self.cursor = 0;
                     self.stage = Grid2dInferenceStage::Model;
                 }
@@ -328,23 +310,7 @@ impl Grid2dInferenceJob {
                 self.stage = Grid2dInferenceStage::Topology;
             }
             Grid2dInferenceStage::Topology => {
-                let width = self.snapshot.width as usize;
-                let height = self.snapshot.height as usize;
-                let mask = if self.snapshot.masked.is_empty() {
-                    None
-                } else {
-                    let mut mask = vec![true; width * height];
-                    for cell in &self.snapshot.masked {
-                        if (cell.x as usize) < width && (cell.y as usize) < height {
-                            mask[(cell.y as usize) * width + (cell.x as usize)] = false;
-                        }
-                    }
-                    Some(mask)
-                };
-                let boundary_x = if self.snapshot.periodic_x { wfc::grid2d::Boundary::Wrap } else { wfc::grid2d::Boundary::Open };
-                let boundary_y = if self.snapshot.periodic_y { wfc::grid2d::Boundary::Wrap } else { wfc::grid2d::Boundary::Open };
-                let topology = wfc::grid2d::Grid2dTopology::new(width, height, &wfc::grid2d::Stencil2d::VonNeumann, self.relations.clone(), boundary_x, boundary_y, mask).map_err(|error| format!("{error:?}"))?;
-                self.topology = Some(topology);
+                self.topology = Some(problem::topology(&self.snapshot, self.relations.clone())?);
                 self.cursor = 0;
                 self.stage = Grid2dInferenceStage::Fixed;
             }
@@ -371,11 +337,12 @@ impl Grid2dInferenceJob {
                     let model = self.model.take().expect("compiled model");
                     let topology = self.topology.take().expect("compiled topology");
                     let fixed = std::mem::take(&mut self.fixed);
+                    let initial = problem::initial_domains(&self.snapshot, &self.tile_of);
                     if let Some(checkpoint) = self.checkpoint.take() {
-                        self.restore = Some(wfc::job::WfcRestore::new(self.operation, model, topology, self.snapshot.solver.job_config(), None, fixed, checkpoint)?);
+                        self.restore = Some(wfc::job::WfcRestore::new(self.operation, model, topology, self.snapshot.solver.job_config(), initial, fixed, checkpoint)?);
                         self.stage = Grid2dInferenceStage::Restore;
                     } else {
-                        self.child = Some(wfc::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), None, fixed));
+                        self.child = Some(wfc::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), initial, fixed));
                         self.stage = Grid2dInferenceStage::Solve;
                     }
                     self.cursor = 0;
@@ -913,7 +880,7 @@ impl store::InferredField<Grid2dSnapshot> for Grid2dEntropy {
     const SCHEMA_VERSION: u32 = 1;
 
     fn reads() -> &'static [&'static str] {
-        &["width", "height", "tiles", "pinned", "masked"]
+        &["width", "height", "tiles", "pinned", "masked", "restricted"]
     }
     fn plan(snapshot: &Grid2dSnapshot) -> Vec<store::InferenceStep<Self::Key>> {
         (0..snapshot.height).flat_map(|y| (0..snapshot.width).map(move |x| store::InferenceStep { key: format!("{x},{y}"), parents: Vec::new() })).collect()

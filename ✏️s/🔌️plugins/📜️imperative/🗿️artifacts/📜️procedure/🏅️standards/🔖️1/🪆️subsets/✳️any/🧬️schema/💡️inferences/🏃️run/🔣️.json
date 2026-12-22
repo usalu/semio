@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/imperative/procedure/run.json",
+  "title": "ProcedureRunInference",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scope",
+    "effects",
+    "succeeded"
+  ],
+  "properties": {
+    "scope": {
+      "type": "object"
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stepId",
+          "kind",
+          "input"
+        ],
+        "properties": {
+          "stepId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "input": {
+            "type": "object"
+          },
+          "output": {
+            "type": "object"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "succeeded": {
+      "type": "boolean"
+    }
+  }
+}

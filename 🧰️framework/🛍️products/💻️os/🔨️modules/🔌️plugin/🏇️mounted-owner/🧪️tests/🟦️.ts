@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import Ajv from "ajv/dist/2020.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { tmpdir } from "node:os";
 import { Database } from "bun:sqlite";
 import { validateJsonSchemaSubset } from "@semio-tech/schema-validator-ts";
 import schema from "../🧬️schema/🔣️.json";
@@ -11,6 +12,9 @@ import contextSchema from "../🧬️schema/🧾️context/🔣️.json";
 import contextFixture from "./🧫️fixtures/🧾️context/🔣️.json";
 import {pluginFamilyText, pluginSubtreeText} from "../../🧷️companions/🧯️test-support/🔌️plugin-family/🟦️.ts";
 import { readModuleTreeSource } from "@semio-tech/framework-compiler-ts/syntax/module-tree";
+
+/** 🗂️ The native receipt the Rust tests wrote into the shared test artifact directory. */
+const resultPath=(file:string)=>resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"mounted-owner",file);
 type Observation = typeof fixture.vectors[number]["observation"];
 interface MountedOwnerOracleV1 { valid(value:unknown):boolean; policy(value:unknown):boolean; verdict(value:Observation):string }
 type NestedObservation = typeof fixture.nestedJobs[number]["observation"];
@@ -69,14 +73,12 @@ test("portable mounted ownership nested job debits preserve the original schedul
  }
 });
 test("actual native verdicts preserve every nested physical receipt and original scheduling debit",()=>{
- const path=process.env.SEMIO_MOUNTED_OWNER_NESTED_RESULTS;if(!path)throw Error("Nested mounted oracle requires an explicit native result artifact");
- expect(path.length<=256&&[...path].length<=256).toBe(true);
+ const path=resultPath("nested.json");
  const results:unknown=JSON.parse(readFileSync(path,"utf8")),oracle=createMountedNestedJobOracleV1();
  expect(results).toEqual(fixture.nestedJobs.map(vector=>({id:vector.id,actual:oracle.verdict(vector.observation),remainingFuel:Math.max(0,vector.observation.schedule.fuel-vector.observation.usedFuel)})));
 });
 test("actual native verdicts reproduce the complete strict independent mounted oracle",()=>{
- const path=process.env.SEMIO_MOUNTED_OWNER_RESULTS;if(!path)throw Error("Native mounted oracle requires an explicit result artifact");
- expect(path.length<=256&&[...path].length<=256).toBe(true);
+ const path=resultPath("verdicts.json");
  const results:unknown=JSON.parse(readFileSync(path,"utf8"));
  const oracle=createMountedOwnerOracleV1(),expected=fixture.vectors.map(vector=>({id:vector.id,actual:oracle.verdict(vector.observation)}));
  expect(results).toEqual(expected);
@@ -114,8 +116,7 @@ test("all independent physical original context recipients agree with Ajv and SQ
 });
 
 test("actual native verdicts preserve the original context recipient and reject repeated physical credits",()=>{
- const path=process.env.SEMIO_MOUNTED_OWNER_CONTEXT_RESULTS;if(!path)throw Error("Original context oracle requires an explicit native result artifact");
- expect(path.length<=256&&[...path].length<=256).toBe(true);
+ const path=resultPath("context.json");
  expect(JSON.parse(readFileSync(path,"utf8"))).toEqual(mountedContextOracle());
 });
 
@@ -126,8 +127,7 @@ test("portable mounted ownership consumes the original context memory wallet onc
 
 test("actual native verdicts preserve original mounted actor capture and full physical close",()=>{
  const law=JSON.parse(readFileSync(new URL("🧫️fixtures/🎭️actor/🔣️.json",import.meta.url),"utf8"));
- const source=process.env.SEMIO_MOUNTED_OWNER_RESULTS;if(!source)throw Error("actual original mounted output authority is required");
- const rows=JSON.parse(readFileSync(resolve(source,"../actor.json"),"utf8"))as {id:string;textBytes:number;copyBytes:number;capacityBytes:number;releaseBytes:number;turns:number;births:number;releases:number;deniedHeapBytes:number;dropHeapBytes:number}[];
+ const rows=JSON.parse(readFileSync(resultPath("actor.json"),"utf8"))as {id:string;textBytes:number;copyBytes:number;capacityBytes:number;releaseBytes:number;turns:number;births:number;releases:number;deniedHeapBytes:number;dropHeapBytes:number}[];
  const ajv=new Ajv({strict:true,allErrors:true});const valid=ajv.compile({type:"array",minItems:3,maxItems:3,items:{type:"object",required:["id","textBytes","copyBytes","capacityBytes","releaseBytes","turns","births","releases","deniedHeapBytes","dropHeapBytes"],additionalProperties:false,properties:{id:{type:"string"},textBytes:{type:"integer",minimum:1,maximum:256},copyBytes:{type:"integer",minimum:1,maximum:law.nativeGrant[1]},capacityBytes:{type:"integer",minimum:1,maximum:law.nativeGrant[2]},releaseBytes:{const:0},turns:{type:"integer",minimum:1,maximum:999},births:{type:"integer",minimum:1},releases:{type:"integer",minimum:1},deniedHeapBytes:{const:0},dropHeapBytes:{const:0}}}});
  expect(valid(rows)).toBe(true);expect(rows.map(row=>row.id)).toEqual(law.cases.map((row:{id:string})=>row.id));
  const db=new Database(":memory:");try{db.run("CREATE TABLE actor(id TEXT,text INTEGER,copy INTEGER,capacity INTEGER,birth INTEGER,release INTEGER,denied INTEGER,terminal INTEGER)");for(const row of rows)db.query("INSERT INTO actor VALUES(?,?,?,?,?,?,?,?)").run(row.id,row.textBytes,row.copyBytes,row.capacityBytes,row.births,row.releases,row.deniedHeapBytes,row.dropHeapBytes);expect(db.query("SELECT count(*) AS n FROM actor WHERE birth=release AND denied=0 AND terminal=0 AND copy=text AND capacity>text").get()).toEqual({n:3});expect(db.query("SELECT count(distinct capacity-text) AS frames FROM actor").get()).toEqual({frames:1});}finally{db.close();}
@@ -167,7 +167,7 @@ test("runtime policy alias custody keeps final Arc payload and shell distinct",(
 });
 
 test("actual native verdicts preserve measured alias births and physical phase receipts",()=>{
- const path=process.env.SEMIO_MOUNTED_OWNER_RESULTS;if(!path)throw Error("Original mounted results are required");const rows=JSON.parse(readFileSync(resolve(path,"../alias.json"),"utf8"))as {aliases:number;birth:number;release:number;arc:number;payload:number;shell:number;constructor:number;denied:number;terminal:number;sharedClosed:boolean}[];
+ const rows=JSON.parse(readFileSync(resultPath("alias.json"),"utf8"))as {aliases:number;birth:number;release:number;arc:number;payload:number;shell:number;constructor:number;denied:number;terminal:number;sharedClosed:boolean}[];
  const schema={type:"array",minItems:3,maxItems:3,items:{type:"object",required:["aliases","birth","release","arc","payload","shell","constructor","denied","terminal","sharedClosed"],additionalProperties:false,properties:{aliases:{enum:[0,1,3]},birth:{type:"integer",minimum:1},release:{type:"integer",minimum:1},arc:{type:"integer",minimum:1},payload:{const:64},shell:{type:"integer",minimum:1},constructor:{const:0},denied:{const:0},terminal:{const:0},sharedClosed:{const:false}}}};expect(new Ajv({strict:true}).compile(schema)(rows)).toBe(true);
  const db=new Database(":memory:");try{db.run("CREATE TABLE receipt(birth INTEGER,release INTEGER,arc INTEGER,payload INTEGER,shell INTEGER)");for(const row of rows)db.query("INSERT INTO receipt VALUES(?,?,?,?,?)").run(row.birth,row.release,row.arc,row.payload,row.shell);expect(db.query("SELECT count(*) AS n FROM receipt WHERE birth=release AND release=arc+payload+shell").get()).toEqual({n:3});}finally{db.close();}
 });
@@ -175,7 +175,7 @@ test("actual native verdicts preserve measured alias births and physical phase r
 /** 🧾️ Independent scheduling vectors retain the original extension receipt at the actual turn boundary. */
 test("runtime policy forwards original extension retirement currencies into the reactor receiver",()=>{
  mountedContextOracle();
- const root=resolve(import.meta.dir,"../../../../../../.."),plugin=pluginFamilyText(),turn=readModuleTreeSource(resolve(root,"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🦀️.rs"));
+ const plugin=pluginFamilyText(),turn=pluginSubtreeText("⚛️reactor","🔄️turn");
  expect(plugin.includes("pub fn mounted_owner_policy(&self) -> MountedOwnerPolicyV1 { self.mounted_policy }")).toBe(true);
  expect(plugin.includes("pub fn extension_retirement_turn(cx:&mut semio_framework_job::StepContext<'_>) -> Result<(bool, PluginLifecycleStep), semio_framework_job::OriginalTurnFailure>")).toBe(true);
  expect(plugin.includes("Ok((more_work, step))")).toBe(true);

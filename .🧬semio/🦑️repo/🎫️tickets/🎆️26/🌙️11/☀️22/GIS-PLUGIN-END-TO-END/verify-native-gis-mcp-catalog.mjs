@@ -183,7 +183,7 @@ async function probe() {
       const terrainId = terrain.artifactId;
       console.log(JSON.stringify({ disposableGisEdit: terrainKind, status: "passed", ...await verifyNativeGisEdit(call, terrainKind, terrainId, terrain.contentSha256) }));
       const inference = await call("inference_run", {
-        artifactKind, inferenceSchema, artifactId, pluginId: "gis", revision: 0,
+        inferenceSchema, artifactId, pluginId: "gis", revision: 0,
         documentGeneration: 0,
         cancellationId: artifactId + "-infer", workUnits: 1_000_000, maximumElapsedMilliseconds: 60_000,
         retainedPolicy: { maximumItems: 100_000, maximumCopyBytes: 16_777_216, maximumCapacityBytes: 16_777_216, maximumReleaseBytes: 16_777_216, maximumDepth: 128 },

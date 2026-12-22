@@ -271,6 +271,11 @@ pub fn flatten_snapshot(snapshot: &Puzzle3dSnapshot) -> HashMap<String, FlattenP
     flatten_objects(&snapshot.objects, &snapshot.attractions, None)
 }
 
+/// ⏸️ [`flatten_snapshot`] with a cancellation checkpoint before each placed object.
+pub fn flatten_snapshot_checkpointed(snapshot: &Puzzle3dSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<HashMap<String, FlattenPose>, semio_framework_value::ValueError> {
+    Ok(flatten_objects_with_assignment_checkpointed(&snapshot.objects, &snapshot.attractions, None, checkpoint)?.0)
+}
+
 /// 🌤️ Absolute planes and diagram centers for object/attraction collections.
 pub fn flatten_objects(objects: &[Puzzle3dObject], attractions: &[Puzzle3dAttraction], seed_centers: Option<&HashMap<String, [f64; 2]>>) -> HashMap<String, FlattenPose> {
     flatten_objects_with_assignment(objects, attractions, seed_centers).0
@@ -280,8 +285,13 @@ pub fn flatten_objects(objects: &[Puzzle3dObject], attractions: &[Puzzle3dAttrac
 /// every parent appears before its children, the exact order a 💡️inference `plan()` needs) and each
 /// object's [`FlattenParent`] assignment. Single source of truth: `flatten_objects` delegates here.
 pub fn flatten_objects_with_assignment(objects: &[Puzzle3dObject], attractions: &[Puzzle3dAttraction], seed_centers: Option<&HashMap<String, [f64; 2]>>) -> (HashMap<String, FlattenPose>, Vec<String>, HashMap<String, FlattenParent>) {
+    flatten_objects_with_assignment_checkpointed(objects, attractions, seed_centers, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`flatten_objects_with_assignment`] with a cancellation checkpoint before each placed object.
+pub fn flatten_objects_with_assignment_checkpointed(objects: &[Puzzle3dObject], attractions: &[Puzzle3dAttraction], seed_centers: Option<&HashMap<String, [f64; 2]>>, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<(HashMap<String, FlattenPose>, Vec<String>, HashMap<String, FlattenParent>), semio_framework_value::ValueError> {
     if objects.is_empty() {
-        return (HashMap::new(), Vec::new(), HashMap::new());
+        return Ok((HashMap::new(), Vec::new(), HashMap::new()));
     }
     let object_map: HashMap<&str, &Puzzle3dObject> = objects.iter().map(|object| (object.id.as_str(), object)).collect();
     let mut adjacency: HashMap<String, Vec<(String, usize)>> = HashMap::new();
@@ -308,7 +318,9 @@ pub fn flatten_objects_with_assignment(objects: &[Puzzle3dObject], attractions: 
                     piece_planes: &mut HashMap<String, FlattenPlane>,
                     piece_centers: &mut HashMap<String, [f64; 2]>,
                     order: &mut Vec<String>,
-                    assignment: &mut HashMap<String, FlattenParent>| {
+                    assignment: &mut HashMap<String, FlattenParent>,
+                    checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>|
+     -> Result<(), semio_framework_value::ValueError> {
         let mut queue: VecDeque<String> = VecDeque::new();
         queue.push_back(root_id.to_string());
         visited.insert(root_id.to_string());
@@ -328,6 +340,7 @@ pub fn flatten_objects_with_assignment(objects: &[Puzzle3dObject], attractions: 
         order.push(root_id.to_string());
         assignment.insert(root_id.to_string(), FlattenParent::Root);
         while let Some(current_id) = queue.pop_front() {
+            checkpoint()?;
             let current_plane = *piece_planes.get(&current_id).unwrap_or(&FlattenPlane::default());
             let parent_center = *piece_centers.get(&current_id).unwrap_or(&[0.0, 0.0]);
             let neighbors = adjacency.get(&current_id).cloned().unwrap_or_default();
@@ -384,16 +397,17 @@ pub fn flatten_objects_with_assignment(objects: &[Puzzle3dObject], attractions: 
                 queue.push_back(neighbor_id);
             }
         }
+        Ok(())
     };
 
     for object in objects {
         if matches!(object.anchor, Puzzle3dObjectAnchor::Fixed) && !visited.contains(&object.id) {
-            bfs_root(&object.id, &object_map, &adjacency, attractions, &mut visited, &mut piece_planes, &mut piece_centers, &mut order, &mut assignment);
+            bfs_root(&object.id, &object_map, &adjacency, attractions, &mut visited, &mut piece_planes, &mut piece_centers, &mut order, &mut assignment, checkpoint)?;
         }
     }
     for object in objects {
         if !visited.contains(&object.id) {
-            bfs_root(&object.id, &object_map, &adjacency, attractions, &mut visited, &mut piece_planes, &mut piece_centers, &mut order, &mut assignment);
+            bfs_root(&object.id, &object_map, &adjacency, attractions, &mut visited, &mut piece_planes, &mut piece_centers, &mut order, &mut assignment, checkpoint)?;
         }
     }
 
@@ -404,7 +418,7 @@ pub fn flatten_objects_with_assignment(objects: &[Puzzle3dObject], attractions: 
         let orientation = plane_to_orientation(plane);
         out.insert(object.id.clone(), FlattenPose { plane, center, orientation });
     }
-    (out, order, assignment)
+    Ok((out, order, assignment))
 }
 
 #[cfg(test)]

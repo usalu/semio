@@ -26,7 +26,7 @@ use semio_s_artifact_bim_model_bim::editor::bim::fixture::{model, room};
 
 #[semio_framework_async_macros::async_test]
 async fn the_held_modifiers_map_to_the_framework_merge_modes() {
-    let merge = |shift, ctrl, meta| Modifiers { shift, ctrl, meta }.merge();
+    let merge = |shift, ctrl, meta| Modifiers { shift, ctrl, alt: false, meta }.merge();
     assert_eq!([merge(false, false, false), merge(true, false, false), merge(false, true, false), merge(false, false, true), merge(true, true, false)], ["replace", "additive", "subtractive", "subtractive", "invertive"]);
 }
 

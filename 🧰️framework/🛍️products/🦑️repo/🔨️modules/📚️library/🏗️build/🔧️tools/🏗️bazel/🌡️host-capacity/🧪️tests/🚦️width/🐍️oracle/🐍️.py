@@ -1,6 +1,12 @@
 """🚦️ Independent Python oracle of the width of a build's real actions: a born action starts only while fewer actions run than the jobs the run's grant holds now (no grant: no bound; an idle build always starts one); waiters start first come first served when an action leaves or a recheck finds more jobs; a waiter whose connection closes or whose signal aborts is refused. Writes `../🧫️fixtures/🔣️.json` (seeded traces with the state after every event); `--check` exits 1 when the stored fixture differs.
-usage: python3 -I 🐍️.py [--check]"""
+usage: python3 -I 🐍️.py (`SEMIO_FIXTURES_UPDATE=1` rewrites the fixture)"""
 import json, os, random, sys
+import importlib.util, pathlib
+
+HELPER = "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py"
+SPEC = importlib.util.spec_from_file_location("fixture_update", next(folder / HELPER for folder in pathlib.Path(__file__).resolve().parents if (folder / HELPER).is_file()))
+fixtures = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fixtures)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TARGET = os.path.join(HERE, "..", "🧫️fixtures", "🔣️.json")
@@ -53,7 +59,8 @@ def generate():
 
 if __name__ == "__main__":
     text = json.dumps(generate(), ensure_ascii=False, separators=(",", ":")) + "\n"
-    if "--check" in sys.argv:
-        same = open(TARGET, encoding="utf8").read() == text
-        print("vectors equal the oracle" if same else "FIXTURE DIFFERS FROM THE ORACLE"); sys.exit(0 if same else 1)
-    open(TARGET, "w", encoding="utf8").write(text); print("written", json.loads(text)["coverage"])
+    try:
+        fixtures.expect_fixture(TARGET, text)
+    except fixtures.FixtureMismatch as mismatch:
+        sys.exit(str(mismatch))
+    print("vectors equal the oracle", json.loads(text)["coverage"])

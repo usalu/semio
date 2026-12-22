@@ -23,6 +23,11 @@ namespace Semio.WorkerStatus
                 try { return Test(args[1]); }
                 catch (Exception error) { Console.Error.WriteLine(error.Message); return 1; }
             }
+            if (args[0] == "--life")
+            {
+                try { return Life(args[1]); }
+                catch (Exception error) { Console.Error.WriteLine(error.Message); return 1; }
+            }
             if (args[0] == "--verify-topology")
             {
                 try
@@ -61,6 +66,16 @@ namespace Semio.WorkerStatus
                 using (var tray = new Tray(args[1], Fleet)) Application.Run(tray);
                 return 0;
             }
+        }
+
+        /// <summary>💓️ The sign of life of a new tray program started by the life task: writes the marker the installer waits for and ends.</summary>
+        static int Life(string marker)
+        {
+            var next = marker + ".next";
+            File.WriteAllText(next, "{\"version\":1,\"pid\":" + System.Diagnostics.Process.GetCurrentProcess().Id + ",\"atMs\":" + DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + "}\n");
+            if (File.Exists(marker)) File.Delete(marker);
+            File.Move(next, marker);
+            return 0;
         }
 
         static int Test(string fixture)

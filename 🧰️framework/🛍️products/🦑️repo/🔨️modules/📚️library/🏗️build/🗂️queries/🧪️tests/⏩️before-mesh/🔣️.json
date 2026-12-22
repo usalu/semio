@@ -1,0 +1,65 @@
+[
+  {
+    "args": [
+      "run",
+      "x:build",
+      "--dry-run"
+    ],
+    "claimed": false,
+    "candidate": true
+  },
+  {
+    "args": [
+      "--language=de",
+      "run",
+      "x:build",
+      "--dry-run=true"
+    ],
+    "claimed": false,
+    "candidate": true
+  },
+  {
+    "args": [
+      "run",
+      "x:build",
+      "--dry-run"
+    ],
+    "claimed": true,
+    "candidate": false
+  },
+  {
+    "args": [
+      "run",
+      "x:build"
+    ],
+    "claimed": false,
+    "candidate": false
+  },
+  {
+    "args": [
+      "run",
+      "x:build",
+      "--",
+      "--dry-run"
+    ],
+    "claimed": false,
+    "candidate": false
+  },
+  {
+    "args": [
+      "run",
+      "x:build",
+      "--dry-run=false"
+    ],
+    "claimed": false,
+    "candidate": false
+  },
+  {
+    "args": [
+      "run-many",
+      "--dry-run"
+    ],
+    "claimed": false,
+    "candidate": false
+  }
+]

@@ -15,6 +15,11 @@
    "a/lib.ts": 1,
    "a/other.ts": 0,
    "a/unrelated.ts": 0
+  },
+  "imports": {
+   "a/main.ts": {
+    "./lib.ts": "a/lib.ts"
+   }
   }
  },
  {
@@ -29,7 +34,8 @@
   "reads": {
    "a/plain.ts": 1,
    "a/lib.ts": 0
-  }
+  },
+  "imports": {}
  },
  {
   "name": "a target shared by two checked importers is decoded once",
@@ -46,6 +52,14 @@
    "a/first.ts": 1,
    "a/second.ts": 1,
    "a/lib.ts": 1
+  },
+  "imports": {
+   "a/first.ts": {
+    "./lib.ts": "a/lib.ts"
+   },
+   "a/second.ts": {
+    "./lib.ts": "a/lib.ts"
+   }
   }
  },
  {
@@ -64,6 +78,101 @@
    "a/lib.ts": 1,
    "a/data.json": 0,
    "a/free.ts": 0
+  },
+  "imports": {
+   "a/main.ts": {
+    "./lib.ts": "a/lib.ts"
+   }
   }
+ },
+ {
+  "name": "the captured workspace package uses its owned source row",
+  "files": {
+   "a/main.ts": "import {present,missingOwner} from \"@x/lib\"; export const pair=[present,missingOwner];",
+   "packages/lib/entry.ts": "export const present=1;",
+   "a/unused.ts": "export const missingOwner=1;"
+  },
+  "checked": [
+   "a/main.ts"
+  ],
+  "reads": {
+   "a/main.ts": 1,
+   "packages/lib/entry.ts": 1,
+   "a/unused.ts": 0
+  },
+  "imports": {
+   "a/main.ts": {
+    "@x/lib": "packages/lib/entry.ts"
+   }
+  },
+  "missing": [
+   "a/main.ts missingOwner"
+  ]
+ },
+ {
+  "name": "all value clauses to the same module are checked and type-only clauses are erased",
+  "files": {
+   "a/main.ts": "import type {OnlyTypes} from \"./lib.ts\";\nimport{present}from\"./lib.ts\"; import{missingLater as alias}from\"./lib.ts\";\nconst noise=/import{ignored}from\"./lib.ts\"/;",
+   "a/lib.ts": "export const present=1;"
+  },
+  "checked": [
+   "a/main.ts"
+  ],
+  "reads": {
+   "a/main.ts": 1,
+   "a/lib.ts": 1
+  },
+  "imports": {
+   "a/main.ts": {
+    "./lib.ts": "a/lib.ts"
+   }
+  },
+  "missing": [
+   "a/main.ts missingLater"
+  ]
+ },
+ {
+  "name": "no captured binding means no inferred local target or external export table",
+  "files": {
+   "a/main.ts": "import{absent}from\"./not-bound.ts\";import{runtime}from\"node:fs\";import{extern}from\"@x/install\";",
+   "a/not-bound.ts": "export const seen=1;",
+   "a/unrelated.ts": "export const extern=1;"
+  },
+  "checked": [
+   "a/main.ts"
+  ],
+  "reads": {
+   "a/main.ts": 1,
+   "a/not-bound.ts": 0,
+   "a/unrelated.ts": 0
+  },
+  "imports": {
+   "a/main.ts": {
+    "@x/install": "installed:@x/install@1.2.3"
+   }
+  },
+  "missing": []
+ },
+ {
+  "name": "type as a value and quoted import names share the original binding",
+  "files": {
+   "a/main.ts": "import {type as typeValue, type Erased, \"missing-name\" as local} from \"./lib.ts\";",
+   "a/lib.ts": "export const type=1;"
+  },
+  "checked": [
+   "a/main.ts"
+  ],
+  "reads": {
+   "a/main.ts": 1,
+   "a/lib.ts": 1
+  },
+  "imports": {
+   "a/main.ts": {
+    "./lib.ts": "a/lib.ts"
+   }
+  },
+  "missing": [
+   "a/main.ts missing-name"
+  ]
  }
 ]

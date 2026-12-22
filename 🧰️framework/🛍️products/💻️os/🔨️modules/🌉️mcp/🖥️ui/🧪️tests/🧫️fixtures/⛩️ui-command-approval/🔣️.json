@@ -1,0 +1,185 @@
+{
+  "cases": [
+    {
+      "name": "plugin.unregister",
+      "id": "plugin.unregister",
+      "setup": [
+        {
+          "id": "plugin.register",
+          "arguments": {
+            "plugin": {
+              "pluginId": "approval-a",
+              "moduleUrl": "",
+              "label": null
+            }
+          }
+        },
+        {
+          "id": "plugin.register",
+          "arguments": {
+            "plugin": {
+              "pluginId": "approval-b",
+              "moduleUrl": "",
+              "label": null
+            }
+          }
+        }
+      ],
+      "arguments": {
+        "pluginId": "approval-a"
+      },
+      "otherArguments": {
+        "pluginId": "approval-b"
+      },
+      "command": {
+        "type": "unregisterLoadedPlugin",
+        "pluginId": "approval-a"
+      },
+      "expect": {},
+      "absent": [
+        "/pluginStatusById/approval-a"
+      ]
+    },
+    {
+      "name": "plugin.setSupervisorState",
+      "id": "plugin.setSupervisorState",
+      "setup": [
+        {
+          "id": "plugin.register",
+          "arguments": {
+            "plugin": {
+              "pluginId": "approval-c",
+              "moduleUrl": "",
+              "label": null
+            }
+          }
+        }
+      ],
+      "arguments": {
+        "pluginId": "approval-c",
+        "state": {
+          "healthy": false,
+          "restartCount": 0,
+          "lastSignalMs": null
+        }
+      },
+      "otherArguments": {
+        "pluginId": "approval-c",
+        "state": {
+          "healthy": true,
+          "restartCount": 0,
+          "lastSignalMs": null
+        }
+      },
+      "command": {
+        "type": "setPluginSupervisorState",
+        "pluginId": "approval-c",
+        "state": {
+          "healthy": false,
+          "restartCount": 0,
+          "lastSignalMs": null
+        }
+      },
+      "expect": {
+        "/pluginSupervisorById/approval-c/healthy": false
+      },
+      "absent": []
+    },
+    {
+      "name": "ui.example.setActive",
+      "id": "ui.example.setActive",
+      "setup": [],
+      "arguments": {
+        "exampleId": "approval-one"
+      },
+      "otherArguments": {
+        "exampleId": "approval-two"
+      },
+      "command": {
+        "type": "setActiveExample",
+        "exampleId": "approval-one"
+      },
+      "expect": {
+        "/activeExampleId": "approval-one"
+      },
+      "absent": []
+    },
+    {
+      "name": "inference.clearDocumentPort",
+      "id": "inference.clearDocumentPort",
+      "setup": [
+        {
+          "id": "inference.setDocumentPort",
+          "arguments": {
+            "documentId": "approval-d",
+            "port": {
+              "owner": "approval",
+              "serviceId": "solve",
+              "payload": {}
+            }
+          }
+        },
+        {
+          "id": "inference.setDocumentPort",
+          "arguments": {
+            "documentId": "approval-e",
+            "port": {
+              "owner": "approval",
+              "serviceId": "solve",
+              "payload": {}
+            }
+          }
+        }
+      ],
+      "arguments": {
+        "documentId": "approval-d"
+      },
+      "otherArguments": {
+        "documentId": "approval-e"
+      },
+      "command": {
+        "type": "clearDocumentInferencePort",
+        "documentId": "approval-d"
+      },
+      "expect": {},
+      "absent": [
+        "/inferencePortByDocument/approval-d"
+      ]
+    },
+    {
+      "name": "merge.resolveConflict",
+      "id": "merge.resolveConflict",
+      "setup": [
+        {
+          "id": "merge.setConflicts",
+          "arguments": {
+            "conflicts": [
+              {
+                "conflictId": "approval-f",
+                "documentId": "doc-1",
+                "description": "concurrent edit"
+              }
+            ]
+          }
+        }
+      ],
+      "arguments": {
+        "conflictId": "approval-f",
+        "accept": false
+      },
+      "otherArguments": {
+        "conflictId": "approval-f",
+        "accept": true
+      },
+      "command": {
+        "type": "resolveConflict",
+        "conflictId": "approval-f",
+        "accept": false
+      },
+      "expect": {
+        "/conflicts": []
+      },
+      "absent": []
+    }
+  ]
+}

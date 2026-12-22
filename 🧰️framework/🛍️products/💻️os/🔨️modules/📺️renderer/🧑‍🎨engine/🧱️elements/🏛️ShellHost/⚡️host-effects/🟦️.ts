@@ -3,6 +3,8 @@
  * 🧱️ Child hook module of {@link ../🟦️.tsx | ShellHost}: `useApplyHostEffects` runs the original statements in order and returns the bindings later hooks and the render read; the parent merges them into the shared core object.
  */
 
+import { startedTypedOperationV1 } from "../🏁️operation-settle/🟦️.ts";
+import { agentReplacementHeldTextV1, noteShellOperationCauseV1, refusesAgentReplacementV1 } from "../🚧️agent-replacement-guard/🟦️";
 import { shellDialogOriginIsCurrentV1, shellDialogSessionIsCurrentV1 } from "../🗨️dialog-origin/🟦️.ts";
 import { useCallback, useState } from "../../⚛️react-port/🟦️.ts";
 import { applyOnDemandRequestEffect } from "./🧭️on-demand-request/🟦️.ts";
@@ -57,6 +59,7 @@ import {
 } from "../🧾️space-artifact-creation/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../🛫️spawned-session/🟦️.ts";
 import { reportDroppedHostEffectsV1 } from "../📣️dropped-host-effects/🟦️.ts";
+import { applyOpenWindowEffect } from "./🪟️open-window-effect/🟦️.ts";
 import { applyOpenDialogEffect, applySetActiveToolEffect, applySetActiveUtilityEffect } from "./🎛️view-state-effects/🟦️.ts";
 import { applyLoadDocumentEffect, applyRequestFileOpenEffect } from "./📥️document-load-effects/🟦️.ts";
 import { SelectedFileRegistryV1 } from "./🎟️selected-file-operations/🟦️.ts";
@@ -93,9 +96,15 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
       const effectOrigin = effectOwner.presentation;
       if (effects.length === 0 && sealedInstancesRef.current.sealed(effectOwner.plugin, baseSession.pluginId, baseSession.instanceId)) return;
       if (dropForSealedInstance(effectOwner.plugin, baseSession, "host effects", `${effects.length} effect(s)`)) return;
+      if (refusesAgentReplacementV1(baseSession.pluginId, baseSession.instanceId, effectOwner.inputSeq, undefined, effects)) {
+        showTransientNoticeRef.current(agentReplacementHeldTextV1(uiLocaleRef.current), "warning");
+        return;
+      }
       const applyDeferredResponse: EffectInvocationSink = async (response, target) => {
         applyHistoryPatch(response.historyPatch, false, { pluginId: target.pluginId, instanceId: target.instanceId });
         applyLeftoverInteractionView(response.output);
+        const started = startedTypedOperationV1(response.output);
+        if (started) noteShellOperationCauseV1(target.pluginId, target.instanceId, started.operation, effectOwner.inputSeq);
         await applyHostEffects(response.requestedEffects ?? [], target, resolveUiDirtyScope(response.uiScope), effectOwner);
       };
       let nextViewState = baseSession.viewState;
@@ -121,6 +130,10 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
         }
         if ("setActiveTool" in effect) {
           nextViewState = applySetActiveToolEffect({ writeToolRegister, effect, nextViewState });
+          continue;
+        }
+        if ("openWindow" in effect) {
+          applyOpenWindowEffect({ core, effect, baseSession, applyDeferredResponse, effectOwner });
           continue;
         }
         if ("openDialog" in effect) {

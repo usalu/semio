@@ -507,3 +507,16 @@ fn pointer_presses_pin_unpin_pick_and_fill_through_the_surface_verbs() {
     assert!(BitmapEditor::surface_click(&press("wfc.bitmap.input", 999.5, 0.5, 1), &doc, &cfg, None, None).expect("handled").is_none(), "a press past the sample means nothing");
 }
 //#endregion 🧹️PinsAndTools
+
+/// 📢️ The published notice table keeps every framework rule, so the component's `describe` never refuses it.
+#[test]
+fn the_fault_notice_table_is_publishable() {
+    let table = semio_framework::fault_notice_definitions(<BitmapEditor as semio_plugin::ArtifactEditor>::fault_notices());
+    assert_eq!(semio_framework::validate_fault_notices(&table), []);
+}
+
+/// 🪪️ The component's own registration of this editor accepts its notices and every tool's cancellation proof, so `describe` never refuses it.
+#[test]
+fn the_editor_registers_like_the_component_does() {
+    assert!(semio_plugin::plugin_app_close_prelude::editor_registration::<crate::editor::bitmap::BitmapEditor>(crate::editor::bitmap::create_bitmap_editor()).writable);
+}

@@ -25,6 +25,17 @@
         "bytes": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
       }
     },
+    "adopted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["generation", "binary", "release"],
+      "description": "Optional. Present only in the receipt a fleet worker writes for a release it adopted from the server of its group and re-signed with its own identity: the green generation it adopted, the sha256 of the server-built frontend it re-signed and the sha256 of the server's release receipt. The green selection counts the installed generation as that server generation (`installedAdoption`), so a second install neither restores nor signs again. / Optional. Nur im Nachweis, den ein Arbeiter für ein vom Server seiner Gruppe übernommenes und mit eigener Identität neu signiertes Release schreibt: die übernommene grüne Generation, das sha256 des neu signierten Server-Frontends und das sha256 des Server-Nachweises.",
+      "properties": {
+        "generation": {"$ref": "#/definitions/digest"},
+        "binary": {"$ref": "#/definitions/digest"},
+        "release": {"$ref": "#/definitions/digest"}
+      }
+    },
     "dispatcher": {
       "type": "object",
       "additionalProperties": false,

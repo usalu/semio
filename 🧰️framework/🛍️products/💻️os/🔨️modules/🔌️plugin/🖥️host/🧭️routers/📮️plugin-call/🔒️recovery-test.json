@@ -1,0 +1,10 @@
+{
+  "capacity": 8,
+  "admitted": 8,
+  "firstParked": 1,
+  "afterRelease": {
+    "reserved": 0,
+    "parked": 1
+  },
+  "admittedAfterRelease": 7
+}

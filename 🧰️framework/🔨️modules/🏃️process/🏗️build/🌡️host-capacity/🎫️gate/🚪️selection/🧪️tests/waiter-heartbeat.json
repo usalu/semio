@@ -1,0 +1,51 @@
+[
+  {
+    "name": "never refresh unpublished request",
+    "pollMs": 250,
+    "seenAtMs": null,
+    "tickMs": 3000,
+    "refresh": false
+  },
+  {
+    "name": "first poll after publication",
+    "pollMs": 250,
+    "seenAtMs": 1000,
+    "tickMs": 1250,
+    "refresh": false
+  },
+  {
+    "name": "just before heartbeat",
+    "pollMs": 250,
+    "seenAtMs": 1000,
+    "tickMs": 2999,
+    "refresh": false
+  },
+  {
+    "name": "heartbeat at the negotiated edge",
+    "pollMs": 250,
+    "seenAtMs": 1000,
+    "tickMs": 3000,
+    "refresh": true
+  },
+  {
+    "name": "overslept wake refreshes once",
+    "pollMs": 250,
+    "seenAtMs": 1000,
+    "tickMs": 6500,
+    "refresh": true
+  },
+  {
+    "name": "new scope prepares time origin independently",
+    "pollMs": 1250,
+    "seenAtMs": 2800,
+    "tickMs": 12799,
+    "refresh": false
+  },
+  {
+    "name": "large poll keeps the same relative guard",
+    "pollMs": 1250,
+    "seenAtMs": 2800,
+    "tickMs": 12800,
+    "refresh": true
+  }
+]

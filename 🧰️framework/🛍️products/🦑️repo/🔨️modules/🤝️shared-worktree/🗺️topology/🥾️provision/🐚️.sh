@@ -420,6 +420,15 @@ install_agent() {
   chown "$WORKER_USER" "$target"
   if [ "$CHANGED" = 1 ] && agent_domain_present; then agent_bootout "$label"; fi
 }
+responsible_program() {
+  local first
+  first=$(tr -d '\n' < "$1" 2>/dev/null | sed -n 's|.*<key>ProgramArguments</key>[[:space:]]*<array>[[:space:]]*<string>\([^<]*\)</string>.*</plist>[[:space:]]*$|\1|p' | sed "s/&lt;/</g; s/&gt;/>/g; s/&quot;/\"/g; s/&apos;/'/g; s/&amp;/\\&/g")
+  case "$first" in
+    "") printf 'the program of %s' "$(basename "$1" .plist)" ;;
+    */SemioFleetHost.app/Contents/MacOS/SemioFleetHost) printf 'Semio Fleet Host (%s)' "${first%/Contents/MacOS/SemioFleetHost}" ;;
+    *) printf '%s' "$first" ;;
+  esac
+}
 load_agent() {
   local label domain created=0
   label=$(basename "$1" .plist)
@@ -646,8 +655,8 @@ check_toolchain() {
 }
 native_consent() {
   say "NATIVE BUILD WAITS FOR THE macOS CONSENT: $ORIGIN_ID is a member of group $GROUP_ID and syncs, but the native build ended with code $EXIT_CONSENT: macOS keeps repo from reading $WORKTREE"
-  say "click \"Allow\" on the dialog \"repo would like to access files in your Documents folder\" in the session of $WORKER_USER, or switch on Documents Folder for repo under System Settings > Privacy & Security > Files & Folders (or give repo Full Disk Access); macOS asks once per machine and gives the consent to the launcher $WORKER_HOME/.local/share/semio/launcher/bin/repo; then run this script again (preflight names the role that still lacks it)"
-  say "the fleet services are different: they run through the host app $WORKER_HOME/Library/Application Support/semio/fleet/host/SemioFleetHost.app, signed with the stable identity of this machine; give that app Full Disk Access once and no later rebuild or update asks again"
+  say "click \"Allow\" on the dialog \"repo would like to access files in your Documents folder\" in the session of $WORKER_USER, or open System Settings > Privacy & Security > Files & Folders and switch on Documents Folder$GRANT_VOLUMES for repo; macOS asks once per machine and gives the consent to the launcher $WORKER_HOME/.local/share/semio/launcher/bin/repo; then run this script again (preflight names the role that still lacks it)"
+  say "the fleet services are different: they run through the host app $WORKER_HOME/Library/Application Support/semio/fleet/host/SemioFleetHost.app, signed with the stable identity of this machine; switch on Documents Folder for it under System Settings > Privacy & Security > Files & Folders once (on a worker also Network Volumes, never Full Disk Access) and no later rebuild or update asks again"
   [ ! -f "$BOOTSTRAP_LOG" ] || { say "log: $BOOTSTRAP_LOG (last lines below)"; tail -n 15 "$BOOTSTRAP_LOG" | sed 's/^/[fleet-provision]   | /'; }
   say "exit code $EXIT_CONSENT: fleet ready, the native build waits for the consent to read $WORKTREE"
   exit "$EXIT_CONSENT"
@@ -835,6 +844,7 @@ eval "$FACTS"
 { [ "$FLEET_SERVER_PLATFORM" = "$SERVER_PLATFORM" ] && [ "$FLEET_SERVER_PROTOCOL" = "$SERVER_PROTOCOL" ]; } || fail "the topology file next to this script differs from the one in the worktree (server $FLEET_SERVER_PLATFORM/$FLEET_SERVER_PROTOCOL): copy the topology directory from the worktree and run again"
 STORE_ROOT=$FLEET_STORE_MOUNT
 if [ "$SERVER" = 1 ] && [ "$PLATFORM" != linux ]; then STORE_ROOT=$FLEET_SERVER_DIRECTORY; fi
+GRANT_VOLUMES=""; [ "$SERVER" = 1 ] || GRANT_VOLUMES=" and Network Volumes (the NFS store $FLEET_STORE_MOUNT)"
 say "canonical worktree $FLEET_WORKTREE, store $FLEET_NFS_SOURCE (role of $STORE_ORIGIN) at $FLEET_STORE_MOUNT"
 
 say "step 4: system limits, store and NFS client"
@@ -991,13 +1001,16 @@ ensure_hygiene() {
   done
 }
 ensure_identity() {
-  local script result app
+  local script output record state app
   [ "$PLATFORM" = macos ] || return 0
   script="$WORKTREE/$MODULES/📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/📜️script.ts"
-  result=$(cd "$WORKTREE" && run_as repo "$script" ensure 2>&1) || fail "the stable code identity and the host of the services could not be made: ${result:-no output}: the macOS services run through the signed host, so install the Xcode command line tools (xcode-select --install) and run this script again"
-  app=$(cd "$WORKTREE" && run_as repo "$script" host 2>/dev/null | sed -n 's/.*"app":"\([^"]*\)".*/\1/p' | head -n 1)
-  say "code identity: $result"
-  say "host of the services: ${app:-unknown}: the one grant per machine is Full Disk Access for this app (System Settings > Privacy & Security > Full Disk Access, plus button); it holds for every rebuild and update because the host is signed with the certificate of this machine"
+  output=$(cd "$WORKTREE" && run_as env ${STORE_ROOT:+SEMIO_FLEET_STORE_ROOT=$STORE_ROOT} repo "$script" ensure 2>&1) || fail "the stable code identity and the host of the services could not be made: ${output:-no output}: the macOS services run through the signed host, so install the Xcode command line tools (xcode-select --install) and run this script again"
+  printf '%s\n' "$output" | grep -F '[fleet-host]' | sed 's/^/[fleet-provision]   /' || true
+  record=$(printf '%s\n' "$output" | tail -n 1)
+  state=$(printf '%s' "$record" | sed -n 's/.*"state":"\([^"]*\)".*/\1/p')
+  app=$(printf '%s' "$record" | sed -n 's/.*"app":"\([^"]*\)".*/\1/p')
+  say "code identity and host of the services: ${state:-unknown}: $record"
+  say "host of the services: ${app:-unknown}: the one grant per machine is narrow, never Full Disk Access: System Settings > Privacy & Security > Files & Folders, switch on Documents Folder$GRANT_VOLUMES for Semio Fleet Host (or click Allow when macOS asks for it; the hub's local store /Users/Shared/semio-store needs no Network Volumes); it holds for every rebuild and update because the host is signed with the certificate of this machine, and the readiness stage fleet-host keeps the host in place by itself"
 }
 say "step 4c: host availability (sleep, restart after power loss, auto-login, launchd file limit)"
 ensure_power
@@ -1128,7 +1141,7 @@ if [ "$PLATFORM" = macos ]; then
     case "$(replica status --json 2>/dev/null || true)" in *'"daemon":{"running":true'*) ACCESS_PENDING=0; break ;; *) ACCESS_PENDING=1 ;; esac
     sleep 2
   done
-  [ "$ACCESS_PENDING" = 0 ] || say "WARNING: worktree-access-denied or waiting for the consent: accept the prompt \"repo would like to access files in your Documents folder\" in the session of $WORKER_USER, or switch it on in System Settings > Privacy & Security > Files & Folders (or Full Disk Access) for repo, then run preflight; the agent starts by itself afterwards"
+  [ "$ACCESS_PENDING" = 0 ] || say "WARNING: worktree-access-denied or waiting for the consent: click \"Allow\" on the dialog that macOS shows in the session of $WORKER_USER, or open System Settings > Privacy & Security > Files & Folders and switch on Documents Folder$GRANT_VOLUMES for $(responsible_program "$SERVICE_TARGET"), then run preflight; the agent starts by itself afterwards"
 fi
 if [ "$RELOCATE" = 1 ] && [ "$ACCESS_PENDING" = 0 ]; then
   replica relocate --worktree "$OLD_WORKTREE" --to "$WORKTREE" --phase finish --wait 120 || fail "the new worktree or the fleet does not agree yet: the old worktree $OLD_WORKTREE stays as it is, fix the cause and run this script again"

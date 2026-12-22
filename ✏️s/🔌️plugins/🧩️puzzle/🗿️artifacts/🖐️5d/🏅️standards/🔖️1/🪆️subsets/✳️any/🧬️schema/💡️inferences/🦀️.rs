@@ -13,7 +13,7 @@
 //! that sibling slug's function directly, uncached.
 
 
-use crate::standards::v1::subsets::any::schema::inferences::flat_position::flatten_snapshot;
+use crate::standards::v1::subsets::any::schema::inferences::flat_position::flatten_snapshot_checkpointed;
 use crate::Puzzle5dSnapshot;
 use ::semio_framework_schema::ArtifactSchema;
 use std::collections::BTreeMap;
@@ -31,10 +31,11 @@ pub struct Puzzle5dInference {
 
 impl protocol::Inference<Puzzle5dSnapshot> for Puzzle5dInference {
     fn infer(snapshot: &Puzzle5dSnapshot) -> Result<Self, semio_framework_value::ValueError> {
-        Ok({
-        Self { flat_positions: flatten_snapshot(snapshot).into_iter().collect() }
-    
-        })
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &Puzzle5dSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        Ok(Self { flat_positions: flatten_snapshot_checkpointed(snapshot, checkpoint)?.into_iter().collect() })
     }
 }
 

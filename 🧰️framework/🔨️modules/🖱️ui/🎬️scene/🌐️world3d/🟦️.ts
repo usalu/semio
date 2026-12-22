@@ -51,6 +51,8 @@ export function parseWorld3dPresentation(json: string | null | undefined): World
 export type World3dScene = {
   readonly cameraJson: string;
   readonly meshesJson: string;
+  /** 🧊️ Host-side only: the parsed mesh data of every `content` reference `meshesJson` names, filled by the surface view. */
+  readonly meshContent?: ReadonlyMap<string, unknown>;
   readonly instancesJson: string;
   /** 🚚️ Wave B44 (ticket 26/09/02/PUZZLE-3D-END-TO-END): the per-object delta that produced the
    * current {@link instancesJson} — `{base, revision, count, changed:[record], removed:[id]}`. A

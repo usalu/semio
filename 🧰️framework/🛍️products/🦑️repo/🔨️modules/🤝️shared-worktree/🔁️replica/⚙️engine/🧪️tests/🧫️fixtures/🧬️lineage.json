@@ -76,7 +76,7 @@
    "unjoined": true
   },
   {
-   "name": "a blind put of new content is not stale: it is a concurrent edit that ends up published on top of the head",
+   "name": "a blind put of new content over a head this replica never applied is held: the head stays and the bytes are kept",
    "steps": [
     {
      "do": "write",
@@ -141,14 +141,14 @@
      "do": "expect",
      "who": "a",
      "tree": {
-      "x.txt": "other\n"
+      "x.txt": "v2\n"
      }
     },
     {
      "do": "expect",
      "who": "c",
      "tree": {
-      "x.txt": "other\n"
+      "x.txt": "v2\n"
      }
     }
    ],
@@ -372,7 +372,7 @@
    "unjoined": true
   },
   {
-   "name": "a blind put of new content on a queued path is held until the head applies, then publishes with the head as its base",
+   "name": "a blind put of new content on a queued path is held until the head applies, and then still held: the replica never applied that head",
    "steps": [
     {
      "do": "write",
@@ -428,8 +428,23 @@
      "do": "publish",
      "who": "c",
      "expect": {
-      "published": 1
+      "published": 0
      }
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {
+      "published": 0
+     }
+    },
+    {
+     "do": "follow",
+     "who": "c"
     },
     {
      "do": "follow",
@@ -439,14 +454,14 @@
      "do": "expect",
      "who": "a",
      "tree": {
-      "x.txt": "other\n"
+      "x.txt": "v2\n"
      }
     },
     {
      "do": "expect",
      "who": "c",
      "tree": {
-      "x.txt": "other\n"
+      "x.txt": "v2\n"
      }
     }
    ],

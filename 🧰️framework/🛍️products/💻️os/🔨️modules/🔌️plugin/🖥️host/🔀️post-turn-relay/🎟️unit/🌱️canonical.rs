@@ -18,6 +18,10 @@ pub(crate) use scalar::GuestRelayScalarFlow;
 #[path="🧭️plan.rs"]
 mod plan;
 pub use plan::ColdJobCallPlan;
+#[path="📄️byte-view.rs"]
+mod byte_view;
+pub use byte_view::GuestRelayBytes;
+use byte_view::GuestRelayByteIdentity;
 #[path="📚️provider.rs"]
 mod provider;
 pub use provider::{GuestRelayJsonSource,GuestRelayByteSource,GuestRelayBorrowedJson,GuestRelayBorrowedBytes,GuestRelayJsonTransform,GuestRelayTransformedOutput};

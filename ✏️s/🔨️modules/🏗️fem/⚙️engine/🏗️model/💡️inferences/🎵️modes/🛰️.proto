@@ -1,0 +1,8 @@
+// 🎵️ The vibration and buckling modes of a FEM document.
+syntax = "proto3";
+package semio.fem.modes;
+message NodeDisplacement { string node_id = 1; repeated double values = 2; }
+message VibrationMode { double frequency_hz = 1; repeated NodeDisplacement displacements = 2; }
+message BucklingMode { double factor = 1; repeated NodeDisplacement displacements = 2; }
+message BucklingCaseModes { string source_id = 1; repeated BucklingMode modes = 2; optional string error = 3; }
+message FemModesInference { repeated VibrationMode modal = 1; repeated BucklingCaseModes buckling = 2; }

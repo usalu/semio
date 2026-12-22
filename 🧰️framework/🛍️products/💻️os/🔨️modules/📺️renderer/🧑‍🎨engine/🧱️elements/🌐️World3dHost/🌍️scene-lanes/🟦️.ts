@@ -178,7 +178,7 @@ export function useWorldSceneLanes({ node, onAction, onTrigger, requestContextMe
   if (geometryRevisionRef.current.source !== scene?.meshesJson || geometryRevisionRef.current.instances !== scene?.instancesJson) geometryRevisionRef.current = {source: scene?.meshesJson, instances: scene?.instancesJson, revision: geometryRevisionRef.current.revision + 1};
   const meshResidencyRef = useRef<WorldMeshResidencyV1 | null>(null);
   const meshes = useMemo(() => {
-    const advanced = advanceWorldMeshResidency(meshResidencyRef.current, scene?.meshesJson ?? "[]");
+    const advanced = advanceWorldMeshResidency(meshResidencyRef.current, scene?.meshesJson ?? "[]", scene?.meshContent);
     meshResidencyRef.current = advanced;
     return advanced.records as WorldMeshRecord[];
   }, [scene?.meshesJson]);

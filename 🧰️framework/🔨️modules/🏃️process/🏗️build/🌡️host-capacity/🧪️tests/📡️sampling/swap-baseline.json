@@ -1,0 +1,111 @@
+{
+  "pages": [
+    {
+      "name": "four KiB pages",
+      "page": 4096,
+      "swapIn": 100,
+      "swapOut": 300,
+      "bytes": 1638400
+    },
+    {
+      "name": "sixteen KiB pages",
+      "page": 16384,
+      "swapIn": 100,
+      "swapOut": 300,
+      "bytes": 6553600
+    },
+    {
+      "name": "sixty-four KiB pages",
+      "page": 65536,
+      "swapIn": 100,
+      "swapOut": 300,
+      "bytes": 26214400
+    },
+    {
+      "name": "unmeasured page size",
+      "page": null,
+      "swapIn": 100,
+      "swapOut": 300,
+      "bytes": null
+    },
+    {
+      "name": "one missing direction",
+      "page": 4096,
+      "swapIn": null,
+      "swapOut": 300,
+      "bytes": null
+    },
+    {
+      "name": "counter overflow",
+      "page": 65536,
+      "swapIn": 18446744073709551615,
+      "swapOut": 1,
+      "bytes": null
+    },
+    {
+      "name": "known no traffic",
+      "page": 65536,
+      "swapIn": 0,
+      "swapOut": 0,
+      "bytes": 0
+    }
+  ],
+  "rates": [
+    {
+      "name": "two counters two seconds",
+      "oldAt": 100000,
+      "oldMib": 900,
+      "at": 102000,
+      "mib": 912,
+      "rate": 6.0
+    },
+    {
+      "name": "sub-second sample",
+      "oldAt": 100000,
+      "oldMib": 900,
+      "at": 100250,
+      "mib": 901,
+      "rate": 4.0
+    },
+    {
+      "name": "known unchanged counter",
+      "oldAt": 100000,
+      "oldMib": 900,
+      "at": 101000,
+      "mib": 900,
+      "rate": 0.0
+    },
+    {
+      "name": "counter epoch changed",
+      "oldAt": 100000,
+      "oldMib": 900,
+      "at": 101000,
+      "mib": 200,
+      "rate": null
+    },
+    {
+      "name": "clock did not advance",
+      "oldAt": 100000,
+      "oldMib": 900,
+      "at": 100000,
+      "mib": 912,
+      "rate": null
+    },
+    {
+      "name": "unavailable current reading",
+      "oldAt": 100000,
+      "oldMib": 900,
+      "at": 102000,
+      "mib": null,
+      "rate": null
+    },
+    {
+      "name": "unavailable baseline",
+      "oldAt": 100000,
+      "oldMib": null,
+      "at": 102000,
+      "mib": 912,
+      "rate": null
+    }
+  ]
+}

@@ -164,6 +164,7 @@
         "miss": "the fleet has no output for these inputs",
         "unsigned": "the record is not signed by a registered origin",
         "check-failed": "the restored output failed its check",
+        "staged-refused": "the staged restore failed its proof before it was placed",
         "no-output": "the build left no output at the declared roots",
         "not-relocatable": "the output holds a link that cannot move to another path",
         "no-identity": "this machine cannot sign a record"

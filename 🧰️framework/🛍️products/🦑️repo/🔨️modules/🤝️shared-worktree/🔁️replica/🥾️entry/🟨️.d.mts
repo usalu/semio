@@ -55,10 +55,22 @@ export function nativeEngineV1(entry: string, root: string, environment?: Readon
 export interface StageNativeResultV1 { readonly action: "current" | "staged" | "refused"; readonly digest: string | null; readonly sourceDigest?: string | null; readonly reason?: string; }
 /** 🚚️ Stages a binary as the native daemon of `entry` by a fresh file and a rename after its self-check; the digest file names the digest of the native sources the binary reports (else the one of its record, else the sha256 of its bytes). `expect` is the record of a publication the bytes and the reported sources must match. */
 export function stageNativeV1(entry: string, file: string, environment: Readonly<Record<string, string | undefined>>, limits: EntryLimitsV1, say?: (line: string) => void, expect?: Readonly<{ sha256?: string; sourceDigest?: string | null }>): Promise<StageNativeResultV1>;
+/** 🧭️ The publication target of this machine (`<os>-<arch>`). */
+export function targetV1(): string;
 /** 📤️ Where an install publishes the native binary of a platform for the fleet and how often a worker looks. */
-export const nativePublicationV1: Readonly<{ directory: readonly string[]; record: string; keep: number; maximumRecordBytes: number; maximumRecords: number; maximumAgeMilliseconds: number; timeDigits: number; upgradeEveryMilliseconds: number; upgradeAfterMilliseconds: number; promotion: Readonly<{ file: string; maximumBytes: number; proofPrefix: string }>; takeoverDwellMilliseconds: number; takeoverQuietMilliseconds: number; rebaselineHoldMaximumMilliseconds: number; promotionDwellMilliseconds: number; bootstrap: Readonly<{ directory: readonly string[]; seal: string; files: string; moduleRoot: string }> }>;
+export const nativePublicationV1: Readonly<{ directory: readonly string[]; record: string; keep: number; maximumRecordBytes: number; maximumRecords: number; maximumAgeMilliseconds: number; timeDigits: number; upgradeEveryMilliseconds: number; upgradeAfterMilliseconds: number; promotion: Readonly<{ file: string; maximumBytes: number; proofPrefix: string }>; takeoverDwellMilliseconds: number; takeoverQuietMilliseconds: number; rebaselineHoldMaximumMilliseconds: number; promotionDwellMilliseconds: number; bootstrap: Readonly<{ directory: readonly string[]; seal: string; files: string; moduleRoot: string }>; release: Readonly<{ file: string; receipt: string; dispatcher: string; dispatcherWindows: string; inputs: string; maximumReceiptBytes: number; maximumInputsBytes: number }>; withdrawal: Readonly<{ file: string; maximumBytes: number; maximumReasonCharacters: number }> }>;
+/** 🗣️ The texts of the verb `withdraw` in both languages (`WithdrawalText` of the native schema). */
+export const nativeWithdrawalTextV1: Readonly<Record<"withdrawn" | "already" | "missing" | "reason" | "refusedPromotion", Readonly<{ en: string; de: string }>>>;
+/** 📎️ The sha256 of the release members a record holds beside its binary (`RecordRelease` of the native schema). */
+export interface NativeRecordReleaseV1 { readonly receipt: string; readonly dispatcher: string | null; readonly inputs: string; }
 /** 🧾️ One published native binary (`Record` of the native schema) and the directory that holds it. */
-export interface NativeRecordV1 { readonly version: 1; readonly target: string; readonly sha256: string; readonly bytes: number; readonly sourceDigest: string | null; readonly generation: string | null; readonly publishedAtMs: number; readonly publisher: string; readonly directory?: string; }
+export interface NativeRecordV1 { readonly version: 1; readonly target: string; readonly sha256: string; readonly bytes: number; readonly sourceDigest: string | null; readonly generation: string | null; readonly publishedAtMs: number; readonly publisher: string; readonly release?: NativeRecordReleaseV1 | null; readonly directory?: string; readonly promoted?: boolean; readonly withdrawn?: string | null; }
+/** 🚮️ Whether `marker` withdraws `record` (`Withdrawal` of the native schema). */
+export function nativeWithdrawalHoldsV1(record: Readonly<{ target: string; sha256: string }>, marker: unknown): boolean;
+/** ✂️ The records a publication keeps: the newest `keep` and the newest promoted record that is not withdrawn, newest first (`Prune` of the native schema). */
+export function nativeKeptV1<T extends Readonly<{ sha256: string; publishedAtMs: number; promoted?: boolean; withdrawn?: string | null | boolean }>>(rows: readonly T[], keep?: number): T[];
+/** 🚮️ Withdraws the published native binary `sha256` of `target` with a reason and who withdraws; throws in both languages for a missing reason or record. */
+export function withdrawNativeV1(store: string, options: Readonly<{ target?: string; sha256: string; reason: string; by: string; nowMs?: number }>): { readonly withdrawn: boolean; readonly already: boolean; readonly target: string; readonly sha256: string };
 /** 🔧️ What is known of the installed native binary: its sha256 and modification time and the digest of the sources it was built from. */
 export interface NativeInstalledV1 { readonly sha256: string | null; readonly mtimeMs: number | null; readonly sourceDigest: string | null; }
 /** 🕰️ The reasons of a native takeover hold, as the `HoldReason` enum of the native schema lists them (checked against it by the native tests). */
@@ -91,7 +103,7 @@ export function promoteNativeV1(store: string, options: Readonly<{ target?: stri
 /** 🧮️ The upgrade rule of the native schema (`UpgradeCase` of its fixture). */
 export function nativeUpgradeV1(input: Readonly<{ records: readonly NativeRecordV1[]; installed: NativeInstalledV1; target: string; nowMs: number }>): { readonly action: "none" | "current" | "stage"; readonly sha256: string | null };
 /** 📖️ The records of `target` read without blocking the event loop: every read of the store is bounded by `milliseconds`; unreadable or invalid rows are skipped. */
-export function nativeRecordsBoundedV1(store: string, target: string, milliseconds: number): Promise<readonly (NativeRecordV1 & { readonly directory: string; readonly promoted?: boolean })[]>;
+export function nativeRecordsBoundedV1(store: string, target: string, milliseconds: number): Promise<readonly (NativeRecordV1 & { readonly directory: string; readonly promoted: boolean; readonly withdrawn: string | null })[]>;
 /** 🚧️ Whether the native engine of `entry` may take over: not the `script` engine, not the `rust` engine inside a repo checkout, and a native binary exists. */
 export function nativeUpgradeAllowedV1(entry: string, environment: Readonly<Record<string, string | undefined>>): boolean;
 /** 📌️ The `createdMs` of the code the store pins, or `undefined` when no pin or seal can be read (then no floor applies). */
@@ -102,9 +114,9 @@ export function aboveFloorV1(createdMs: number, floor: number | undefined): bool
 export function startFailureV1(root: string, sinceMs: number, reason: string): string;
 
 /** 📖️ The records of a target in the store, newest first. */
-export function nativeRecordsV1(store: string, target: string): readonly (NativeRecordV1 & { readonly directory: string })[];
+export function nativeRecordsV1(store: string, target: string): readonly (NativeRecordV1 & { readonly directory: string; readonly promoted: boolean; readonly withdrawn: string | null })[];
 /** 📤️ Publishes a binary as the native binary of a target; resolves to whether a record was written. */
-export function publishNativeV1(store: string, file: string, options: Readonly<{ target?: string; sourceDigest?: string | null; generation?: string | null; publisher: string; nowMs?: number }>): boolean;
+export function publishNativeV1(store: string, file: string, options: Readonly<{ target?: string; sourceDigest?: string | null; generation?: string | null; publisher: string; nowMs?: number; release?: Readonly<{ receipt: string; inputs: string; dispatcher?: string }> }>): boolean;
 /** 📤️ Publishes the entry of the shipped updaters (`<store>/v1/bootstrap/code/<source digest>`) for a record; resolves to whether an entry was written. */
 export function publishBootstrapV1(store: string, record: Readonly<{ target: string; sha256: string; sourceDigest: string | null; publishedAtMs: number; directory: string }>): boolean;
 /** 🛡️ The source digests that the records of every target (or of the given one) name. */

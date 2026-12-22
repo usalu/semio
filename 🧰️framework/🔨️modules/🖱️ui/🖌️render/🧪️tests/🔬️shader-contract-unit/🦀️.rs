@@ -307,10 +307,10 @@ fn world3d_svg_profile_uses_flat_faces_and_svg_color_output() {
     for value in [
         "globals.shadow.y > 0.5",
         "@builtin(front_facing)",
-        "cross(dpdx(in.world_position), dpdy(in.world_position))",
-        "var svg_light = globals.ambient.rgb",
+        "cross(face_dx, face_dy)",
+        "var neutral_light = globals.ambient.rgb * globals.ambient.a",
         "globals.sun.rgb * globals.sun.a",
-        "svg_light * in.color.rgb + globals.material_emissive.rgb",
+        "neutral_light * in.color.rgb + emissive",
         "world3d_svg_attachment_output",
     ] {
         assert!(WORLD3D_SHADER.contains(value), "the SVG face-lighting profile is missing `{value}`");

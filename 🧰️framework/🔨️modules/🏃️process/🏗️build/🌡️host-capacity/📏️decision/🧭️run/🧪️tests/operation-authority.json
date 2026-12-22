@@ -1,0 +1,7 @@
+[
+  {"name":"dependency-ensure","operation":"dependencies","prerequisite":false,"available":256,"verdict":"wait"},
+  {"name":"ensure-with-other-bookings","operation":"dependencies","prerequisite":false,"available":6764,"existing":3,"verdict":"wait"},
+  {"name":"funded-dependencies","operation":"dependencies","prerequisite":false,"available":12000,"verdict":"admit"},
+  {"name":"maintenance-emergency","operation":"maintenance","prerequisite":true,"available":256,"verdict":"admit"},
+  {"name":"ordinary-graph","operation":"graph","prerequisite":false,"available":256,"verdict":"wait"}
+]

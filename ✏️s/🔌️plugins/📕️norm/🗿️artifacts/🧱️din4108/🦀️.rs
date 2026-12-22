@@ -39,6 +39,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         CapabilitySpec { identity: "s.norm.din4108.standard.v1.profile.any", kind: "profile", descriptor: "any", claims: &[], localizations: &[] },
         CapabilitySpec { identity: "s.norm.din4108.schema.artifact", kind: "schema", descriptor: "s.norm.din4108", claims: SCHEMA, localizations: &[] },
         CapabilitySpec { identity: "s.norm.din4108.inference.outline", kind: "inference", descriptor: "s.norm.din4108.inference", claims: INFERENCE, localizations: &[] },
+        CapabilitySpec { identity: "s.norm.din4108.report", kind: "inference", descriptor: "s.norm.din4108.report", claims: &[ClaimSpec { namespace: "schema", value: "s.norm.din4108.report" }], localizations: &[] },
         CapabilitySpec { identity: "s.norm.din4108.composer.any", kind: "composer", descriptor: "s.norm.din4108@1/*", claims: COMPOSER, localizations: &[] },
         CapabilitySpec { identity: "s.norm.din4108.grammar.document", kind: "grammar", descriptor: "din4108.document", claims: &[ClaimSpec { namespace: "grammar", value: "din4108.document" }], localizations: &[] },
         CapabilitySpec { identity: "s.norm.din4108.grammar.op", kind: "grammar", descriptor: "din4108.op", claims: &[ClaimSpec { namespace: "grammar", value: "din4108.op" }], localizations: &[] },
@@ -55,7 +56,8 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
 pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(semio_s_artifact_norm_din4108_schema::din4108_artifact_schema_descriptor())
-        .inferences([semio_s_artifact_norm_din4108_inferences::din4108_artifact_inference_descriptor()])
+        .snapshot_inference::<semio_s_artifact_norm_din4108_inferences::Din4108Inference, _>(semio_s_artifact_norm_din4108_inferences::din4108_artifact_inference_descriptor())
+        .snapshot_inference::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_din4108_editor::Din4108Family>, _>(semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_din4108_editor::Din4108Family>())
         .composers(semio_s_artifact_norm_din4108_io::io_registry::entries())
         .languages(pilot_languages())
         .document_codec::<semio_plugin::EditorApp<semio_s_artifact_norm_din4108_editor::Din4108PlayApp>>()

@@ -86,6 +86,11 @@ impl GlbMaterializeCursor {
             "GLB material appearance exceeded fixed owner credits"
         })?;
         appearance.retain_projected_curve_source(std::mem::take(&mut self.projection_source));
+        appearance.retain_source_layers(World3dSourceLayers {
+            names: std::mem::take(&mut self.plan.layers),
+            primitives: self.plan.instances[..usize::from(self.plan.instance_len)].iter().flatten().map(|instance| instance.layer).collect(),
+            edges: std::mem::take(&mut self.edge_layers),
+        });
         Ok(appearance)
     }
 
@@ -224,6 +229,9 @@ impl GlbMaterializeCursor {
             if outline.close_step() {
                 self.outline = None;
             }
+            return Ok(false);
+        }
+        if self.schema.release_name() || self.plan.layers.pop().is_some() || self.edge_layers.pop().is_some() {
             return Ok(false);
         }
         if !self.projection_source.is_empty() {

@@ -255,6 +255,18 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc2d/1/any/mutation/change-solver/schema.json"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "RestrictSlot"
+      ],
+      "properties": {
+        "RestrictSlot": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc2d/1/any/mutation/restrict-slot/schema.json"
+        }
+      }
     }
   ]
 }

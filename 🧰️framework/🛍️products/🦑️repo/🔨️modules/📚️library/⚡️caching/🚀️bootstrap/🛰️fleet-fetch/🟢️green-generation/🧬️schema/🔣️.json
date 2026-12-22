@@ -318,7 +318,9 @@
         {
           "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json",
           "kind": "capacity-policy"
-        }
+        },
+        {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🏃️run-many/🧬️schema/🔣️.json", "kind": "facts"},
+        {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/👁️watch/🧬️schema/🔣️.json", "kind": "facts"}
       ],
       "description": "The contract files of the checkout that an installed repo binary embeds verbatim and refuses (`[stale-binary-contract]`) when they changed behaviourally. `facts`: the flattened facts of the schema without descriptions and messages (the algorithm of `⌨️command/🛂️admission/🤝️compatibility`); `ledger`: the behavioural facts of the subtrees the `x-contract` pointers name (the ledger contract of the capacity schema; prose is free); `capacity-policy`: the shape (keys and kinds, never values) of the `hostCapacity` subtree of the build policy, because the binary serves the checkout's own policy whenever it has every key of the compiled one with the same kind. A receipt carries one digest per entry; a generation is compatible with a checkout when every digest equals the one of the checkout's file."
     }

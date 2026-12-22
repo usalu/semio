@@ -3,16 +3,20 @@
 //! and reports a monotonic progress fraction, [`SessionRun::cancel`] stops it and [`ModelInferenceSession::finish_cold`] adopts a finished run. A cancelled or failed
 //! run changes nothing the consumers read (the held inference stays the last complete one) but every node it finished stays in the cache, so the next run only computes what is left.
 //! `update`/`refresh`/`sync` are the same run driven to the end; faults are values (`try_*` returns them, the plain calls keep the last inference and report the fault).
+//!
+//! A consumer that shows something does not wait for the rest: [`ModelInferenceSession::try_toward`] brings only what a [`Demand`] names (and its ancestors) up to the snapshot and leaves the run **open**. While it is open
+//! [`ModelInferenceSession::open_progress`] answers how far it is, so counts read "checking…" instead of an old number; [`ModelInferenceSession::step_background`] finishes it in bounded slices under a job, and every
+//! full run ([`try_sync`](ModelInferenceSession::try_sync), an [`Analysis`](super::instance::Analysis), an export) finishes it before it answers.
 
 use crate::standards::v1::subsets::any::schema::inferences::model_graph::compute::take_computed;
 use crate::standards::v1::subsets::any::schema::inferences::model_graph::projection::{apply, project, rebuild_diagnostics, retract};
-use crate::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, ModelGraph, ModelNode, ModelValue, READS};
+use crate::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, ModelGraph, ModelNode, ModelValue, NodeKind, READS};
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
 use crate::standards::v1::subsets::any::schema::inferences::ModelInference;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use protocol::{ColdMutationDiff, DiffRegions, FieldChange, FieldDelta, FieldUpdate, InferenceCache, InferenceCacheConfig, InferenceError, InferenceFault, InferenceSession, InferenceWorkFailure, TouchedPaths};
+use protocol::{ColdMutationDiff, DiffRegions, FieldChange, FieldDelta, FieldUpdate, InferenceCache, InferenceCacheConfig, InferenceError, InferenceFault, InferenceSession, InferenceWorkFailure, InferredField, TouchedPaths};
 use protocol::os_inference::step_field_cold;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 /// 📊️ What the last run did: the proof an edit recomputed only what it touched.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -36,7 +40,7 @@ pub struct UpdateReport {
 pub struct SnapshotStamp(pub [u8; 32]);
 
 /// 📈️ Where a run stands: finished nodes of the plan and a fraction that never decreases.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, semio_framework_value::RetireOwned)]
 pub struct RunProgress {
     pub completed: usize,
     pub total: usize,
@@ -63,6 +67,88 @@ impl DiffRegions for Touches {
 /// ⏩️ Graph nodes one funded step may finish.
 pub const FUNDED_STEP_NODES: usize = 256;
 
+/// ⏲️ Node computes one background slice may spend.
+pub const BACKGROUND_STEP_NODES: usize = 32;
+
+/// 🎯️ What a consumer shows now: whole kinds (a mask of [`kinds`]) and single nodes (the drawing of the one view a window shows).
+#[derive(Clone, Debug, Default, PartialEq, Eq, semio_framework_value::RetireOwned)]
+pub struct Demand {
+    pub kinds: u64,
+    pub nodes: BTreeSet<ModelNode>,
+}
+
+impl Demand {
+    /// 🧩️ Every node of the kinds in `kinds`.
+    pub fn of(kinds: u64) -> Self {
+        Self { kinds, nodes: BTreeSet::new() }
+    }
+
+    /// ♾️ Everything: what a file or an acceptance check waits for.
+    pub fn all() -> Self {
+        Self::of(kinds::ALL)
+    }
+
+    /// 🗺️ The plan window: the drawing of its view, the plan of its storey (snapping) and what its handles and rooms stand on.
+    pub fn plan(view: &str, storey: &str) -> Self {
+        Self::of(kinds::LEVELS | kinds::LAYOUTS | kinds::CURTAINS | kinds::FRAMES | kinds::ROOMS | kinds::OPTIONS).with(ModelNode::View(view.into())).with(ModelNode::Plan(storey.into()))
+    }
+
+    /// ✂️ The section window: the drawing of its view and what its handles stand on.
+    pub fn section(view: &str) -> Self {
+        Self::of(kinds::LEVELS | kinds::LAYOUTS | kinds::CURTAINS | kinds::FRAMES | kinds::OPTIONS).with(ModelNode::View(view.into()))
+    }
+
+    /// 🌐️ The 3D window: the solids and their visibility, plus the overlays that are switched on.
+    pub fn world(structure: bool, envelope: bool) -> Self {
+        let solids = kinds::LEVELS | kinds::LAYOUTS | kinds::CURTAINS | kinds::FRAMES | kinds::SOLIDS | kinds::PHASES | kinds::OPTIONS;
+        Self::of(solids | if structure { kinds::STRUCTURE } else { 0 } | if envelope { NodeKind::Envelope.bit() } else { 0 })
+    }
+
+    /// 📋️ The schedule window: one table, or all of them for the list.
+    pub fn schedule(id: Option<&str>) -> Self {
+        match id {
+            Some(id) => Self::default().with(ModelNode::Schedule(id.into())),
+            None => Self::of(kinds::SCHEDULES),
+        }
+    }
+
+    /// 📄️ The sheet window: the layout of its sheet and the views placed on it.
+    pub fn sheet(id: &str) -> Self {
+        Self::default().with(ModelNode::Sheet(id.into()))
+    }
+
+    /// 🔍️ What the fields of the one element `id` show without the checks of the whole model: its own layouts, quantities and properties, and those of what it is drawn or placed on.
+    pub fn element(snapshot: &ModelSnapshot, id: &str) -> Self {
+        let own: [fn(String) -> ModelNode; 12] = [ModelNode::Storey, ModelNode::WallLayout, ModelNode::CurtainLayout, ModelNode::OpeningFrame, ModelNode::StairRun, ModelNode::RampRun, ModelNode::Quantity, ModelNode::Properties, ModelNode::Zone, ModelNode::Scheme, ModelNode::Sheet, ModelNode::Family];
+        let drawn_on = snapshot.dimensions.get(id).map(|row| &row.storey).or_else(|| snapshot.tags.get(id).map(|row| &row.storey)).map(|storey| ModelNode::Annotation(storey.clone()));
+        let placed_on = snapshot.viewports.get(id).map(|row| ModelNode::Sheet(row.sheet.clone()));
+        let family = snapshot.components.get(id).map(|row| &row.family).or_else(|| snapshot.family_solids.get(id).map(|row| &row.family)).map(|family| ModelNode::Family(family.clone()));
+        own.into_iter().map(|node| node(id.to_string())).chain(drawn_on).chain(placed_on).chain(family).fold(Self::default(), Self::with)
+    }
+
+    /// ➕️ The same plus the one node `node`.
+    pub fn with(mut self, node: ModelNode) -> Self {
+        self.nodes.insert(node);
+        self
+    }
+
+    /// ❓️ Whether `node` is demanded itself (its ancestors come with it).
+    pub fn wants(&self, node: &ModelNode) -> bool {
+        self.kinds & node.kind().bit() != 0 || self.nodes.contains(node)
+    }
+
+    /// 🫂️ Whether everything `other` demands is demanded here.
+    pub fn covers(&self, other: &Demand) -> bool {
+        other.kinds & !self.kinds == 0 && other.nodes.iter().all(|node| self.wants(node))
+    }
+
+    /// 🔗️ Adds what `other` demands.
+    pub fn add(&mut self, other: &Demand) {
+        self.kinds |= other.kinds;
+        self.nodes.extend(other.nodes.iter().cloned());
+    }
+}
+
 type Update = FieldUpdate<ModelNode, ModelValue>;
 type Delta = FieldDelta<ModelNode, ModelValue>;
 
@@ -82,11 +168,12 @@ pub struct SessionRun {
     held: bool,
     changed: bool,
     compared: usize,
+    demand: Option<Demand>,
 }
 
 impl SessionRun {
     fn new(gated: bool, touches: TouchedPaths, epoch: u64) -> Self {
-        Self { instance_access:Default::default(),touches: Touches(touches), update: None, cancelled: false, gated, fault: None,failed:false, computed_by_kind: BTreeMap::new(), epoch, stamp: None, held: false, changed: true, compared: 0 }
+        Self { instance_access:Default::default(),touches: Touches(touches), update: None, cancelled: false, gated, fault: None,failed:false, computed_by_kind: BTreeMap::new(), epoch, stamp: None, held: false, changed: true, compared: 0, demand: None }
     }
 
     fn spent(epoch: u64) -> Self {
@@ -140,6 +227,11 @@ pub struct ModelInferenceSession {
     pending: Option<ModelDiff>,
     stale: bool,
     epoch: u64,
+    open: Option<RunProgress>,
+    ready: Demand,
+    hidden: BTreeSet<ModelNode>,
+    background: Option<[u8; 32]>,
+    first: Demand,
 }
 
 impl Default for ModelInferenceSession {
@@ -166,7 +258,7 @@ impl ModelInferenceSession {
     pub fn with_cache_budget(bytes: usize) -> Self {
         let cache = ::semio_framework_async::poll::resolve_ready(InferenceCache::new(InferenceCacheConfig { enabled: true, budget_bytes: bytes, ..InferenceCacheConfig::default() }));
         let engine = ::semio_framework_async::poll::resolve_ready(InferenceSession::new());
-        Self { cache, engine, nodes: 0, inference: ModelInference::default(), report: UpdateReport::default(), previous: None, settled: None, rendered_revision: None, pending: None, stale: false, epoch: 0 }
+        Self { cache, engine, nodes: 0, inference: ModelInference::default(), report: UpdateReport::default(), previous: None, settled: None, rendered_revision: None, pending: None, stale: false, epoch: 0, open: None, ready: Demand::default(), hidden: BTreeSet::new(), background: None, first: Demand::default() }
     }
 
     /// 💡️ What the last complete run produced (the default inference before the first).
@@ -185,6 +277,90 @@ impl ModelInferenceSession {
 
     pub(super) fn has_rendered_revision(&self, revision: [u8; 32]) -> bool {
         !self.stale && self.rendered_revision == Some(revision)
+    }
+
+    /// ⏳️ How far the open run is: `None` once every value belongs to the snapshot of the last run.
+    pub fn open_progress(&self) -> Option<RunProgress> {
+        self.open
+    }
+
+    /// ✅️ Whether what `demand` names belongs to the snapshot of the last run.
+    pub fn is_current(&self, demand: &Demand) -> bool {
+        self.open.is_none() || self.ready.covers(demand)
+    }
+
+    /// 🥇️ What the background slices bring up before the rest: what a view shows without having waited for it.
+    pub fn prefer(&mut self, demand: &Demand) {
+        self.first.add(demand);
+    }
+
+    /// 🎟️ Whether a background job is due for `revision`: answers `true` once for each revision with an open run.
+    pub fn claim_background(&mut self, revision: [u8; 32]) -> bool {
+        let due = self.open.is_some() && self.settled == Some(SnapshotStamp(revision)) && self.background != Some(revision);
+        if due {
+            self.background = Some(revision);
+        }
+        due
+    }
+
+    /// 🏁️ Finishes the open run of the rendered revision by one bounded slice under a funded caller; `true` once nothing is open. An edit recorded since makes the revision unreadable until it is rendered.
+    pub(super) fn settle_rendered(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, InferenceError> {
+        if self.open.is_none() {
+            return Ok(true);
+        }
+        let fuel = usize::try_from(cx.fuel_remaining()).unwrap_or(usize::MAX).min(FUNDED_STEP_NODES);
+        if cx.should_yield() || fuel == 0 {
+            return Ok(false);
+        }
+        let Some(snapshot) = self.previous.take() else { return Ok(false) };
+        let mut run = self.begin(&ModelDiff::default());
+        run.stamp = self.settled;
+        run.held = true;
+        run.changed = false;
+        run.demand = Some(Demand::all());
+        let stepped = self.step_cold(&mut run, &snapshot, fuel).map(|progress| progress.completed);
+        let finished = stepped.and_then(|_| self.finish_cold(run, &snapshot).map(|_| ()));
+        self.previous = Some(snapshot);
+        cx.consume_fuel(self.report.computed.max(1) as u64);
+        finished.map(|()| self.open.is_none())
+    }
+
+    /// 🎯️ Brings what `demand` names up to `snapshot` with at most `fuel` node computes and leaves the rest open; `true` once everything demanded is current. A settled revision that already covers the demand is answered without looking at the snapshot.
+    pub fn try_toward(&mut self, stamp: Option<SnapshotStamp>, snapshot: &ModelSnapshot, demand: &Demand, fuel: usize) -> Result<bool, InferenceError> {
+        if !self.stale && self.nodes > 0 && stamp.is_some() && stamp == self.settled && self.pending.is_none() && (self.open.is_none() || self.ready.covers(demand)) {
+            return Ok(true);
+        }
+        if self.nodes > 0 && self.engine.field_values::<ModelSnapshot, ModelGraph<{ kinds::ALL }>>().is_none() {
+            self.stale = true;
+        }
+        let mut run = self.begin_sync_at(stamp, snapshot);
+        run.demand = Some(demand.clone());
+        self.step_cold(&mut run, snapshot, fuel)?;
+        let ready = run.gated || run.update.as_ref().is_some_and(Update::is_ready);
+        self.finish_cold(run, snapshot)?;
+        if ready {
+            self.ready.add(demand);
+        }
+        Ok(ready)
+    }
+
+    /// 🛑️ Records that the job finishing the open run was cancelled; the run stays open and its finished nodes stay.
+    pub fn report_cancelled(&mut self) {
+        self.report = UpdateReport { cancelled: true, fault: Some(InferenceError::Cancelled), nodes: self.nodes, ..UpdateReport::default() };
+    }
+
+    /// 🌒️ One background slice for the job of `revision`: `None` once nothing is open for it, because it finished or because an edit superseded it (`first` marks the job's first slice, which may itself bring the session to the revision).
+    pub fn step_background(&mut self, revision: [u8; 32], snapshot: &ModelSnapshot, first: bool) -> Result<Option<RunProgress>, InferenceError> {
+        let stamp = Some(SnapshotStamp(revision));
+        if !first && (stamp != self.settled || self.pending.is_some()) {
+            return Ok(None);
+        }
+        let next = if self.ready.covers(&self.first) { Demand::all() } else { self.first.clone() };
+        self.try_toward(stamp, snapshot, &next, BACKGROUND_STEP_NODES)?;
+        if self.open.is_none() && !self.stale {
+            self.rendered_revision = Some(revision);
+        }
+        Ok(self.open)
     }
 
     /// 📝️ Adds the concrete diff of mutations emitted since the last run to the pending sum that [`sync`](Self::sync) trusts, and carries the held snapshot to what the diff leads to in place (the cost of the diff, never a clone), so the next sync verifies against it.
@@ -206,7 +382,7 @@ impl ModelInferenceSession {
     pub fn begin(&self, diff: &impl DiffRegions) -> SessionRun {
         take_computed();
         let touches = diff.touches();
-        SessionRun::new(!self.stale && self.nodes > 0 && !touches.intersects_any(READS), touches, self.epoch)
+        SessionRun::new(!self.stale && self.open.is_none() && self.nodes > 0 && !touches.intersects_any(READS), touches, self.epoch)
     }
 
     /// 🚪️ Opens a run that always walks the plan, so it is correct without any diff (the cache keeps it incremental).
@@ -222,7 +398,7 @@ impl ModelInferenceSession {
 
     /// 🚪️ [`begin_sync`](Self::begin_sync) for the committed snapshot of revision `stamp`: the revision the session settled at is answered without looking at the snapshot (no compare, no clone, the recorded diffs stay for the commit that follows).
     pub fn begin_sync_at(&mut self, stamp: Option<SnapshotStamp>, snapshot: &ModelSnapshot) -> SessionRun {
-        if !self.stale && self.nodes > 0 && stamp.is_some() && stamp == self.settled {
+        if !self.stale && self.nodes > 0 && stamp.is_some() && stamp == self.settled && (self.open.is_none() || self.pending.is_none()) {
             let mut run = self.begin(&ModelDiff::default());
             run.stamp = stamp;
             run.held = true;
@@ -251,7 +427,7 @@ impl ModelInferenceSession {
         let grant=cx.retained_grant();
         if cx.is_cancelled()||cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0{return Ok(None)}
         cx.consume_fuel(1);cx.consume_retained(semio_framework_value::retained_clone::RetainedCloneProgress{copied_items:1,..Default::default()})?;
-        if !self.stale&&self.nodes>0&&stamp.is_some()&&stamp==self.settled{
+        if !self.stale&&self.open.is_none()&&self.nodes>0&&stamp.is_some()&&stamp==self.settled{
             let mut run=self.begin(&ModelDiff::default());
             run.stamp=stamp;run.held=true;run.changed=false;
             return Ok(Some(run))
@@ -287,7 +463,13 @@ impl ModelInferenceSession {
         if run.gated {
             return Ok(run.progress());
         }
-        let update = run.update.get_or_insert_with(|| self.engine.begin_update::<ModelSnapshot, ModelGraph<{ kinds::ALL }>, _>(&run.touches, self.cache.enabled()));
+        let update = run.update.get_or_insert_with(|| {
+            let mut update = self.engine.begin_update::<ModelSnapshot, ModelGraph<{ kinds::ALL }>, _>(&run.touches, self.cache.enabled());
+            if let Some(demand) = &run.demand {
+                update.demand::<ModelSnapshot, ModelGraph<{ kinds::ALL }>>(snapshot, |node| demand.wants(node));
+            }
+            update
+        });
         let outcome = step_field_cold::<ModelSnapshot, ModelGraph<{ kinds::ALL }>>(snapshot, &mut self.cache, update, fuel);
         for (kind, count) in take_computed() {
             *run.computed_by_kind.entry(kind).or_insert(0) += count;
@@ -312,14 +494,14 @@ impl ModelInferenceSession {
 
     /// 🏁️ Publishes a completed reference run while retaining the last complete inference on cancellation.
     pub fn finish_cold(&mut self, run: SessionRun, snapshot: &ModelSnapshot) -> Result<&ModelInference, InferenceError> {
-        let SessionRun { update, cancelled, gated, fault, computed_by_kind, epoch, stamp, held, changed, compared, .. } = run;
+        let SessionRun { update, cancelled, gated, fault, computed_by_kind, epoch, stamp, held, changed, compared, demand, .. } = run;
         let computed: usize = computed_by_kind.values().sum();
         if epoch != self.epoch {
             return Ok(&self.inference);
         }
         let ended = if cancelled {
             Some(InferenceError::Cancelled)
-        } else if gated || update.as_ref().is_some_and(Update::is_done) {
+        } else if gated || update.as_ref().is_some_and(Update::is_done) || (demand.is_some() && fault.is_none()) {
             None
         } else {
             Some(fault.unwrap_or_else(|| InferenceError::Compute { key: "model-graph".into(), fault: InferenceFault::new("model-session-unfinished", "the run was finished before it was done") }))
@@ -328,6 +510,9 @@ impl ModelInferenceSession {
             if update.is_some() {
                 self.stale = true;
                 self.engine = ::semio_framework_async::poll::resolve_ready(InferenceSession::new());
+                self.open = None;
+                self.ready = Demand::default();
+                self.hidden.clear();
             }
             self.report = UpdateReport { cancelled: matches!(error, InferenceError::Cancelled), fault: Some(error.clone()), nodes: self.nodes, computed, reused: update.as_ref().map_or(0, Update::completed).saturating_sub(computed), computed_by_kind, compared, ..UpdateReport::default() };
             return Err(error);
@@ -335,17 +520,27 @@ impl ModelInferenceSession {
         if !gated {
             self.epoch += 1;
         }
+        let was_open = self.open.is_some();
+        let open = update.as_ref().filter(|update| !update.is_done()).map(|update| RunProgress { completed: update.completed(), total: update.total(), fraction: update.fraction(), done: false });
         let delta = update.map(|update| self.engine.finish_update(update)).filter(|delta| !delta.gated);
         let (carried, confirmed) = delta.as_ref().map_or((0, 0), |delta| (delta.carried, delta.confirmed));
+        if !gated {
+            self.open = open;
+            if changed || open.is_none() {
+                self.ready = Demand::default();
+            }
+        }
         if let Some(delta) = delta {
-            self.adopt(delta);
+            let whole = self.stale || (!held && self.previous.is_none());
+            let live: Option<HashSet<ModelNode>> = open.map(|_| <ModelGraph<{ kinds::ALL }> as InferredField<ModelSnapshot>>::plan(snapshot).into_iter().map(|step| step.key).collect());
+            self.adopt(delta, whole, live.as_ref());
         }
         let mut cloned = 0;
         if !held {
             self.previous = Some(snapshot.clone());
             cloned = 1;
         }
-        if changed || !gated {
+        if changed || !(gated || was_open) {
             self.rendered_revision = None;
         }
         self.settled = stamp.or(if changed { None } else { self.settled });
@@ -423,15 +618,20 @@ impl ModelInferenceSession {
         self.finish_cold(run,snapshot)
     }
 
-    fn adopt(&mut self, delta: Delta) {
+    fn adopt(&mut self, delta: Delta, whole: bool, live: Option<&HashSet<ModelNode>>) {
         let Some(values) = self.engine.field_values::<ModelSnapshot, ModelGraph<{ kinds::ALL }>>() else { return };
         self.nodes = values.len();
-        if self.stale || self.previous.is_none() {
-            self.inference = project(values.clone());
+        let dead = |key: &ModelNode| live.is_some_and(|live| !live.contains(key));
+        if whole {
+            self.hidden = values.keys().filter(|key| dead(key)).cloned().collect();
+            self.inference = project(values.iter().filter(|(key, _)| !self.hidden.contains(*key)).map(|(key, value)| (key.clone(), value.clone())).collect());
             return;
         }
         let mut diagnostics_moved = false;
         for FieldChange { key, old } in delta.changes {
+            if dead(&key) {
+                continue;
+            }
             let Some(value) = values.get(&key) else {
                 diagnostics_moved |= matches!(key, ModelNode::Diagnostics(_));
                 if let Some(old) = old {
@@ -448,10 +648,22 @@ impl ModelInferenceSession {
             diagnostics_moved |= matches!(key, ModelNode::Diagnostics(_));
             apply(&mut self.inference, value.clone());
         }
+        for (key, value) in values.iter().filter(|(key, _)| dead(key)) {
+            if self.hidden.insert(key.clone()) {
+                diagnostics_moved |= matches!(key, ModelNode::Diagnostics(_));
+                retract(&mut self.inference, value);
+            }
+        }
+        let revived: Vec<ModelNode> = self.hidden.iter().filter(|key| !dead(key)).cloned().collect();
+        for key in revived {
+            self.hidden.remove(&key);
+            if let Some(value) = values.get(&key) {
+                diagnostics_moved |= matches!(key, ModelNode::Diagnostics(_));
+                apply(&mut self.inference, value.clone());
+            }
+        }
         if diagnostics_moved {
-            self.inference.diagnostics = rebuild_diagnostics(values.values());
+            self.inference.diagnostics = rebuild_diagnostics(values.iter().filter(|(key, _)| !self.hidden.contains(*key)).map(|(_, value)| value));
         }
     }
 }
-
-

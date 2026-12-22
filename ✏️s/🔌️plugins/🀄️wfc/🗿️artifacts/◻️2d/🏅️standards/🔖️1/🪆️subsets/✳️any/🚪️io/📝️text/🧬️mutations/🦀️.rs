@@ -31,6 +31,7 @@ use crate::schema::mutations::drag_slots::DragSlots;
 use crate::schema::mutations::move_slot::MoveSlot;
 use crate::schema::mutations::pin_slot::PinSlot;
 use crate::schema::mutations::resize_slot::ResizeSlot;
+use crate::schema::mutations::restrict_slot::RestrictSlot;
 use crate::schema::mutations::set_slot_positions::{SetSlotPositions, Wfc2dSlotPosition};
 use crate::schema::mutations::unpin_slot::UnpinSlot;
 use crate::schema::mutations::Wfc2dMutation;
@@ -124,6 +125,10 @@ pub enum Wfc2dOperationDsl {
         relation: String,
     },
     ChangeSolver { heuristic: String, max_backtracks: Option<u64>, restart_kind: String, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
+    RestrictSlot {
+        id: String,
+        tile_ids: Vec<String>,
+    },
 }
 
 pub fn operation_to_dsl(operation: &Wfc2dMutation) -> Wfc2dOperationDsl {
@@ -153,6 +158,7 @@ pub fn operation_to_dsl(operation: &Wfc2dMutation) -> Wfc2dOperationDsl {
         Wfc2dMutation::ChangeTileLabel(ChangeTileLabel { tile_id, label }) => Wfc2dOperationDsl::ChangeTileLabel { tile_id: tile_id.clone(), label: label.clone() },
         Wfc2dMutation::ChangeRule(ChangeRule { id, tile_a_id, tile_b_id, relation, allowed }) => Wfc2dOperationDsl::ChangeRule { id: id.clone(), tile_a_id: tile_a_id.clone(), tile_b_id: tile_b_id.clone(), relation: relation.clone(), allowed: *allowed },
         Wfc2dMutation::ChangeEdgeRelation(ChangeEdgeRelation { id, relation }) => Wfc2dOperationDsl::ChangeEdgeRelation { id: id.clone(), relation: relation.clone() },
+        Wfc2dMutation::RestrictSlot(RestrictSlot { id, tile_ids }) => Wfc2dOperationDsl::RestrictSlot { id: id.clone(), tile_ids: tile_ids.clone() },
     }
 }
 
@@ -191,6 +197,7 @@ pub fn operation_from_dsl(operation: Wfc2dOperationDsl) -> Result<Wfc2dMutation,
         Wfc2dOperationDsl::ChangeTileLabel { tile_id, label } => Wfc2dMutation::ChangeTileLabel(ChangeTileLabel { tile_id, label }),
         Wfc2dOperationDsl::ChangeRule { id, tile_a_id, tile_b_id, relation, allowed } => Wfc2dMutation::ChangeRule(ChangeRule { id, tile_a_id, tile_b_id, relation, allowed }),
         Wfc2dOperationDsl::ChangeEdgeRelation { id, relation } => Wfc2dMutation::ChangeEdgeRelation(ChangeEdgeRelation { id, relation }),
+        Wfc2dOperationDsl::RestrictSlot { id, tile_ids } => Wfc2dMutation::RestrictSlot(RestrictSlot { id, tile_ids }),
     })
 }
 //#endregion 🔖️OpTextMirror
@@ -267,6 +274,7 @@ use crate::standards::v1::subsets::any::schema::mutations::drag_slots::drag_slot
 use crate::standards::v1::subsets::any::schema::mutations::move_slot::move_slot;
 use crate::standards::v1::subsets::any::schema::mutations::pin_slot::pin_slot;
 use crate::standards::v1::subsets::any::schema::mutations::resize_slot::resize_slot;
+use crate::standards::v1::subsets::any::schema::mutations::restrict_slot::restrict_slot;
 use crate::standards::v1::subsets::any::schema::mutations::set_slot_positions::{set_slot_positions, Wfc2dSlotPosition};
 use crate::standards::v1::subsets::any::schema::mutations::unpin_slot::unpin_slot;
 

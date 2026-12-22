@@ -131,7 +131,7 @@ impl Native {
         let removed = if parent.is_some() { Vec::new() } else { vec![protocol("grantEnvironment").to_owned(), protocol("planEnvironment").to_owned()] };
         let pause = Duration::from_millis(host_policy["wait"]["progressMilliseconds"].as_u64().unwrap_or_else(|| constant("progressMilliseconds")));
         let ledger = directory.clone();
-        let client = Client::new(launch_worker(executable, directory.clone(), carried, removed), ledger_attest(directory), parent, pause);
+        let client = Client::new(launch_worker(executable, directory.clone(), carried, removed), ledger_attest(directory.clone()), parent, pause).with_parent_ledger(directory);
         let store = environment(text("fleetStoreEnvironment")).filter(|root| !root.is_empty()).map(PathBuf::from);
         Some(Self { memory: host_policy["memory"].clone(), enabled: host_policy["enabled"] == true && setting("switchEnvironment").as_deref() != Some("off"), client, store, facts, ledger })
     }

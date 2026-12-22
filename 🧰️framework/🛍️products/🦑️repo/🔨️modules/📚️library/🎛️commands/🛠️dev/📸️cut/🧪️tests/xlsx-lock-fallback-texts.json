@@ -1,0 +1,7 @@
+{
+  "reason": "plan-mismatch",
+  "templates": {
+    "en": "Using full Cargo lock settlement for the XLSX playground ({reason})",
+    "de": "Vollständiger Abgleich der Cargo-Lockdateien für den XLSX-Playground ({reason})"
+  }
+}

@@ -63,7 +63,7 @@
           "maxLength": 256
         },
         "appChannelVersion": {
-          "const": 25
+          "const": 26
         },
         "activationGeneration": {
           "type": "string",
@@ -174,7 +174,7 @@
               "type": "string"
             },
             "appChannelVersion": {
-              "const": 25
+              "const": 26
             },
             "activationGeneration": {
               "type": "string"
@@ -413,7 +413,7 @@
               "type": "string"
             },
             "appChannelVersion": {
-              "const": 25
+              "const": 26
             },
             "activationGeneration": {
               "type": "string"
@@ -1218,7 +1218,7 @@
             "kind": { "const": "browser-actor-operation-completion" },
             "scope": { "$ref": "#/definitions/scope" },
             "verifiedSurfaceId": { "type": "string" },
-            "appChannelVersion": { "const": 25 },
+            "appChannelVersion": { "const": 26 },
             "activationGeneration": { "type": "string" },
             "instanceId": { "type": "integer" },
             "surfaceRevision": { "type": "integer" },
@@ -1298,7 +1298,7 @@
               "maxLength": 256
             },
             "appChannelVersion": {
-              "const": 25
+              "const": 26
             },
             "activationGeneration": {
               "type": "string",

@@ -1,6 +1,7 @@
 //! 🏁️ Settles the result of one guest operation after its retained origin closes.
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_port::channel_port::InferenceOutcome;
+use semio_os_mcp_schema::schema::SnapshotContentStamp;
 use semio_os_mcp_workspace::inference_facade::GuestInferenceSource;
 
 #[derive(Debug)]
@@ -8,6 +9,7 @@ pub(crate) struct GuestInferenceRun {
     pub inference_schema: String,
     pub payload: Option<Vec<u8>>,
     pub source: Option<GuestInferenceSource>,
+    pub content_stamp: Option<SnapshotContentStamp>,
 }
 
 /// 🔎️ Projects guest-owned bytes as structured JSON where possible: JSON text as is, otherwise a pack wire value through its JSON form.
@@ -16,9 +18,9 @@ pub(crate) fn inference_run_result_value(payload: &[u8]) -> Option<serde_json::V
     text.or_else(|| semio_os_kernel::pack_rt::decode_wire_value(payload).ok().and_then(|value| serde_json::from_str(&semio_framework_pack_json::to_json_string(&value)).ok()))
 }
 
-pub(super) fn completed_guest_run(outcome: InferenceOutcome, source: Option<GuestInferenceSource>) -> Result<GuestInferenceRun, GatewayError> {
+pub(super) fn completed_guest_run(outcome: InferenceOutcome, source: Option<GuestInferenceSource>, content_stamp: Option<SnapshotContentStamp>) -> Result<GuestInferenceRun, GatewayError> {
     if outcome.complete {
-        return Ok(GuestInferenceRun { inference_schema: outcome.inference_schema, payload: outcome.payload, source });
+        return Ok(GuestInferenceRun { inference_schema: outcome.inference_schema, payload: outcome.payload, source, content_stamp });
     }
     let payload = outcome.payload.as_deref();
     Err(GatewayError::new(GatewayErrorCode::PreconditionFailed, "guest inference returned an incomplete result")
@@ -27,7 +29,8 @@ pub(super) fn completed_guest_run(outcome: InferenceOutcome, source: Option<Gues
             "status": "FAILED",
             "complete": false,
             "inferenceSchema": outcome.inference_schema,
-            "payload": payload.and_then(inference_run_result_value),
+            "payload": payload.filter(|payload| payload.len() <= semio_os_mcp_wire::paged_result::RESULT_INLINE_BYTES).and_then(inference_run_result_value),
+            "payloadOmitted": payload.is_some_and(|payload| payload.len() > semio_os_mcp_wire::paged_result::RESULT_INLINE_BYTES),
             "payloadBytes": payload.map_or(0, <[u8]>::len),
         })))
 }
@@ -44,7 +47,7 @@ mod tests {
             hub_subject: Some(semio_os_mcp_inference_hub::hub_wire::HubInferenceSubjectV1 { hub_origin: "https://hub.invalid".into(), space_id: "space".into(), user_id: "user".into(), authority_generation: 7 }),
         };
         let outcome = InferenceOutcome { inference_schema: "service".into(), complete: true, payload: Some(b"{}".to_vec()) };
-        let run = completed_guest_run(outcome, Some(source)).unwrap();
+        let run = completed_guest_run(outcome, Some(source), None).unwrap();
         let source = run.source.unwrap();
         assert_eq!(source.snapshot.artifact_id, "doc");
         assert_eq!(source.snapshot.content_sha256, "abc");
@@ -64,7 +67,7 @@ mod tests {
                 complete: row["complete"].as_bool().unwrap(),
                 payload: payload.clone(),
             };
-            let result = completed_guest_run(outcome, None);
+            let result = completed_guest_run(outcome, None, None);
             if row["outcome"] == "SUCCEEDED" {
                 let run = result.unwrap();
                 assert_eq!(run.inference_schema, row["requested"].as_str().unwrap(), "{name}");

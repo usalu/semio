@@ -359,11 +359,11 @@
     {
       "id": "s.stdio.semio.inference.schema-s-stdio-semio-inference.v1",
       "category": "inference",
-      "descriptor": "runtime-capability:inference:schema:stdio.semio.inference",
+      "descriptor": "runtime-capability:inference:schema:s.stdio.semio.inference",
       "claims": [
         {
           "namespace": "schema",
-          "value": "stdio.semio.inference"
+          "value": "s.stdio.semio.inference"
         }
       ]
     },

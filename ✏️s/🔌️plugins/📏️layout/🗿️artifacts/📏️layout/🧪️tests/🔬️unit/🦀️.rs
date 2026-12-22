@@ -2,6 +2,30 @@ use semio_s_artifact_layout_layout_model::{Frame, LAYOUT_DOCUMENT_SCHEMA, Layout
 use semio_s_artifact_layout_layout_diff::LayoutDiff;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 
+#[test]
+fn layout_declaration_registers_schema_children() {
+    let declaration = crate::declaration().expect("Layout declaration");
+    assert!(declaration.child_slots.iter().any(|slot| slot.name == "pages"));
+    assert!(declaration.child_slots.iter().any(|slot| slot.name == "backgroundDrawing"));
+}
+
+#[test]
+fn page_edge_reads_only_the_paid_original_member() {
+    use semio_s_artifact_layout_layout_model::drawing_member::source::page_drawing_edge_at;
+    use semio_framework_value::RetainedCloneGrant;
+    let input = include_str!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📐update-page-margins/📐️sets/📸️snapshot/⬅️before/🔣️.json");
+    let mut snapshot: LayoutSnapshot = semio_framework_pack_json::from_json_str(input, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let child = semio_os_kernel::os_store::artifact_child::ArtifactChild::new("child".into(), semio_framework_artifact_reference::ArtifactRef { artifact_id: "drawing".into(), dialect: semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.draw.drawing".into(), standard: "1".into(), subset: "*".into() } });
+    snapshot.pages[0].background_drawing = Some(semio_s_artifact_layout_layout_model::LayoutDrawingMember { handle: child });
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: usize::MAX, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+    let found = page_drawing_edge_at(&snapshot, 0, "page-1", grant, 100).result.unwrap();
+    let edge = found.edge.unwrap();
+    assert_eq!((edge.slot, edge.entry_id, edge.child.child_id, edge.child.artifact_id, edge.child.artifact_kind), ("pages", "page-1", "child", "drawing", "s.draw.drawing"));
+    assert!(page_drawing_edge_at(&snapshot, 0, "foreign", grant, 100).result.unwrap().edge.is_none());
+    assert!(page_drawing_edge_at(&snapshot, 1, "page-1", grant, 100).result.unwrap().edge.is_none());
+    assert!(!page_drawing_edge_at(&snapshot, 0, "page-1", grant, 0).result.unwrap().done);
+}
+
 fn rect_frame(id: &str, visible: Option<bool>) -> Frame {
     Frame::Rect { id: id.into(), layer_id: "layer-1".into(), bounds: LayoutBounds { x: 0.0, y: 0.0, width: 10.0, height: 10.0, rotation: 0.0 }, locked: None, visible, fill: None, stroke: None }
 }

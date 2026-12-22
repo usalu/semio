@@ -1,4 +1,4 @@
-//! 🕸️ The pure rules of the fleet SSH mesh, byte-compatible with `🟨️.mjs`: the gate verdict on a peer's command, key rotation, the usable roster, the `authorized_keys` and `known_hosts` texts and key fingerprints. The runtime (keys, sshd, service, client, gate verbs) exists only in `🟨️.mjs`, which every machine runs with node built-ins.
+//! 🕸️ The pure rules of the fleet SSH mesh, byte-compatible with `🟨️.mjs`: the gate verdict on a peer's command, key rotation, the usable roster, the `authorized_keys` and `known_hosts` texts, key fingerprints and the parsers of the read-only verb `service` (`🩺️service/🟨️.mjs`). The runtime (keys, sshd, service, client, gate verbs) exists only in `🟨️.mjs`, which every machine runs with node built-ins.
 //! @see ./🧬️schema/🔣️.json
 //! @see https://man.openbsd.org/sshd#AUTHORIZED_KEYS_FILE_FORMAT
 
@@ -31,7 +31,7 @@ pub fn gate_verdict(command: &str, policy: &Value) -> Value {
         "pids" => (1..=64).contains(&args.len()) && args.iter().all(pid),
         "cancel-word" => args.is_empty() || (args.len() == 1 && args[0] == policy["rebaseline"]["cancelWord"].as_str().unwrap_or("cancel")),
         "digest" => args.len() == 1 && args[0].len() == 64 && args[0].bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)),
-        _ => true,
+        _ => false,
     };
     if fits { json!({"ok": true, "verb": verb, "args": args}) } else { json!({"ok": false, "verb": verb, "reason": "argument-invalid"}) }
 }
@@ -173,4 +173,107 @@ pub fn paused_plan(case: &Value, policy: &Value) -> Value {
         else { resume.push(pid); }
     }
     json!({"calm": calm, "resume": resume, "held": held, "waiting": waiting, "exhausted": exhausted})
+}
+
+fn cut(text: &str, limit: usize) -> String { text.chars().take(limit).collect() }
+
+fn small_integer(text: &str) -> Option<i64> {
+    let digits = text.strip_prefix('-').unwrap_or(text);
+    ((1..=10).contains(&digits.len()) && digits.bytes().all(|byte| byte.is_ascii_digit())).then(|| text.parse().ok()).flatten()
+}
+
+fn text_limit(policy: &Value) -> usize { policy["serviceReport"]["textCharacters"].as_u64().unwrap_or(400) as usize }
+
+fn service_fields(loaded: Option<bool>, state: Option<&str>, pid: Option<i64>, last_exit_code: Option<i64>, runs: Option<i64>, program: Option<&str>) -> Value {
+    json!({"loaded": loaded, "state": state, "pid": pid.filter(|pid| *pid > 0), "lastExitCode": last_exit_code, "runs": runs.filter(|runs| *runs >= 0), "program": program})
+}
+
+/// 📟️ The fixed fields of one `launchctl print` answer exactly as `serviceLaunchdV1` of `🩺️service/🟨️.mjs`: only the lines of the job block (nested blocks skipped), `state`, `pid`, the code of `last exit code`, `runs` and `program`.
+/// @see ./🧬️schema/🔣️.json `Policy.serviceReport.launchd`
+pub fn service_launchd(text: &str, policy: &Value) -> Value {
+    let (mut fields, mut depth): (Vec<(&str, &str)>, usize) = (Vec::new(), 0);
+    for line in text.split('\n') {
+        let row = line.trim();
+        if row.ends_with('{') { depth += 1; continue; }
+        if row == "}" { depth = depth.saturating_sub(1); continue; }
+        let Some((key, value)) = row.split_once(" = ").filter(|_| depth == 1) else { continue };
+        if key.starts_with(|first: char| first.is_ascii_lowercase()) && key.chars().all(|item| item.is_ascii_lowercase() || item == ' ') && !fields.iter().any(|row| row.0 == key) { fields.push((key, value)); }
+    }
+    let field = |key: &str| fields.iter().find(|row| row.0 == key).map(|row| row.1);
+    let code = field("last exit code").and_then(|value| small_integer(value.split_once(':').map_or(value, |pair| pair.0)));
+    let (state, program) = (field("state").map(|value| cut(value, text_limit(policy))), field("program").map(|value| cut(value, text_limit(policy))));
+    service_fields(Some(!fields.is_empty()), state.as_deref(), field("pid").and_then(small_integer), code, field("runs").and_then(small_integer), program.as_deref())
+}
+
+/// 🎛️ The fixed fields of one `systemctl --user show` answer exactly as `serviceSystemdV1`: `loaded` from `LoadState`, `state` as `ActiveState (SubState)`, `MainPID`, `ExecMainStatus` and the `path=` of `ExecStart`.
+pub fn service_systemd(text: &str, policy: &Value) -> Value {
+    let mut fields: Vec<(&str, &str)> = Vec::new();
+    for line in text.split('\n') { if let Some((key, value)) = line.split_once('=').filter(|pair| !pair.0.is_empty()) { if !fields.iter().any(|row| row.0 == key) { fields.push((key, value.trim())); } } }
+    let field = |key: &str| fields.iter().find(|row| row.0 == key).map(|row| row.1);
+    let state = field("ActiveState").filter(|active| !active.is_empty()).map(|active| cut(&match field("SubState").filter(|sub| !sub.is_empty()) { Some(sub) => format!("{active} ({sub})"), None => active.to_owned() }, text_limit(policy)));
+    let start = field("ExecStart").unwrap_or("");
+    let program = start.match_indices("path=").filter(|(at, _)| *at == 0 || matches!(start.as_bytes()[at - 1], b'{' | b' ' | b';')).map(|(at, _)| start[at + 5..].split([' ', ';']).next().unwrap_or("")).find(|path| !path.is_empty()).map(|path| cut(path, text_limit(policy)));
+    service_fields(field("LoadState").map(|load| load == "loaded"), state.as_deref(), field("MainPID").and_then(small_integer), field("ExecMainStatus").and_then(small_integer), None, program.as_deref())
+}
+
+fn word_at(text: &str, word: &str) -> bool {
+    let inner = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_';
+    text.match_indices(word).any(|(at, _)| (at == 0 || !inner(text.as_bytes()[at - 1])) && text.as_bytes().get(at + word.len()).is_none_or(|byte| !inner(*byte)))
+}
+
+fn lower_hex(text: &str) -> bool { !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) }
+
+/// 🔏️ The code signature of one `codesign -d -vvv -r-` answer exactly as `serviceSignatureV1`: identifier, team (`not set` is none), ad-hoc, CDHash and the class of the designated requirement (`stable` only for an identifier of `serviceReport.identifiers` with a certificate leaf hash).
+/// @see ../../../../../📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/🟨️.mjs `classifyRequirementV1`
+pub fn service_signature(text: &str, policy: &Value) -> Value {
+    let lower = text.to_lowercase();
+    if lower.contains("code object is not signed") || lower.contains("not signed at all") { return json!({"identifier": null, "team": null, "adhoc": false, "cdhash": null, "class": "unsigned"}); }
+    let lines: Vec<&str> = text.split('\n').map(|line| line.strip_suffix('\r').unwrap_or(line)).collect();
+    let field = |key: &str| lines.iter().find_map(|line| line.strip_prefix(key).and_then(|rest| rest.strip_prefix('='))).map(str::trim);
+    let line = lines.iter().map(|row| row.strip_prefix('#').map_or(*row, str::trim_start).trim()).find(|row| row.starts_with("designated => "));
+    let identifiers = texts(&policy["serviceReport"]["identifiers"]);
+    let stable = |line: &str| line.strip_prefix("designated => identifier \"").and_then(|rest| rest.split_once('"')).is_some_and(|(identifier, rest)| identifiers.contains(&identifier) && rest.strip_prefix(" and certificate leaf = H\"").and_then(|hash| hash.strip_suffix('"')).is_some_and(|hash| hash.len() == 40 && lower_hex(hash)));
+    let cdhash = |line: &str| {
+        let Some(mut rest) = line.strip_prefix("designated => ") else { return false };
+        loop {
+            let Some((hash, after)) = rest.strip_prefix("cdhash H\"").and_then(|tail| tail.split_once('"')) else { return false };
+            if !lower_hex(hash) { return false; }
+            rest = after.strip_prefix(" or ").unwrap_or(after);
+            if rest.is_empty() { return true; }
+        }
+    };
+    let class = match line { None => "unknown", Some(line) if stable(line) => "stable", Some(line) if word_at(line, "anchor") || word_at(line, "certificate") => "certificate", Some(line) if cdhash(line) => "cdhash", Some(_) => "unknown" };
+    let limit = text_limit(policy);
+    json!({"identifier": field("Identifier").filter(|value| !value.is_empty()).map(|value| cut(value, limit)), "team": field("TeamIdentifier").filter(|value| !value.is_empty() && *value != "not set").map(|value| cut(value, limit)), "adhoc": lines.contains(&"Signature=adhoc"), "cdhash": field("CDHash").filter(|hash| (40..=64).contains(&hash.len()) && lower_hex(hash)), "class": class})
+}
+
+/// 🚦️ The fixed predicate of the TCC lines exactly as `serviceTccPredicateV1`: the subsystem and a message naming one of the own identifiers.
+pub fn service_tcc_predicate(policy: &Value) -> String {
+    let report = &policy["serviceReport"];
+    format!("subsystem == \"{}\" AND ({})", report["tcc"]["subsystem"].as_str().unwrap_or(""), texts(&report["identifiers"]).iter().map(|identifier| format!("eventMessage CONTAINS \"{identifier}\"")).collect::<Vec<_>>().join(" OR "))
+}
+
+fn tcc_line(line: &str, limit: usize) -> Option<Value> {
+    let shape = |at: &[u8]| at.len() == 23 && at.iter().enumerate().all(|(index, byte)| match index { 4 | 7 => *byte == b'-', 10 => *byte == b' ', 13 | 16 => *byte == b':', 19 => *byte == b'.', _ => byte.is_ascii_digit() });
+    let at = line.get(..23).filter(|at| shape(at.as_bytes()))?;
+    let rest = line[23..].strip_prefix(char::is_whitespace)?.trim_start();
+    let kind_end = rest.find(char::is_whitespace)?;
+    let (kind, rest) = (&rest[..kind_end], &rest[kind_end..]);
+    if kind.chars().count() > 4 { return None; }
+    let rest = rest.trim_start();
+    let open = rest.find('[')?;
+    let (process, rest) = (&rest[..open], &rest[open + 1..]);
+    if process.is_empty() || process.chars().count() > 200 { return None; }
+    let (pid, rest) = rest.split_once(':')?;
+    let (tid, rest) = rest.split_once(']')?;
+    if !(1..=10).contains(&pid.len()) || !pid.bytes().all(|byte| byte.is_ascii_digit()) || !(1..=20).contains(&tid.len()) || !tid.bytes().all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase() || byte == b'x') { return None; }
+    let text = if rest.is_empty() { "" } else { rest.strip_prefix(' ')? };
+    Some(json!({"at": at, "type": kind, "process": cut(process.trim(), 80), "pid": pid.parse::<i64>().ok()?, "text": cut(text, limit)}))
+}
+
+/// 📑️ The entries of one `log show --style compact` answer exactly as `serviceTccLinesV1`: every line that starts with a timestamp, the last `tcc.maximumLines`, each message cut to `textCharacters`, and whether more matched.
+pub fn service_tcc_lines(text: &str, policy: &Value) -> Value {
+    let (limit, maximum) = (text_limit(policy), policy["serviceReport"]["tcc"]["maximumLines"].as_u64().unwrap_or(40) as usize);
+    let rows: Vec<Value> = text.split('\n').filter_map(|line| tcc_line(line.strip_suffix('\r').unwrap_or(line), limit)).collect();
+    json!({"lines": rows[rows.len().saturating_sub(maximum)..], "truncated": rows.len() > maximum})
 }

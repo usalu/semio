@@ -56,6 +56,18 @@ fn every_command() -> Vec<RasterCommand> {
         RasterCommand::SelectPixels(semio_s_artifact_raster_raster_editor::commands::select_pixels::SelectPixels {layer_id:"l1".into(),target:"pixels".into(),expected_image_key:None,width:8,height:8,method:"rectangle".into(),mode:"replace".into(),path:"[[0,0],[4,4]]".into()}),
         RasterCommand::ImportPng(semio_s_artifact_raster_raster_editor::commands::import_png::ImportPng {}),
         RasterCommand::ImportPngFile(semio_s_artifact_raster_raster_editor::commands::import_png::file::ImportPngFile { payload: "data:image/png;base64,iVBORw0KGgo=".into() }),
+        RasterCommand::SetSelectionRadius(semio_s_artifact_raster_raster_editor::commands::set_selection_radius::SetSelectionRadius { value: 6 }),
+        RasterCommand::SetSelectionMerge(semio_s_artifact_raster_raster_editor::commands::set_selection_merge::SetSelectionMerge { value: "add".into() }),
+        RasterCommand::RecenterComposite(semio_s_artifact_raster_raster_editor::commands::recenter_composite::RecenterComposite { target_window_id: "raster-composite".into(), x: 1.0, y: 2.0 }),
+        RasterCommand::DeleteSelection(semio_s_artifact_raster_raster_editor::commands::delete_selection::DeleteSelection {}),
+        RasterCommand::DuplicateSelection(semio_s_artifact_raster_raster_editor::commands::duplicate_selection::DuplicateSelection {}),
+        RasterCommand::SelectAllPixels(semio_s_artifact_raster_raster_editor::commands::select_all_pixels::SelectAllPixels {}),
+        RasterCommand::DeselectPixels(semio_s_artifact_raster_raster_editor::commands::deselect_pixels::DeselectPixels {}),
+        RasterCommand::InvertPixelSelection(semio_s_artifact_raster_raster_editor::commands::invert_pixel_selection::InvertPixelSelection {}),
+        RasterCommand::IncreaseBrushSize(semio_s_artifact_raster_raster_editor::commands::increase_brush_size::IncreaseBrushSize {}),
+        RasterCommand::DecreaseBrushSize(semio_s_artifact_raster_raster_editor::commands::decrease_brush_size::DecreaseBrushSize {}),
+        RasterCommand::SwapColors(semio_s_artifact_raster_raster_editor::commands::swap_colors::SwapColors {}),
+        RasterCommand::SetSecondaryColor(semio_s_artifact_raster_raster_editor::commands::set_secondary_color::SetSecondaryColor { value: "#101010".into() }),
     ]
 }
 
@@ -65,9 +77,9 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
     use semio_framework::{ToolCancellationPolicy, ToolExecutionShape, ToolJobFactory};
     use semio_plugin::ArtifactOwnedToolJobFactory;
     use std::collections::BTreeSet;
-    assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 24);
-    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 35);
-    assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 24);
+    assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 36);
+    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 46);
+    assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 36);
     assert_eq!(raster_retained_contract().shape, ToolExecutionShape::BoundedFirstStep);
     assert_eq!(raster_retained_contract().cancellation, ToolCancellationPolicy::PerOperation);
 
@@ -88,12 +100,12 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
     assert_eq!(retained, every_command().iter().map(RasterCommand::command_id).collect::<BTreeSet<_>>(), "every RasterCommand row must be a retained route");
     assert_eq!(retained, RasterCommand::TOOL_JOB_IDS.iter().copied().collect::<BTreeSet<_>>(), "the retained table must equal the generated tool-job id set");
 
-    let artifact_lane: BTreeSet<&str> = ["addLayer", "dropLayerKind", "setLayerVisible", "toggleLayerVisible", "deleteLayer", "duplicateLayer", "patchLayer", "patchLayers", "moveLayer", "setActiveExample", "paintStroke", "fillRegion", "applyFilter", "transformImage", "fillSelection", "maskFromSelection", "flattenLayers", "mergeDown"].into_iter().collect();
+    let artifact_lane: BTreeSet<&str> = ["addLayer", "dropLayerKind", "setLayerVisible", "toggleLayerVisible", "deleteLayer", "duplicateLayer", "deleteSelection", "duplicateSelection", "patchLayer", "patchLayers", "moveLayer", "setActiveExample", "paintStroke", "fillRegion", "applyFilter", "transformImage", "fillSelection", "maskFromSelection", "flattenLayers", "mergeDown"].into_iter().collect();
     for tool_id in RASTER_RETAINED_TOOL_IDS {
         let contract = RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.iter().find(|contract| contract.tool_id == *tool_id).unwrap_or_else(|| panic!("publication contract for {tool_id}"));
         let expected: &[ArtifactToolPublicationLane] = match *tool_id {
             "paintStroke" => &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient],
-            "importPng" => &[ArtifactToolPublicationLane::HostOnly],
+            "importPng" | "selectAllPixels" | "deselectPixels" | "invertPixelSelection" => &[ArtifactToolPublicationLane::HostOnly],
             id if artifact_lane.contains(id) => &[ArtifactToolPublicationLane::Artifact],
             _ => &[ArtifactToolPublicationLane::Config],
         };
@@ -155,7 +167,7 @@ async fn every_command_round_trips_through_text_and_binary() {
 #[semio_framework_async_macros::async_test]
 async fn command_wire_keywords_are_unique_across_every_row() {
     let commands = every_command();
-    assert_eq!(commands.len(), 35, "every RasterCommand row must be covered by every_command()");
+    assert_eq!(commands.len(), 47, "every RasterCommand row must be covered by every_command()");
     let mut keywords: Vec<String> = commands.iter().map(|command| protocol::OpText::print_op(command).split(' ').next().unwrap_or_default().to_string()).collect();
     keywords.sort();
     keywords.dedup();
@@ -196,6 +208,9 @@ async fn every_printed_op_line_starts_with_the_rows_declared_wire_keyword() {
                 RasterCommand::SetFilterKind(_) => "filter-kind",
                 RasterCommand::SetFilterAmount(_) => "filter-amount",
                 RasterCommand::SetImageGrid(_) => "image-grid",
+                RasterCommand::SetSelectionRadius(_) => "selection-radius",
+                RasterCommand::SetSelectionMerge(_) => "selection-merge",
+                RasterCommand::RecenterComposite(_) => "recenter-composite",
                 RasterCommand::SelectPixels(_)=>"select-pixels",
                 RasterCommand::SetCompositeViewport(_) => "composite-viewport",
                 RasterCommand::SetCamera(_) => "camera",
@@ -204,6 +219,15 @@ async fn every_printed_op_line_starts_with_the_rows_declared_wire_keyword() {
                 RasterCommand::FlattenLayers(_) => "flatten-layers",
                 RasterCommand::MergeDown(_) => "merge-down",
                 RasterCommand::MaskFromSelection(_) => "mask-from-selection",
+                RasterCommand::DeleteSelection(_) => "delete-selection",
+                RasterCommand::DuplicateSelection(_) => "duplicate-selection",
+                RasterCommand::SelectAllPixels(_) => "select-all-pixels",
+                RasterCommand::DeselectPixels(_) => "deselect-pixels",
+                RasterCommand::InvertPixelSelection(_) => "invert-pixel-selection",
+                RasterCommand::IncreaseBrushSize(_) => "increase-brush-size",
+                RasterCommand::DecreaseBrushSize(_) => "decrease-brush-size",
+                RasterCommand::SwapColors(_) => "swap-colors",
+                RasterCommand::SetSecondaryColor(_) => "secondary-color",
             };
             (keyword, command)
         })

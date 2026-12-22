@@ -16,6 +16,7 @@ for name in ("mesh", "brep", "depth", "wire", "large", "perspective", "reflected
         doc["meshes"][0]["primitives"].pop(0)
     source = projection["brep" if name == "large" else name].get("source")
     if source is not None:
+        doc["meshes"][0]["primitives"] = doc["meshes"][0]["primitives"][:1]
         payload = json.dumps(source, separators=(",", ":")).encode()
         doc["bufferViews"].append({"buffer": 0, "byteOffset": len(binary), "byteLength": len(payload)})
         binary.extend(payload)

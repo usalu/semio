@@ -104,6 +104,45 @@ pub fn element_name<'a>(snapshot: &'a ModelSnapshot, element: &str) -> &'a str {
 }
 //#endregion 🔖️Elements
 
+//#region 🔖️Shown
+/// 🙈️ The rule of a window's hide and isolate lists for one element and the element that hosts it: it is shown unless it or its host is hidden, and, while something is isolated, only when it or its host is in the isolated list.
+pub fn shown_under(id: &str, host: Option<&str>, hidden: &std::collections::BTreeSet<&str>, isolated: &std::collections::BTreeSet<&str>) -> bool {
+    let listed = |list: &std::collections::BTreeSet<&str>| list.contains(id) || host.is_some_and(|host| list.contains(host));
+    !listed(hidden) && (isolated.is_empty() || listed(isolated))
+}
+
+/// 🧷️ The element a hosted opening, wall sweep or railing follows.
+pub fn element_host<'a>(snapshot: &'a ModelSnapshot, id: &str) -> Option<&'a str> {
+    semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::authored::option_rules::host(snapshot, id).or_else(|| snapshot.railings.get(id).and_then(|railing| railing.host.as_ref()).map(|host| host.element.as_str()))
+}
+
+/// 👁️ The elements one window shows under its hide and isolate lists; ids the model no longer has are ignored. Drawing, picking and box selection of a window ask it.
+pub struct Shown<'a> {
+    snapshot: &'a ModelSnapshot,
+    hidden: std::collections::BTreeSet<&'a str>,
+    isolated: std::collections::BTreeSet<&'a str>,
+}
+
+impl<'a> Shown<'a> {
+    pub fn of(snapshot: &'a ModelSnapshot, hidden: &'a [String], isolated: &'a [String]) -> Self {
+        let present = |list: &'a [String]| list.iter().map(String::as_str).filter(|id| semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::is_referable(snapshot, id)).collect();
+        Self { snapshot, hidden: present(hidden), isolated: present(isolated) }
+    }
+
+    pub fn element(&self, id: &str) -> bool {
+        shown_under(id, element_host(self.snapshot, id), &self.hidden, &self.isolated)
+    }
+
+    /// 🔢️ How many elements of the model the lists keep from being shown, for the status line.
+    pub fn hidden_count(&self) -> usize {
+        if self.hidden.is_empty() && self.isolated.is_empty() {
+            return 0;
+        }
+        semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::authored::option_rules::element_ids(self.snapshot).iter().filter(|id| !self.element(id)).count()
+    }
+}
+//#endregion 🔖️Shown
+
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;

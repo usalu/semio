@@ -53,7 +53,11 @@ export function screenToWorldLogical(screenX: number, screenY: number, camera: C
 
 /** 🔍️ Cursor-anchored wheel zoom — matches `infinite_canvas::camera::wheel_screen`. */
 export function wheelCameraAtScreen(camera: CanvasCamera, screenX: number, screenY: number, deltaY: number, viewportWidth: number, viewportHeight: number): CanvasCamera {
-  const zoomFactor = deltaY < 0 ? WHEEL_ZOOM_IN_FACTOR : WHEEL_ZOOM_OUT_FACTOR;
+  return zoomCameraAtScreen(camera, screenX, screenY, deltaY < 0 ? WHEEL_ZOOM_IN_FACTOR : WHEEL_ZOOM_OUT_FACTOR, viewportWidth, viewportHeight);
+}
+
+/** 🔎️ Scales the zoom by `zoomFactor` keeping the world point under (`screenX`, `screenY`) in place. */
+export function zoomCameraAtScreen(camera: CanvasCamera, screenX: number, screenY: number, zoomFactor: number, viewportWidth: number, viewportHeight: number): CanvasCamera {
   const nextZoom = clampCanvasZoom((camera.zoom || 1) * zoomFactor);
   const worldBefore = screenToWorldLogical(screenX, screenY, camera, viewportWidth, viewportHeight);
   return {

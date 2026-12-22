@@ -25,7 +25,7 @@ fn inference_descriptors() -> &'static [::semio_framework_schema_registry::Artif
 pub fn subset<A: crate::VcsApplication>() -> SubsetDeclaration<A> {
     SubsetDeclaration {
         dialect: VCS_DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::vcs_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::VcsInference, _>(VCS_DIALECT.artifact_kind, schema::vcs_artifact_schema_descriptor(), inference_descriptors()),
         io: io::io(),
         viewer: viewer_surface::<viewer::VcsViewer, A>(viewer::create_vcs_viewer()),
         editor: editor_surface::<editor::VcsPlayApp, A>(editor::create_vcs_app()),

@@ -31,6 +31,8 @@ impl GlbSchemaCursor {
                     self.current_primitive = Some(GlbPrimitiveSchema::default());
                 } else if self.section == GlbSchemaSection::Meshes && self.depth == 5 && self.pending_key.as_ref().is_some_and(|key| key.equals("attributes")) {
                     self.attributes_depth = Some(next_depth);
+                } else if self.section == GlbSchemaSection::Nodes && self.depth == 3 && self.pending_key.as_ref().is_some_and(|key| key.equals("extras")) {
+                    self.extras_depth = Some(next_depth);
                 } else if self.section == GlbSchemaSection::Nodes && self.depth == 2 {
                     self.current_node = Some(GlbNodeSchema::default());
                 } else if self.section == GlbSchemaSection::Scenes && self.depth == 2 {
@@ -93,6 +95,9 @@ impl GlbSchemaCursor {
                 }
                 if self.pbr_depth == Some(self.depth) {
                     self.pbr_depth = None;
+                }
+                if self.extras_depth == Some(self.depth) {
+                    self.extras_depth = None;
                 }
                 self.depth -= 1;
                 self.last_string = None;

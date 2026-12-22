@@ -110,8 +110,7 @@ pub use owned_map::*;
 mod layer_model;
 pub use layer_model::*;
 
-#[path="🎯️selection/🦀️.rs"]
-pub mod selection;
+pub use semio_s_artifact_raster_raster_selection as selection;
 pub use selection::{RasterSelectionSpan,RasterSelectionSpans,RasterSelectionSpansBuilder,RasterSpanPage,RASTER_SELECTION_PAGE_ROWS,RASTER_SELECTION_PAGE_BYTES};
 
 #[path = "🖼️asset-content-and-patch/🦀️.rs"]

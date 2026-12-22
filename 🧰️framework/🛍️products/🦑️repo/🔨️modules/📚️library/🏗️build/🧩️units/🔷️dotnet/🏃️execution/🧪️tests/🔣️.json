@@ -7,6 +7,14 @@
     "text": "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup><ItemGroup><Compile Include=\"../generated/Palette.cs;../../outside.cs;**/Unknown.cs\" /></ItemGroup></Project>",
     "expected": ["generated/Palette.cs"]
   },
+  "configurations": [
+    {"name":"lib/Greeter.csproj","text":"<Project Sdk=\"Microsoft.NET.Sdk\"></Project>","refused":false},
+    {"name":"lib/Greeter.cs","text":"// <Import Project=\"x\" />","refused":false},
+    {"name":"Directory.Build.props","text":"<Project><!-- <Import Project=\"x\" /> --></Project>","refused":false},
+    {"name":"lib/Greeter.csproj","text":"<Project><ItemGroup Condition=\"'x'=='y'\"><ProjectReference Include=\"../Other.csproj\" /></ItemGroup></Project>","refused":true},
+    {"name":"Directory.Build.targets","text":"<Project><Import Project=\"other.targets\" /></Project>","refused":true},
+    {"name":"lib/Tasks.PROPS","text":"<Project><UsingTask TaskName=\"T\" AssemblyFile=\"t.dll\" /></Project>","refused":true}
+  ],
   "files": {
     "global.json": "{\"sdk\":{\"version\":\"8.0.421\",\"rollForward\":\"disable\"}}",
     "lib/Greeter.csproj": "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net8.0</TargetFramework><AssemblyName>Greeter</AssemblyName></PropertyGroup></Project>\n",

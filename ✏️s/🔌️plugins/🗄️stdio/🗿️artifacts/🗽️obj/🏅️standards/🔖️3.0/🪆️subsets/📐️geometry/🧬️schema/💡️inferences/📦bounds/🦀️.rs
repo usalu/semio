@@ -31,11 +31,19 @@ impl Default for ObjBounds {
 /// `w`) plus direct `faces`/`groups` tallies.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn compute_obj_bounds(snapshot: &ObjSnapshot) -> ObjBounds {
+    compute_obj_bounds_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`compute_obj_bounds`] with a cancellation checkpoint every 4096 records.
+pub fn compute_obj_bounds_checkpointed(snapshot: &ObjSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<ObjBounds, semio_framework_value::ValueError> {
     let mut min = [0.0f64; 3];
     let mut max = [0.0f64; 3];
     let mut seen = false;
 
-    for vertex in &snapshot.vertices {
+    for (at, vertex) in snapshot.vertices.iter().enumerate() {
+        if at % 4096 == 0 {
+            checkpoint()?;
+        }
         let p = [vertex.x, vertex.y, vertex.z];
         for i in 0..3 {
             if seen {
@@ -49,7 +57,7 @@ pub fn compute_obj_bounds(snapshot: &ObjSnapshot) -> ObjBounds {
         seen = true;
     }
 
-    ObjBounds { min, max, vertex_count: snapshot.vertices.len() as u32, face_count: snapshot.faces.len() as u32, group_count: snapshot.groups.len() as u32 }
+    Ok(ObjBounds { min, max, vertex_count: snapshot.vertices.len() as u32, face_count: snapshot.faces.len() as u32, group_count: snapshot.groups.len() as u32 })
 }
 //#endregion 🔖️Bounds
 

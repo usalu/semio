@@ -9,21 +9,22 @@ type TestSource = { readonly directory: string; readonly url: string };
 
 export const source: TestSource = { directory: nodePath.resolve(nodePath.dirname(nodeUrl.fileURLToPath(import.meta.url)), "../.."), url: new URL("../../🟦️.ts", import.meta.url).href };
 
+/** 🗃️ Authored with the byte form every archive decoder answers. */
 export const documentArchive = {
-  parent_pack: [1, 2],
-  parent_spr: [3],
+  parent_pack: Uint8Array.of(1, 2),
+  parent_spr: Uint8Array.of(3),
   members: [
     {
       ordinal: 0,
       reference: { artifact_id: "child-1", artifact_kind: "s.test.child", standard: "1", subset: "native" },
       owner: { parent: { artifact_id: "root-1", artifact_kind: "s.test.root", standard: "1", subset: "*" }, slot: "children", child_id: "child-1" },
-      envelope_pack: [4, 5],
+      envelope_pack: Uint8Array.of(4, 5),
     },
     {
       ordinal: 1,
       reference: { artifact_id: "grandchild-1", artifact_kind: "s.test.child", standard: "1", subset: "native" },
       owner: { parent: { artifact_id: "child-1", artifact_kind: "s.test.child", standard: "1", subset: "native" }, slot: "nested", child_id: "grandchild-1" },
-      envelope_pack: [6],
+      envelope_pack: Uint8Array.of(6),
     },
   ],
 } as const;

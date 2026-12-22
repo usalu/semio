@@ -6,6 +6,8 @@ use semio_framework_io_binary_source::{BinarySourceInput,BinarySourceJob,BinaryS
 use semio_framework_value::retained_clone::{RetainedCloneGrant,RetainedCloneProgress};
 use semio_framework_value::RetainedAllocationEffect;
 use semio_framework_2d_retire::{BlockingTurns,EffectTurns};
+#[path="📄️paged.rs"]mod paged_decode;
+pub use paged_decode::{PagedImageDecodeJob,PagedImageLimits,PagedRasterFormat};
 #[derive(Clone,Copy,Debug)]
 pub struct ImageDecodeInput<'a>{pub mime:&'a str,pub data:&'a str,pub max_source_bytes:usize,pub max_bytes:usize,pub max_pixels:usize,pub max_chunks:usize}
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
@@ -21,6 +23,11 @@ pub struct ImageDecodeJob{
  #[doc(hidden)] pub work:u64,last_progress:RetainedCloneProgress,#[doc(hidden)] pub pixels:usize,total_pixels:usize,#[doc(hidden)] pub bytes:Vec<u8>,png:Option<PngDecodeJob>,jpeg:Option<JpegDecodeJob>,#[doc(hidden)] pub output:RasterImage,cancelled:bool,#[doc(hidden)] pub failed:Option<ImageDecodeError>,
 }
 impl ImageDecodeJob{
+ /// 🧪️ Lends the retained PNG child to companion custody laws.
+ #[cfg(feature="testkit")]
+ #[doc(hidden)]
+ pub fn test_png(&self)->Option<&PngDecodeJob>{self.png.as_ref()}
+
  pub fn new(input:ImageDecodeInput<'_>)->Result<Self,ImageDecodeError>{
   if input.data.is_empty()||!(1..=268439552).contains(&input.max_source_bytes)||input.data.len()>input.max_source_bytes||input.mime.is_empty()||input.mime.len()>128||!(8..=67108864).contains(&input.max_bytes)||!(1..=16777216).contains(&input.max_pixels)||!(1..=65536).contains(&input.max_chunks){return Err(ImageDecodeError::Invalid("Invalid image source contract"));}
   let jpeg_source=input.mime.eq_ignore_ascii_case("image/jpeg");if !jpeg_source&&!input.mime.eq_ignore_ascii_case("image/png"){return Err(ImageDecodeError::UnsupportedMime);}

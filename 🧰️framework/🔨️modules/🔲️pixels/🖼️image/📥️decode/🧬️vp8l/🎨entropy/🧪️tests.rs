@@ -111,3 +111,28 @@
             assert_eq!(step.failure,Some(error)); assert_eq!(step.pixel,None); assert_eq!(step.progress.copied_items,1);
         }
     }
+
+    #[test]
+    fn paged_literal_matches_imageio_and_denies_depth() {
+        use semio_framework_value::paged::PagedBytes;
+        let payload = [0x2f,0,0,0,0,0,0x01,0x12,0x09,0x11,0xfd,0x8f];
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🔣️literal.json")).unwrap();
+        let mut bytes = vec![0u8; 4110]; bytes[4094..4106].copy_from_slice(&payload);
+        let mut source = PagedBytes::<8192>::try_from_slice(&bytes).unwrap();
+        let grant = RetainedCloneGrant { maximum_items: 32, maximum_copy_bytes: 32768, maximum_capacity_bytes: 32768, maximum_release_bytes: 8192, maximum_depth: 64 };
+        let mut wallet = AuthoringWallet::new(grant, 1_000_000);
+        {
+            let mut green = [0u8;280]; green[0] = 1; green[4] = 1;
+            let mut red = [0u8;256]; red[0] = 1; let mut blue = [0u8;256]; blue[0] = 1; let mut alpha = [0u8;256]; alpha[255] = 1; let mut distance = [0u8;40]; distance[0] = 1;
+            let g = table(&green,grant,&mut wallet); let r = table(&red,grant,&mut wallet); let b = table(&blue,grant,&mut wallet); let a = table(&alpha,grant,&mut wallet); let d = table(&distance,grant,&mut wallet);
+            let trees = [&g,&r,&b,&a,&d]; let start = 4094 * 8 + 95; let features = LiteralFeatures { transforms:false, cache_bits:0, meta_groups:1 };
+            let (mut cursor, _) = wallet.run(grant, 1, |effect| PagedVp8lLiteralCursor::admit(&source, start, start + 1, trees, 1, 1, 1, features, false, effect)).unwrap().unwrap().output.unwrap().unwrap().unwrap();
+            let denied = RetainedCloneGrant { maximum_depth: 1, ..grant };
+            assert!(wallet.run(denied, 4, |effect| cursor.advance(false, effect)).unwrap().unwrap().output.unwrap().unwrap().is_none());
+            assert_eq!(cursor.position_bits(), start);
+            let mut pixel = None;
+            while !cursor.complete() { let turn = wallet.run(grant, 4, |effect| cursor.advance(false, effect)).unwrap().unwrap().output.unwrap().unwrap().unwrap(); assert_eq!(turn.failure, None); if turn.pixel.is_some() { pixel = turn.pixel; } }
+            assert_eq!(serde_json::json!(pixel.unwrap()), fixture["valid"][0]["rgba"]);
+        }
+        while !source.cold_retire_page(usize::MAX).unwrap().terminal {}
+    }

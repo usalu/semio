@@ -1,11 +1,17 @@
 """🪓️ Independent Python oracle (standard library only) of the memory safety law of the host warden (2026-12-06): written from the law, sharing no code with the TypeScript implementation. `python3 🐍️.py --run <cases.json>` prints the verdict of every case as JSON, `--write <cases.json>` stores it as `expect`, `--check <cases.json>` fails when the stored one is stale. A case: `host`, `subjects`, `input` (`swapSustained`, `pending`: id to megabytes), `decision` (the raw decision: level, hold, trigger, actions).
 @see ../🪓️memory-safety/🔣️.json
 @see ../../🪓️memory-safety/🟦️.ts"""
+import importlib.util
+from pathlib import Path
 import json
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 with open(os.path.join(HERE, "..", "..", "🧬️schema", "🔣️.json"), encoding="utf8") as handle:
     POLICY = json.load(handle)["definitions"]["Policy"]["const"]
 with open(os.path.join(HERE, "..", "..", "..", "..", "..", "..", "..", "🛍️products", "🦑️repo", "🔨️modules", "📚️library", "🏗️build", "🔣️policy.json"), encoding="utf8") as handle:
@@ -224,17 +230,12 @@ def main():
     results = [run(case) for case in document["cases"]]
     if mode == "--run":
         print(json.dumps(results))
-    elif mode == "--write":
+    elif mode == "--expect":
         for case, result in zip(document["cases"], results):
             case["expect"] = result
-        with open(path, "w", encoding="utf8") as handle:
-            json.dump(document, handle, indent=1, ensure_ascii=False)
-            handle.write("\n")
-    elif mode == "--check":
-        if [case.get("expect") for case in document["cases"]] != results:
-            sys.exit("stale expectation: run --write")
+        print(fixture_update.expect_fixture(path, json.dumps(document, ensure_ascii=False, indent=1) + "\n"))
     else:
-        sys.exit("usage: --run|--write|--check <cases.json>")
+        sys.exit("usage: --run|--expect <cases.json>")
 
 
 if __name__ == "__main__":

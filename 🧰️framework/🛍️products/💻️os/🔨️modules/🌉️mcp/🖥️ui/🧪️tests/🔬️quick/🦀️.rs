@@ -12,7 +12,11 @@ use semio_os_mcp_bridge_codec::bridge::{AGENT_CONVERSATION_MAX_TEXT, GatewayToSh
 use semio_os_mcp_capabilities::capability_declarations::ui_capabilities;
 use semio_os_mcp_catalog::catalog::{CapabilityKind, ToolExposure};
 use semio_os_mcp_foundation::errors::GatewayErrorCode;
-use semio_os_mcp_foundation::handles::HandleTable;
+use semio_os_mcp_foundation::handles::{HandleTable, IdempotencyStore, SessionHandle};
+use semio_os_mcp_foundation::audit::{AuditSinks, ClientInfo, InMemoryAuditSink};
+use semio_os_mcp_dispatch::actions::ActionAdapter;
+use semio_os_mcp_port::channel_port::UnboundArtifactChannel;
+use semio_os_mcp_routing::routing_and_shell_routed::ArtifactChannels;
 use semio_os_mcp_port::policy::{AgentPrincipal, AutoApprovePolicy, PolicyEngine};
 use semio_os_mcp_wire::job_registry::{JobRegistry, JobStatus, job_registry};
 use semio_os_mcp_wire::notify::{NotificationSink, NotificationSlot, RecordingSink, ResourceSubscriptions, notification_slot};
@@ -37,7 +41,17 @@ fn ui_focus_and_ui_reveal_refuse_a_principal_without_ui_control_before_any_argum
 }
 
 fn register_ui_tools(registry: &mut InMemoryToolRegistry, bridge: Option<BridgeSlot>, workspace: Option<Arc<semio_os_mcp_workspace::headless_workspace_state::HeadlessWorkspace>>, principal: AgentPrincipal) {
-    register_owned_ui_tools(registry, bridge, workspace, principal, JobAccess::new(Arc::new(HandleTable::new()), semio_os_mcp_foundation::handles::SessionHandle::new("test-session")));
+    let actions = test_actions();
+    register_owned_ui_tools(registry, bridge, workspace, principal, JobAccess::new(actions.handles().clone(), test_session()), actions, test_session());
+}
+
+fn test_session() -> SessionHandle {
+    SessionHandle::new("test-session")
+}
+
+/// 🎭️ An action adapter with no artifact channel: `ui_command` uses only its approval path.
+fn test_actions() -> Arc<ActionAdapter> {
+    Arc::new(ActionAdapter::new(Box::new(ArtifactChannels::Unbound(UnboundArtifactChannel)), Arc::new(HandleTable::new()), Arc::new(IdempotencyStore::new()), Arc::new(AuditSinks::InMemory(InMemoryAuditSink::new())), AutoApprovePolicy::Never, ClientInfo { name: "test".into(), version: "0".into() }))
 }
 
 fn read_ui_resource(uri: &str, bridge: Option<&BridgeSlot>, workspace: Option<&Arc<semio_os_mcp_workspace::headless_workspace_state::HeadlessWorkspace>>) -> Option<Result<Vec<semio_os_mcp_wire::protocol::ResourceContent>, semio_os_mcp_foundation::errors::GatewayError>> {
@@ -59,10 +73,10 @@ fn filled_slot() -> BridgeSlot {
 }
 
 #[test]
-fn all_five_tools_register_under_valid_mcp_names_with_object_top_level_schemas() {
+fn all_ui_tools_register_under_valid_mcp_names_with_object_top_level_schemas() {
     let registry = full_registry();
     let tools = registry.list();
-    let names = ["ui_focus", "ui_reveal", "ui_dialog_open", "job_get", "job_cancel"];
+    let names = ["ui_focus", "ui_reveal", "ui_dialog_open", "ui_state", "ui_command", "job_get", "job_cancel"];
     for name in names {
         let tool = tools.iter().find(|tool| tool.name == name).unwrap_or_else(|| panic!("missing tool {name}"));
         assert!(is_valid_tool_name(&tool.name));
@@ -74,12 +88,14 @@ fn all_five_tools_register_under_valid_mcp_names_with_object_top_level_schemas()
 }
 
 #[test]
-fn ui_capabilities_expose_the_same_five_tool_names_with_the_right_kinds() {
+fn ui_capabilities_expose_the_tool_names_with_the_right_kinds() {
     let capabilities = ui_capabilities();
-    assert_eq!(capabilities.len(), 5);
+    assert_eq!(capabilities.len(), 7);
     let expectations = [
         ("ui.focus", "ui_focus", CapabilityKind::Ui),
         ("ui.reveal", "ui_reveal", CapabilityKind::Ui),
+        ("ui.state", "ui_state", CapabilityKind::Ui),
+        ("ui.command.run", "ui_command", CapabilityKind::Ui),
         ("conversation.reply", "conversation_reply", CapabilityKind::Ui),
         ("job.get", "job_get", CapabilityKind::Job),
         ("job.cancel", "job_cancel", CapabilityKind::Job),
@@ -251,18 +267,51 @@ fn read_ui_resource_returns_none_for_a_non_ui_uri() {
     assert!(read_ui_resource("semio://capability", None, None).is_none());
 }
 
-#[test]
-fn read_ui_resource_for_window_degrades_to_a_typed_error_without_a_shell() {
-    let outcome = read_ui_resource("semio://window", None, None).expect("ours");
-    let error = outcome.expect_err("no bridge means no window data");
-    assert_eq!(error.code, GatewayErrorCode::PluginUnavailable);
-    assert!(error.retryable);
+fn resource_value(uri: &str) -> serde_json::Value {
+    let contents = read_ui_resource(uri, None, None).expect("ours").expect("answered headless");
+    serde_json::from_str(contents[0].text.as_ref().expect("text content")).expect("resource JSON")
 }
 
 #[test]
-fn read_ui_resource_for_active_context_and_selection_also_degrade_cleanly() {
-    assert!(read_ui_resource("semio://ui/active-context", None, None).expect("ours").is_err());
-    assert!(read_ui_resource("semio://ui/selection", None, None).expect("ours").is_err());
+fn ui_resources_answer_from_the_headless_state_without_a_shell() {
+    for uri in ["semio://window", "semio://ui/active-context", "semio://ui/selection"] {
+        assert_eq!(resource_value(uri)["shell"], "headless", "{uri}");
+    }
+}
+
+#[test]
+fn ui_command_runs_the_shared_fixture_on_the_headless_state_and_ui_state_reads_it() {
+    let mut registry = InMemoryToolRegistry::new();
+    register_ui_tools(&mut registry, None, None, ui_principal(&["shell.control"]));
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../🧫️fixtures/🎮️ui-command/🔣️.json")).expect("ui_command cases are JSON");
+    for case in fixture["cases"].as_array().expect("cases array") {
+        let name = case["name"].as_str().expect("case name");
+        let answer = registry.call("ui_command", serde_json::json!({ "command": case["id"], "arguments": case["arguments"] })).expect("tool registered");
+        let structured = answer.structured_content.expect("structured answer");
+        if let Some(code) = case["code"].as_str() {
+            assert_eq!(structured["code"], code, "{name}: {structured}");
+            assert!(structured["details"]["remedy"]["en"].is_string() && structured["details"]["remedy"]["de"].is_string(), "{name}: {structured}");
+            continue;
+        }
+        assert!(!answer.is_error, "{name}: {structured}");
+        assert_eq!(structured["shell"], "headless", "{name}");
+        assert_eq!(serde_json::to_value(crate::ui::shell_state::decode_shell_command(case["id"].as_str().expect("id"), &case["arguments"]).expect(name)).expect("command encodes"), case["command"], "{name}");
+        let state = registry.call("ui_state", serde_json::json!({})).expect("tool registered").structured_content.expect("state");
+        for (pointer, expected) in case["expect"].as_object().expect("expectations") {
+            assert_eq!(state["untrusted"]["content"].pointer(pointer), Some(expected), "{name} {pointer}");
+        }
+    }
+}
+
+#[test]
+fn every_shell_capability_decodes_to_its_own_command_variant() {
+    let catalog = crate::ui::shell_state::command_catalog();
+    let commands = catalog["commands"].as_array().expect("commands");
+    assert_eq!(commands.len(), semio_os_shell::shell_capabilities().len());
+    for (command, capability) in commands.iter().zip(semio_os_shell::shell_capabilities()) {
+        assert_eq!(command["id"], capability.id);
+        assert_eq!(command["arguments"]["type"], "object", "{}", capability.id);
+    }
 }
 
 #[test]
@@ -946,4 +995,41 @@ fn separate_conversations_never_overwrite_or_cancel_each_other() {
     assert!(!job_registry().is_cancel_requested(&right_job));
     left.finish_tool_call(&left_handle, "left", true, "done");
     right.finish_tool_call(&right_handle, "right", true, "done");
+}
+
+#[test]
+fn a_destructive_ui_command_runs_only_with_an_approval_of_exactly_its_arguments() {
+    let actions = test_actions();
+    let mut registry = InMemoryToolRegistry::new();
+    register_owned_ui_tools(&mut registry, None, None, ui_principal(&["shell.control"]), JobAccess::new(actions.handles().clone(), test_session()), actions.clone(), test_session());
+    let call = |arguments: serde_json::Value| registry.call("ui_command", arguments).expect("tool registered").structured_content.expect("structured answer");
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../🧫️fixtures/⛩️ui-command-approval/🔣️.json")).expect("approval cases are JSON");
+    let cases = fixture["cases"].as_array().expect("cases array");
+    let listed: Vec<&str> = cases.iter().filter_map(|case| case["id"].as_str()).collect();
+    let marked: Vec<String> = semio_os_shell::shell_capabilities().into_iter().filter(|capability| capability.destructive).map(|capability| capability.id).collect();
+    assert_eq!(listed, marked, "every destructive command has an approval case");
+    for case in cases {
+        let name = case["name"].as_str().expect("case name");
+        for setup in case["setup"].as_array().expect("setup") {
+            assert_eq!(call(serde_json::json!({ "command": setup["id"], "arguments": setup["arguments"] }))["ok"], true, "{name}");
+        }
+        let request = serde_json::json!({ "command": case["id"], "arguments": case["arguments"] });
+        let refused = call(request.clone());
+        assert_eq!(refused["code"], "APPROVAL_REQUIRED", "{name}: {refused}");
+        let handle = refused["details"]["approvalHandle"].as_str().expect("approval handle");
+        let approved = actions.resolve_approval(&test_session(), handle, true, u64::try_from(std::time::UNIX_EPOCH.elapsed().expect("clock").as_millis()).expect("fits")).expect("approval resolves");
+        let other = call(serde_json::json!({ "command": case["id"], "arguments": case["otherArguments"], "approvalHandle": approved }));
+        assert_eq!(other["code"], "APPROVAL_REQUIRED", "{name}: {other}");
+        let mut with_approval = request.clone();
+        with_approval["approvalHandle"] = serde_json::Value::String(approved.clone());
+        let ran = call(with_approval.clone());
+        assert_eq!(ran["ok"], true, "{name}: {ran}");
+        for (pointer, expected) in case["expect"].as_object().expect("expectations") {
+            assert_eq!(ran["untrusted"]["content"].pointer(pointer), Some(expected), "{name} {pointer}");
+        }
+        for pointer in case["absent"].as_array().expect("absent").iter().filter_map(serde_json::Value::as_str) {
+            assert_eq!(ran["untrusted"]["content"].pointer(pointer), None, "{name} {pointer}");
+        }
+        assert_eq!(call(with_approval)["code"], "APPROVAL_REQUIRED", "{name}: an approval is spent by one run");
+    }
 }

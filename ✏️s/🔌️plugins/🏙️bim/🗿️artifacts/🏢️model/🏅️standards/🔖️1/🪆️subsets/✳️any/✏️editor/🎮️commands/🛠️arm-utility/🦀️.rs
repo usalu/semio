@@ -5,7 +5,8 @@
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 
 /// 🛠️ A command that arms one utility.
 pub trait Armed {
@@ -72,15 +73,20 @@ armed! {
     ArmExtend => "arm-extend", "extend";
     ArmAlign => "arm-align", "align";
     ArmSplit => "arm-split", "split";
+    ArmPaste => "arm-paste", "paste";
+    ArmCorner => "arm-corner", "corner";
+    ArmMatch => "arm-match", "match";
     ArmDimension => "arm-dimension", "dimension";
     ArmTag => "arm-tag", "tag";
     ArmTextNote => "arm-text-note", "text-note";
     ArmLeader => "arm-leader", "leader";
     ArmSweep => "arm-sweep", "sweep";
     ArmViewport => "arm-viewport", "viewport";
+    ArmDrawSection => "arm-draw-section", "draw-section";
+    ArmDrawElevation => "arm-draw-elevation", "draw-elevation";
 }
 
-pub fn handle<P: Armed>(_payload: &P, _doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+pub fn handle<P: Armed>(_payload: &P, _doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let mut emit = Emit::default();
     if let Some(window) = ctx.view.as_ref().and_then(|view| view.window_id.clone()) {
         emit.effects.push(Effect::SetActiveUtility { window_id: window, utility_id: P::UTILITY.to_string() });

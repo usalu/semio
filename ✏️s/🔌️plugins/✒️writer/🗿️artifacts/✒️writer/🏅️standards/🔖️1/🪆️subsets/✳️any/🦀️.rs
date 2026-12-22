@@ -26,7 +26,7 @@ fn inference_descriptors() -> &'static [::semio_framework_schema_registry::Artif
 pub fn subset<A: crate::WriterApplication>() -> SubsetDeclaration<A> {
     SubsetDeclaration {
         dialect: crate::WRITER_DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::writer_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::WriterInference, _>(crate::WRITER_DIALECT.artifact_kind, schema::writer_artifact_schema_descriptor(), inference_descriptors()),
         io: io::io(),
         viewer: viewer_surface::<viewer::WriterViewer, A>(viewer::create_writer_viewer()),
         editor: editor_surface::<editor::WriterPlayApp, A>(editor::create_writer_app()),

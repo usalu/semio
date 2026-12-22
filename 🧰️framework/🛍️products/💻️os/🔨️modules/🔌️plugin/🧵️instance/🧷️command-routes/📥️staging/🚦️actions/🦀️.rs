@@ -3,7 +3,7 @@
 //! 🚦️ Action and command dispatch, the addressed action preview and the agent lane preview.
 use semio_plugin_decl_emission::{ActionMeta, ChildEmit, Emit};
 use semio_plugin_command::command_admission::AdmittedToolCommand;
-use semio_plugin_job::{AgentLaneCarriage, AgentLanePublication, EmitWire, agent_lane_carriage, agent_lane_no_effect_fault, agent_lane_uncarried_fault, artifact_owned_tool_birth_grant};
+use semio_plugin_job::{AgentLaneCarriage, AgentLanePublication, EmitWire, agent_lane_carriage, agent_lane_no_effect_fault, agent_lane_uncarried_fault, agent_lane_view_only_fault, artifact_owned_tool_birth_grant};
 use semio_framework::{ActionKind, AppRole, Fault, FaultCode, FaultFrom, FaultOrigin, REVERT_TO_COMMAND_ACTION_ID, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID};
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use std::sync::Arc;
@@ -564,25 +564,29 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     async fn finish_agent_lane_preview(&mut self, action_id: &str, kind: semio_framework::ActionKind, meta: &ActionMeta, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>, semio_framework_job::OriginalTurnFailure> {
         if self.original_typed_command.pending()&&self.original_typed_command.metadata.is_none()&&self.original_typed_command.operation.is_none(){cx.with_original_retirement(|cx|self.original_typed_command.close_step(cx))?;return Ok(None)}
         let maximum_bytes=self.tools.agent_lane_preview.as_ref().unwrap().maximum_bytes;
-        let Some((emit,(presence,transient,window_transient),job_steps))=self.tools.advance_agent_lane_preview(action_id, cx)?else{return Ok(None)};
-        let carriage = agent_lane_carriage(&AgentLanePublication {
+        let Some((mut emit,ephemeral,job_steps))=self.tools.advance_agent_lane_preview(action_id, cx)?else{return Ok(None)};
+        let interaction_verbs = semio_plugin_interaction::interaction_topology::take_inline_interaction_verbs(&mut emit.effects);
+        let publication = AgentLanePublication {
             carried_ops: emit.artifact_mutation_count() + emit.config_mutations.len() + emit.draft_mutations.len() + emit.child_emits.len(),
+            document_ops: emit.artifact_mutation_count() + emit.child_emits.len() + emit.owned_child_emits.len(),
             effects: &emit.effects,
             window_config_ops: emit.window_config_mutations.len(),
             extension_calls: emit.extension_invocations.len(),
             events: emit.events.len(),
-            selection_writes: emit.interaction_writes.len(),
+            selection_writes: emit.interaction_writes.len() + interaction_verbs.len(),
             tasks: emit.tasks.len(),
-            presence,
-            transient,
-            window_transient,
-        });
-        match carriage {
+            presence: ephemeral.presence.len(),
+            transient: ephemeral.transient.len(),
+            window_transient: ephemeral.window_transient.len() + emit.ephemeral_writes.len(),
+        };
+        let replaces = publication.replaces_document();
+        match agent_lane_carriage(&publication) {
             AgentLaneCarriage::Carried => {}
             AgentLaneCarriage::NoEffect => return Err((agent_lane_no_effect_fault(action_id, &emit.effects)).into()),
+            AgentLaneCarriage::ViewOnly(lanes) => return Err((agent_lane_view_only_fault(action_id, &lanes.join(", "))).into()),
             AgentLaneCarriage::Uncarried(lanes) => return Err((agent_lane_uncarried_fault(action_id, &lanes.join(", "))).into()),
         }
-        if A::ROLE == AppRole::Viewer && (emit.has_artifact_mutations() || !emit.child_emits.is_empty()) {
+        if A::ROLE == AppRole::Viewer && (replaces || emit.has_artifact_mutations() || !emit.child_emits.is_empty()) {
             return Err((viewer_read_only_fault(action_id)).into());
         }
         let mut artifact_op_bytes = Vec::with_capacity(emit.artifact_mutation_count());
@@ -615,6 +619,38 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 format!("previewed action '{}' produced {priced} op byte(s); its exact output cap is {}", action_id, maximum_bytes),
             )).into());
         }
+        let notices: Vec<DslValue> = emit.effects.iter().filter_map(|effect| match effect {
+            semio_framework::kernel::Effect::Notify { message } => Some(DslValue::String(message.clone())),
+            _ => None,
+        }).collect();
+        let replacement = match emit.effects.iter().find(|effect| replaces && matches!(effect, semio_framework::kernel::Effect::LoadDocument { .. })) {
+            Some(semio_framework::kernel::Effect::LoadDocument { pack, spr }) => match self.stores.stamp_load_document_identity(semio_framework::kernel::Effect::LoadDocument { pack: pack.clone(), spr: spr.clone() })? {
+                semio_framework::kernel::Effect::LoadDocument { pack, spr } => Some(DslValue::Object(vec![("pack".into(), DslValue::Bytes(pack)), ("spr".into(), DslValue::Bytes(spr))])),
+                _ => return Err((plugin_sdk_fault("the identity stamp answered something other than a document load")).into()),
+            },
+            _ => None,
+        };
+        let selection_changes = emit.interaction_writes.len() + interaction_verbs.len();
+        let held = semio_plugin_job::HeldViewLanes::<A> {
+            ticket: self.tools.held_view_lane_ticket + 1,
+            view_state: meta.view_state.clone(),
+            window_config: std::mem::take(&mut emit.window_config_mutations),
+            interaction_writes: std::mem::take(&mut emit.interaction_writes),
+            interaction_verbs,
+            presence: ephemeral.presence,
+            transient: ephemeral.transient,
+            window_transient: ephemeral.window_transient.into_iter().map(Into::into).chain(std::mem::take(&mut emit.ephemeral_writes)).collect(),
+        };
+        let holds = !(held.window_config.is_empty() && held.interaction_writes.is_empty() && held.interaction_verbs.is_empty() && held.presence.is_empty() && held.transient.is_empty() && held.window_transient.is_empty());
+        let ticket = holds.then(|| {
+            let ticket = held.ticket;
+            self.tools.held_view_lane_ticket = ticket;
+            self.tools.held_view_lanes.push_back(held);
+            while self.tools.held_view_lanes.len() > semio_plugin_job::HELD_VIEW_LANES_MAXIMUM {
+                self.tools.held_view_lanes.pop_front();
+            }
+            ticket
+        });
         self.pending.last_emit_wire = Some(EmitWire { document: protocol::encode_ops_vec(&artifact_op_bytes), config: protocol::encode_ops_vec(&config_op_bytes), draft: protocol::encode_ops_vec(&draft_op_bytes), children: child_op_bytes });
         let mut result = ToolOperations::<A>::empty_result(action_id, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await;
         result.output = DslValue::Object(vec![
@@ -626,7 +662,13 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             ("childGroups".into(), DslValue::String(emit.child_emits.len().to_string())),
             ("opBytes".into(), DslValue::String(priced.to_string())),
             ("jobSteps".into(), DslValue::String(job_steps.to_string())),
+            ("notices".into(), DslValue::Array(notices)),
+            ("selectionChanges".into(), DslValue::String(selection_changes.to_string())),
+            ("heldViewLanes".into(), DslValue::String(ticket.unwrap_or_default().to_string())),
         ]);
+        if let (DslValue::Object(fields), Some(replacement)) = (&mut result.output, replacement) {
+            fields.push(("replacement".into(), replacement));
+        }
         Ok(Some(result))
     }
 

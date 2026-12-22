@@ -39,6 +39,8 @@ export type Wfc2dSlot = {
   readonly width: Binary64;
   readonly height: Binary64;
   readonly pinnedTileId?: string;
+  /** 🚧️ The only tiles the solve may place here, ascending and unique; absent means every tile. */
+  readonly allowedTileIds?: readonly string[];
 };
 
 /** 🔗 One adjacency edge between two slots, naming its relation class. */

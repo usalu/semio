@@ -4866,6 +4866,29 @@
           ]
         },
         {
+          "mutationId": "set-roof-type-of",
+          "sourceMutationDirectoryName": "🎪️set-roof-type-of",
+          "mutationDirectoryName": "🎪️set-roof-type-of",
+          "scenarios": [
+            {
+              "id": "retypes-the-roof",
+              "directoryName": "✅️retypes-the-roof"
+            },
+            {
+              "id": "type-missing",
+              "directoryName": "⛔️type-missing"
+            },
+            {
+              "id": "missing",
+              "directoryName": "❌️missing"
+            },
+            {
+              "id": "unchanged",
+              "directoryName": "🚫️unchanged"
+            }
+          ]
+        },
+        {
           "mutationId": "create-opening",
           "sourceMutationDirectoryName": "🕳️create-opening",
           "mutationDirectoryName": "🕳️create-opening",
@@ -8386,6 +8409,7 @@
         "delete-roof",
         "set-roof-footprint",
         "set-roof-shape",
+        "set-roof-type-of",
         "create-opening",
         "delete-opening",
         "move-opening",
@@ -10885,6 +10909,26 @@
             "operation": "set-roof-shape",
             "bridgeVersion": 1,
             "variant": "SetRoofShape"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "bim-1-mutate",
+              "qualifyingKind": "third-party-library"
+            }
+          ]
+        },
+        {
+          "id": "set-roof-type-of",
+          "capability": "bim-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "set-roof-type-of",
+            "bridgeVersion": 1,
+            "variant": "SetRoofTypeOf"
           },
           "oracleRequirements": [
             {

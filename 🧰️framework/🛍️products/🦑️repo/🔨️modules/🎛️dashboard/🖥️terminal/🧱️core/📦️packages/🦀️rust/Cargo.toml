@@ -15,6 +15,7 @@ path = "../../🦀️.rs"
 [dependencies]
 dashboard_terminal_keys = { path = "../../../⌨️keys/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-terminal-keys" }
 semio-framework-repo-dashboard-plane-read = { path = "../../../🗂️plane/📥️read/📦️packages/🦀️rust" }
+semio-framework-repo-run-record = { path = "../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust" }
 semio-framework-filesystem-folder-watch = { path = "../../../../../../../../🔨️modules/📁️filesystem/👀️folder-watch/📦️packages/🦀️rust" }
 dashboard_source_view = { path = "../../../../📂️workspace/🖥️view/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-source-view" }
 dashboard_terminal_fleet_view = { path = "../../../👁️fleet-view/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-terminal-fleet-view" }
@@ -40,6 +41,9 @@ semio-ui-tui-frame = { path = "../../../../../../../../🔨️modules/🖱️ui/
 semio-ui-tui-terminal = { path = "../../../../../../../../🔨️modules/🖱️ui/⌨️tui/📺️terminal/📦️packages/🦀️rust", features = ["native"] }
 semio-ui-tui-vt = { path = "../../../../../../../../🔨️modules/🖱️ui/⌨️tui/📟️vt/📦️packages/🦀️rust" }
 semio-ui-tui-widgets = { path = "../../../../../../../../🔨️modules/🖱️ui/⌨️tui/🧩️widgets/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
 
 [features]
 testkit = []

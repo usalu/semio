@@ -46,7 +46,7 @@ impl PluginArtifactChannel {
     }
 
     /// 🧠️ Runs the declared router with caller freshness data and a fresh finite native operation source.
-    pub(crate) async fn infer_real(&mut self, command: &InferCommand) -> Result<ArtifactInferenceResultV1, Fault> {
+    pub(crate) async fn infer_real(&mut self, command: &InferCommand) -> Result<(ArtifactInferenceResultV1, Option<Vec<u8>>), Fault> {
         let activation = command.cancel.activation();
         activation.enter(ActivationPhase::OpeningGuest)?;
         let declared = self
@@ -61,6 +61,8 @@ impl PluginArtifactChannel {
                 code: "capability.not-found".to_string(),
                 message: format!("plugin `{}` declares no inference `{}` on artifact kind `{}`", self.plugin_id, command.inference_schema, command.artifact_kind),
             })?;
+        let canonical_payload = bind_inference_document(&declared, command)?;
+        let children: &[(String, Vec<u8>)] = command.artifact_document.as_ref().map_or(&[], |document| &document.children);
         let request = ArtifactInferenceRequestV1 {
             wire_version: ARTIFACT_INFERENCE_WIRE_VERSION,
             owner: declared.owner.clone(),
@@ -74,17 +76,14 @@ impl PluginArtifactChannel {
             revision: command.revision,
             generation: command.document_generation,
             source_dialect: declared.artifact_schema.clone(),
-            policy: Vec::new(),
+            policy: 0,
             budgets: ArtifactInferenceBudgetV1 { allocation_bytes: INFERENCE_ALLOCATION_BYTES, work_units: command.work_units, recursion_depth: INFERENCE_RECURSION_DEPTH },
             retained: command.retained_policy,
             cancellation_id: command.cancellation_id.clone(),
             previous_state: None,
             requested_cache_mode: ArtifactInferenceCacheModeV1::Cold,
-            canonical_payload: bind_inference_document(&declared, command)?,
-            dependencies: match command.artifact_document {
-                Some(_) => self.inference_child_dependencies(&command.artifact_id)?,
-                None => Vec::new(),
-            },
+            canonical_payload: canonical_payload.len() as u64,
+            dependencies: children.iter().map(|(name, pack)| (name.clone(), pack.len() as u64)).collect(),
         };
         let roster: Vec<_> = self
             .descriptor
@@ -95,11 +94,19 @@ impl PluginArtifactChannel {
             .cloned()
             .collect();
         let roster_bytes = semio_framework_pack_json::to_json_string(&roster).into_bytes();
-        let caps=self.operation_caps();
+        let caps=unbounded_totals(self.operation_caps());
         let requested=semio_plugin_host::GuestRelayOperationRequest{work_units:command.work_units,maximum_elapsed_microseconds:command.maximum_elapsed_milliseconds.saturating_mul(1000),retained:command.retained_policy};
-        let request_bytes=semio_framework_pack_json::to_json_string(&request).into_bytes();
+        let segments: Vec<&[u8]> = std::iter::once(canonical_payload.as_slice()).chain(children.iter().map(|(_, pack)| pack.as_slice())).collect();
+        let request_bytes = semio_framework::encode_inference_frame(semio_framework_pack_json::to_json_string(&request).as_bytes(), &segments).ok_or_else(|| Self::not_wired("framing the inference request", "the request header exceeds the frame limit"))?;
+        drop(segments);
+        drop(canonical_payload);
         let cancel=activation.cancel().clone();
-        let drivers=move||caps.issue(requested,semio_framework_job::default_now_us,{let cancel=cancel.clone();Box::new(move||cancel.is_cancelled_now())});
+        let observed=command.cancel.clone();
+        let target=(!declared.depends_on.is_empty()).then(||declared.inference_schema.clone());
+        let drivers=move||caps.issue(requested,semio_framework_job::default_now_us,{let cancel=cancel.clone();let turns=observed.clone();Box::new(move||{turns.count_turn();cancel.is_cancelled_now()})}).map(|driver|{
+            let (observed,target)=(observed.clone(),target.clone());
+            driver.observe_partials(Box::new(move|envelope|{if target.as_deref().is_none_or(|target|partial_belongs_to(envelope,target)){observed.publish_partial(envelope)}}))
+        });
         let actor = ::semio_framework_async::poll::resolve_ready(semio_framework_actor::ActorId::new(INFERENCE_ACTOR_ORDINAL, 0, 1, 0));
         let identity=semio_plugin_host::origin_registry::next_identity();
         let mut origin=None;
@@ -121,8 +128,7 @@ impl PluginArtifactChannel {
         let closed=self.drive_origin("inference origin retirement",None,|cx|semio_plugin_host::origin_registry::close_step(identity,&runtime,&compiled,cx)).await;
         if closed.is_ok() { self.close_inference_origin_source(); }
         let result_bytes=match(result,closed){(Ok(bytes),Ok(()))=>bytes,(Err(fault),Ok(()))=>return Err(fault),(Ok(_),Err(fault))=>return Err(fault),(Err(fault),Err(close))=>return Err(Fault{code:"app.command.rejected".into(),message:format!("{}; cleanup: {}",fault.message,close.message)})};
-        let result_text = std::str::from_utf8(&result_bytes).map_err(|error| Self::not_wired("decoding the inference result", error))?;
-        semio_framework_pack_json::from_json_str(result_text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| Self::not_wired("decoding the inference result", error))
+        decode_inference_result(&result_bytes).map_err(|error| Self::not_wired("decoding the inference result", error))
     }
 
     /// 🎯️ Resolves an action from its declared owner; PureCommandRequest binds the actual caller surface.
@@ -280,4 +286,30 @@ fn a_decoded_guest_fault_keeps_its_own_code_and_message_through_the_gateway_mapp
         assert!(gateway.message.contains(message));
         assert!(gateway.message.chars().all(|character| !character.is_control()), "no raw wire bytes in `{}`", gateway.message);
     }
+}
+
+/// 🪣️ An inference ends on cancellation, its caller's deadline or a stall, never on a total: its whole-operation stocks are
+/// the largest exact integer, while every host turn keeps the limits of the host policy.
+fn unbounded_totals(caps: semio_plugin_host::GuestRelayOperationCaps) -> semio_plugin_host::GuestRelayOperationCaps {
+    let fuel = (1_u64 << 53) - 1;
+    let stock = usize::try_from(fuel).unwrap_or(usize::MAX);
+    let operation = semio_framework_value::RetainedCloneGrant { maximum_items: stock, maximum_copy_bytes: stock, maximum_capacity_bytes: stock, maximum_release_bytes: stock, ..caps.operation };
+    semio_plugin_host::GuestRelayOperationCaps { operation_fuel: fuel, operation_execution_fuel: fuel, operation, ..caps }
+}
+
+/// 🎯️ Whether an intermediate frame answers `inference_schema` rather than one of its dependencies, read off its header.
+fn partial_belongs_to(envelope: &[u8], inference_schema: &str) -> bool {
+    let member = format!("\"inferenceSchema\":{}", serde_json::Value::from(inference_schema));
+    semio_framework::split_inference_frame(envelope).is_some_and(|(header, _)| header.windows(member.len()).any(|window| window == member.as_bytes()))
+}
+
+/// 📥️ Splits a result frame into the record the gateway reads and the canonical payload that follows it. The gateway sends
+/// no policy and no previous state, so the echoed segments before the payload are empty.
+#[cfg(not(target_arch = "wasm32"))]
+fn decode_inference_result(frame: &[u8]) -> Result<(ArtifactInferenceResultV1, Option<Vec<u8>>), String> {
+    let (header, mut body) = semio_framework::split_inference_frame(frame).ok_or("the result frame is truncated or unframed")?;
+    let header = std::str::from_utf8(header).map_err(|error| error.to_string())?;
+    let result: ArtifactInferenceResultV1 = semio_framework_pack_json::from_json_str(header, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())?;
+    let payload = result.canonical_payload.map(|length| semio_framework::take_inference_segment(&mut body, length).map(<[u8]>::to_vec).ok_or("the result frame body is shorter than its header declares")).transpose()?;
+    Ok((result, payload))
 }

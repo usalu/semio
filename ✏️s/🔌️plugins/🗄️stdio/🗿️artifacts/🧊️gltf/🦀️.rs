@@ -184,7 +184,19 @@ fn gltf_inference_leaf_service(inference_schema: &'static str, infer: ArtifactIn
 fn infer_gltf_leaf_cold(id: &'static str, request: &ArtifactInferenceExecutionRequest<'_>, cx:&mut semio_plugin::ArtifactInferenceStepContext<'_>) -> Result<ArtifactInferenceExecutionStep, ArtifactInferenceExecutionError> {
     let descriptor = semio_s_artifact_stdio_gltf_inferences::standards::v2_0::subsets::any::schema::inferences::gltf_inference_leaf_service_descriptor(id).ok_or_else(|| ArtifactInferenceExecutionError::new("stdio.gltf.inference.unknown-leaf", id))?;
     let snapshot = <GltfSnapshot as pack::snapshot::ArtifactPack>::decode_pack(request.canonical_payload).map_err(|error| ArtifactInferenceExecutionError::new("stdio.gltf.inference.snapshot-decode", error.to_string()))?;
-    let assembly = <semio_s_artifact_stdio_gltf_inferences::standards::v2_0::subsets::any::schema::inferences::GltfInference as protocol::Inference<GltfSnapshot>>::infer(&snapshot).map_err(|error|ArtifactInferenceExecutionError::new("stdio.gltf.inference.owner-refused",error.into_message()))?;
+    let mut used = 0_u64;
+    let mut checkpoint = || {
+        if request.cancelled || cx.is_cancelled() {
+            return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "glTF inference cancelled"));
+        }
+        used += 1;
+        if used > request.budgets.work_units {
+            return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "glTF inference exceeds its work budget"));
+        }
+        Ok(())
+    };
+    let assembly = <semio_s_artifact_stdio_gltf_inferences::standards::v2_0::subsets::any::schema::inferences::GltfInference as protocol::Inference<GltfSnapshot>>::infer_checkpointed(&snapshot, &mut checkpoint);
+    let assembly = assembly.map_err(|error| ArtifactInferenceExecutionError::new(if request.cancelled || cx.is_cancelled() { "stdio.gltf.inference.cancelled" } else { "stdio.gltf.inference.owner-refused" }, error.into_message()))?;
     let value = (descriptor.encode)(&assembly.geometry.overall);
     let policy_hash = format!("{:016x}", stable_hash(request.policy));
     let dependency_hashes = request.dependencies.iter().map(|(name, bytes)| format!("{name}:{:016x}", stable_hash(bytes))).collect::<Vec<_>>();

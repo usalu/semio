@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "s.process.process3d.preview.request",
+  "title": "Process3dPreviewRequest",
+  "description": "The process3d artifact, the picked workshop capability and, when it is being placed, its world position.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "document",
+    "machineId",
+    "capabilityId"
+  ],
+  "properties": {
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pack",
+        "spr"
+      ],
+      "properties": {
+        "pack": {
+          "type": "string",
+          "contentEncoding": "base64"
+        },
+        "spr": {
+          "type": "string",
+          "contentEncoding": "base64"
+        }
+      }
+    },
+    "machineId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "capabilityId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "position": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    }
+  }
+}

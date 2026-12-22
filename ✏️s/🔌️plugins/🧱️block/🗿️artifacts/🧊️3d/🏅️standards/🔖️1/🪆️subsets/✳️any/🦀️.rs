@@ -35,7 +35,7 @@ fn inference_descriptors() -> &'static [::semio_framework_schema_registry::Artif
 pub fn subset<PA: crate::ArtifactApps>() -> SubsetDeclaration<PA> {
     SubsetDeclaration {
         dialect: BLOCK3D_DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::block3d_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::Block3dInference, _>(BLOCK3D_DIALECT.artifact_kind, schema::block3d_artifact_schema_descriptor(), inference_descriptors()),
         io: io::io(),
         viewer: viewer_surface::<viewer::Block3dViewer, PA>(viewer::create_block3d_viewer()),
         editor: editor_surface::<editor::Block3dPlayApp, PA>(editor::create_block3d_app()),

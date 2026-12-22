@@ -4,15 +4,15 @@
  "family": "wasm",
  "workspace": "Cargo.toml",
  "status": "broken",
- "revision": "tree-20261220T1200",
+ "revision": "tree-20261222T0000",
  "origin": "g1-m02",
- "atMs": 1797813136119,
- "digest": "547886573c69d0a9",
+ "atMs": 1797919789766,
+ "digest": "042514a39fc32d08",
  "firstError": {
   "code": "E0425",
   "target": "lib:semio_framework_native_storage_metadata",
   "message": "cannot find function `identity` in this scope",
-  "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧾️metadata/🦀️.rs",
+  "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧾️metadata/📦️packages/🦀️rust/../../🦀️.rs",
   "line": 24
  }
 }

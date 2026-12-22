@@ -48,6 +48,8 @@ export function registerRoundTripsAppTypedTests(): void {
     { ReadChildren: { seq: 19 } },
     { ReadChildHeads: { seq: 42 } },
     { ReadHistory: { seq: 20 } },
+    { ReadDraft: { seq: 43 } },
+    { ApplyViewOps: { seq: 44, held: 9, config_ops: [1, 2], draft_ops: [] } },
     { transactionPrepare: { seq: 21, txn_id: "txn-1", mutation_id: "s.demo#kind", payload: [1, 2], prepared_ops: [], origin: [], prepared_child_ops: [] } },
     { transactionPrepare: { seq: 22, txn_id: "txn-1", mutation_id: "", payload: [], prepared_ops: [[1], [2, 2]], origin: [9], prepared_child_ops: [] } },
     { transactionPrepare: { seq: 36, txn_id: "txn-2", mutation_id: "", payload: [], prepared_ops: [], origin: [9], prepared_child_ops: [5, 6] } },

@@ -510,6 +510,30 @@
               }
             }
           }
+        },
+        "ink": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ink"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "not": {
+        "required": [
+          "color",
+          "ink"
+        ],
+        "properties": {
+          "color": {
+            "type": "array"
+          },
+          "ink": {
+            "type": "object"
+          }
         }
       }
     },
@@ -594,6 +618,30 @@
         },
         "screenSpace": {
           "type": "boolean"
+        },
+        "ink": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ink"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "not": {
+        "required": [
+          "color",
+          "ink"
+        ],
+        "properties": {
+          "color": {
+            "type": "array"
+          },
+          "ink": {
+            "type": "object"
+          }
         }
       }
     },
@@ -711,6 +759,34 @@
         "linkId",
         "hash"
       ]
+    },
+    "ink": {
+      "type": "object",
+      "description": "🖋️ A semantic ink of the active theme, resolved by the host against the canvas surface; a paint names either a literal color or an ink, never both.",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "surface",
+            "foreground",
+            "muted",
+            "accent",
+            "info",
+            "success",
+            "warning",
+            "danger"
+          ]
+        },
+        "alpha": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "additionalProperties": false
     }
   }
 }

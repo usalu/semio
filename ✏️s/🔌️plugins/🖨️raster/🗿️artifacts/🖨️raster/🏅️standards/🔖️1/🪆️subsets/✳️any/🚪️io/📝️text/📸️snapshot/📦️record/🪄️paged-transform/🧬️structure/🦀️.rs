@@ -174,16 +174,17 @@ impl RasterPagedStructure {
       _=>return Err(invalid("Raster layer native variant")),
      }
      let parent = row.parent.map(|parent| index(parent, self.count)).transpose()?;
+     let blend_mode:crate::RasterBlendMode=row.blend.parse().map_err(invalid)?;
      let row=self.current.take().unwrap();
      let node=match row.kind.as_str(){
       "pixel"=>{
-       RasterLayerNode::Pixel{id:row.id,name:row.name,visible:row.visible,locked:row.locked,opacity:row.opacity,blend_mode:row.blend,transform:row.transform,mask:row.mask,width:row.width,height:row.height,image_key:row.image}
+       RasterLayerNode::Pixel{id:row.id,name:row.name,visible:row.visible,locked:row.locked,opacity:row.opacity,blend_mode,transform:row.transform,mask:row.mask,width:row.width,height:row.height,image_key:row.image}
       }
       "group"=>{
-       RasterLayerNode::Group{id:row.id,name:row.name,visible:row.visible,locked:row.locked,opacity:row.opacity,blend_mode:row.blend,transform:row.transform,mask:row.mask,children:std::mem::take(&mut self.children[self.rows.len()])}
+       RasterLayerNode::Group{id:row.id,name:row.name,visible:row.visible,locked:row.locked,opacity:row.opacity,blend_mode,transform:row.transform,mask:row.mask,children:std::mem::take(&mut self.children[self.rows.len()])}
       }
       "adjustment"=>{
-       RasterLayerNode::Adjustment{id:row.id,name:row.name,visible:row.visible,locked:row.locked,opacity:row.opacity,blend_mode:row.blend,transform:row.transform,adjustment_kind:row.adjustment.expect("Raster adjustment kind is validated"),params:std::mem::take(&mut self.params)}
+       RasterLayerNode::Adjustment{id:row.id,name:row.name,visible:row.visible,locked:row.locked,opacity:row.opacity,blend_mode,transform:row.transform,adjustment_kind:row.adjustment.expect("Raster adjustment kind is validated"),params:std::mem::take(&mut self.params)}
       }
       _=>unreachable!("Raster layer variant was validated"),
      };

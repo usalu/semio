@@ -8,6 +8,7 @@ import {createRequire} from "node:module";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
+import {manifestOfFilesV1} from "../../../../📥️source/🔏️closure/🧪️tests/🗃️contents/🟦️.ts";
 import {buildSourceClosureLoaderV1} from "../../../../📥️source/🔏️closure/🍞️bun/📜️file/🟦️.ts";
 import {closureLiteralSitesV1} from "../../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🟦️.ts";
 import {inspectTypescriptCompilerV1,typescriptCompilerV1} from "../../🟨️.mjs";
@@ -31,9 +32,9 @@ function run(){
  };
  for(const[path,text]of Object.entries({...files,...live}))writeFileSync(join(root,path),text);
  if(inspected.ok)symlinkSync(inspected.path,join(dir,"📦️parsers","node_modules","typescript"));
- const rows=Object.entries(files).sort(([a],[b])=>a<b?-1:1).map(([path,text])=>({path,sha256:hash(text),base64:Buffer.from(text).toString("base64"),imports:imports[path]??{}})),snapshot=JSON.stringify({version:1,root,entry:"entry.mjs",files:rows}),snapshotPath=join(base,"snapshot.json"),runner=join(base,"📜️script.ts");
+ const made=manifestOfFilesV1(join(base,"contents"),root,"entry.mjs",Object.fromEntries(Object.entries(files).sort(([a],[b])=>a<b?-1:1)),path=>imports[path]??{}),snapshot=made.text,snapshotPath=join(base,"snapshot.json"),runner=join(base,"📜️script.ts");
  writeFileSync(snapshotPath,snapshot);writeFileSync(runner,buildSourceClosureLoaderV1);
- return {base,result:spawnSync(process.execPath,[runner,snapshotPath,hash(snapshot)],{encoding:"utf8",env:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}})};
+ return {base,result:spawnSync(process.execPath,[runner,snapshotPath,made.sha256],{encoding:"utf8",env:{...process.env,...made.environment,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}})};
 }
 
 test("the checkout holds the declared compiler this law measures against",()=>{expect(inspected.ok).toBe(true);expect(independent.version).toBe(inspected.ok?inspected.version:"");});

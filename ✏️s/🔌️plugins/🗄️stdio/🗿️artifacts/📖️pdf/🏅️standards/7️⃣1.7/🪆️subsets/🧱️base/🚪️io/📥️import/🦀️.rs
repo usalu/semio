@@ -24,6 +24,9 @@ pub mod original_custody;
 #[path = "📖️interpreted-streams/🦀️.rs"]
 pub mod interpreted_streams;
 
+#[path = "📐️drawing/🦀️.rs"]
+pub mod drawing;
+
 #[path = "🔁️controlled/🦀️.rs"]
 mod controlled;
 mod protected_open {

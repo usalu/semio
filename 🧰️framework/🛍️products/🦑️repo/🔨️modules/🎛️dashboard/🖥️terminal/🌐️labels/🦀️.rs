@@ -325,6 +325,15 @@ dashboard_labels! {
     key_armed: "waiting for the next key", "nächste Taste erwartet";
     stop_waiting: "Stop will be sent when the daemon reconnects.", "Stopp wird nach der Wiederverbindung gesendet.";
     stop_sent: "Stop request sent.", "Stoppanforderung gesendet.";
+    stop_queued: "Stop queued for the daemon.", "Stopp für den Daemon vorgemerkt.";
+    stop_roster_waiting: "Stop waits until the daemon has listed its tasks.", "Stopp wartet, bis der Daemon seine Aufgaben aufgelistet hat.";
+    start_submitted: "Start sent to the daemon.", "Start an den Daemon gesendet.";
+    start_queued: "Start queued for the daemon.", "Start für den Daemon vorgemerkt.";
+    start_accepted: "Start accepted; the task waits for its turn.", "Start angenommen; die Aufgabe wartet, bis sie an der Reihe ist.";
+    input_task_failure: "Task {id}: {detail}", "Aufgabe {id}: {detail}";
+    task_action_unconfirmed: "The daemon did not confirm the action in time.", "Der Daemon hat die Aktion nicht rechtzeitig bestätigt.";
+    task_action_unknown: "The connection ended before the daemon confirmed the action.", "Die Verbindung endete, bevor der Daemon die Aktion bestätigt hat.";
+    task_action_target_failure: "Task {id} ({incarnation}): {detail}", "Aufgabe {id} ({incarnation}): {detail}";
     stop_expired: "The selected task instance has ended or changed.", "Die ausgewählte Aufgabeninstanz ist beendet oder hat sich geändert.";
     task_action_expired: "The selected task instance has changed.", "Die ausgewählte Aufgabeninstanz hat sich geändert.";
     task_action_queue_full: "Too many task actions are awaiting a response.", "Zu viele Aufgabenaktionen warten auf eine Antwort.";

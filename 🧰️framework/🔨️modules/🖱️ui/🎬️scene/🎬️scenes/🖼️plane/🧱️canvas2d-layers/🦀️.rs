@@ -38,8 +38,19 @@ pub struct ScenePathSegment {
 #[derive(Deserialize, Clone, Default, protocol::value::RetireOwned)]
 #[value(crate = "::protocol::value")]
 #[retire_owned(always_ready)]
+pub struct CanvasInkJson {
+    pub role: String,
+    #[serde(default)]
+    pub alpha: Option<f64>,
+}
+
+#[derive(Deserialize, Clone, Default, protocol::value::RetireOwned)]
+#[value(crate = "::protocol::value")]
+#[retire_owned(always_ready)]
 #[serde(rename_all = "camelCase")]
 pub struct CanvasFillJson {
+    #[serde(default)]
+    pub ink: Option<CanvasInkJson>,
     #[serde(default)]
     pub kind: Option<String>,
     #[serde(default)]
@@ -78,6 +89,8 @@ pub struct CanvasGradientStopJson {
 #[retire_owned(always_ready)]
 #[serde(rename_all = "camelCase")]
 pub struct CanvasStrokeJson {
+    #[serde(default)]
+    pub ink: Option<CanvasInkJson>,
     #[serde(default)]
     pub color: Option<Vec<f64>>,
     #[serde(default)]

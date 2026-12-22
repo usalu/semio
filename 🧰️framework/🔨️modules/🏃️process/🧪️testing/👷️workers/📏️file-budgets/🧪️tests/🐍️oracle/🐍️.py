@@ -1,5 +1,11 @@
 """📏️ Independent Python oracle of the test file budgets: the limits of one test file (budget and ceiling), the size of a cohort against the default of a file process, and whether the next file may start. It shares no code with the TypeScript module; `--check` compares the stored vectors with this model, no argument rewrites them."""
+import importlib.util
+from pathlib import Path
 import itertools,json,os,sys
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 
 TABLE={
     "version":1,
@@ -44,15 +50,6 @@ def main():
     here=os.path.dirname(os.path.abspath(__file__))
     path=os.path.join(here,"..","🧫️fixtures","🔣️.json")
     corpus=build()
-    if "--check" in sys.argv:
-        stored=json.load(open(path,encoding="utf8"))
-        if stored!=corpus:
-            print("the stored vectors differ from the model")
-            sys.exit(1)
-        print(f"{len(corpus['cases'])} vectors equal the model")
-        return
-    json.dump(corpus,open(path,"w",encoding="utf8"),ensure_ascii=False,indent=1)
-    open(path,"a",encoding="utf8").write("\n")
-    print(f"wrote {len(corpus['cases'])} vectors")
+    print(f"{fixture_update.expect_fixture(path,json.dumps(corpus,ensure_ascii=False,indent=1)+chr(10))}: {len(corpus['cases'])} vectors equal the model")
 
 main()

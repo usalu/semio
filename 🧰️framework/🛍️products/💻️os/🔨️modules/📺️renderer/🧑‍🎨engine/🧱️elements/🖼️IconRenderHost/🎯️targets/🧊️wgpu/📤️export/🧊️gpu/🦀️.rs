@@ -1,5 +1,6 @@
 //! 🧊️ Accepted-packet PNG export with bounded presentation, readback and retirement.
 use super::png::IconPngExport;
+use super::raster::IconRasterComposite;
 use semio_ui_prepared::{PreparedRasterKeepCursorV1, PreparedRasterKeepStepV1, PreparedRenderGate, PreparedRenderPacket};
 use ui_gpu::{GpuContext, PreparedGpuPresentCursor, PreparedGpuReadback};
 use ui_gpu::{RasterTextureCleanupStep, RasterTextureWitness};
@@ -10,6 +11,9 @@ pub enum Phase {
     Upload,
     Render,
     Readback,
+    Accumulate,
+    Resample,
+    Composite,
     Encode,
     CloseCursor,
     AbortRasters,
@@ -17,6 +21,7 @@ pub enum Phase {
     CloseMeshUpload,
     CloseRasters,
     CloseMeshes,
+    CloseDrawing,
     RetirePacket,
     Complete,
 }
@@ -29,6 +34,8 @@ pub struct IconGpuPngExport {
     upload: usize,
     cursor: Option<PreparedGpuPresentCursor>,
     readback: Option<PreparedGpuReadback>,
+    raster: Option<IconRasterComposite>,
+    sample: Option<Vec<u8>>,
     encoder: Option<IconPngExport>,
     phase: Phase,
     bytes: Option<Vec<u8>>,
@@ -69,8 +76,21 @@ impl IconGpuPngExport {
         }
         Ok(Self {
             gpu, packet: Some(packet), witness, keep: PreparedRasterKeepCursorV1::default(), upload: 0,
-            cursor: None, readback: None, encoder: None, phase: Phase::Ownership, bytes: None, fault: None, cancelled: false,
+            cursor: None, readback: None, raster: None, sample: None, encoder: None, phase: Phase::Ownership, bytes: None, fault: None, cancelled: false,
         })
+    }
+
+    /// 🖍️ Composites the vector drawing with anti-aliased surfaces accumulated from several offset renders of the same packet.
+    pub fn with_raster(mut self, raster: Option<IconRasterComposite>) -> Self {
+        if let Some(raster) = raster.as_ref() {
+            self.gpu.set_sample_offset(raster.sample_offset());
+        }
+        self.raster = raster;
+        self
+    }
+
+    fn producing(&self) -> bool {
+        matches!(self.phase, Phase::Ownership | Phase::Upload | Phase::Render | Phase::Readback | Phase::Accumulate | Phase::Resample | Phase::Composite | Phase::Encode)
     }
 
     pub fn advance(&mut self,cx:&mut semio_framework_job::StepContext<'_>) -> Result<bool, super::IconExportFault> {
@@ -88,7 +108,7 @@ impl IconGpuPngExport {
             if self.fault.is_none() {
                 self.fault = Some(fault);
             }
-            if matches!(self.phase, Phase::Ownership | Phase::Upload | Phase::Render | Phase::Readback | Phase::Encode) {
+            if self.producing() {
                 self.discard_candidate();
                 self.phase = Phase::CloseCursor;
             } else {
@@ -140,8 +160,44 @@ impl IconGpuPngExport {
                 if self.gpu.prepared_readback_step(readback)? {
                     let (width, height) = readback.dimensions();
                     let rgba = readback.take_rgba().ok_or("icon export pixels were missing")?;
-                    self.encoder = Some(IconPngExport::new(width, height, rgba)?);
                     self.readback = None;
+                    if self.raster.is_some() {
+                        self.sample = Some(rgba);
+                        self.phase = Phase::Accumulate;
+                    } else {
+                        self.encoder = Some(IconPngExport::new(width, height, rgba)?);
+                        self.phase = Phase::Encode;
+                    }
+                }
+            }
+            Phase::Accumulate => {
+                let raster = self.raster.as_mut().ok_or("icon export drawing was missing")?;
+                let sample = self.sample.as_deref().ok_or("icon export sample was missing")?;
+                if raster.accumulate(sample)? {
+                    self.sample = None;
+                    self.phase = if raster.needs_sample() { Phase::Resample } else { Phase::Composite };
+                }
+            }
+            Phase::Resample => {
+                if let Some(cursor) = self.cursor.as_mut() {
+                    cursor.begin_close();
+                    if !cursor.close_step() {
+                        return Ok(());
+                    }
+                    self.cursor = None;
+                }
+                let raster = self.raster.as_ref().ok_or("icon export drawing was missing")?;
+                let packet = self.packet.as_ref().ok_or("icon export packet was missing")?;
+                self.gpu.set_sample_offset(raster.sample_offset());
+                self.cursor = Some(self.gpu.begin_prepared_resample(packet)?);
+                self.phase = Phase::Render;
+            }
+            Phase::Composite => {
+                let raster = self.raster.as_mut().ok_or("icon export drawing was missing")?;
+                if raster.composite()? {
+                    let rgba = raster.take_rgba().ok_or("icon export composite was missing")?;
+                    let (width, height) = self.gpu.extent();
+                    self.encoder = Some(IconPngExport::straight(width, height, rgba)?);
                     self.phase = Phase::Encode;
                 }
             }
@@ -185,6 +241,12 @@ impl IconGpuPngExport {
             }
             Phase::CloseMeshes => {
                 if self.gpu.close_mesh_table_step() {
+                    self.phase = Phase::CloseDrawing;
+                }
+            }
+            Phase::CloseDrawing => {
+                if self.raster.as_mut().is_none_or(IconRasterComposite::close_step) {
+                    self.raster = None;
                     self.phase = Phase::RetirePacket;
                 }
             }
@@ -202,6 +264,7 @@ impl IconGpuPngExport {
             encoder.cancel();
         }
         self.readback = None;
+        self.sample = None;
         self.encoder = None;
         self.bytes = None;
     }
@@ -209,7 +272,7 @@ impl IconGpuPngExport {
     pub fn cancel(&mut self) {
         self.cancelled = true;
         self.discard_candidate();
-        if matches!(self.phase, Phase::Ownership | Phase::Upload | Phase::Render | Phase::Readback | Phase::Encode) {
+        if self.producing() {
             self.phase = Phase::CloseCursor;
         }
     }
@@ -220,6 +283,9 @@ impl IconGpuPngExport {
             Phase::Upload => "upload",
             Phase::Render => "render",
             Phase::Readback => "readback",
+            Phase::Accumulate => "accumulate",
+            Phase::Resample => "resample",
+            Phase::Composite => "composite",
             Phase::Encode => "encode",
             Phase::Complete => "complete",
             _ => "close",
@@ -239,6 +305,10 @@ impl IconGpuPngExport {
             Phase::Readback => self.readback.as_ref().map_or((0, 0, 0), |readback| {
                 let inner = readback.progress();
                 (inner.1, inner.2, inner.0 as usize)
+            }),
+            Phase::Composite => self.raster.as_ref().map_or((0, 0, 0), |raster| {
+                let (completed, total) = raster.progress();
+                (completed, total, 0)
             }),
             Phase::Encode => self.encoder.as_ref().map_or((0, 0, 0), |encoder| {
                 let inner = encoder.progress();

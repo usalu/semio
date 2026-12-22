@@ -1,5 +1,11 @@
 """📐️ Independent Python oracle of the measured-demand estimates: decayed weighted quantile, shrinkage along the class lineage, recording and request scaling; the weighted quantile is cross-checked with numpy (a third-party library) and the shared vectors for every language are written next to it. Run `python3 🐍️.py` to regenerate `../🧫️fixtures/🔣️.json`."""
+import importlib.util
+from pathlib import Path
 import json,math,os,random,re,sys
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 
 MINIMUM_RAMP = 60000
 POLICY = {"halfLifeMilliseconds": 259200000, "quantileBasisPoints": 9000, "marginBasisPoints": 2500, "minimumSamples": 3, "maximumSamples": 16, "maximumClasses": 256, "minimumRatioBasisPoints": 3000, "maximumRatioBasisPoints": 20000, "minimumMegabytes": 512, "quickMilliseconds": 120000, "maximumShareBasisPoints": 5000, "fallbackCeilingMegabytes": 8192, "defaultRampMilliseconds": 300000, "maximumRampMilliseconds": 1800000, "phaseReferenceMegabytes": 1024, "rebuildPriorMegabytes": 4096, "rebuildShareBasisPoints": 5000, "rebuildMinimumMegabytes": 2304, "rebuildQuantileBasisPoints": 5000, "maximumRebuildSlots": 4, "quietReferenceMegabytes": 2048, "quietMaximumMegabytes": 4096, "quietFollowUpMilliseconds": 0}
@@ -174,7 +180,4 @@ def generate():
 if __name__ == "__main__":
     target = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "🧫️fixtures", "🔣️.json")
     value = generate()
-    with open(target, "w", encoding="utf8") as handle:
-        json.dump(value, handle, separators=(",", ":"), ensure_ascii=False)
-        handle.write("\n")
-    print("wrote", len(value["cases"]), "estimate cases,", len(value["scales"]), "scales")
+    print(fixture_update.expect_fixture(target, json.dumps(value, separators=(",", ":"), ensure_ascii=False) + "\n"), len(value["cases"]), "estimate cases,", len(value["scales"]), "scales")

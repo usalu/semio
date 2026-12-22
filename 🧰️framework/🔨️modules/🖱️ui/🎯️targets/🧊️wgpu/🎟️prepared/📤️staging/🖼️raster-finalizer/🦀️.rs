@@ -30,20 +30,33 @@ impl PreparedRasterReservation {
 }
 
 impl PreparedRasterFinalizer {
+    /// 🔑️ Borrows the reservation’s stable key until the upload producer takes it.
+    pub fn key(&self) -> Option<&str> { self.reservation.as_ref().map(PreparedRasterReservation::key) }
+
     /// ✅️ Whether the original producer and its publication key can be transferred.
     pub fn is_ready(&self) -> bool { self.phase == 3 && self.reservation.is_some() }
 
-    /// ⏭️ Performs at most one funded allocation or one Unicode scalar copy.
-    pub fn advance(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneProgress, ValueError> {
+    /// 📏️ Quotes the next allocation or key-scalar copy before its caller opens the original effect.
+    pub fn next_advance_demand(&self) -> Result<RetirementDemand, ValueError> {
         let Some(reservation) = self.reservation.as_ref() else { return Err(ValueError::invariant("raster finalizer has no reservation")); };
         let claim = reservation.claim.ok_or_else(|| ValueError::invariant("raster finalizer lost its claim"))?;
         let (copy, capacity) = match self.phase {
             0 => (0, claim.page_capacity.checked_mul(size_of::<PreparedRasterPage>()).ok_or_else(|| ValueError::invariant("raster page slots overflowed"))?),
             1 => (0, reservation.key.len()),
             2 => match reservation.key[self.published_key.len()..].chars().next() { Some(ch) => (ch.len_utf8(), 0), None => return Err(ValueError::invariant("raster key cursor exceeded its source")) },
-            _ => return Ok(Default::default()),
+            _ => return Ok(RetirementDemand::default()),
         };
-        let demand = RetirementDemand { copy_bytes: copy, capacity_bytes: capacity, depth: 1, ..Default::default() };
+        Ok(RetirementDemand { copy_bytes: copy, capacity_bytes: capacity, depth: 1, ..Default::default() })
+    }
+
+    /// ⏭️ Performs at most one funded allocation or one Unicode scalar copy.
+    pub fn advance(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneProgress, ValueError> {
+        let demand = self.next_advance_demand()?;
+        if self.phase >= 3 { return Ok(Default::default()); }
+        let copy = demand.copy_bytes;
+        let capacity = demand.capacity_bytes;
+        let reservation = self.reservation.as_ref().unwrap();
+        let claim = reservation.claim.unwrap();
         if !effect.funds(demand, 1)? || !effect.performed(1)? { return Ok(Default::default()); }
         match self.phase {
             0 => { self.slots = Vec::with_capacity(claim.page_capacity); self.phase = 1; }

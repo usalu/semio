@@ -100,7 +100,11 @@ pub struct ModelInference {
 
 impl protocol::Inference<ModelSnapshot> for ModelInference {
     fn infer(snapshot: &ModelSnapshot) -> Result<Self, semio_framework_value::ValueError> {
-        crate::standards::v1::subsets::any::schema::inferences::model_graph::try_infer_selected::<{ crate::standards::v1::subsets::any::schema::inferences::model_graph::kinds::ALL }>(snapshot).map_err(|error| semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error.to_string()))
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &ModelSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        crate::standards::v1::subsets::any::schema::inferences::model_graph::try_infer_selected_checkpointed::<{ crate::standards::v1::subsets::any::schema::inferences::model_graph::kinds::ALL }>(snapshot, checkpoint)
     }
 }
 
@@ -157,7 +161,7 @@ pub fn bim_model_inference_descriptor() -> semio_framework_schema_registry::Arti
     semio_framework_schema_registry::install_default_schema_leaf_reader(semio_plugin::reactor::package_asset);
     semio_framework_schema_registry::ArtifactInferenceDescriptor {
         id: "s.bim.model.inference",
-        inference: semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: "", graphql: "", json_schema: "", proto: "" },
+        inference: semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: "", graphql: "", json_schema: include_str!("🔣️.json"), proto: "" },
     }
 }
 //#endregion 🔖️Descriptor

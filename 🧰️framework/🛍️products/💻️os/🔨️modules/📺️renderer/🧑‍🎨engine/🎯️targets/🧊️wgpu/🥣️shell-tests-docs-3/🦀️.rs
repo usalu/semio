@@ -72,6 +72,8 @@ mod app_catalogue_attempt_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "../../../🧱️elements/🐚️Shell/🧪️tests/📤️wgpu-file-open-import/🦀️.rs"]
 mod file_open_import_tests;
+#[path = "../../../🧱️elements/🐚️Shell/🧪️tests/🪞️wgpu-agent-shell/🦀️.rs"]
+mod agent_shell_tests;
 #[path = "../../../🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-media-frames/🦀️.rs"]
 mod media_frames_tests;
 #[path = "../../../🧱️elements/🐚️Shell/🧪️tests/⬇️wgpu-media-export-encoding/🦀️.rs"]

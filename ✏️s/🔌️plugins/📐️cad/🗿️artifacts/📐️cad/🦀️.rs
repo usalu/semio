@@ -111,7 +111,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
 pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     semio_plugin::ArtifactDeclaration::builder(definition()?)
         .schema(crate::cad_artifact_schema_descriptor())
-        .inferences([semio_s_artifact_cad_cad_inferences::cad_artifact_inference_descriptor()])
+        .snapshot_inference::<semio_s_artifact_cad_cad_inferences::CadInference, _>(semio_s_artifact_cad_cad_inferences::cad_artifact_inference_descriptor())
         .composers(semio_s_artifact_cad_cad_io::io_registry::entries())
         .languages(pilot_languages())
         .document_codec::<semio_plugin::app::EditorApp<semio_s_artifact_cad_cad_editor::CadPlayApp>>()

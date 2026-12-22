@@ -373,7 +373,7 @@ test("the configured public release reaches only the held original's Cargo publi
  });
 });
 
-test("the release settles exactly the compiler workspace lock and falls back when its owner is unproven",async()=>{
+test("the release settles exactly its compiler lock and refuses an unproven owner",async()=>{
  const stage=await mkdtemp(join(tmpdir(),"release-scope-")),row=fixture.lockScope,signal=new AbortController().signal;
  try{
   for(const [name,text] of Object.entries(row.files)){
@@ -382,15 +382,14 @@ test("the release settles exactly the compiler workspace lock and falls back whe
   const located=spawnSync("cargo",["locate-project","--workspace","--message-format","plain","--manifest-path",row.manifest],{cwd:stage,encoding:"utf8"});
   expect(located.status).toBe(0);
   expect(relative(stage,located.stdout.trim()).split(sep).join("/")).toBe(row.owner);
-  for(const [manifest,expected] of [[row.manifest,[row.owner]],["absent/Cargo.toml",row.unresolved]] as const){
-   const seen:string[]=[];
-   await settleSnapshotCargoLocksV1({stage,files:Object.keys(row.files),signal,language:"en",scope:releaseSnapshotLockScopeV1(manifest),
-    ensure:async({manifest:path})=>{seen.push(relative(stage,path).split(sep).join("/"));return "current";}});
-   expect(seen.sort()).toEqual([...expected]);
-  }
+  const seen:string[]=[];
+  await settleSnapshotCargoLocksV1({stage,files:Object.keys(row.files),signal,language:"en",scope:releaseSnapshotLockScopeV1(row.manifest),
+   ensure:async({manifest:path})=>{seen.push(relative(stage,path).split(sep).join("/"));return "current";}});
+  expect(seen.sort()).toEqual([row.owner]);
+  await expect(settleSnapshotCargoLocksV1({stage,files:Object.keys(row.files),signal,language:"en",scope:releaseSnapshotLockScopeV1("absent/Cargo.toml"),ensure:async()=>{throw Error("must not run");}})).rejects.toThrow("Cargo lock scope could not be proven: missing-manifest");
  }finally{await rm(stage,{recursive:true,force:true});}
 });
 
 test("release compiler selects both declared binary targets in one capture",async()=>{
- const source=await readFile(new URL("../🟦️.ts",import.meta.url),"utf8");expect(source).toContain('withRepositoryCargoArtifactPlanV1(sourceManifest,["--bins"]');expect(source).toContain('deliverables:[name,dispatcherName]');
+ const source=await readFile(new URL("../🟦️.ts",import.meta.url),"utf8");expect(source).toContain('arguments:["--bins"]');expect(source).toContain("withRepositoryCargoArtifactPlanV1(sourceManifest,cargoArguments");expect(source).toContain('deliverables:[name,dispatcherName]');
 });

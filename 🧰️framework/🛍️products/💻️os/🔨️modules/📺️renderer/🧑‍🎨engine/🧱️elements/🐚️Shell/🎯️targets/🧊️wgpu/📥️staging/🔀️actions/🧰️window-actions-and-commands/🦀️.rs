@@ -108,6 +108,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                     self.dock.dock_override = None;
                     self.dock.panel_anchors = Default::default();
                     self.dock.dock_collapsed_branches.clear();
+                    self.dock.panel_path_memory.clear();
                     self.as_session().sync_dock_tabs();
                     let app_id = self.docs.dock_store_app_id();
                     save_dock_skeleton_to_store(app_id.as_deref(), None);

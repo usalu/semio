@@ -18,26 +18,20 @@ describe("openDialog plan", () => {
   });
 });
 
-describe("openDialog admission", () => {
+describe("openDialog answer", () => {
   for (const entry of fixture.cases) test(`${entry.name} (answer frame)`, () => {
-    const state = createDefaultShellState();
-    const admit = (command: Parameters<typeof planAgentOpenDialogV1>[1] | { type: string }) => {
-      if (command.type !== "openDialog") return null;
-      const plan = planAgentOpenDialogV1(sessionOf(entry.declared), command as never);
-      return plan.ok ? null : plan.fault;
+    const executed: string[] = [];
+    const port = {
+      observe: createDefaultShellState,
+      execute: (command: { type: string }) => {
+        const plan = planAgentOpenDialogV1(sessionOf(entry.declared), command as never);
+        if (!plan.ok) return plan.fault;
+        executed.push(plan.dialogId);
+        return null;
+      },
     };
-    const { result, resultFrame } = applyInboundShellCommand(state, 9n, encodeJsonPayload(entry.shellCommand), 1000, admit);
-    if (entry.plan.ok) {
-      expect(resultFrame).toEqual({ variant: "shellCommandResult", inReplyTo: 9n, ok: true, fault: null });
-      expect(result?.ok).toBe(true);
-    } else {
-      expect(resultFrame).toEqual({ variant: "shellCommandResult", inReplyTo: 9n, ok: false, fault: (entry.plan as { fault: string }).fault });
-      expect(result).toBeNull();
-    }
-  });
-
-  test("a host without a veto admits every command", () => {
-    const { resultFrame } = applyInboundShellCommand(createDefaultShellState(), 1n, encodeJsonPayload({ type: "setSearchOpen", open: true }), 1000);
-    expect(resultFrame).toMatchObject({ ok: true });
+    const { resultFrame } = applyInboundShellCommand(port, 9n, encodeJsonPayload(entry.shellCommand));
+    expect(resultFrame).toEqual({ variant: "shellCommandResult", inReplyTo: 9n, ok: entry.plan.ok, fault: entry.plan.ok ? null : (entry.plan as { fault: string }).fault });
+    expect(executed.length).toBe(entry.plan.ok ? 1 : 0);
   });
 });

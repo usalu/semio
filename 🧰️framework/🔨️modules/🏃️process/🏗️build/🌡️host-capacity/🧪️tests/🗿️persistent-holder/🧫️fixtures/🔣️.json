@@ -1,5 +1,5 @@
 {
-  "_comment": "Inputs hand-authored; every expectation is computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript or Rust implementation. 16 GB host, floor 2048 MB, 7000 MB held by processes the gate does not own, a resident service (2000 MB, never releases by design) and one command grant (1000 MB). The head (6000 MB) fits only if the service ended: with the service counted as reachable it freezes the stream behind it, without it the head is unreachable and holds nothing.",
+  "_comment": "Inputs hand-authored; every expectation is computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript or Rust implementation. 16 GB host, floor 2048 MB, 7000 MB held by processes the gate does not own, a resident service (2000 MB, never releases by design) and one command grant (1000 MB). The head (6000 MB) fits only if the service ended: with the service counted as reachable the far head holds the line and, past its batch deadline, only the far-head bypass (at most `maximumBypasses` requests, grants admitted since it arrived counted) gets through, without it the head is unreachable and holds nothing.",
   "totalMegabytes": 16384,
   "floorMegabytes": 2048,
   "unmanagedMegabytes": 7000,
@@ -25,7 +25,7 @@
       "headWaitedSeconds": 1200
     },
     {
-      "name": "a head just beyond the reachable memory without the service holds no line either, while the classic count lets nothing through (the grants admitted since the head arrived eat the far-head share)",
+      "name": "a head just beyond the reachable memory without the service holds no line either, while the classic count lets the stream through only as far-head bypasses (the grants admitted since the head arrived eat the far-head share)",
       "headWaitedSeconds": 1200,
       "headMegabytes": 5800
     },
@@ -38,6 +38,22 @@
       "name": "a head that fits right now runs",
       "headWaitedSeconds": 1200,
       "headMegabytes": 4300
+    },
+    {
+      "name": "a long stream behind the aged head: the classic count stops at the bypass limit of the far head, the persistent count holds no line and runs it all",
+      "headWaitedSeconds": 1200,
+      "stream": [
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400
+      ]
     }
   ],
   "farBasisPoints": 7500

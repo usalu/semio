@@ -62,18 +62,29 @@ fn property_index(properties: &[PlyProperty], name: &str) -> Option<usize> {
 /// the `"face"` element's own row count — see module doc comment for the by-name lookup rule.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn compute_ply_bounds(snapshot: &PlySnapshot) -> PlyBounds {
+    compute_ply_bounds_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`compute_ply_bounds`] with a cancellation checkpoint every 4096 records.
+pub fn compute_ply_bounds_checkpointed(snapshot: &PlySnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<PlyBounds, semio_framework_value::ValueError> {
     let mut min = [0.0f64; 3];
     let mut max = [0.0f64; 3];
     let mut seen = false;
     let mut vertex_count = 0u32;
     let mut face_count = 0u32;
 
-    for element in &snapshot.elements {
+    for (at, element) in snapshot.elements.iter().enumerate() {
+        if at % 4096 == 0 {
+            checkpoint()?;
+        }
         if element.name == "vertex" {
             vertex_count += element.rows.len() as u32;
             let coords: Option<(usize, usize, usize)> = property_index(&element.properties, "x").zip(property_index(&element.properties, "y")).zip(property_index(&element.properties, "z")).map(|((ix, iy), iz)| (ix, iy, iz));
             if let Some((ix, iy, iz)) = coords {
-                for row in &element.rows {
+                for (at, row) in element.rows.iter().enumerate() {
+                    if at % 4096 == 0 {
+                        checkpoint()?;
+                    }
                     let x = row.values.get(ix).and_then(ply_value_as_f64);
                     let y = row.values.get(iy).and_then(ply_value_as_f64);
                     let z = row.values.get(iz).and_then(ply_value_as_f64);
@@ -87,7 +98,7 @@ pub fn compute_ply_bounds(snapshot: &PlySnapshot) -> PlyBounds {
         }
     }
 
-    PlyBounds { min, max, vertex_count, face_count }
+    Ok(PlyBounds { min, max, vertex_count, face_count })
 }
 //#endregion 🔖️Bounds
 

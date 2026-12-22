@@ -11,7 +11,7 @@
 use crate::schema::snapshot::SemioModelSnapshot;
 use framework_schema::ArtifactSchema;
 
-use super::bounds::compute_semio_model_bounds;
+use super::bounds::{compute_semio_model_bounds, compute_semio_model_bounds_checkpointed};
 //#region 🔖️Inference
 /// 💡️ Everything inferable from a semio model snapshot. One field per named inference under
 /// `💡️inferences/` (currently: `bounds`, backed by the `📦bounds/` slug dir).
@@ -25,10 +25,11 @@ pub struct SemioModelInference {
 
 impl protocol::Inference<SemioModelSnapshot> for SemioModelInference {
     fn infer(snapshot: &SemioModelSnapshot) -> Result<Self, semio_framework_value::ValueError> {
-        Ok({
-        Self { bounds: compute_semio_model_bounds(snapshot) }
-    
-        })
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &SemioModelSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        Ok(Self { bounds: compute_semio_model_bounds_checkpointed(snapshot, checkpoint)? })
     }
 }
 

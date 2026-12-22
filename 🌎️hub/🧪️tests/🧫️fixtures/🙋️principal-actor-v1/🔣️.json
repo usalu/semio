@@ -1,0 +1,69 @@
+{
+  "keyHex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+  "rows": [
+    {
+      "case": "first-session",
+      "spaceId": "space-a",
+      "userId": "user-a",
+      "sessionKind": "external",
+      "deviceInstanceId": "laptop",
+      "actorId": "hub.v1.94ea51b67336209d16ae6e2d27d3b13164f81f4b9ee3aa0cb31b9fa2013b5060"
+    },
+    {
+      "case": "later-session",
+      "spaceId": "space-a",
+      "userId": "user-a",
+      "sessionKind": "external",
+      "deviceInstanceId": "laptop",
+      "actorId": "hub.v1.94ea51b67336209d16ae6e2d27d3b13164f81f4b9ee3aa0cb31b9fa2013b5060"
+    },
+    {
+      "case": "another-space",
+      "spaceId": "space-b",
+      "userId": "user-a",
+      "sessionKind": "external",
+      "deviceInstanceId": "laptop",
+      "actorId": "hub.v1.332abc23bd4dcf9bb2ff46467c0ae2b7cde6c376713fd38a8340db8dfcecb8fd"
+    },
+    {
+      "case": "another-account",
+      "spaceId": "space-a",
+      "userId": "user-b",
+      "sessionKind": "external",
+      "deviceInstanceId": "laptop",
+      "actorId": "hub.v1.8020ec1f9e0c4570636cb7351d10ee19a5bf44703597506d15e8b1c691cb28a5"
+    },
+    {
+      "case": "same-account-agent",
+      "spaceId": "space-a",
+      "userId": "user-a",
+      "sessionKind": "agent",
+      "deviceInstanceId": "delegation-1",
+      "actorId": "hub.v1.18f31f91b1b3b4cbf400ca34583f49939bf9f5674716b7389a6921a11118a1b5"
+    },
+    {
+      "case": "another-delegation",
+      "spaceId": "space-a",
+      "userId": "user-a",
+      "sessionKind": "agent",
+      "deviceInstanceId": "delegation-2",
+      "actorId": "hub.v1.4b50c48d22348bab4faf54f3bd19b2b6cb3c71e79fcd4ee901809438e6f8a341"
+    },
+    {
+      "case": "another-device",
+      "spaceId": "space-a",
+      "userId": "user-a",
+      "sessionKind": "external",
+      "deviceInstanceId": "phone",
+      "actorId": "hub.v1.af7c71cfc4f400065aebc89edee903ac650e1beed64f268ac6622b9e46368cf6"
+    },
+    {
+      "case": "shifted-fields",
+      "spaceId": "space-au",
+      "userId": "ser-a",
+      "sessionKind": "external",
+      "deviceInstanceId": "laptop",
+      "actorId": "hub.v1.f8bebecbd08643582749dc75172e30467af32e4bb259c43ea09d20f3d27c7a27"
+    }
+  ]
+}

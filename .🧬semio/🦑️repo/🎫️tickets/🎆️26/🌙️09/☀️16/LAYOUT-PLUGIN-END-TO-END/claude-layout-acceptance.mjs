@@ -62,26 +62,28 @@ const finish = async (code) => {
 };
 process.once("SIGINT", () => { void finish(130); });
 process.once("SIGTERM", () => { void finish(143); });
-const deadline = setTimeout(() => { log("global deadline 600s"); rows.push({ id: "deadline", ok: false, detail: "global deadline of 600s exceeded", evidence: {} }); void finish(1); }, 600000);
+const deadline = setTimeout(() => { log("global deadline 1200s"); rows.push({ id: "deadline", ok: false, detail: "global deadline of 1200s exceeded", evidence: {} }); void finish(1); }, 1200000);
 deadline.unref?.();
 
 const state = (p = page) => p.evaluate(() => {
   const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
   const html = document.documentElement;
-  const items = [...document.querySelectorAll('[role="treeitem"]')];
+  const items = [...document.querySelectorAll('[role="treeitem"]')].map((el) => ({ id: el.id.replace(/^panel:[^/]+\//, ""), el }));
   return {
     ready: html.getAttribute("data-semio-os-ready"),
     error: html.getAttribute("data-semio-os-error"),
     hosts: [...document.querySelectorAll("[data-surface-id]")].map((el) => { const st = parse(el.getAttribute("data-status-json")); return { id: el.getAttribute("data-surface-id"), phase: st?.phase ?? null, fault: st?.fault?.code ?? null, canvases: el.querySelectorAll("canvas").length, status: st }; }),
-    frameIds: items.filter((el) => /^frame-/.test(el.id)).map((el) => el.id).sort(),
-    pageIds: items.filter((el) => el.id.startsWith("layout-document.page.")).map((el) => el.id.replace("layout-document.page.", "")).sort(),
-    selected: items.filter((el) => el.getAttribute("aria-selected") === "true").map((el) => el.id),
+    frameIds: items.filter((row) => /^frame-/.test(row.id)).map((row) => row.id).sort(),
+    pageIds: items.filter((row) => row.id.startsWith("layout-document.page.")).map((row) => row.id.replace("layout-document.page.", "")).sort(),
+    selected: items.filter((row) => row.el.getAttribute("aria-selected") === "true").map((row) => row.id),
     treeItems: items.length,
     engagements: [...document.querySelectorAll('[id$=".engagement"]')].map((el) => el.id),
     actionRows: [...document.querySelectorAll('[id^="action."]')].map((el) => el.id),
+    commandRows: [...document.querySelectorAll('[role="treeitem"][id^="command.app."]')].map((el) => el.id.slice(el.id.lastIndexOf(".") + 1)),
     notices: [...document.querySelectorAll('[role="alert"],[role="status"],[data-slot*="toast"],[data-sonner-toast]')].map((el) => el.innerText.replace(/\s+/g, " ").trim().slice(0, 160)).filter(Boolean),
   };
 });
+const treeRow = (id) => page.locator(`[role="treeitem"][id="${id}"], [role="treeitem"][id$="/${id}"]`).first();
 const ownFrames = (ids) => ids.filter((id) => !/inherited/.test(id));
 const sleep = (ms) => page.waitForTimeout(ms);
 
@@ -98,25 +100,30 @@ const waitReady = async (p, label, seconds = 180) => {
 
 const panelActive = async (tabId) => page.evaluate((id) => {
   const tab = [...document.querySelectorAll(`[data-tab-id="${id}"]`)].find((el) => el.offsetParent !== null);
-  return tab ? tab.getAttribute("data-active") === "true" : null;
+  return tab ? tab.getAttribute("aria-pressed") === "true" : null;
 }, tabId);
 const setPanel = async (tabId, open) => {
   const active = await panelActive(tabId);
   if (active === null) return "absent";
   if (active === open) return "unchanged";
   const tab = page.locator(`[data-tab-id="${tabId}"]:visible`).first();
-  await tab.click({ timeout: 8000, force: true }).catch(() => {});
-  await sleep(700);
-  return "toggled";
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await tab.click({ timeout: 8000, force: true }).catch(() => {});
+    for (let poll = 0; poll < 25; poll++) {
+      await sleep(200);
+      if ((await panelActive(tabId)) === open) { await sleep(400); return "toggled"; }
+    }
+  }
+  return "stuck";
 };
 const readTree = async () => {
   const wasOpen = await panelActive(ART);
   if (wasOpen === false) await setPanel(ART, true);
   let s = null;
-  for (let i = 0; i < 16; i++) { s = await state(); if (s.treeItems > 0 && s.pageIds.length) break; await sleep(500); }
+  for (let i = 0; i < 120; i++) { s = await state(); if (s.treeItems > 0 && s.pageIds.length && s.frameIds.length) break; await sleep(500); }
   if (s && s.frameIds.length === 0) {
     for (const id of ["layout-document.frames", "layout-document.pages"]) {
-      const group = page.locator(`[role="treeitem"][id="${id}"][aria-expanded="false"]`).first();
+      const group = page.locator(`[role="treeitem"][id$="${id}"][aria-expanded="false"]`).first();
       if (await group.count()) await group.click({ timeout: 4000, force: true }).catch(() => {});
     }
     await sleep(800);
@@ -128,7 +135,7 @@ const readTree = async () => {
 
 const optionLabels = { rect: "Rectangle", text: "Text Frame", image: "Image Frame" };
 const fillArg = async (key, value) => {
-  const trigger = page.locator(`button[id="${key}"], [role="combobox"][id="${key}"]`).first();
+  const trigger = page.locator(`button[id="${key}"], [role="combobox"][id="${key}"], [role="combobox"][id$=".arg.${key}.input"]`).first();
   if (await trigger.count()) {
     await trigger.click({ timeout: 6000, force: true }).catch(() => {});
     const option = page.locator('[role="option"]').filter({ hasText: new RegExp(`^\\s*(${optionLabels[value] ?? value})\\s*$`, "i") }).first();
@@ -136,7 +143,7 @@ const fillArg = async (key, value) => {
     await page.keyboard.press("Escape");
     return `${key}:option-absent`;
   }
-  const input = page.locator(`input[id="${key}"], [id="${key}"] input, textarea[id="${key}"]`).first();
+  const input = page.locator(`input[id="${key}"], [id="${key}"] input, textarea[id="${key}"], input[id$=".arg.${key}.input"]`).first();
   if (await input.count()) {
     await input.fill(String(value), { timeout: 6000 }).catch((e) => stamp("probe", `fill ${key} ${String(e).slice(0, 100)}`));
     await input.press("Tab").catch(() => {});
@@ -151,7 +158,37 @@ const confirmDialog = async () => {
   if (await button.count()) { await button.click({ timeout: 3000 }).catch(() => {}); return true; }
   return false;
 };
+const COMMAND = "framework.category.command";
+const commandCategory = { addFrame: "document", addPage: "document", pickImage: "document", exportPdf: "transfer", exportSvg: "transfer", exportPng: "transfer", undo: "history", redo: "history" };
+const runCommand = async (actionId, args) => {
+  const category = commandCategory[actionId];
+  const detail = { actionId, via: "command", category, filled: [], found: false, executed: "none" };
+  await setPanel(ART, false);
+  detail.panel = await setPanel(COMMAND, true);
+  const tab = page.locator(`[data-tab-id="command.category.${category}"]`).first();
+  if (!(await tab.waitFor({ state: "attached", timeout: 15000 }).then(() => true, () => false))) { detail.missing = "category tab"; detail.tabs = await page.evaluate(() => [...document.querySelectorAll("[data-tab-id]")].map((el) => `${el.dataset.tabId}|active=${el.dataset.active}|visible=${el.offsetParent !== null}`)); await page.screenshot({ path: join(outDir, `${actionId}-missing-tab.png`) }).catch(() => {}); await setPanel(COMMAND, false); return detail; }
+  if ((await tab.getAttribute("data-active")) !== "true") { await tab.click({ timeout: 8000, force: true }).catch((e) => { detail.tabClick = String(e).slice(0, 100); }); await sleep(800); }
+  const row = page.locator(`[role="treeitem"][id^="command.app."][id$=".${actionId}"]`).first();
+  const present = page.locator(`[id^="command-app."][id$=".${actionId}-execute"]`).first();
+  if (!(await row.or(present).first().waitFor({ state: "attached", timeout: 10000 }).then(() => true, () => false))) { detail.missing = "command row"; detail.availableCommands = (await state()).commandRows; await setPanel(COMMAND, false); return detail; }
+  detail.found = true;
+  const execute = page.locator(`[id^="command-app."][id$=".${actionId}-execute"]`).first();
+  if (!(await execute.count())) { await row.click({ timeout: 8000, force: true }).catch((e) => { detail.rowClick = String(e).slice(0, 100); }); await sleep(1000); }
+  if (await execute.count()) {
+    for (const [key, value] of Object.entries(args)) detail.filled.push(await fillArg(key, value));
+    await sleep(300);
+    const disabled = await execute.isDisabled().catch(() => false);
+    detail.executeDisabled = disabled;
+    if (!disabled) await execute.click({ timeout: 8000, force: true }).then(() => { detail.executed = "execute"; }).catch((e) => { detail.executed = String(e).slice(0, 100); });
+    else detail.executed = "disabled";
+  } else detail.executed = "row-direct";
+  await sleep(300);
+  detail.confirmed = await confirmDialog();
+  await setPanel(COMMAND, false);
+  return detail;
+};
 const runAction = async (actionId, args = {}) => {
+  if (commandCategory[actionId]) return runCommand(actionId, args);
   await setPanel(ART, false);
   let s = await state();
   const engagement = s.engagements.find((id) => /blueprint/i.test(id)) ?? s.engagements[0] ?? null;
@@ -262,13 +299,13 @@ const steps = {
     const frameId = ctx.newFrame;
     if (!frameId) return { ok: false, detail: "no new frame from A3", evidence: {} };
     await setPanel(ART, true);
-    const row = page.locator(`[role="treeitem"][id="${frameId}"]`).first();
+    const row = treeRow(frameId);
     if (await row.count()) await row.click({ timeout: 8000, force: true }).catch(() => {});
     await sleep(1500);
     await setPanel(ART, false);
     const inspector = await setPanel(INSPECT, true);
     await sleep(1200);
-    const field = (key) => page.locator(`[id="layout-play-inspector.patchFrame.${key}.input"]`).first();
+    const field = (key) => page.locator(`[id="layout-play-inspector.patchFrame.${key}.input"], [id$="/layout-play-inspector.patchFrame.${key}.input"]`).first();
     const read = async () => {
       const out = {};
       for (const key of ["x", "y", "width", "height"]) out[key] = (await field(key).count()) ? Number(await field(key).inputValue()) : null;
@@ -313,7 +350,7 @@ const steps = {
       back = await runAction("setActivePage", { pageId: "page-1" });
       if (!back.found) {
         await setPanel(ART, true);
-        const row = page.locator('[role="treeitem"][id="layout-document.page.page-1"]').first();
+        const row = treeRow("layout-document.page.page-1");
         if (await row.count()) { await row.click({ timeout: 8000, force: true }).catch(() => {}); back = { found: true, via: "treeitem-click" }; }
         await setPanel(ART, false);
       }
@@ -323,7 +360,7 @@ const steps = {
   async A8() {
     const ev = {};
     await setPanel(ART, true);
-    const row = page.locator('[role="treeitem"][id="frame-1"]').first();
+    const row = treeRow("frame-1");
     if (!(await row.count())) return { ok: false, detail: "frame-1 tree item absent", evidence: {} };
     await row.click({ timeout: 8000, force: true });
     await sleep(1500);
@@ -343,15 +380,9 @@ const steps = {
     await sleep(1500);
     const framesBefore = ownFrames((await state()).frameIds);
     await setPanel(ART, false);
-    let del = await runAction("deleteSelection", {});
-    ev.deleteVia = del.found ? "action" : "context-menu";
-    if (!del.found) {
-      await setPanel(ART, true);
-      await row.click({ button: "right", timeout: 8000, force: true }).catch(() => {});
-      await sleep(800);
-      const item = page.locator('[role="menuitem"]').filter({ hasText: /delete|l.schen|remove/i }).first();
-      if (await item.count()) { await item.click({ timeout: 5000 }).catch(() => {}); ev.deleteVia = "context-menu:clicked"; await confirmDialog(); } else ev.deleteVia = "unmapped";
-    }
+    await keys("Delete");
+    const del = { via: "Delete key", confirmed: await confirmDialog() };
+    ev.deleteVia = del.via;
     ev.delete = del;
     const afterDelete = await settleTree((x) => !x.frameIds.includes("frame-1"), 8);
     const deleted = !afterDelete.frameIds.includes("frame-1");

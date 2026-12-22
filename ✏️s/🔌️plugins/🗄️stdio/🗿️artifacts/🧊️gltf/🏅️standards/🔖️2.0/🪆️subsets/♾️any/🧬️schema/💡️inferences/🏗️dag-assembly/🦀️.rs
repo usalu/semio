@@ -94,6 +94,11 @@ fn assemble_indicators(points: &[V3], triangles: &[[usize; 3]], policy: &GltfAna
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn compute_gltf_inference(snapshot: &GltfDecodedSnapshot<'_>) -> GltfGeometricInference {
+    compute_gltf_inference_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`compute_gltf_inference`] with a cancellation checkpoint before each part and each part pair.
+pub fn compute_gltf_inference_checkpointed(snapshot: &GltfDecodedSnapshot<'_>, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<GltfGeometricInference, semio_framework_value::ValueError> {
     let policy = policy();
     let mut diagnostics = Vec::new();
     let (raw_parts, node_instances) = collect_parts(snapshot, &mut diagnostics);
@@ -108,6 +113,7 @@ pub fn compute_gltf_inference(snapshot: &GltfDecodedSnapshot<'_>) -> GltfGeometr
     let mut parts = Vec::new();
     let mut component_count = 0;
     for raw in &raw_parts {
+        checkpoint()?;
         let (indicators, topology) = assemble_indicators(&raw.points, &raw.triangles, &policy);
         component_count += topology.components;
         parts.push(GltfPartInference { address: raw.address.clone(), name: raw.name.clone(), indicators, diagnostic_ids: raw.diagnostic_ids.clone() });
@@ -116,6 +122,7 @@ pub fn compute_gltf_inference(snapshot: &GltfDecodedSnapshot<'_>) -> GltfGeometr
     let mut pairs = Vec::new();
     for first in 0..raw_parts.len() {
         for second in first + 1..raw_parts.len() {
+            checkpoint()?;
             if let Some(pair) = pair_geometry(&raw_parts[first], &raw_parts[second], &policy) {
                 let (minimum_distance, clearance_distribution, interference_volume, overlap_volume) = GltfClearanceInference::infer_pair(&pair, &policy);
                 pairs.push(GltfPairInference {
@@ -170,5 +177,5 @@ pub fn compute_gltf_inference(snapshot: &GltfDecodedSnapshot<'_>) -> GltfGeometr
     let mut inference_provenance = provenance(GltfCoordinateSpace::SceneWorld);
     inference_provenance.dependency_fingerprints.push(format!("canonical:{}", fingerprint(&all_points, &all_triangles)));
     inference_provenance.dependency_fingerprints.extend(snapshot.buffer_fingerprints.iter().cloned());
-    GltfGeometricInference { schema: "s.stdio.gltf.inference".into(), schema_version: 2, policy, counts, overall, parts, pairs, diagnostics, validity, quality, provenance: inference_provenance }
+    Ok(GltfGeometricInference { schema: "s.stdio.gltf.inference".into(), schema_version: 2, policy, counts, overall, parts, pairs, diagnostics, validity, quality, provenance: inference_provenance })
 }

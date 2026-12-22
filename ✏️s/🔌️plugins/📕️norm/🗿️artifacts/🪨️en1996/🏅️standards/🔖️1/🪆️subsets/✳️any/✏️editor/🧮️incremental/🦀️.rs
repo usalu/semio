@@ -25,6 +25,10 @@ impl UnitSource for En1996Family {
 
 impl semio_s_plugin_norm_compliance::IncrementalNormFamily for En1996Family {}
 
+impl semio_s_plugin_norm_compliance::NormReportFamily for En1996Family {
+    const REPORT_INFERENCE_ID: &'static str = "s.norm-eurocode-materials.en1996.report";
+}
+
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;

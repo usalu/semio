@@ -176,6 +176,9 @@ export type RasterWasmSession = {
   syncDocumentJson(json: string): void;
   uploadLayerImage(layerId: string, bytes: Uint8Array): void;
   uploadRasterImageKey(key: string, bytes: Uint8Array): void;
+  shareRasterImageKey(source: string, key: string): boolean;
+  releaseRasterImageKey(key: string): void;
+  holdsRasterImageKey(key: string): boolean;
   setActiveUtility(utility: string): void;
   setBrushSize(size: number): void;
   setBrushOpacity(opacity: number): void;

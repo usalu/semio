@@ -16,6 +16,20 @@ use semio_s_artifact_raster_raster_editor_session::{config, duplicate_layer_plan
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_s_artifact_raster_raster_mutations::RasterMutation;
 
+/// 🖌️ The next brush diameter one keyboard step up or down, inside 1..=2048.
+fn stepped_brush_size(size: f64, grow: bool) -> f64 {
+    let at = if grow { size } else { size - 1.0 };
+    let step = if at < 10.0 { 1.0 } else if at < 50.0 { 5.0 } else if at < 100.0 { 10.0 } else if at < 200.0 { 25.0 } else { 50.0 };
+    (if grow { size + step } else { size - step }).clamp(1.0, 2048.0)
+}
+
+/// 🎯️ One pathless `selectPixels` intent (`all`, `none`, `invert`) on a layer and paint target.
+fn selection_method_effect(layer_id: &str, target: &str, method: &str) -> semio_framework::kernel::Effect {
+    let text = |value: &str| semio_framework_pack_json::Value::String(value.into());
+    let args = semio_framework_pack_json::object([("layerId".into(), text(layer_id)), ("target".into(), text(target)), ("method".into(), text(method))]);
+    semio_framework::kernel::Effect::DispatchAction { req: semio_plugin::RequestId(0), action: "selectPixels".into(), args: Some(semio_framework_pack_json::to_dsl_value(&args)), delay_ms: 0 }
+}
+
 #[path = "."]
 pub mod commands {
     #[path = "../➕️add-layer/🦀️.rs"]
@@ -52,4 +66,22 @@ pub mod commands {
     pub mod set_paint_target;
     #[path = "../👁️toggle-layer-visible/🦀️.rs"]
     pub mod toggle_layer_visible;
+    #[path = "../🧹️delete-selection/🦀️.rs"]
+    pub mod delete_selection;
+    #[path = "../📑️duplicate-selection/🦀️.rs"]
+    pub mod duplicate_selection;
+    #[path = "../🔳️select-all-pixels/🦀️.rs"]
+    pub mod select_all_pixels;
+    #[path = "../⬜️deselect-pixels/🦀️.rs"]
+    pub mod deselect_pixels;
+    #[path = "../🔲️invert-pixel-selection/🦀️.rs"]
+    pub mod invert_pixel_selection;
+    #[path = "../➕️increase-brush-size/🦀️.rs"]
+    pub mod increase_brush_size;
+    #[path = "../➖️decrease-brush-size/🦀️.rs"]
+    pub mod decrease_brush_size;
+    #[path = "../🔀️swap-colors/🦀️.rs"]
+    pub mod swap_colors;
+    #[path = "../🎨️set-secondary-color/🦀️.rs"]
+    pub mod set_secondary_color;
 }

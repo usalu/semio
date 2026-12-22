@@ -8,6 +8,7 @@
     "expectedHex",
     "denied",
     "maximumPayloadBytes",
+    "rounds",
     "fault"
   ],
   "properties": {
@@ -67,6 +68,20 @@
     "maximumPayloadBytes": {
       "type": "integer",
       "minimum": 1
+    },
+    "rounds": {
+      "description": "Outputs of one job in order: every intermediate one is read once and replaced, the last one is sealed.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["intermediate", "bytes"],
+        "properties": {
+          "intermediate": { "type": "boolean" },
+          "bytes": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 255 } }
+        }
+      }
     },
     "fault": {
       "type": "object",

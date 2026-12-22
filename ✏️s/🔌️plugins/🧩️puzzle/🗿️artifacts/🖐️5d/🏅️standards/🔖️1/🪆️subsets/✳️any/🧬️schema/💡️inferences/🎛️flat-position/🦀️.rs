@@ -12,7 +12,7 @@
 //! `Snapshot -> Value` manifest-projection pure fn living in `🧬️schema/💡️inferences/`), so the math
 //! belongs here beside its one real consumer instead of behind an engine facade.
 
-use {semio_s_artifact_puzzle_3d_inferences::flatten::flatten_objects, semio_s_artifact_puzzle_3d_model::Puzzle3dAttraction, semio_s_artifact_puzzle_3d_model::Puzzle3dObject, semio_s_artifact_puzzle_3d_model::Puzzle3dObjectAnchor, semio_s_artifact_puzzle_3d_model::Puzzle3dVortex, semio_s_artifact_puzzle_3d_inferences::flatten::DIAGRAM_HORIZONTAL_SCALE, semio_s_artifact_puzzle_3d_inferences::flatten::DIAGRAM_RADIUS, semio_s_artifact_puzzle_3d_inferences::flatten::DIAGRAM_VERTICAL_V_EXTRA};
+use {semio_s_artifact_puzzle_3d_inferences::flatten::flatten_objects, semio_s_artifact_puzzle_3d_inferences::flatten::flatten_objects_with_assignment_checkpointed, semio_s_artifact_puzzle_3d_model::Puzzle3dAttraction, semio_s_artifact_puzzle_3d_model::Puzzle3dObject, semio_s_artifact_puzzle_3d_model::Puzzle3dObjectAnchor, semio_s_artifact_puzzle_3d_model::Puzzle3dVortex, semio_s_artifact_puzzle_3d_inferences::flatten::DIAGRAM_HORIZONTAL_SCALE, semio_s_artifact_puzzle_3d_inferences::flatten::DIAGRAM_RADIUS, semio_s_artifact_puzzle_3d_inferences::flatten::DIAGRAM_VERTICAL_V_EXTRA};
 use crate::{Puzzle5dSnapshot};
 use crate::standards::v1::subsets::any::schema::document_records::{Puzzle5dFastener, Puzzle5dGrip, Puzzle5dPart, Puzzle5dPartAnchor, Puzzle5dScale};
 
@@ -96,7 +96,7 @@ pub fn flatten_snapshot_inplace(snapshot: &mut Puzzle5dSnapshot) {
     let attractions: Vec<Puzzle3dAttraction> = snapshot.fasteners.iter().map(fastener_to_attraction).collect();
     let seed_centers: HashMap<String, [f64; 2]> = snapshot.parts.iter().map(|part| (part.id.clone(), [part.part_2d.x, part.part_2d.y])).collect();
     let poses = flatten_objects(&objects, &attractions, Some(&seed_centers));
-    let centers = diagram_centers_with_grip_t(snapshot, &poses);
+    let centers = diagram_centers_with_grip_t(snapshot, &poses, &mut || Ok(())).expect("a checkpoint that never refuses");
     for part in &mut snapshot.parts {
         if let Some(pose) = poses.get(&part.id) {
             part.part_3d.origin = pose.plane.origin;
@@ -110,20 +110,25 @@ pub fn flatten_snapshot_inplace(snapshot: &mut Puzzle5dSnapshot) {
 
 /// 🌤️ Flatten a 5d snapshot, returning poses keyed by part id.
 pub fn flatten_snapshot(snapshot: &Puzzle5dSnapshot) -> HashMap<String, FlattenPose> {
+    flatten_snapshot_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`flatten_snapshot`] with a cancellation checkpoint before each placed part.
+pub fn flatten_snapshot_checkpointed(snapshot: &Puzzle5dSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<HashMap<String, FlattenPose>, semio_framework_value::ValueError> {
     let objects: Vec<Puzzle3dObject> = snapshot.parts.iter().map(part_to_object).collect();
     let attractions: Vec<Puzzle3dAttraction> = snapshot.fasteners.iter().map(fastener_to_attraction).collect();
     let seed_centers: HashMap<String, [f64; 2]> = snapshot.parts.iter().map(|part| (part.id.clone(), [part.part_2d.x, part.part_2d.y])).collect();
-    let mut poses = flatten_objects(&objects, &attractions, Some(&seed_centers));
-    let centers = diagram_centers_with_grip_t(snapshot, &poses);
+    let mut poses = flatten_objects_with_assignment_checkpointed(&objects, &attractions, Some(&seed_centers), checkpoint)?.0;
+    let centers = diagram_centers_with_grip_t(snapshot, &poses, checkpoint)?;
     for (id, center) in centers {
         if let Some(pose) = poses.get_mut(&id) {
             pose.center = center;
         }
     }
-    poses
+    Ok(poses)
 }
 
-fn diagram_centers_with_grip_t(snapshot: &Puzzle5dSnapshot, seed_poses: &HashMap<String, FlattenPose>) -> HashMap<String, [f64; 2]> {
+fn diagram_centers_with_grip_t(snapshot: &Puzzle5dSnapshot, seed_poses: &HashMap<String, FlattenPose>, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<HashMap<String, [f64; 2]>, semio_framework_value::ValueError> {
     let part_map: HashMap<&str, &Puzzle5dPart> = snapshot.parts.iter().map(|part| (part.id.as_str(), part)).collect();
     let mut adjacency: HashMap<String, Vec<(String, usize)>> = HashMap::new();
     for (index, fastener) in snapshot.fasteners.iter().enumerate() {
@@ -147,6 +152,7 @@ fn diagram_centers_with_grip_t(snapshot: &Puzzle5dSnapshot, seed_poses: &HashMap
         let seed = seed_poses.get(&part.id).map_or([part.part_2d.x, part.part_2d.y], |pose| pose.center);
         centers.insert(part.id.clone(), seed);
         while let Some(current_id) = queue.pop_front() {
+            checkpoint()?;
             let parent_center = *centers.get(&current_id).unwrap_or(&[0.0, 0.0]);
             let neighbors = adjacency.get(&current_id).cloned().unwrap_or_default();
             for (neighbor_id, fastener_index) in neighbors {
@@ -187,7 +193,7 @@ fn diagram_centers_with_grip_t(snapshot: &Puzzle5dSnapshot, seed_poses: &HashMap
             }
         }
     }
-    centers
+    Ok(centers)
 }
 //#endregion 🔖️Flatten
 

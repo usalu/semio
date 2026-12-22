@@ -1,0 +1,14 @@
+[
+  {
+    "name": "an armed reply wakes settlement before the next pressure sample",
+    "armed": true,
+    "release": true,
+    "samplesAfterArm": 0
+  },
+  {
+    "name": "an unanswered arm leaves the incumbent sampling",
+    "armed": false,
+    "release": false,
+    "samplesAfterArm": 1
+  }
+]

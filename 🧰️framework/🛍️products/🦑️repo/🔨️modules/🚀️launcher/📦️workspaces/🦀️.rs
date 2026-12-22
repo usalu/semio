@@ -123,6 +123,11 @@ pub fn bounded_file(path: &Path, maximum: u64) -> Option<Vec<u8>> {
         && opened.len() == after.len() && opened.modified().ok() == after.modified().ok()).then_some(buffer)
 }
 
+/// 🧾️ Whether a regular file holds exactly the expected bytes, read within their length.
+pub fn exact_file(path: &Path, expected: &[u8]) -> bool {
+    bounded_file(path, expected.len() as u64).is_some_and(|bytes| bytes == expected)
+}
+
 fn between(value: u64, schema: &Value, min: &str, max: &str) -> bool {
     schema[min].as_u64().is_none_or(|bound| value >= bound)
         && schema[max].as_u64().is_none_or(|bound| value <= bound)
@@ -390,4 +395,18 @@ fn a_text_edit_of_a_pinned_declaration_is_compatible_and_a_behavioural_edit_is_n
     assert!(declaration.matches(document.to_string().as_bytes()));
     set(&mut document, "/$defs/Consumer/properties/version/const", Value::from(99));
     assert!(!declaration.matches(document.to_string().as_bytes()));
+}
+
+#[cfg(test)]
+#[test]
+fn exact_files_match_shared_vectors() {
+    let rows: Value = serde_json::from_str(include_str!("🧫️fixtures/exact-file.json")).unwrap();
+    let directory = std::env::temp_dir().join(format!("exact-file-{}", std::process::id()));
+    fs::create_dir_all(&directory).unwrap();
+    for (index, row) in rows.as_array().unwrap().iter().enumerate() {
+        let path = directory.join(index.to_string());
+        if let Some(content) = row["content"].as_str() { fs::write(&path, content).unwrap(); }
+        assert_eq!(exact_file(&path, row["expected"].as_str().unwrap().as_bytes()), row["exact"] == true, "{row}");
+    }
+    fs::remove_dir_all(directory).unwrap();
 }

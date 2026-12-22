@@ -1,0 +1,100 @@
+[
+  {
+    "name": "unified host",
+    "controller": "memory",
+    "membership": "0::/work/a",
+    "mounts": "15 9 0:27 / /sys/fs/cgroup rw - cgroup2 cgroup rw",
+    "version": 2,
+    "mount": "/sys/fs/cgroup",
+    "leaf": "/sys/fs/cgroup/work/a"
+  },
+  {
+    "name": "delegated custom mount",
+    "controller": "memory",
+    "membership": "0::/user.slice/worker/job",
+    "mounts": "15 9 0:27 /user.slice/worker /resource/account rw shared:7 - cgroup2 none rw",
+    "version": 2,
+    "mount": "/resource/account",
+    "leaf": "/resource/account/job"
+  },
+  {
+    "name": "hybrid controller",
+    "controller": "cpu",
+    "membership": "0::/unified\n4:cpu,cpuacct:/legacy/work\n2:memory:/old",
+    "mounts": "11 9 0:27 / /sys/fs/unified rw - cgroup2 none rw\n12 9 0:42 /legacy /limits/executor rw - cgroup example rw,cpu,cpuacct\n13 9 0:43 / /limits/other rw - cgroup example rw,memory",
+    "version": 1,
+    "mount": "/limits/executor",
+    "leaf": "/limits/executor/work"
+  },
+  {
+    "name": "mount exposing more ancestors wins",
+    "controller": "memory",
+    "membership": "0::/a/b/c",
+    "mounts": "15 9 0:27 /a/b /limited rw - cgroup2 none rw\n16 9 0:27 /a /wider rw - cgroup2 none rw",
+    "version": 2,
+    "mount": "/wider",
+    "leaf": "/wider/b/c"
+  },
+  {
+    "name": "boundary collision is not ancestry",
+    "controller": "memory",
+    "membership": "0::/worker-two/job",
+    "mounts": "15 9 0:27 /worker /wrong rw - cgroup2 none rw",
+    "unresolved": true
+  },
+  {
+    "name": "mount escaping is decoded once",
+    "controller": "memory",
+    "membership": "0::/queue space/worker",
+    "mounts": "15 9 0:27 /queue\\040space /mnt/data\\134040 rw - cgroup2 none rw",
+    "version": 2,
+    "mount": "/mnt/data\\040",
+    "leaf": "/mnt/data\\040/worker"
+  },
+  {
+    "name": "namespace root path is exact",
+    "controller": "memory",
+    "membership": "0::/",
+    "mounts": "15 9 0:27 / /isolated rw - cgroup2 none rw",
+    "version": 2,
+    "mount": "/isolated",
+    "leaf": "/isolated"
+  },
+  {
+    "name": "inherited mount with unknown namespace prefix",
+    "controller": "memory",
+    "membership": "0::/",
+    "mounts": "15 9 0:27 /.. /sys/fs/cgroup rw - cgroup2 none rw",
+    "unresolved": true
+  },
+  {
+    "name": "known membership with wrong mounted controller",
+    "controller": "memory",
+    "membership": "2:memory:/work",
+    "mounts": "15 9 0:27 / /legacy rw - cgroup none rw,cpuset",
+    "unresolved": true
+  },
+  {
+    "name": "unrelated controller only",
+    "controller": "memory",
+    "membership": "7:freezer:/batch",
+    "mounts": "15 9 0:27 / /freezer rw - cgroup none rw,freezer",
+    "absent": true
+  },
+  {
+    "name": "delegated mountpoint escaped tab",
+    "controller": "memory",
+    "membership": "0::/jobs/a",
+    "mounts": "15 9 0:27 /jobs /quota\\011table rw - cgroup2 none rw",
+    "version": 2,
+    "mount": "/quota\ttable",
+    "leaf": "/quota\ttable/a"
+  },
+  {
+    "name": "member relative traversal cannot run",
+    "controller": "memory",
+    "membership": "0::/../a",
+    "mounts": "15 9 0:27 / /sys/fs/cgroup rw - cgroup2 none rw",
+    "unresolved": true
+  }
+]

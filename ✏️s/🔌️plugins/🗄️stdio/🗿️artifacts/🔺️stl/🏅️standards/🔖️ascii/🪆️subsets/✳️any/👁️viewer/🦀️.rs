@@ -227,7 +227,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(crate::schema::stl_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::schema::inferences::stl_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::schema::inferences::StlInference, _>(crate::schema::inferences::stl_artifact_inference_descriptor())
         .composers(crate::engine::io_registry::entries())
         .languages(pilot_languages())
         .document_codec_bare::<StlSnapshot, StlMutation>(STDIO_STL_DOCUMENT_SCHEMA, semio_framework_artifact_reference::Dialect { artifact_kind: "s.stdio.stl", standard: semio_framework_artifact_reference::StandardId("ascii"), subset: semio_framework_artifact_reference::SubsetId("*") })

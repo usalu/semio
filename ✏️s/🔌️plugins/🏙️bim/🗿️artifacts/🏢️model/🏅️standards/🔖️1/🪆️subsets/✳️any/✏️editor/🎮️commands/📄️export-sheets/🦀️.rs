@@ -64,7 +64,7 @@ pub fn labels_of(locale: Option<&str>) -> &'static BimLabels {
 }
 
 fn download(output: Output) -> Emit<ModelMutation, NoConfigMutation> {
-    Emit::effect(Effect::DownloadMediaExport { filename: output.filename, mime_type: output.mime_type.into(), data: output.data, encoding: output.encoding.map(str::to_string) })
+    crate::editor::bim::refresh_scope::download(Effect::DownloadMediaExport { filename: output.filename, mime_type: output.mime_type.into(), data: output.data, encoding: output.encoding.map(str::to_string) })
 }
 
 //#region 🔖️Job

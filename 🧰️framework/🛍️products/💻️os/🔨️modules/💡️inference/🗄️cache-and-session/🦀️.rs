@@ -186,7 +186,8 @@ pub(super) struct Link<K> {
     pub(super) epoch: u64,
 }
 
-/// 🧠 What a field keeps between two runs: its values, one [`Link`] per value, the digest of all links and whether the values are known to match the last snapshot.
+/// 🧠 What a field keeps between two runs: its values, one [`Link`] per value, the digest of all links and whether the values are known to match the last snapshot. When a run ended early, `open` holds the regions its diffs touched and
+/// `moved` the entities whose value moved, so the next run still carries what none of them reaches.
 #[derive(semio_framework_value::RetireOwned)]
 struct Stored<K:Eq+std::hash::Hash+Ord, V> {
     pub(super) values: BTreeMap<K, V>,
@@ -194,11 +195,13 @@ struct Stored<K:Eq+std::hash::Hash+Ord, V> {
     pub(super) digest: [u64; 4],
     pub(super) epoch: u64,
     sound: bool,
+    open: Option<Vec<String>>,
+    moved: HashSet<K>,
 }
 
 impl<K:Eq+std::hash::Hash+Ord, V> Stored<K, V> {
     fn empty() -> Self {
-        Self { values: BTreeMap::new(), links: HashMap::new(), digest: [0; 4], epoch: 0, sound: false }
+        Self { values: BTreeMap::new(), links: HashMap::new(), digest: [0; 4], epoch: 0, sound: false, open: None, moved: HashSet::new() }
     }
 }
 
@@ -241,14 +244,22 @@ impl InferenceSession {
     /// (the caller passes whether its cache is enabled: with no cache every update is a plain recompute).
     pub fn begin_update<P, F: InferredField<P>, D: semio_os_command::DiffRegions>(&mut self, diff: &D, reuse: bool) -> FieldUpdate<F::Key, F::Value> {
         let stored = self.entries.remove(F::FIELD_ID).and_then(|entry| entry.stored.into_any().downcast::<Stored<F::Key, F::Value>>().ok()).map_or_else(Stored::empty, |stored| *stored);
-        let touched = diff.touches();
+        let mut touched = diff.touches();
         let known = stored.sound;
         let gated = known && !touched.intersects_any(F::reads());
         let epoch = stored.epoch + 1;
+        let (touched, moved) = match stored.open {
+            _ if known => (Some(touched), HashSet::new()),
+            Some(open) => {
+                touched.paths.extend(open);
+                (Some(touched), stored.moved)
+            }
+            None => (None, HashSet::new()),
+        };
         FieldUpdate {
             field: F::FIELD_ID,
             values: stored.values,
-            track: Track { links: stored.links, digest: stored.digest, epoch, touched: known.then_some(touched), reuse, moved: HashSet::new(), changes: Vec::new(), carried: 0, confirmed: 0, swept: false },
+            track: Track { links: stored.links, digest: stored.digest, epoch, touched, reuse, moved, changes: Vec::new(), carried: 0, confirmed: 0, swept: false },
             cursor: InferenceCursor::new(),
             gated,
             computed: 0,
@@ -271,8 +282,12 @@ impl InferenceSession {
     pub fn finish_update<K: RetireOwned + Clone + Eq + std::hash::Hash + Ord + Send + Sync + 'static, V: RetireOwned + Send + Sync + 'static>(&mut self, update: FieldUpdate<K, V>) -> FieldDelta<K, V> {
         let done = update.gated || update.cursor.is_done();
         let FieldUpdate { field, values, track, gated, computed, hits, .. } = update;
-        let Track { links, digest, epoch, changes, carried, confirmed, .. } = track;
-        self.entries.insert(field, SessionEntry { digest, stored: Box::new(Stored { values, links, digest, epoch, sound: done }) });
+        let Track { links, digest, epoch, changes, carried, confirmed, touched, moved, .. } = track;
+        let (open, moved) = match touched {
+            Some(touched) if !done => (Some(touched.paths), moved),
+            _ => (None, HashSet::new()),
+        };
+        self.entries.insert(field, SessionEntry { digest, stored: Box::new(Stored { values, links, digest, epoch, sound: done, open, moved }) });
         FieldDelta { gated, done, changes, computed, hits, carried, confirmed }
     }
 }

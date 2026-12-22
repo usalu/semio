@@ -33,9 +33,9 @@ impl SelectedImageWork {
         bounds: PixelRect,
     ) -> Result<Self, ValueError> {
         let source_bytes = validate_extent(source_width, source_height)
-            .map_err(|_| refusal("clipboard source extent exceeds the raster limit"))? * 4;
+            .map_err(|_| refusal("raster.clipboard.selection-too-large"))? * 4;
         validate_extent(bounds.width, bounds.height)
-            .map_err(|_| refusal("clipboard selection extent exceeds the raster limit"))?;
+            .map_err(|_| refusal("raster.clipboard.selection-too-large"))?;
         if source.is_some_and(|pixels| pixels.len() != source_bytes)
             || u64::from(bounds.x) + u64::from(bounds.width) > u64::from(source_width)
             || u64::from(bounds.y) + u64::from(bounds.height) > u64::from(source_height)
@@ -101,7 +101,7 @@ impl SelectedImageWork {
         if source.map(|pixels| pixels.as_ptr() as usize) != self.source
             || source.is_some_and(|pixels| pixels.len() != self.source_bytes)
         {
-            return Err(refusal("clipboard source changed during selection copy"));
+            return Err(refusal("raster.clipboard.source-changed"));
         }
         let grant = effect.grant();
         let demand = self.demands(grant.maximum_copy_bytes)?;

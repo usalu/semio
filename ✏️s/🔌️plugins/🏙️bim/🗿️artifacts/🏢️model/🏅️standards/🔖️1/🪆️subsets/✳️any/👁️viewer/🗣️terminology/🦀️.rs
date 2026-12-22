@@ -15,6 +15,10 @@ semio_ui_locale::app_labels! {
         set_projection_parameter: native_en "Set projection parameter", native_de "Projektionsparameter setzen", reuse_en "Set projection parameter", reuse_de "Projektionsparameter setzen";
         set_storey_visible: native_en "Show or hide storey", native_de "Geschoss ein- oder ausblenden", reuse_en "Show or hide level", reuse_de "Ebene ein- oder ausblenden";
         set_plan_storey: native_en "Show storey in plan", native_de "Geschoss im Grundriss zeigen", reuse_en "Show level in plan", reuse_de "Ebene im Grundriss zeigen";
+        hide_elements: native_en "Hide elements", native_de "Bauteile ausblenden", reuse_en "Hide objects", reuse_de "Objekte ausblenden";
+        isolate_elements: native_en "Isolate elements", native_de "Bauteile isolieren", reuse_en "Isolate objects", reuse_de "Objekte isolieren";
+        show_all_elements: native_en "Show all elements", native_de "Alle Bauteile anzeigen", reuse_en "Show all objects", reuse_de "Alle Objekte anzeigen";
+        status_hidden: native_en "{count} hidden", native_de "{count} ausgeblendet", reuse_en "{count} hidden", reuse_de "{count} ausgeblendet";
         elements: native_en "Elements", native_de "Bauteile", reuse_en "Objects", reuse_de "Objekte";
         element: native_en "Element", native_de "Bauteil", reuse_en "Object", reuse_de "Objekt";
         mode_view: native_en "View", native_de "Ansicht", reuse_en "View", reuse_de "Ansicht";

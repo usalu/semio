@@ -1,0 +1,71 @@
+{
+ "headroomMiB": 4286,
+ "reserveMiB": 2048,
+ "context": {
+  "lane": "/lane",
+  "source": "snapshot",
+  "toolchain": "toolchain"
+ },
+ "groups": [
+  {
+   "name": "untouched",
+   "units": 630,
+   "unitKiB": 2220,
+   "earlier": true,
+   "run": "none"
+  },
+  {
+   "name": "restored",
+   "units": 464,
+   "unitKiB": 3728,
+   "earlier": true,
+   "run": "restored"
+  },
+  {
+   "name": "compiled",
+   "units": 42,
+   "unitKiB": 3680,
+   "earlier": false,
+   "run": "compiled"
+  },
+  {
+   "name": "pending",
+   "units": 69,
+   "unitKiB": 9172,
+   "earlier": false,
+   "run": "none"
+  }
+ ],
+ "cases": [
+  {
+   "name": "the requeued pass is charged only for what was never built",
+   "fate": "kept",
+   "neededMiB": 2667,
+   "admitted": true
+  },
+  {
+   "name": "a third admission after the same units were restored again",
+   "fate": "restored-twice",
+   "neededMiB": 2667,
+   "admitted": true
+  },
+  {
+   "name": "restored files that left the lane are charged and the pass is refused",
+   "fate": "removed",
+   "neededMiB": 4356,
+   "admitted": false
+  },
+  {
+   "name": "a newer failed compile of a restored unit is charged",
+   "fate": "failed",
+   "neededMiB": 4356,
+   "admitted": false
+  },
+  {
+   "name": "units the next compile must rebuild are charged although their files are unchanged",
+   "fate": "superseded",
+   "neededMiB": 4356,
+   "admitted": false
+  }
+ ]
+}

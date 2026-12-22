@@ -268,16 +268,20 @@ function EngagementControlView({ control }: { readonly control: EngagementContro
   );
 }
 
+/** ⏳️ Rows of a background check: the pane shows them outside its live region, so progress is not read out; the window announces the `engagement-result` once. */
+const CHECK_ROWS: readonly string[] = ["engagement-progress", "engagement-result"];
+
 /** 🔝️ Top-aligned engagement: status heading, optional control, and option buttons. */
 const Engagement: React.FC<EngagementProps> = ({ sessionActive = false, options, control, controls, status, className = "" }) => {
   const stepOptionsAriaLabel = useLabel(UI_ENGAGEMENT.actions);
   const primaryStepStatus = sessionActive ? status?.find((row) => row.id === "engagement-step") : undefined;
-  const secondaryStatus = sessionActive ? status?.filter((row) => row.id !== "engagement-step") : status;
+  const secondaryStatus = (sessionActive ? status?.filter((row) => row.id !== "engagement-step") : status)?.filter((row) => !CHECK_ROWS.includes(row.id));
+  const checkStatus = status?.filter((row) => CHECK_ROWS.includes(row.id));
 
   const hasOptions = !!options?.length;
   const hasControl = !!control || !!controls?.length;
   const hasStatus = !!status?.length;
-  const optionsFirst = hasOptions && !primaryStepStatus && !hasControl && !secondaryStatus?.length;
+  const optionsFirst = hasOptions && !primaryStepStatus && !hasControl && !secondaryStatus?.length && !checkStatus?.length;
 
   if (!hasOptions && !hasControl && !hasStatus) return null;
 
@@ -303,6 +307,15 @@ const Engagement: React.FC<EngagementProps> = ({ sessionActive = false, options,
         {secondaryStatus?.length ? (
           <SharedBorderRowCell data-slot="engagement-status" role="status" aria-live="polite" aria-atomic="true" className="flex-wrap justify-center gap-single text-xs text-muted-foreground">
             {secondaryStatus.map((item) => (
+              <span key={item.id} data-slot="engagement-status-item">
+                {item.content}
+              </span>
+            ))}
+          </SharedBorderRowCell>
+        ) : null}
+        {checkStatus?.length ? (
+          <SharedBorderRowCell data-slot="engagement-check" className="justify-center text-xs text-muted-foreground">
+            {checkStatus.map((item) => (
               <span key={item.id} data-slot="engagement-status-item">
                 {item.content}
               </span>

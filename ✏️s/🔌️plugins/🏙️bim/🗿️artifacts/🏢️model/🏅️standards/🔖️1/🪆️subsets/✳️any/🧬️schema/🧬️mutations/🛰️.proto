@@ -373,6 +373,11 @@ message SetRoofShape {
   optional double base_offset = 4;
 }
 
+message SetRoofTypeOf {
+  string id = 1;
+  string roof_type = 2;
+}
+
 message CreateOpening {
   string id = 1;
   Opening opening = 2;
@@ -1266,6 +1271,7 @@ message ModelMutation {
     DeleteRoof delete_roof = 606;
     SetRoofFootprint set_roof_footprint = 607;
     SetRoofShape set_roof_shape = 608;
+    SetRoofTypeOf set_roof_type_of = 609;
     CreateOpening create_opening = 701;
     DeleteOpening delete_opening = 702;
     MoveOpening move_opening = 703;

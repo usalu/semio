@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "name": "room-free", "fault": "none", "queued": 0, "drain": false, "outcome": "go", "announced": 0, "sleeps": 0, "unparked": 0 },
+    { "name": "parked-until-drained", "fault": "none", "queued": 1, "drain": true, "outcome": "go", "announced": 1, "sleeps": 1, "unparked": 1 },
+    { "name": "parked-directory-is-a-file", "fault": "directory", "queued": 1, "drain": false, "outcome": "publicationFailed", "announced": 0, "sleeps": 0, "unparked": 0 },
+    { "name": "stage-already-exists", "fault": "create", "queued": 1, "drain": false, "outcome": "publicationFailed", "announced": 0, "sleeps": 0, "unparked": 0 },
+    { "name": "ticket-name-is-a-directory", "fault": "rename", "queued": 1, "drain": false, "outcome": "publicationFailed", "announced": 0, "sleeps": 0, "unparked": 0 }
+  ]
+}

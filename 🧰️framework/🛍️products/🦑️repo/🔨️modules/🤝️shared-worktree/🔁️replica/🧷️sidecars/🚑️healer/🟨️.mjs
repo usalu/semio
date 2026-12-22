@@ -15,7 +15,7 @@ import {heldRestoreRoundV1} from "./🩹️held-release/↩️restore/🟨️.mj
 import {headsHealRoundV1} from "./🪞️heads/🟨️.mjs";
 import {diskSweepNoticeV1,diskSweepPolicyV1,diskSweepRoundV1} from "./🧹️disk-sweep/🟨️.mjs";
 import {HEADS_POLICY_V1,headsNoticeV1} from "../../../🎣️tiers/🪞️heads/🟨️.mjs";
-import {healLoopEvidenceV1,healLoopMemoryV1,healLoopNoticeV1,healLoopPlanV1,healLoopPolicyV1,healLoopReadV1,healLoopRowsV1,healLoopWriteV1} from "./🔁️loop/🟨️.mjs";
+import {healLoopEvidenceV1,healLoopMemoryV1,healLoopNoticeV1,healLoopPlanV1,healLoopPolicyV1,healLoopReadV1,healLoopRestartOutcomeV1,healLoopRowsV1,healLoopWriteV1} from "./🔁️loop/🟨️.mjs";
 
 /** 🧬️ The healer schema. */
 export const healSchemaV1=healSchemaDocument;
@@ -98,7 +98,10 @@ export function healWedgedV1(status,rule=healPolicyV1.actions["restart-wedged"])
  return Number.isSafeInteger(facts.beat?.ageMs)&&facts.beat.ageMs<limit?null:facts.health.ageMs;
 }
 
-/** 🩺️ The plan of one round: for every assigned peer the first applicable action (resume stopped processes the warden does not hold, reap zombies, end orphans, restart a silent replica, adopt the pinned code, collect a full disk; wake an unreachable silent peer; `escalate` a peer that stays unproductive for the operators) that is allowed and out of its cool-down, at most `maximumPerHour - hourCount` actions. A pure function shared with the Rust twin through the fixture. */
+/** ⏳️ The start hang phase of a peer (`consent-pending`, `start-hung`: one of `startHangPhases`, written by its service shim for a start that wrote nothing), `null` for any other state. A peer whose start hangs is never restarted, rebaselined or escalated by the plan; the loop rule bounds its restarts and reports it once. A pure function shared with the Rust twin and the Python oracle through the fixture. */
+export const healStartHangV1=(status,policy=healPolicyV1)=>{const phase=status?.boot?.state?.phase;return policy.startHangPhases.includes(phase)?phase:null;};
+
+/** 🩺️ The plan of one round: for every assigned peer the first applicable action (resume stopped processes the warden does not hold, reap zombies, end orphans, restart a silent replica whose start does not hang, adopt the pinned code, collect a full disk; wake an unreachable silent peer; `escalate` a peer that stays unproductive for the operators) that is allowed and out of its cool-down, at most `maximumPerHour - hourCount` actions. A pure function shared with the Rust twin through the fixture. */
 export function healPlanV1(input,policy=healPolicyV1,mesh=meshPolicyV1){
  const plan=[];let budget=policy.maximumPerHour-input.hourCount;
  for(const target of input.targets){
@@ -111,18 +114,18 @@ export function healPlanV1(input,policy=healPolicyV1,mesh=meshPolicyV1){
    const parents=status.zombies.reduce((counts,row)=>({...counts,[row.ppid]:(counts[row.ppid]??0)+1}),{}),crowded=Object.values(parents).filter(count=>count>=rule["reap-zombies"].minimum);
    if(crowded.length>0)candidates.push({action:"reap-zombies",args:[],reason:{key:"heal.reap-zombies",params:{peer:target.origin,count:String(status.zombies.length)}}});
    if((status.orphans??0)>=rule["end-orphans"].minimum)candidates.push({action:"end-orphans",args:[],reason:{key:"heal.end-orphans",params:{peer:target.origin,count:String(status.orphans)}}});
-   const wedged=healWedgedV1(status,rule["restart-wedged"]);
+   const hung=healStartHangV1(status,policy)!==null,wedged=hung?null:healWedgedV1(status,rule["restart-wedged"]);
    if(wedged!==null){
     const last=input.history[`${target.origin}|restart-wedged`],age=String(Math.floor(wedged/60000));
     if(last!==undefined&&input.nowMs-last>=rule.rebaseline.settleMilliseconds)candidates.push({action:"rebaseline",args:[],reason:{key:"heal.rebaseline",params:{peer:target.origin,minutes:age}}});
     candidates.push({action:"restart-wedged",args:[],reason:{key:"heal.restart-wedged",params:{peer:target.origin,minutes:age}}});
    }
-   if(!progressing&&(attestAge===null||attestAge>=rule["restart-replica"].attestStaleMilliseconds||stalled!==null&&stalled>=rule["restart-replica"].attestStaleMilliseconds))candidates.push({action:"restart-replica",args:[],reason:{key:"heal.restart-replica",params:{peer:target.origin,minutes}}});
+   if(!hung&&!progressing&&(attestAge===null||attestAge>=rule["restart-replica"].attestStaleMilliseconds||stalled!==null&&stalled>=rule["restart-replica"].attestStaleMilliseconds))candidates.push({action:"restart-replica",args:[],reason:{key:"heal.restart-replica",params:{peer:target.origin,minutes}}});
    const adopt=progressing?null:healAdoptVerdictV1(target,input.pinned,input.pinnedBootVersion??null,rule["adopt-code"]);
    if(adopt!==null)candidates.push({action:"adopt-code",args:[input.pinned],reason:adopt==="boot"?{key:"heal.adopt-boot",params:{peer:target.origin,running:String(status.bootVersion),pinned:String(input.pinnedBootVersion)}}:{key:"heal.adopt-code",params:{peer:target.origin,running:target.attest.digest===""?"none":target.attest.digest.slice(0,12),pinned:input.pinned.slice(0,12)}}});
    if(status.diskFreeBytes!==null&&status.diskFreeBytes<rule["collect-disk"].floorBytes)candidates.push({action:"collect-disk",args:[],reason:{key:"heal.collect-disk",params:{peer:target.origin,free:String(Math.floor(status.diskFreeBytes/1073741824)),floor:String(Math.floor(rule["collect-disk"].floorBytes/1073741824))}}});
   }
-  if(!progressing&&(attestAge===null||attestAge>=rule.escalate.attestStaleMilliseconds||stalled!==null&&stalled>=rule.escalate.attestStaleMilliseconds)){
+  if(!progressing&&healStartHangV1(target.status,policy)===null&&(attestAge===null||attestAge>=rule.escalate.attestStaleMilliseconds||stalled!==null&&stalled>=rule.escalate.attestStaleMilliseconds)){
    const tried=[...new Set(Object.keys(input.history).filter(key=>key.startsWith(`${target.origin}|`)).map(key=>key.slice(target.origin.length+1)).filter(action=>action!=="escalate"))].sort();
    candidates.push({action:"escalate",args:[],reason:{key:"heal.escalate",params:{peer:target.origin,minutes,actions:tried.length===0?"none":tried.join(",")}}});
   }
@@ -310,7 +313,7 @@ export function healDirectV1(storeRoot,peer,by,nowMs,reason,policy=healPolicyV1,
  return sequence;
 }
 
-/** 🔁️ One healer round of this machine: reads roster, attestations and pins, probes the assigned peers over the mesh, plans, and runs each planned action under the peer's lease with an audit row before and after. Resolves to the audited rows. */
+/** 🔁️ One healer round of this machine: reads roster, attestations and pins, probes the assigned peers over the mesh, plans, and runs each planned action under the peer's lease with an audit row before and after; a peer whose start hangs (`healStartHangV1`) gets no directed restart either, its roster entry goes stale because no daemon runs its sidecar, and only the loop rule acts on it. Resolves to the audited rows. */
 export async function healRoundV1(input){
  const nowMs=input.nowMs??Date.now(),policy=input.policy??healPolicyV1,call=input.call??meshCallV1,directory=input.directory??meshDirectoryV1(),rows=[];
  const roster=meshUsableRosterV1(input.roster,input.revocations,nowMs,undefined,input.originKeys),healers=roster.filter(entry=>{const state=readJson(meshStorePathsV1(input.storeRoot).state(entry.originId));return state!==undefined&&nowMs-state.wallMs<=600_000;}).map(entry=>entry.originId);
@@ -332,13 +335,13 @@ export async function healRoundV1(input){
  const audit=(peer,action,outcome,notice,detail)=>{const row={version:1,atMs:Date.now(),healer:input.self,peer,action,outcome,notice,...detail===undefined?{}:{detail}};if(input.dryRun!==true)healAuditV1(input.storeRoot,directory,row);rows.push(row);input.log?.(row);};
  const unmeshed=healUnmeshedV1(healEnrolledV1(input.storeRoot,nowMs,meshPolicyV1).filter(row=>row.originId!==input.self),roster,nowMs,policy);
  const planned=healPlanV1({nowMs,pinned,pinnedBootVersion,hourCount,history,targets},policy);
- planned.push(...healDirectPlanV1({unmeshed,pinned,healers,self:input.self,history,nowMs,budget:policy.maximumPerHour-hourCount-planned.length,busy:planned.map(step=>step.peer)},policy));
+ planned.push(...healDirectPlanV1({unmeshed,pinned,healers,self:input.self,history,nowMs,budget:policy.maximumPerHour-hourCount-planned.length,busy:[...planned.map(step=>step.peer),...targets.filter(target=>healStartHangV1(target.status,policy)!==null).map(target=>target.origin)]},policy));
  const loopInput={nowMs,targets:targets.map(target=>({origin:target.origin,retired:target.retired,reachable:target.reachable,error:target.error,status:target.status,evidence:healLoopEvidenceV1(input.storeRoot,target.origin,nowMs,target.status?.wallMs??null),memory:healLoopReadV1(input.storeRoot,target.origin)})),unmeshed:unmeshed.filter(row=>!targets.some(target=>target.origin===row.originId)&&healAssigneesV1(row.originId,healers,policy.assignees).includes(input.self)).map(row=>({originId:row.originId,evidence:healLoopEvidenceV1(input.storeRoot,row.originId,nowMs),memory:healLoopReadV1(input.storeRoot,row.originId)}))};
  if(input.dryRun!==true)for(const {peer,verdict} of healLoopRowsV1(loopInput)){const before=loopInput.targets.find(row=>row.origin===peer)?.memory??null;if(verdict.state==="ok"&&before!==null)healLoopWriteV1(input.storeRoot,peer,null);else if(verdict.state==="sync-held"&&(before===null||before.state!=="sync-held"||nowMs-before.atMs>=healLoopPolicyV1.heldRefreshMilliseconds))healLoopWriteV1(input.storeRoot,peer,healLoopMemoryV1(before,{peer,healer:input.self,state:"sync-held",nowMs,event:"held"}));}
  planned.push(...healLoopPlanV1({...loopInput,busy:planned.map(step=>step.peer),budget:policy.maximumPerHour-hourCount-planned.length}));
  const memories=new Map([...loopInput.targets,...loopInput.unmeshed.map(row=>({origin:row.originId,memory:row.memory}))].map(row=>[row.origin??row.originId,row.memory]));
  const reasonOf=step=>step.notice??healNoticeV1(step.reason.key,step.reason.params);
- const remember=(peer,state,event)=>{const record=healLoopMemoryV1(memories.get(peer)??null,{peer,healer:input.self,state,nowMs:Date.now(),event});memories.set(peer,record);healLoopWriteV1(input.storeRoot,peer,record);};
+ const remember=(peer,state,event,detail={})=>{const record=healLoopMemoryV1(memories.get(peer)??null,{peer,healer:input.self,state,nowMs:Date.now(),event,...detail});memories.set(peer,record);healLoopWriteV1(input.storeRoot,peer,record);};
  for(const step of planned){
   const target=targets.find(row=>row.origin===step.peer);
   if(step.action==="wake"&&!step.args.some(mac=>meshMacVerdictV1(mac)==="usable")){
@@ -363,7 +366,8 @@ export async function healRoundV1(input){
     const outcome=await call({peer:target.entry,verb,args:step.action==="resume-agents"||step.action==="adopt-code"?step.args:[],directory,stdin:stream,...step.action==="restart-ready"?{timeoutSeconds:healLoopPolicyV1.restartReadyTimeoutSeconds}:{}});
     if(outcome.status!==0||outcome.answer?.ok!==true)throw Error(healCallFailureV1(outcome));
     detail=outcome.answer.result;
-    if(step.action==="restart-ready"&&detail?.restarted===true&&detail?.readyStarted===false){remember(step.peer,"roles-off","roles-off");audit(step.peer,"operator","refused",healLoopNoticeV1("roles-off",{peer:step.peer,minutes:Math.floor((detail.recordAgeMs??0)/60000),hold:Math.floor(healLoopPolicyV1.rolesOffHoldMilliseconds/60000)}),{state:"roles-off",operatorOnly:true,restart:detail});}
+    const restart=step.action==="restart-ready"?healLoopRestartOutcomeV1(detail):undefined;
+    if(restart?.event==="roles-off"){remember(step.peer,"roles-off","roles-off",{switch:restart.switch});audit(step.peer,"operator","refused",healLoopNoticeV1("roles-off",{peer:step.peer,switch:restart.switch,minutes:Math.floor((detail.recordAgeMs??0)/60000),hold:Math.floor(healLoopPolicyV1.rolesOffHoldMilliseconds/60000)}),{state:"roles-off",operatorOnly:true,restart:detail});}
     if(step.action==="collect-disk"&&detail?.reached===false)throw Object.assign(Error(healCollectBlockedV1(detail)),{collect:detail});
    }
    audit(step.peer,step.action,"done",healNoticeV1("heal.done",{peer:step.peer,action:step.action}),detail);

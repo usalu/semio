@@ -50,10 +50,13 @@ pub fn covering_close_grant(loan: RetainedCloneGrant, baseline: RetainedCloneGra
 }
 
 impl MountedOwnerPolicyV1 {
-    /// 🎛️ The interactive component embedding every hub composition grants per host turn: 64 one-item units batched within the turn, 16 MiB capacity so a whole-document clone fits one apply, 1 MiB release and the covering power-of-two copy of the largest indivisible step (ticket 26/09/23 BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT, `📓️2026-10-12-publication-perf.md`).
+    /// 🧺️ The one-item units one maintenance turn may batch. It is a safety bound only: the maintenance ladder ends its pass on the turn's time slice and fuel long before.
+    pub const MAINTENANCE_SAFETY_ITEMS: usize = 4_096;
+
+    /// 🎛️ The interactive component embedding every hub composition grants per host turn: 64 one-item units batched within the preparation and close phases, [`Self::MAINTENANCE_SAFETY_ITEMS`] within the time-sliced maintenance phase, 16 MiB capacity so a whole-document clone fits one apply, 1 MiB release and the covering power-of-two copy of the largest indivisible step (ticket 26/09/23 BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT, `📓️2026-10-12-publication-perf.md`).
     pub const INTERACTIVE_COMPONENT: Self = {
         let grant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: Self::covering_copy_bytes(Self::LARGEST_INDIVISIBLE_STEP_COPY_BYTES), maximum_capacity_bytes: 16_777_216, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
-        Self { preparation: grant, maintenance: grant, close: grant }
+        Self { preparation: grant, maintenance: RetainedCloneGrant { maximum_items: Self::MAINTENANCE_SAFETY_ITEMS, ..grant }, close: grant }
     };
 
     /// 📐️ The largest indivisible per-step copy demand any retained owner posts, measured: a mounted Drawing job close (688,784 B), a store-replacement member open (377,696 B), a member record receive (277,538 B) and a history-replay preparation step (33,976 B). A host grant below it leaves archive loads, undo and time travel unfundable forever.

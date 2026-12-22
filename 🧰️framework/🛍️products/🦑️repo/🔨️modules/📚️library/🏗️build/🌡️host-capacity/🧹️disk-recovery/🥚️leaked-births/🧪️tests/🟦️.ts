@@ -2,12 +2,12 @@
  * @see ../🧬️schema/🔣️.json */
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {existsSync,mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {chmodSync,existsSync,mkdirSync,mkdtempSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {DISK_WRITERS_V1} from "../../🟦️.ts";
-import {LEAKED_BIRTH_POLICY_V1,OBSOLETE_LAYOUTS_V1,leakedBirthVerdictV1,readLeakedBirthCandidatesV1,sweepLeakedBirthsV1,type LeakedBirthCandidateV1,type LeakedBirthFactsV1,type LeakedBirthPortsV1} from "../🟦️.ts";
+import {LEAKED_BIRTH_POLICY_V1,OBSOLETE_LAYOUTS_V1,leakedBirthVerdictV1,readLeakedBirthCandidatesV1,realLeakedBirthPortsV1,sweepLeakedBirthsV1,type LeakedBirthCandidateV1,type LeakedBirthFactsV1,type LeakedBirthPortsV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
 
@@ -113,4 +113,16 @@ test("an obsolete lane image is detached once its holders are gone and removed, 
  expect(held.map(row=>[row.name.slice(0,3),row.result,row.reason])).toEqual([["p-a","removed","attached-owner-gone"],["par","removed","owner-gone"],["p-b","kept","held"]]);
  expect(calls).toEqual(["detach /dev/disk7","remove /w/.cache/x/p-"+"a".repeat(16),"remove /w/.cache/compiler/darwin/parent"]);
  expect(calls.every(call=>/^(detach|remove) /u.test(call))).toBe(true);
+});
+
+test("the real removal takes a tree with sealed directories and leaves what a link in it points to",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"leaked-birth-")),leak=join(base,"birth-sealed"),sealed=join(leak,"m","j","package"),outside=join(base,"outside");
+ try{
+  mkdirSync(sealed,{recursive:true});mkdirSync(outside);writeFileSync(join(sealed,"index.js"),"x");writeFileSync(join(outside,"kept"),"x");
+  symlinkSync(outside,join(leak,"m","link"),process.platform==="win32"?"junction":"dir");
+  chmodSync(outside,0o555);chmodSync(sealed,0o555);chmodSync(join(leak,"m","j"),0o555);
+  await realLeakedBirthPortsV1().remove(leak);
+  expect(existsSync(leak)).toBe(false);expect(existsSync(join(outside,"kept"))).toBe(true);
+  if(process.platform!=="win32")expect(statSync(outside).mode&0o777).toBe(0o555);
+ }finally{chmodSync(outside,0o755);if(existsSync(sealed)){chmodSync(join(leak,"m","j"),0o755);chmodSync(sealed,0o755);}rmSync(base,{recursive:true,force:true});}
 });

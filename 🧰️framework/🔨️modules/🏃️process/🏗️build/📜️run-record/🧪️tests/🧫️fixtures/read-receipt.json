@@ -1,0 +1,194 @@
+[
+  {
+    "name": "live attempt carries exact lineage",
+    "id": "20261220T213500000Z-42-a1b2c3",
+    "record": {
+      "version": 1,
+      "id": "20261220T213500000Z-42-a1b2c3",
+      "command": "repo tools exec cargo",
+      "pid": 42,
+      "startedAtMs": 1797802500000,
+      "state": "running",
+      "attemptOf": {
+        "runId": "20261220T213459000Z-42-z9x8w7",
+        "ordinal": 2
+      },
+      "ownerProcess": {
+        "startedAtMs": 1797802400010,
+        "bootAtMs": 1797800000000
+      }
+    },
+    "status": "running",
+    "owner": "20261220T213459000Z-42-z9x8w7",
+    "ordinal": 2,
+    "processOwner": {
+      "startedAtMs": 1797802400010,
+      "bootAtMs": 1797800000000
+    }
+  },
+  {
+    "name": "finished owner carries terminal code",
+    "id": "20261220T213500000Z-42-a1b2c3",
+    "record": {
+      "version": 1,
+      "id": "20261220T213500000Z-42-a1b2c3",
+      "command": "repo tools exec cargo",
+      "pid": 42,
+      "startedAtMs": 1797802500000,
+      "state": "finished",
+      "exitCode": 0,
+      "finishedAtMs": 1797802500001,
+      "result": [
+        "output omitted by projection"
+      ]
+    },
+    "status": "finished",
+    "exitCode": 0
+  },
+  {
+    "name": "foreign record in named directory",
+    "id": "20261220T213500000Z-42-a1b2c3",
+    "record": {
+      "version": 1,
+      "id": "20261220T213459000Z-42-z9x8w7",
+      "command": "repo tools exec cargo",
+      "pid": 42,
+      "startedAtMs": 1797802500000,
+      "state": "running"
+    },
+    "error": "invalid-record"
+  },
+  {
+    "name": "receipt PID differs from ID",
+    "id": "20261220T213500000Z-42-a1b2c3",
+    "record": {
+      "version": 1,
+      "id": "20261220T213500000Z-42-a1b2c3",
+      "command": "repo tools exec cargo",
+      "pid": 43,
+      "startedAtMs": 1797802500000,
+      "state": "running"
+    },
+    "error": "invalid-record"
+  },
+  {
+    "name": "unknown state",
+    "id": "20261220T213500000Z-42-a1b2c3",
+    "record": {
+      "version": 1,
+      "id": "20261220T213500000Z-42-a1b2c3",
+      "command": "repo tools exec cargo",
+      "pid": 42,
+      "startedAtMs": 1797802500000,
+      "state": "retrying"
+    },
+    "error": "invalid-record"
+  },
+  {
+    "name": "invalid attempt ordinal",
+    "id": "20261220T213500000Z-42-a1b2c3",
+    "record": {
+      "version": 1,
+      "id": "20261220T213500000Z-42-a1b2c3",
+      "command": "repo tools exec cargo",
+      "pid": 42,
+      "startedAtMs": 1797802500000,
+      "state": "running",
+      "attemptOf": {
+        "runId": "20261220T213459000Z-42-z9x8w7",
+        "ordinal": 0
+      }
+    },
+    "error": "invalid-record"
+  },
+  {
+    "name": "own ID cannot be the parent",
+    "id": "20261220T213500000Z-42-a1b2c3",
+    "record": {
+      "version": 1,
+      "id": "20261220T213500000Z-42-a1b2c3",
+      "command": "repo tools exec cargo",
+      "pid": 42,
+      "startedAtMs": 1797802500000,
+      "state": "running",
+      "attemptOf": {
+        "runId": "20261220T213500000Z-42-a1b2c3",
+        "ordinal": 1
+      }
+    },
+    "error": "invalid-record"
+  },
+  {
+    "name": "closed relation cannot include other fields",
+    "id": "20261220T213500000Z-42-a1b2c3",
+    "record": {
+      "version": 1,
+      "id": "20261220T213500000Z-42-a1b2c3",
+      "command": "repo tools exec cargo",
+      "pid": 42,
+      "startedAtMs": 1797802500000,
+      "state": "running",
+      "attemptOf": {
+        "runId": "20261220T213459000Z-42-z9x8w7",
+        "ordinal": 1,
+        "source": "injected"
+      }
+    },
+    "error": "invalid-record"
+  },
+  {
+    "name": "selector refuses parent components",
+    "id": "../output.log",
+    "error": "invalid-id"
+  },
+  {
+    "name": "writes cannot be substituted for exact selector",
+    "id": "20261220T213500000Z-042-a1b2c3",
+    "error": "invalid-id"
+  },
+  {
+    "name": "selector refuses overlong PID",
+    "id": "20261220T213500000Z-12345678901-a1b2c3",
+    "error": "invalid-id"
+  },
+  {
+    "name": "malformed owner birth refuses the receipt",
+    "id": "20261220T213500000Z-42-a1b2c3",
+    "record": {
+      "version": 1,
+      "id": "20261220T213500000Z-42-a1b2c3",
+      "command": "repo tools exec cargo",
+      "pid": 42,
+      "startedAtMs": 1797802500000,
+      "state": "running",
+      "attemptOf": {
+        "runId": "20261220T213459000Z-42-z9x8w7",
+        "ordinal": 2
+      },
+      "ownerProcess": {
+        "startedAtMs": 1797802500001,
+        "bootAtMs": 1797800000000
+      }
+    },
+    "error": "invalid-record"
+  },
+  {
+    "name": "missing receipt",
+    "id": "20261220T213500000Z-42-a1b2c3",
+    "error": "missing"
+  },
+  {
+    "name": "cancellation before opening",
+    "id": "20261220T213500000Z-42-a1b2c3",
+    "record": {
+      "version": 1,
+      "id": "20261220T213500000Z-42-a1b2c3",
+      "command": "repo tools exec cargo",
+      "pid": 42,
+      "startedAtMs": 1797802500000,
+      "state": "running"
+    },
+    "cancelled": true,
+    "error": "cancelled"
+  }
+]

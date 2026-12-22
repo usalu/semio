@@ -14,7 +14,7 @@ pub const COMPONENT_GRAMMAR_SEMIO: &str = include_str!("📖️.grammar.semio");
 pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.grammar.semio");
 //#endregion 📖️SemioGrammar
 
-use crate::schema::snapshot::{Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcPinnedCell2d, WfcSolver2d, WfcTileSymmetry2d, WfcTile2d, WfcTileMedia2d, WFC_GRID2D_DOCUMENT_SCHEMA};
+use crate::schema::snapshot::{Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcCellAssignment2d, WfcDirection2d, WfcPinnedCell2d, WfcRestrictedCell2d, WfcSolver2d, WfcTileSymmetry2d, WfcTile2d, WfcTileMedia2d, WFC_GRID2D_DOCUMENT_SCHEMA};
 #[path = "🛬️native/🦀️.rs"]
 pub(crate)mod controlled_native;
 pub(crate) use controlled_native::{decode_sqlite_snapshot_native,encode_sqlite_snapshot_native};
@@ -80,6 +80,37 @@ pub struct WfcCell2dDsl {
     pub y: u32,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_dsl_record_derive::DslRecord)]
+pub struct WfcRestrictedCell2dDsl {
+    pub x: u32,
+    pub y: u32,
+    pub tile_ids: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_dsl_record_derive::DslRecord)]
+pub struct WfcCellAssignment2dDsl {
+    pub x: u32,
+    pub y: u32,
+    pub pinned: Option<String>,
+    pub allowed: Vec<String>,
+}
+
+pub fn restricted_to_dsl(cell: &WfcRestrictedCell2d) -> WfcRestrictedCell2dDsl {
+    WfcRestrictedCell2dDsl { x: cell.x, y: cell.y, tile_ids: cell.tile_ids.clone() }
+}
+
+pub fn restricted_from_dsl(cell: WfcRestrictedCell2dDsl) -> WfcRestrictedCell2d {
+    WfcRestrictedCell2d { x: cell.x, y: cell.y, tile_ids: cell.tile_ids }
+}
+
+pub fn assignment_to_dsl(cell: &WfcCellAssignment2d) -> WfcCellAssignment2dDsl {
+    WfcCellAssignment2dDsl { x: cell.x, y: cell.y, pinned: cell.pinned.clone(), allowed: cell.allowed.clone() }
+}
+
+pub fn assignment_from_dsl(cell: WfcCellAssignment2dDsl) -> WfcCellAssignment2d {
+    WfcCellAssignment2d { x: cell.x, y: cell.y, pinned: cell.pinned, allowed: cell.allowed }
+}
+
 /// 🎨️ `media` is the one field that cannot be a derive: see this file's own docstring. Media that
 /// refuses to project is `Null`, never a silent drop.
 pub fn tile_to_dsl(tile: &WfcTile2d) -> WfcTile2dDsl {
@@ -138,6 +169,8 @@ pub(crate) struct Grid2dSnapshotDsl {
     #[dsl(table)]
     masked: Vec<WfcCell2dDsl>,
     solver: WfcSolver2d,
+    #[dsl(table)]
+    restricted: Vec<WfcRestrictedCell2dDsl>,
 }
 
 impl Default for Grid2dSnapshotDsl {
@@ -156,6 +189,7 @@ impl Default for Grid2dSnapshotDsl {
             pinned: Vec::new(),
             masked: Vec::new(),
             solver: WfcSolver2d::default(),
+            restricted: Vec::new(),
         }
     }
 }
@@ -202,6 +236,7 @@ pub(crate) fn grid2d_document_to_dsl(document: &Grid2dSnapshot) -> Grid2dSnapsho
         pinned: document.pinned.iter().map(pinned_to_dsl).collect(),
         masked: document.masked.iter().map(cell_to_dsl).collect(),
         solver: document.solver,
+        restricted: document.restricted.iter().map(restricted_to_dsl).collect(),
     }
 }
 
@@ -223,6 +258,7 @@ pub(crate) fn grid2d_document_from_dsl(parsed: Grid2dSnapshotDsl) -> Result<Grid
         rules: parsed.rules.into_iter().map(rule_from_dsl).collect::<Result<Vec<_>, _>>()?,
         pinned: parsed.pinned.into_iter().map(pinned_from_dsl).collect(),
         masked: parsed.masked.iter().map(cell_from_dsl).collect(),
+        restricted: parsed.restricted.into_iter().map(restricted_from_dsl).collect(),
     })
 }
 

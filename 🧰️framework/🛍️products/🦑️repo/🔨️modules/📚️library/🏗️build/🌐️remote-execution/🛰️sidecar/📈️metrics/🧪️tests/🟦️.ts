@@ -111,7 +111,7 @@ test("a fleet-scope service starts its collector, the first sample is written an
 test("the agent starts the readiness child, which hosts the metrics collector, on every machine including the group server (which publishes its origin rings and the cache counters of its ledger)",()=>{
  const source=readFileSync(join(import.meta.dir,"..","..","👷️agent","🟦️.ts"),"utf8"),line=source.split("\n").find(row=>/^\s*const ready=/u.test(row));
  expect(line,"the agent has a ready child").toBeDefined();
- expect(line).toMatch(/superviseGraphChildV1\(context,[^;]*"ready"\);\s*$/u);
+ expect(line).toMatch(/superviseGraphChildV1\(context,[^;]*"ready",\{roles\}\);\s*$/u);
  expect(line,"no group-server exclusion").not.toContain("-server");
  expect(source).toContain("ready?.stop()");
 });

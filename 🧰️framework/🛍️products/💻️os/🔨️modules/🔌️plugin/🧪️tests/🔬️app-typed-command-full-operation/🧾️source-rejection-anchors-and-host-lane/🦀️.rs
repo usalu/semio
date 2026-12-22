@@ -358,7 +358,7 @@
         let arm = failure.find("Err(fault)=>{").expect("the failed start has its own arm");
         let arm = &failure[arm..failure[arm..].find("}
 ").map_or(failure.len(), |end| arm + end)];
-        for required in ["request_gesture_cancellation(operation_id)", "*pending.fault=Some(fault.into())", "pending.closing=true", "lease.cancel()", "insert_admitted(operation_id,pending)"] {
+        for required in ["request_gesture_cancellation(operation_id)", "*pending.fault=Some(fault.into());pending.quote_refusal();pending.closing=true", "lease.cancel()", "insert_admitted(operation_id,pending)"] {
             assert!(arm.contains(required), "the failed start must {required}: {arm}");
         }
         assert!(!arm.contains("return Err(fault.into())"), "a failed start is a typed refusal of its command, never a turn failure that re-queues it unclosed");

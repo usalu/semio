@@ -1,0 +1,53 @@
+{
+  "hostMaximumAgeMs": 1000,
+  "cases": [
+    {
+      "name": "RAM and Warden at inclusive boundary",
+      "hostAgeMs": 1000,
+      "wardenAgeMs": 30000,
+      "commitDeltaMs": 0,
+      "pressure": "warn",
+      "expected": "admit"
+    },
+    {
+      "name": "RAM expires during receipt preparation",
+      "hostAgeMs": 1000,
+      "wardenAgeMs": 0,
+      "commitDeltaMs": 1,
+      "pressure": "normal",
+      "expected": "host"
+    },
+    {
+      "name": "expired Warden leaves warned host uncovered",
+      "hostAgeMs": 0,
+      "wardenAgeMs": 30000,
+      "commitDeltaMs": 1,
+      "pressure": "warn",
+      "expected": "warden"
+    },
+    {
+      "name": "expired Warden permits calm bootstrap",
+      "hostAgeMs": 0,
+      "wardenAgeMs": 30000,
+      "commitDeltaMs": 1,
+      "pressure": "normal",
+      "expected": "admit"
+    },
+    {
+      "name": "expired RAM takes priority over expired Warden",
+      "hostAgeMs": 1000,
+      "wardenAgeMs": 30000,
+      "commitDeltaMs": 1,
+      "pressure": "warn",
+      "expected": "host"
+    },
+    {
+      "name": "wall clock rollback makes the RAM sample future",
+      "hostAgeMs": 0,
+      "wardenAgeMs": 0,
+      "commitDeltaMs": -1,
+      "pressure": "normal",
+      "expected": "host"
+    }
+  ]
+}

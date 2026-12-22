@@ -54,7 +54,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
 pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     semio_plugin::ArtifactDeclaration::builder(definition()?)
         .schema(crate::lowpoly_artifact_schema_descriptor())
-        .inferences([semio_s_artifact_lowpoly_lowpoly_inferences::lowpoly_artifact_inference_descriptor()])
+        .snapshot_inference::<semio_s_artifact_lowpoly_lowpoly_inferences::LowpolyInference, _>(semio_s_artifact_lowpoly_lowpoly_inferences::lowpoly_artifact_inference_descriptor())
         .composers(semio_s_artifact_lowpoly_lowpoly_io::io_registry::entries())
         .languages(pilot_languages())
         .document_codec::<semio_plugin::EditorApp<semio_s_artifact_lowpoly_lowpoly_editor::LowpolyPlayApp>>()

@@ -98,6 +98,7 @@ pub async fn test_state_with_directory(dir: std::path::PathBuf, directory: Sqlit
         },
         extensions_root: dir.join("extension-modules"),
         merge_policy: protocol::MergePolicy::default(),
+        actor_key: Arc::new(semio_hub_ledgers::access_grants::HubActorKey([0x5a; 32])),
         checkpoint_policy: Arc::default(),
     }
 }
@@ -177,6 +178,7 @@ pub async fn lag_test_state(directory_capacity: usize, fanout_capacity: usize) -
         },
         extensions_root: dir.join("extension-modules"),
         merge_policy: protocol::MergePolicy::default(),
+        actor_key: Arc::new(semio_hub_ledgers::access_grants::HubActorKey([0x5a; 32])),
         checkpoint_policy: Arc::default(),
     }
 }

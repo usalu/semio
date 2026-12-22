@@ -30,8 +30,10 @@ export function measureOpenPanelWidthsV1(root: ParentNode): Partial<Record<Ancho
 
 type PanelsState = Readonly<Record<Anchor, { readonly visible: boolean; readonly size: number }>>;
 
-/** ⚡️ Wraps the shell dispatch so a `SET_PANEL_VISIBLE` that opens a panel first emits the closes of the overlapping sibling panels, and tracks the open order Escape reads. */
-export function useExclusivePanelDispatchV1(dispatch: Dispatch<ShellAction>, panels: PanelsState, root: () => HTMLElement | null): Dispatch<ShellAction> {
+/** ⚡️ Wraps the shell dispatch so a `SET_PANEL_VISIBLE` that opens a panel first emits the closes of the overlapping sibling panels, and tracks the open order Escape reads. While `selectionPending` answers true Escape belongs to `clearSelection` (a docked panel is not a dismissable layer, so it never takes the key from a selection). */
+export function useExclusivePanelDispatchV1(dispatch: Dispatch<ShellAction>, panels: PanelsState, root: () => HTMLElement | null, selectionPending: () => boolean = () => false): Dispatch<ShellAction> {
+  const selectionPendingRef = useRef(selectionPending);
+  selectionPendingRef.current = selectionPending;
   const panelsRef = useRef(panels);
   panelsRef.current = panels;
   const rootRef = useRef(root);
@@ -86,7 +88,7 @@ export function useExclusivePanelDispatchV1(dispatch: Dispatch<ShellAction>, pan
   }, [panels]);
   useEffect(() => registerEscapeSurfaceV1(ESCAPE_RANK_PANEL_V1, (event) => {
     const shell = rootRef.current();
-    if (!shell || event.defaultPrevented) return false;
+    if (!shell || event.defaultPrevented || selectionPendingRef.current()) return false;
     if (!(event.target instanceof Node && shell.contains(event.target)) && activeShellRoot() !== shell) return false;
     const target = appPanelEscapeTargetV1(openOrderRef.current, (anchor) => panelsRef.current[anchor].visible);
     if (target === null) return false;

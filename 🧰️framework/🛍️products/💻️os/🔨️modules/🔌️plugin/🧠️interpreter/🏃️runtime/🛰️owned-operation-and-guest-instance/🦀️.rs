@@ -123,6 +123,8 @@ pub struct OwnedGuestInstance {
 impl Drop for OwnedGuestInstance{fn drop(&mut self){assert!(std::thread::panicking()||(self.original_core.is_none()&&self.original_source.is_none()&&self.original_unit.is_none()),"Owned original instance reached Drop before its paid Core and source close")}}
 
 impl OwnedGuestInstance {
+    /// 🔐️ Transfers an authenticated query lease into its same-Source guest host.
+    pub fn admit_original_query_lease_step(&mut self,lease:&mut Option<Box<dyn OriginalHostLease>>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{self.original_host.as_mut().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"original query lease requires the owned guest host"))?.admit_query_lease(lease,cx)}
     pub fn original_core_mut(&mut self)->Result<(&Arc<semio_plugin_interpreter::CoreModule>,&mut semio_plugin_interpreter_instance::CoreInstanceOpening),semio_framework_value::ValueError>{let core=self.original_core.as_mut().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"Owned call requires its genuine paid original Core holder"))?;Ok((self.artifact.original_actor_module(),core))}
     /// 👁️ Borrows already funded original Core memory without copying or reopening its owner.
     pub fn original_memory(&self,index:u32)->Option<&[u8]>{self.original_core.as_ref()?.resources()?.memory(index)}

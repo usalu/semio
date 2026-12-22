@@ -60,3 +60,21 @@ Source caps for the crate:
 
 ## Risk
 Stale reverts keep landing from the replica. `🔎️original-body/🦀️.rs`, the Layout schema and snapshot files, and the editor-commands root and manifest may be overwritten again. If `semio-s-artifact-layout-original-body` regresses, compare against `.cache/f/lost/1797297192768-000000-g1-server`.
+
+
+## Recovered authenticated owner sources (2026-12-21)
+
+The shared store journal records g1-m17 segment `000000000044.jsonl` with three exact put blobs, all retrieved with `repo replica conflicts --show` and independently SHA-256 checked. The later stale reassertions explicitly name each complete hash as their base.
+
+- Original body: `edd8074f07d3566a0749cfbc6bb634b992d352ebacdf156072aa8b46f5d3a763`, 82,418 bytes; includes replay, actor, hydration transfer, pair drive and query factory.
+- Snapshot schema: `b085e41c2902369b83afe4ec1bb663c4791d950df2bad5991a8db9527f0c80d6`, 11,357 bytes; includes `DslOwnedReceiving` and the receiving module mount.
+- Drawing source: `a1c6f9f1a255d587793d70cb624e184cc907379798865a9caba7bf00d0603d50`, 6,725 bytes; includes `ChildRefFields` and `PostApplyEdgeRef`.
+
+The retained original body cuts and authenticated peers g1-m02/m13/m15/m16/m21/m22/server instead contain the stale 10,801-byte `8e98ba23…` body. No newer owner for these paths appeared in the surviving journal segments.
+
+- Schema root: `de068e145c85e4a60fcf4def76eacaf90fe0fc9db86a742ccae51d9aa09affa5`, 48,191 bytes; derives `DslOwnedReceiving` on nested Page, Spread, ImageLink, TextStory and style records. The stale reassertions name this hash as base. An older g1-server pre-revert blob `ed6cb3e8b54a7ad3d64844ebd9f12ac03e3341e784ec3a484b8f02c00b586338` lacks these derives and is not the restored owner.
+
+
+## Standalone Cargo lock resolution (2026-12-21)
+
+The standalone Layout `Cargo.lock` needed the existing `semio-framework-replication-retained → semio-framework-value-native-decoding-loan` manifest edge. The decoding-loan package was already in the lock. A package-by-package comparison with the pre-edit lock confirmed this was the only change: no package versions or other dependency rows changed. Managed network-enabled locked metadata seeded the already-locked registry inputs, and the subsequent `repo cargo ... metadata --locked --offline --format-version 1` passed as run `20261221T002829335Z-14620-s73ecb`. This verifies resolution, not compilation of the restored owner.

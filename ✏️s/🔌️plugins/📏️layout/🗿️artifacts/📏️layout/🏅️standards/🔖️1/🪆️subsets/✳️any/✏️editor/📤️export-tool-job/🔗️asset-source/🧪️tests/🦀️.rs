@@ -305,3 +305,21 @@ fn original_asset_member_accepts_segmented_bytes_and_refuses_a_short_range() {
         caller.retire(grant);
     }
 }
+
+#[test]
+fn paged_asset_steps_copy_original_bytes_without_flattening() {
+    let expected: Vec<u8> = (0..10000).map(|i| (i % 251) as u8).collect();
+    let mut pages = semio_framework_value::paged::PagedBytes::<16384>::try_from_slice(&expected).unwrap();
+    assert!(pages.asset_read_depth(0).unwrap() > 1);
+    let mut position = PackageAssetPosition::default();
+    let mut actual = Vec::new();
+    while actual.len() < expected.len() {
+        let mut output = [0u8; 257];
+        let count = pages.copy_asset_step(actual.len(), &mut output, &mut position).unwrap().unwrap();
+        assert!(count > 0 && count <= output.len());
+        actual.extend_from_slice(&output[..count]);
+    }
+    assert_eq!(actual, expected);
+    assert!(pages.copy_asset_step(expected.len(), &mut [0u8; 1], &mut position).is_err());
+    while !pages.cold_retire_page(usize::MAX).unwrap().terminal {}
+}

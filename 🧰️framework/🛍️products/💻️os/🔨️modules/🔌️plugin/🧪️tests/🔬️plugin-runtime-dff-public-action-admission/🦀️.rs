@@ -127,6 +127,10 @@ mod dff_public_action_admission_tests {
         let runtime=PluginRuntime::<semio_plugin_reactor_app::NoPluginApp>::new(semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy()).expect("explicit original mounted owner policy");
         let refusal=match runtime_instance_cell(&runtime,1){Err(refusal)=>refusal,Ok(_)=>panic!("absent original instance must refuse")};
         assert!(refusal.message.contains("unknown instance"));
+        let mut entered = false;
+        let borrowed = semio_plugin_runtime_ops::ops_wire_limits::with_runtime_instance_cell(&runtime, 1, |_| { entered = true; }).expect_err("absent original instance must refuse");
+        assert_eq!(borrowed.message, refusal.message);
+        assert!(!entered);
     }
 
     #[test]

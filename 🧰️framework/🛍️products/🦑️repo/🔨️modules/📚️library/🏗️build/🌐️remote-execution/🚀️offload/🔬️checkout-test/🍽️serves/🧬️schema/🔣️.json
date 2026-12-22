@@ -1,0 +1,238 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/products/repo/build/remote-execution/offload/checkout-test/serves.json",
+ "title": "Checkout Worker Serves",
+ "description": "EN: Whether a fleet worker can serve a job at its current tree right now, the one verdict that its checkout `begin`, its load report to the scheduler, its readiness record and `repo fleet why-not-ready` share. A worker serves when its sealed implementation for the current cut is promoted (`sealed`), or when the last complete state of its sealed implementation still serves because the own sources of its commands are unaffected by the new cut (`previous`: it runs with that state and says so). Otherwise it serves nothing and says why: the setup is not ready (`not-ready`), the new implementation is being promoted (`promoting`) or its promotion failed (`promotion-failed`, with the tail of the failure). A worker that does not serve still serves the operations that bring it back (`recovery`): those whose capability the remote-operation policy lists in `recovery.capabilities` (`tools setup`, `tools verify`, `doctor`), so it never locks itself out. DE: Ob ein Flotten-Worker jetzt eine Arbeit an seinem aktuellen Baum bedienen kann, das eine Urteil, das sein Checkout-`begin`, sein Lastbericht an den Scheduler, sein Bereitschaftsdatensatz und `repo fleet why-not-ready` teilen. Ein Worker bedient, wenn seine versiegelte Implementierung für den aktuellen Schnitt befördert ist (`sealed`), oder wenn der letzte vollständige Zustand seiner versiegelten Implementierung noch bedient, weil die eigenen Quellen seiner Befehle vom neuen Schnitt nicht berührt sind (`previous`: er läuft mit diesem Zustand und sagt es). Sonst bedient er nichts und sagt warum: die Einrichtung ist nicht bereit (`not-ready`), die neue Implementierung wird befördert (`promoting`) oder ihre Beförderung ist gescheitert (`promotion-failed`, mit dem Ende des Fehlers). Ein Worker, der nicht bedient, bedient weiter die Operationen, die ihn zurückbringen (`recovery`): jene, deren Fähigkeit die Remote-Operation-Richtlinie in `recovery.capabilities` führt (`tools setup`, `tools verify`, `doctor`), damit er sich nie selbst aussperrt.",
+ "definitions": {
+  "Policy": {
+   "description": "EN: `maximumDetailCharacters` bounds the detail of a verdict (its last characters are kept, where the cause stands); `promotionRetryMilliseconds` is how long a worker whose promotion failed waits before it promotes the same cut again on its own (no job reaches it meanwhile, so nothing else would). DE: `maximumDetailCharacters` begrenzt das Detail eines Urteils (seine letzten Zeichen bleiben, dort steht die Ursache); `promotionRetryMilliseconds` ist, wie lange ein Worker, dessen Beförderung scheiterte, wartet, bevor er denselben Schnitt von sich aus erneut befördert (inzwischen erreicht ihn keine Arbeit, also täte es sonst nichts).",
+   "const": {
+    "maximumDetailCharacters": 300,
+    "promotionRetryMilliseconds": 60000
+   }
+  },
+  "Reason": {
+   "enum": [
+    "sealed",
+    "previous",
+    "not-ready",
+    "promoting",
+    "promotion-failed",
+    "recovery"
+   ]
+  },
+  "Implementation": {
+   "description": "EN: The sealed implementation of this worker for its current cut: promoted, being promoted since `sinceMs`, or failed at `atMs` with `detail`. DE: Die versiegelte Implementierung dieses Workers für seinen aktuellen Schnitt: befördert, seit `sinceMs` in Beförderung oder bei `atMs` mit `detail` gescheitert.",
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "state"
+     ],
+     "properties": {
+      "state": {
+       "const": "sealed"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "state",
+      "sinceMs"
+     ],
+     "properties": {
+      "state": {
+       "const": "promoting"
+      },
+      "sinceMs": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "state",
+      "atMs",
+      "detail"
+     ],
+     "properties": {
+      "state": {
+       "const": "failed"
+      },
+      "atMs": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "detail": {
+       "type": "string"
+      }
+     }
+    }
+   ]
+  },
+  "Previous": {
+   "description": "EN: The last complete state of the sealed implementation (its digest) and whether it serves the new cut: the own sources of the commands of this worker are unaffected (`ownSourcesUnaffectedV1` of `🏛️sealed/🌳️state`). `null` when the worker has no complete state to offer. DE: Der letzte vollständige Zustand der versiegelten Implementierung (sein Digest) und ob er den neuen Schnitt bedient: die eigenen Quellen der Befehle dieses Workers sind unberührt (`ownSourcesUnaffectedV1` von `🏛️sealed/🌳️state`). `null`, wenn der Worker keinen vollständigen Zustand anzubieten hat.",
+   "oneOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "state",
+      "serves"
+     ],
+     "properties": {
+      "state": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{64}$"
+      },
+      "serves": {
+       "type": "boolean"
+      }
+     }
+    }
+   ]
+  },
+  "Readiness": {
+   "description": "EN: The facts of the readiness record this verdict is judged with: whether the setup is ready and the detail of the record; `null` when the caller judges readiness on its own (the checkout `begin` does, per request). DE: Die Fakten des Bereitschaftsdatensatzes, mit denen dieses Urteil gefällt wird: ob die Einrichtung bereit ist und das Detail des Datensatzes; `null`, wenn der Aufrufer die Bereitschaft selbst beurteilt (das Checkout-`begin` tut es je Anfrage).",
+   "oneOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "ready",
+      "detail"
+     ],
+     "properties": {
+      "ready": {
+       "type": "boolean"
+      },
+      "detail": {
+       "type": "string"
+      }
+     }
+    }
+   ]
+  },
+  "Input": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "implementation",
+    "previous",
+    "readiness",
+    "nowMs",
+    "job"
+   ],
+   "properties": {
+    "implementation": {
+     "$ref": "#/definitions/Implementation"
+    },
+    "previous": {
+     "$ref": "#/definitions/Previous"
+    },
+    "readiness": {
+     "$ref": "#/definitions/Readiness"
+    },
+    "nowMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "job": {
+     "$ref": "#/definitions/Job"
+    }
+   }
+  },
+  "Verdict": {
+   "description": "EN: Whether the worker serves, the reason, its machine detail (the state digest for `previous`, the seconds of promotion for `promoting`, the bounded cause for `promotion-failed` and `not-ready`, the reason it otherwise does not serve for `recovery`, else empty) and the sentence in English and German. DE: Ob der Worker bedient, der Grund, sein maschinelles Detail (der Zustandsdigest bei `previous`, die Sekunden der Beförderung bei `promoting`, die begrenzte Ursache bei `promotion-failed` und `not-ready`, der Grund, aus dem er sonst nicht bedient, bei `recovery`, sonst leer) und der Satz auf Englisch und Deutsch.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "serves",
+    "reason",
+    "detail",
+    "en",
+    "de"
+   ],
+   "properties": {
+    "serves": {
+     "type": "boolean"
+    },
+    "reason": {
+     "$ref": "#/definitions/Reason"
+    },
+    "detail": {
+     "type": "string"
+    },
+    "en": {
+     "type": "string",
+     "minLength": 1
+    },
+    "de": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "Texts": {
+   "description": "EN: The sentence of every reason: `{state}` is the first 12 characters of the state digest, `{seconds}` the whole seconds of promotion, `{detail}` the bounded detail and `{operation}` the recovery operation, `{cause}` the bounded failure a `previous` verdict serves despite; a ` ({name})` whose value is empty disappears. DE: Der Satz jedes Grundes: `{state}` sind die ersten 12 Zeichen des Zustandsdigests, `{seconds}` die ganzen Sekunden der Beförderung, `{detail}` das begrenzte Detail und `{operation}` die Erholungsoperation, `{cause}` der begrenzte Fehler, trotz dem ein `previous`-Urteil bedient; ein ` ({name})` mit leerem Wert entfällt.",
+   "const": {
+    "en": {
+     "sealed": "serves: its sealed implementation is the one of its replica",
+     "previous": "ready, serving the previous implementation (state {state}) while the new one is promoted: the own sources of its commands are unchanged ({cause})",
+     "not-ready": "not serving: the setup of this worker is not ready ({detail})",
+     "promoting": "not serving until promoted: the new implementation has been promoting for {seconds} s",
+     "promotion-failed": "not serving until promoted: the promotion of the new implementation failed ({detail})",
+     "recovery": "serves {operation} only: it repairs this worker, which serves nothing else until it is promoted ({detail})"
+    },
+    "de": {
+     "sealed": "bedient: seine versiegelte Implementierung ist die seines Replikats",
+     "previous": "bereit, bedient mit der vorigen Implementierung (Zustand {state}), während die neue befördert wird: die eigenen Quellen seiner Befehle sind unverändert ({cause})",
+     "not-ready": "bedient nicht: die Einrichtung dieses Workers ist nicht bereit ({detail})",
+     "promoting": "bedient nicht bis zur Beförderung: die neue Implementierung wird seit {seconds} s befördert",
+     "promotion-failed": "bedient nicht bis zur Beförderung: die Beförderung der neuen Implementierung ist gescheitert ({detail})",
+     "recovery": "bedient nur {operation}: es repariert diesen Worker, der bis zur Beförderung nichts anderes bedient ({detail})"
+    }
+   }
+  },
+  "Job": {
+   "description": "EN: The job the verdict is asked for: the catalogue operation and its remote capability (`null` for a checkout test file, which is no operation); `null` for the worker as a whole (the placement property and the load report). DE: Die Arbeit, für die das Urteil gefragt wird: die Katalogoperation und ihre Remote-Fähigkeit (`null` für eine Checkout-Testdatei, die keine Operation ist); `null` für den Worker als Ganzes (die Platzierungseigenschaft und der Lastbericht).",
+   "oneOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "operation",
+      "capability"
+     ],
+     "properties": {
+      "operation": {
+       "type": "string",
+       "minLength": 1
+      },
+      "capability": {
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     }
+    }
+   ]
+  }
+ }
+}

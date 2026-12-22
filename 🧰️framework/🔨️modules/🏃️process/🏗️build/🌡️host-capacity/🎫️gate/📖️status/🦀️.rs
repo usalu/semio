@@ -230,7 +230,7 @@ fn read_in(directory:&Path,policy:&Value,env:&dyn Fn(&str)->Option<String>,now:&
     let at=now();
     let known=!prior.is_null()&&text(&prior,"declared")==declaration;
     let fresh=known&&at.checked_sub(integer(&prior["host"],"atMs")).is_some_and(|age|age<=integer(&policy["wait"],"sampleMaximumAgeMilliseconds"));
-    let host=if fresh{prior["host"].take()}else if let Some(sample)=sampling::sample(policy,&prior,total,cores,now,query,cancelled){
+    let host=if fresh{prior["host"].take()}else if let Some(sample)=sampling::sample(policy,sampling::SwapBaseline::from_record(&prior),total,cores,now,query,cancelled){
         let host=sample.host;
         if !shape(&SCHEMA,"Host",&host){return None;}
         host

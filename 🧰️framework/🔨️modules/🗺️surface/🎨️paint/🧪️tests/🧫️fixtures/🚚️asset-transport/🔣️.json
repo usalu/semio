@@ -1,0 +1,17 @@
+{
+  "images": {
+    "red": { "width": 3, "height": 2, "rgba": [220, 30, 40, 255] },
+    "green": { "width": 4, "height": 4, "rgba": [20, 200, 60, 255] },
+    "blue": { "width": 3, "height": 2, "rgba": [10, 40, 230, 128] }
+  },
+  "steps": [
+    { "name": "open", "assets": { "base": "red", "overlay": "green" }, "encodes": 2, "uploads": ["base", "overlay"], "shares": [], "releases": [] },
+    { "name": "edit that leaves every image", "assets": { "base": "red", "overlay": "green" }, "encodes": 0, "uploads": [], "shares": [], "releases": [] },
+    { "name": "paint the base", "assets": { "base": "blue", "overlay": "green" }, "encodes": 1, "uploads": ["base"], "shares": [], "releases": [] },
+    { "name": "undo the paint", "assets": { "base": "red", "overlay": "green" }, "encodes": 0, "uploads": ["base"], "shares": [], "releases": [] },
+    { "name": "duplicate the base", "assets": { "base": "red", "copy": "red", "overlay": "green" }, "encodes": 0, "uploads": [], "shares": [["base", "copy"]], "releases": [] },
+    { "name": "delete the overlay", "assets": { "base": "red", "copy": "red" }, "encodes": 0, "uploads": [], "shares": [], "releases": ["overlay"] },
+    { "name": "undo the delete", "assets": { "base": "red", "copy": "red", "overlay": "green" }, "encodes": 0, "uploads": ["overlay"], "shares": [], "releases": [] },
+    { "name": "add two layers of one new image", "assets": { "base": "red", "copy": "red", "overlay": "green", "twin": "blue", "twin-copy": "blue" }, "encodes": 0, "uploads": ["twin"], "shares": [["twin", "twin-copy"]], "releases": [] }
+  ]
+}

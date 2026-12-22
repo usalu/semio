@@ -2,6 +2,7 @@
 # 🧬️ Raster diff schema — sparse field delta over the artifact.
 # import RasterArtifact from "../🔗️.graphql"
 # import RasterLayerNode from "../🔗️.graphql"
+# import RasterBlendMode from "../🔗️.graphql"
 
 type RasterDiff {
   artifact: RasterArtifact @state(class: ARTIFACT)
@@ -88,7 +89,7 @@ type RasterLayerPatch {
   locked: Boolean
   visible: Boolean
   opacity: Float
-  blendMode: String
+  blendMode: RasterBlendMode
   transformX: Float
   transformY: Float
   width: Int

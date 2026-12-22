@@ -43,7 +43,7 @@ test("Three.js matches the analytic solid fixture areas and volumes", () => {
   expect(solidIntegrals(new BoxGeometry(width, depth, height)).volume).toBeCloseTo(fixture.volume, 12);
 
   for (const sample of fixture.curved) {
-    const values = sample.values as Record<string, number>;
+    const values = Object.fromEntries(Object.entries(sample.values)) as Record<string, number>;
     const segments = 384;
     const shapes: Record<string, () => BufferGeometry> = {
       "brep.prim3d.sphere": () => new SphereGeometry(values.radius, segments, segments / 2),

@@ -53,6 +53,13 @@ impl protocol::InferenceSpec<SequenceSnapshot> for SequenceInference {
     fn fields() -> &'static [protocol::InferenceFieldSpec] {
         &[protocol::InferenceFieldSpec { id: "s.sequence.sequence.inference.topology", reads: &["content"] }]
     }
+    fn infer_composed(snapshot: &SequenceSnapshot, children: &dyn protocol::InferenceChildren, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        let content: semio_s_artifact_stdio_semio_flow::schema::snapshot::SemioFlowSnapshot = protocol::inference_child(children, "content", &snapshot.content.child_id)?;
+        checkpoint()?;
+        let (steps, edges) = semio_s_artifact_sequence_sequence_schema::working_from_sequence_content_snapshot(&content);
+        let scene = neural_engine::ColdOwner::new(crate::SequenceWorkingScene { steps, edges });
+        Ok(Self { topology: super::topology::compute_scene_topology(&scene.steps, &scene.edges) })
+    }
 }
 //#endregion 🔖️Inference
 

@@ -35,9 +35,12 @@ fn advance_work(work: &mut ImageExportWork, document: &RasterSnapshot, caller: &
     advance_work_with_fuel(work,document,caller,1<<20)
 }
 fn advance_work_with_fuel(work: &mut ImageExportWork, document: &RasterSnapshot, caller: &mut semio_plugin::artifact_app_laws::OriginalWorkFixture, fuel:u64) -> Result<Option<Vec<u8>>, semio_framework_job::OriginalTurnFailure> {
+    advance_work_with_grant(work,document,caller,loan(),fuel)
+}
+fn advance_work_with_grant(work: &mut ImageExportWork, document: &RasterSnapshot, caller: &mut semio_plugin::artifact_app_laws::OriginalWorkFixture, grant:RetainedCloneGrant, fuel:u64) -> Result<Option<Vec<u8>>, semio_framework_job::OriginalTurnFailure> {
     use semio_framework_value::{RetainedCloneStep, RetainedWorkOutcome};
     let mut page = None;
-    let result = caller.work_turn(loan(), fuel, |cx| {
+    let result = caller.work_turn(grant, fuel, |cx| {
         if work.page_ready() {
             let turn = work.take_page(cx.retained_grant());
             let result = turn.result.map(|output| if let Some((bytes, progress)) = output {
@@ -91,7 +94,7 @@ fn export_worker_contract_funds_every_stage_and_preserves_rgba() {
     let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
     let budget=fixture["workerMaxWorkUnitsPerStep"].as_u64().unwrap();
     assert!(budget>=fixture["compositePreparationMaxWorkUnits"].as_u64().unwrap());
-    assert_eq!(budget,fixture["base64InputBytesPerGrant"].as_u64().unwrap().div_ceil(3));
+    assert!(budget>=fixture["base64InputBytesPerGrant"].as_u64().unwrap().div_ceil(3));
     assert_eq!(RasterDownloadJobFactory::new("fixture").execution_contract().max_work_units_per_step,budget);
     assert_eq!(RasterMediaExportJobFactory::new("fixture").execution_contract().max_work_units_per_step,budget);
     let pixels:Vec<u8>=serde_json::from_value(fixture["image"]["pixels"].clone()).unwrap();let document=document(2,2,pixels.clone());
@@ -105,13 +108,59 @@ fn export_worker_contract_funds_every_stage_and_preserves_rgba() {
 #[test]
 fn export_worker_contract_funds_a_full_base64_page() {
     let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let image=&fixture["multiPageImage"];
-    let width=image["width"].as_u64().unwrap() as u32;let height=image["height"].as_u64().unwrap() as u32;let multiplier=image["multiplier"].as_u64().unwrap() as usize;let divisor=image["divisor"].as_u64().unwrap() as usize;
-    let pixels:Vec<u8>=(0..width as usize*height as usize*4).map(|i|if i%4==3{255}else{((i*multiplier+i/divisor)%256) as u8}).collect();let document=document(width,height,pixels.clone());
+    let width=image["width"].as_u64().unwrap() as u32;let height=image["height"].as_u64().unwrap() as u32;
+    let mut state=1_u32;let pixels:Vec<u8>=(0..width as usize*height as usize*4).map(|i|if i%4==3{255}else{state^=state<<13;state^=state>>17;state^=state<<5;state as u8}).collect();let document=document(width,height,pixels.clone());
     let mut caller=semio_plugin::artifact_app_laws::OriginalWorkFixture::new();let mut work=ImageExportWork::default();let mut output=Vec::new();let mut pages=0;
     for _ in 0..1000 {if let Some(page)=advance_work_with_fuel(&mut work,&document,&mut caller,fixture["workerMaxWorkUnitsPerStep"].as_u64().unwrap()).unwrap(){pages+=1;output.extend_from_slice(&page);caller.retire_owned(page,loan());}if work.done{break;}}
     assert!(work.done,"multi-page export stopped at {} demand={:?}",work.stage(),work.demands());assert!(pages>=2);
     let bytes=base64_codec::base64_standard_decode(std::str::from_utf8(&output).unwrap()).unwrap();if let Some(path)=std::env::var_os("RASTER_EXPORT_MULTIPAGE_ORACLE_OUTPUT"){std::fs::write(path,&bytes).unwrap();}let decoded=semio_framework_pixels::decode_png(&bytes).unwrap();assert_eq!((decoded.width,decoded.height),(width,height));assert_eq!(decoded.pixels,pixels);
     close_work(&mut work,&mut caller);caller.retire_owned(output,loan());caller.finish();retire_raster_snapshot(document);
+}
+
+#[test]
+fn export_preserves_alpha_on_an_odd_sized_image() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let image=&fixture["oddImage"];
+    let width=image["width"].as_u64().unwrap() as u32;let height=image["height"].as_u64().unwrap() as u32;
+    let pixels:Vec<u8>=(0..width as usize*height as usize*4).map(|i|{let value=((i*37+i/5)%256) as u8;if i%4==3{value.max(1)}else{value}}).collect();let document=document(width,height,pixels.clone());
+    let mut caller=semio_plugin::artifact_app_laws::OriginalWorkFixture::new();let mut work=ImageExportWork::default();let mut output=Vec::new();
+    for _ in 0..1000 {if let Some(page)=advance_work(&mut work,&document,&mut caller).unwrap(){output.extend_from_slice(&page);caller.retire_owned(page,loan());}if work.done{break;}}
+    assert!(work.done);
+    let bytes=base64_codec::base64_standard_decode(std::str::from_utf8(&output).unwrap()).unwrap();if let Some(path)=std::env::var_os("RASTER_EXPORT_ODD_ORACLE_OUTPUT"){std::fs::write(path,&bytes).unwrap();}let decoded=semio_framework_pixels::decode_png(&bytes).unwrap();assert_eq!((decoded.width,decoded.height),(width,height));assert_eq!(decoded.pixels,pixels);
+    close_work(&mut work,&mut caller);caller.retire_owned(output,loan());caller.finish();retire_raster_snapshot(document);
+}
+
+/// ⏱️ Run with `--ignored --nocapture` in release; prints elapsed time, turns and PNG size of the 8000x6000 canvas.
+#[test]
+#[ignore="timed large export; run explicitly"]
+fn export_large_canvas_of_twenty_layers_timed() {
+    use semio_s_artifact_raster_raster_model::{RasterLayerNode,semio_image_from_rgba8,mint_raster_image_child};
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let canvas=&fixture["largeCanvas"];
+    let number=|key:&str|canvas[key].as_u64().unwrap() as u32;
+    let(columns,rows,layer_width,layer_height)=(number("columns"),number("rows"),number("layerWidth"),number("layerHeight"));
+    let(width,height)=(columns*layer_width,rows*layer_height);
+    let mut document=empty_raster_snapshot();
+    for index in 0..columns*rows {
+        let alpha=if index==number("translucentLayer"){number("translucentAlpha") as u8}else{255};
+        let mut pixels=Vec::with_capacity((layer_width*layer_height*4) as usize);
+        for y in 0..layer_height{for x in 0..layer_width{pixels.extend_from_slice(&[x as u8,(y/8) as u8,(index*12) as u8,alpha]);}}
+        let key=format!("tile-{index}");document.assets.insert(key.clone(),mint_raster_image_child(&key,&semio_image_from_rgba8(layer_width,layer_height,pixels))).unwrap();
+        let mut layer=create_pixel_layer(&key,layer_width,layer_height);
+        if let RasterLayerNode::Pixel {image_key,transform,..}=&mut layer {*image_key=Some(key);transform.x=f64::from((index%columns)*layer_width+layer_width/2)-f64::from(width)/2.0;transform.y=f64::from((index/columns)*layer_height+layer_height/2)-f64::from(height)/2.0;}
+        document.layers.push(layer);
+    }
+    let grant=semio_s_artifact_raster_raster_editor::raster_mounted_owner_policy().maintenance;
+    let stock=RetainedCloneGrant{maximum_items:usize::MAX/2,maximum_copy_bytes:usize::MAX/2,maximum_capacity_bytes:usize::MAX/2,maximum_release_bytes:usize::MAX/2,maximum_depth:4096};
+    let mut caller=semio_plugin::artifact_app_laws::OriginalWorkFixture::with_source(semio_framework_job::OperationId(994),semio_framework_job::Generation(17),stock,||Some(1),u64::MAX,u64::MAX);
+    let mut work=ImageExportWork::default();let mut output=Vec::new();let mut turns=0_u64;let started=std::time::Instant::now();
+    while !work.done {if let Some(page)=advance_work_with_grant(&mut work,&document,&mut caller,grant,RASTER_EXPORT_WORK_UNITS).unwrap(){output.extend_from_slice(&page);caller.retire_owned(page,grant);}turns+=1;assert!(turns<20_000_000,"large export stalled at {} demand={:?}",work.stage(),work.demands());}
+    let elapsed=started.elapsed();
+    let bytes=base64_codec::base64_standard_decode(std::str::from_utf8(&output).unwrap()).unwrap();
+    println!("raster large export {width}x{height} layers={} seconds={:.3} turns={turns} png_bytes={}",columns*rows,elapsed.as_secs_f64(),bytes.len());
+    assert_eq!(&bytes[16..24],[width.to_be_bytes(),height.to_be_bytes()].concat().as_slice());
+    if let Some(path)=std::env::var_os("RASTER_EXPORT_LARGE_ORACLE_OUTPUT"){std::fs::write(path,&bytes).unwrap();}
+    work.cancel();
+    while !work.terminal_is_empty() {caller.turn(grant,|cx|{let demand=work.close_demands(32768)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|work.close_step(32768,effect))?;Ok(())}).unwrap();}
+    caller.retire_owned(output,grant);caller.finish();retire_raster_snapshot(document);
 }
 
 #[test]

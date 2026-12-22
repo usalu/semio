@@ -37,14 +37,13 @@ pub struct InferencePortStatus {
 }
 
 //#region 🤝️Merge
-/// 🤝️ Conflict resolution strategy (audit: `MergePolicy`, persisted).
+/// 🤝️ How strict the merge gate is (the kernel's `MergePolicy` wire names, persisted).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ToValue, FromValue)]
-#[serde(rename_all = "camelCase")]
-#[value(crate = "::protocol::value", rename_all = "camelCase")]
+#[value(crate = "::protocol::value")]
 pub enum MergePolicy {
-    PreferLocal,
-    PreferRemote,
-    Manual,
+    LaissezFaire,
+    Normal,
+    Vigilant,
 }
 
 /// ⚠️ One open conflict on the roster (audit: `Conflict`).

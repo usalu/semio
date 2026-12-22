@@ -8,7 +8,7 @@ mod modules;
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
 
-use super::{ancestors, join, Read, Selection};
+use super::{ancestors, join, quoted_field, Read, Selection};
 use manifest::{contains, directory, resolve, Scope, Target};
 use modules::{Condition, Edge};
 use semio_framework_toml_syntax::{parse, Value as Toml};
@@ -27,6 +27,28 @@ static BOUNDS: LazyLock<Bounds> = LazyLock::new(|| {
     serde_json::from_value(schema["definitions"]["EvidenceBounds"]["const"].clone()).expect("Cargo evidence bounds")
 });
 
+/// 🧮️ Bounds the distinct manifest paths one plan observes.
+pub(super) fn manifest_path_limit() -> usize { BOUNDS.manifests }
+
+/// 🔭️ Retains one parsed manifest and whether its routing names are plain quoted spellings in the observed source.
+pub(crate) struct ManifestObservation {
+    pub(super) document: Rc<Toml>,
+    pub(super) package_name_quoted: bool,
+    pub(super) test_name_quoted: bool,
+    pub(super) test_path_quoted: bool,
+}
+
+impl ManifestObservation {
+    fn new(source: &str, document: Toml) -> Self {
+        let quoted = |header: &str, key: &str, value: &Toml| value.text().is_some_and(|text| quoted_field(source, header, key) == Some(text));
+        let test = document.get("test").items().first();
+        let package_name_quoted = quoted("[package]", "name", document.get("package").get("name"));
+        let test_name_quoted = test.is_some_and(|row| quoted("[[test]]", "name", row.get("name")));
+        let test_path_quoted = test.is_some_and(|row| quoted("[[test]]", "path", row.get("path")));
+        Self { document: Rc::new(document), package_name_quoted, test_name_quoted, test_path_quoted }
+    }
+}
+
 pub(crate) enum Ownership {
     Selected(Selection),
     Refused { code: &'static str, targets: String },
@@ -34,7 +56,7 @@ pub(crate) enum Ownership {
 
 #[derive(Default)]
 pub(crate) struct Evidence {
-    manifests: HashMap<String, Option<Rc<Toml>>>,
+    manifests: HashMap<String, Option<Rc<ManifestObservation>>>,
     scopes: HashMap<String, Rc<Scope>>,
     targets: HashMap<String, Rc<[Target]>>,
     sources: HashMap<String, Option<Rc<[Edge]>>>,
@@ -49,18 +71,22 @@ impl Evidence {
         Some(())
     }
 
-    fn manifest(&mut self, path: &str, read: &mut Read<'_>, cancelled: &dyn Fn() -> bool) -> Option<Option<Rc<Toml>>> {
+    pub(super) fn manifest_observation(&mut self, path: &str, read: &mut Read<'_>, cancelled: &dyn Fn() -> bool) -> Option<Option<Rc<ManifestObservation>>> {
         if let Some(value) = self.manifests.get(path) { return Some(value.clone()); }
-        if self.manifests.len() >= BOUNDS.manifests || cancelled() { return None; }
-        let document = match read(path)? {
+        if self.manifests.len() >= manifest_path_limit() || cancelled() { return None; }
+        let observation = match read(path)? {
             Some(source) => {
                 self.charge(source.len())?;
-                Some(Rc::new(parse(&source, cancelled).ok()?))
+                Some(Rc::new(ManifestObservation::new(&source, parse(&source, cancelled).ok()?)))
             }
             None => None,
         };
-        self.manifests.insert(path.to_owned(), document.clone());
-        Some(document)
+        self.manifests.insert(path.to_owned(), observation.clone());
+        Some(observation)
+    }
+
+    fn manifest(&mut self, path: &str, read: &mut Read<'_>, cancelled: &dyn Fn() -> bool) -> Option<Option<Rc<Toml>>> {
+        Some(self.manifest_observation(path, read, cancelled)?.map(|row| row.document.clone()))
     }
 
     fn source(&mut self, path: &str, read: &mut Read<'_>, cancelled: &dyn Fn() -> bool) -> Option<Option<Rc<[Edge]>>> {

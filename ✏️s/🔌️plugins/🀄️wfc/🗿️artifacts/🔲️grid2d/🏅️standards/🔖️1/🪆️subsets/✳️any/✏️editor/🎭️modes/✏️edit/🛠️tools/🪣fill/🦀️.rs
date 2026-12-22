@@ -8,7 +8,7 @@ use crate::editor::grid2d::modes::edit::windows::preview;
 use crate::schema::inferences::{Grid2dInferenceCommit};
 
 
-use crate::schema::snapshot::{Grid2dSnapshot, WfcDirection2d};
+use crate::schema::snapshot::Grid2dSnapshot;
 use semio_framework_job::{InteractiveJob, InteractiveJobCloseStep, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, Operation, RetainedCloneGrant, RetainedCloneProgress, StepContext};
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::ToolDefinition;
@@ -17,6 +17,7 @@ use semio_framework_tool_run::{
     JobKindId, ToolRunCounter, ToolRunCounterDefinition, ToolRunDefinition, ToolRunIdentity, ToolRunProgress, ToolRunRebasePolicy, ToolRunReasonDefinition, ToolRunReconfigurePolicy, ToolRunSettingsReads,
     ToolRunStageDefinition, ToolRunState, ToolRunStepArg, ToolRunStepKind, ToolRunTickWriter, ToolRunTraceKind, ToolRunVerdict, TOOL_RUN_ARG_TOOL_ID, TOOL_RUN_ARG_WINDOW_ID, TOOL_RUN_START_ACTION_ID,
 };
+use semio_s_artifact_wfc_grid2d_inferences::host::inferences::problem;
 use semio_s_plugin_wfc_engine as wfc;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet, VecDeque};
@@ -430,15 +431,6 @@ impl Grid2dFillRunJob {
         operation
     }
 
-    fn relation_slot(direction: WfcDirection2d) -> usize {
-        match direction {
-            WfcDirection2d::Right => 0,
-            WfcDirection2d::Left => 1,
-            WfcDirection2d::Bottom => 2,
-            WfcDirection2d::Top => 3,
-        }
-    }
-
     fn is_masked(&self, x: u32, y: u32) -> bool {
         self.masked.contains(&(x, y))
     }
@@ -667,9 +659,8 @@ impl Grid2dFillRunJob {
         match self.prep {
             PrepStage::Tiles => {
                 if let Some(tile) = self.snapshot.tiles.get(self.cursor) {
-                    let weight = if tile.weight.is_finite() && tile.weight > 0.0 { tile.weight } else { 1.0 };
                     let builder = self.builder.as_mut().expect("tiled model builder");
-                    let id = builder.tile(weight);
+                    let id = builder.tile(problem::tile_weight(tile.weight));
                     self.tiles.push(id);
                     self.tile_of.insert(tile.id.clone(), self.cursor);
                     self.tile_ids.push(tile.id.clone());
@@ -684,30 +675,7 @@ impl Grid2dFillRunJob {
                 }
             }
             PrepStage::Rules => {
-                let transforms = wfc::symmetry::Transform2d::ALL;
-                if let Some(rule) = self.snapshot.rules.get(self.cursor / transforms.len()) {
-                    if rule.allowed {
-                        if let (Some(&a), Some(&b)) = (self.tile_of.get(&rule.tile_a_id), self.tile_of.get(&rule.tile_b_id)) {
-                            if let Some(direction) = crate::schema::snapshot::unique_symmetry_direction(self.snapshot.tiles[a].symmetry, self.snapshot.tiles[b].symmetry, rule.direction, self.cursor % transforms.len()) {
-                                if direction != rule.direction {
-                                    if let Some(explicit) = self.snapshot.rules.get(self.rule_scan) {
-                                        if crate::schema::snapshot::blocks_derived_rule(rule, direction, self.cursor / transforms.len(), explicit, self.rule_scan, self.snapshot.tiles[a].symmetry, self.snapshot.tiles[b].symmetry) {
-                                            self.rule_scan = 0;
-                                            self.cursor += 1;
-                                        } else {
-                                            self.rule_scan += 1;
-                                        }
-                                        return Ok(());
-                                    }
-                                }
-                                let relation = self.relations[Self::relation_slot(direction)];
-                                self.builder.as_mut().expect("tiled model builder").allow_mirrored(relation, self.tiles[a], self.tiles[b]);
-                            }
-                        }
-                    }
-                    self.rule_scan = 0;
-                    self.cursor += 1;
-                } else {
+                if !problem::compile_rule_step(&self.snapshot, self.builder.as_mut().expect("tiled model builder"), &self.tiles, &self.relations, &self.tile_of, &mut self.cursor, &mut self.rule_scan) {
                     self.cursor = 0;
                     self.prep = PrepStage::Model;
                 }
@@ -718,24 +686,7 @@ impl Grid2dFillRunJob {
                 self.prep = PrepStage::Topology;
             }
             PrepStage::Topology => {
-                let width = self.snapshot.width as usize;
-                let height = self.snapshot.height as usize;
-                let mask = if self.snapshot.masked.is_empty() {
-                    None
-                } else {
-                    let mut mask = vec![true; width * height];
-                    for cell in &self.snapshot.masked {
-                        if (cell.x as usize) < width && (cell.y as usize) < height {
-                            mask[(cell.y as usize) * width + (cell.x as usize)] = false;
-                        }
-                    }
-                    Some(mask)
-                };
-                let boundary_x = if self.snapshot.periodic_x { wfc::grid2d::Boundary::Wrap } else { wfc::grid2d::Boundary::Open };
-                let boundary_y = if self.snapshot.periodic_y { wfc::grid2d::Boundary::Wrap } else { wfc::grid2d::Boundary::Open };
-                self.topology = Some(
-                    wfc::grid2d::Grid2dTopology::new(width, height, &wfc::grid2d::Stencil2d::VonNeumann, self.relations.clone(), boundary_x, boundary_y, mask).map_err(|error| format!("{error:?}"))?,
-                );
+                self.topology = Some(problem::topology(&self.snapshot, self.relations.clone())?);
                 self.cursor = 0;
                 self.prep = PrepStage::Fixed;
             }

@@ -1,0 +1,54 @@
+[
+  {
+    "homeDevice": "a",
+    "hostBytes": 100,
+    "neededBytes": 60,
+    "mounts": [
+      {
+        "device": "a",
+        "available": 40
+      }
+    ],
+    "expected": "a"
+  },
+  {
+    "homeDevice": "a",
+    "hostBytes": 100,
+    "neededBytes": 60,
+    "mounts": [
+      {
+        "device": "a",
+        "available": 40
+      },
+      {
+        "device": "b",
+        "available": 20
+      }
+    ],
+    "expected": null
+  },
+  {
+    "homeDevice": "a",
+    "hostBytes": 50,
+    "neededBytes": 60,
+    "mounts": [
+      {
+        "device": "a",
+        "available": 40
+      }
+    ],
+    "expected": null
+  },
+  {
+    "homeDevice": "a",
+    "hostBytes": 100,
+    "neededBytes": 60,
+    "mounts": [
+      {
+        "device": "a",
+        "available": 70
+      }
+    ],
+    "expected": null
+  }
+]

@@ -50,19 +50,41 @@ pub(crate) fn validate_inference_request(item: &DeclaredInference, payload: Opti
         }
         return Ok(());
     }
-    if let Some(binding) = binding {
-        if binding.required && artifact_id.is_none() {
-            return Err(inference_field_invalid(
-                "artifactId",
-                format!("`{}` runs ON an artifact: name it with `artifactId` and this gateway binds its document into `payload.{}` for you (contract `{}`)", item.inference_schema, binding.field, contract.payload_schema_id),
-            ));
-        }
-        return Ok(());
+    if let Some(binding) = binding.filter(|binding| binding.required && artifact_id.is_none()) {
+        return Err(inference_field_invalid(
+            "artifactId",
+            format!("`{}` runs ON an artifact: name it with `artifactId` and this gateway binds its document into `payload.{}` for you (contract `{}`)", item.inference_schema, binding.field, contract.payload_schema_id),
+        ));
     }
-    for field in contract_required_fields(&contract.input_schema) {
+    let bound = binding.filter(|_| artifact_id.is_some()).map(|binding| binding.field.as_str());
+    if let Some(field) = contract_required_fields(&contract.input_schema).into_iter().find(|field| Some(field.as_str()) != bound) {
         return Err(inference_field_invalid(&field, format!("`{}` requires `payload.{}` (contract `{}`)", item.inference_schema, field, contract.payload_schema_id)));
     }
     Ok(())
+}
+
+/// 🔍️ The same check for a read, which names only the artifact: a missing caller input is remedied by `inference_run`
+/// with a `payload` of the published input schema.
+pub(crate) fn validate_inference_read(item: &DeclaredInference, artifact_id: &str) -> Result<(), GatewayError> {
+    validate_inference_request(item, None, Some(artifact_id)).map_err(|error| {
+        let field = inference_error_field(&error);
+        let input_schema = item.payload.as_ref().and_then(|contract| serde_json::from_str::<serde_json::Value>(&contract.input_schema).ok());
+        let remedy = serde_json::json!({
+            "en": format!("A read carries no input. Call `inference_run` with `artifactId`, `inferenceSchema` and a `payload` that satisfies the input schema, including `{field}`."),
+            "de": format!("Ein Lesezugriff trägt keine Eingabe. `inference_run` mit `artifactId`, `inferenceSchema` und einer `payload` nach dem Eingabeschema aufrufen, einschließlich `{field}`."),
+        });
+        GatewayError::new(error.code, format!("{} — call `inference_run` with `payload.{field}`", error.message)).with_details(serde_json::json!({ "field": field, "tool": "inference_run", "inputSchema": input_schema, "remedy": remedy }))
+    })
+}
+
+/// ✍️ Whether a run of this contract takes values from its caller: any required or optional body field the gateway does not bind itself.
+pub(super) fn contract_takes_caller_input(contract: &semio_framework::InferencePayloadContract) -> bool {
+    let binding = contract.artifact_binding.as_ref();
+    if binding.is_some_and(|binding| binding.encoding == semio_framework::INFERENCE_ARTIFACT_PACK_BYTES) {
+        return false;
+    }
+    let declared = serde_json::from_str::<serde_json::Value>(&contract.input_schema).ok().and_then(|schema| schema.get("properties").and_then(serde_json::Value::as_object).map(|properties| properties.keys().cloned().collect::<Vec<_>>())).unwrap_or_default();
+    declared.into_iter().chain(contract_required_fields(&contract.input_schema)).any(|field| binding.is_none_or(|binding| binding.field != field))
 }
 
 /// 🧾️ The top-level `required` names of a JSON Schema document carried as TEXT. A schema this
@@ -101,8 +123,8 @@ pub(super) fn resolve_inference_artifact_document(workspace: &Arc<HeadlessWorksp
     let scope = ActivationScope::new(cancel.clone(), move |phase, fraction| {
         job_registry().report_progress(&job_id, INFERENCE_BINDING_PROGRESS_START + INFERENCE_BINDING_PROGRESS_SPAN * phase.at(fraction), Some(format!("binding: {}", phase.id())));
     });
-    match workspace.bind_artifact_document_cancellably(artifact_id, scope)? {
-        Some((pack, spr)) => Ok(Some(ArtifactDocumentBinding { pack, spr })),
+    match workspace.bind_artifact_composition_cancellably(artifact_id, scope)? {
+        Some(document) => Ok(Some(document)),
         None => Err(GatewayError::new(GatewayErrorCode::NotFound, format!("no readable document for artifact `{artifact_id}` — open or create it before running an inference on it"))),
     }
 }

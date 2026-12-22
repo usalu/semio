@@ -4,7 +4,9 @@ import {expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {HOST_WARDEN_POLICY_V1} from "../../🟦️.ts";
 import {readHostWardenStateV1} from "../../🔁️loop/🟦️.ts";
+import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 
 const state=(extra:object={},atMs=1_000_000)=>({version:1,atMs,pid:4242,mode:"enforce",code:"c0de",host:{totalMegabytes:16384,availableMegabytes:3000,swapUsedMegabytes:6848,swapOutMegabytesPerSecond:0,compressedMegabytes:7000,pressure:"warn",swapFreeMegabytes:1000,swapVolumeFreeMegabytes:50000},level:"guard",hold:true,guardMegabytes:3276,dangerMegabytes:2048,resumeMegabytes:4096,swapRoomMegabytes:1000,headroomMegabytes:null,headroomGuardMegabytes:0,headroomDangerMegabytes:0,subjects:{count:0,megabytes:0,byKind:{}},suspended:[],counters:{suspended:0,resumed:0,cancelled:0,ticks:1},lastAlarms:[],overhead:{tickMillisecondsP50:1,tickMillisecondsP95:2,cpuBasisPoints:1,residentMegabytes:60},...extra});
 const read=(value:unknown,nowMs:number)=>{
@@ -23,4 +25,19 @@ test("a state broken outside the alarm records, or older than the stale window, 
  expect(read(state({hold:"yes"}),1_000_100)).toBeNull();
  expect(read(state(),1_000_000+24*3600*1000)).toBeNull();
  expect(read("not an object",1_000_100)).toBeNull();
+});
+
+test("the state reader accepts exactly the inclusive publication window",()=>{
+ const now=1_000_000,stale=HOST_WARDEN_POLICY_V1.staleMilliseconds;
+ expect(read(state({},now+1),now)).toBeNull();
+ expect(read(state({},now),now)?.pid).toBe(4242);
+ expect(read(state({},now-stale),now)?.pid).toBe(4242);
+ expect(read(state({},now-stale-1),now)).toBeNull();
+ expect(read(state({},-1),now)).toBeNull();
+ expect(read(state({},now-0.5),now)).toBeNull();
+});
+
+test("an oversized state publication stays absent even if only its alarms exceed the limit",()=>{
+ const maximum=schema.definitions.StatePublicationPolicy.const.maximumBytes;
+ expect(read(state({lastAlarms:[{newPayload:"x".repeat(maximum)}]}),1_000_100)).toBeNull();
 });

@@ -55,15 +55,16 @@ export function meshDataFromKind(kind: string): WorldMeshData {
   return data;
 }
 
-function resolveMeshRecord(record: WorldMeshRecord): WorldMeshRecord {
+function resolveMeshRecord(record: WorldMeshRecord, contents?: ReadonlyMap<string, unknown>): WorldMeshRecord {
+  if (!record.data && record.content) return { ...record, data: contents?.get(record.content) as WorldMeshData | undefined };
   return record.data || !record.kind ? record : { ...record, data: meshDataFromKind(record.kind) };
 }
 
-function parseMeshes(meshesJson: string): WorldMeshRecord[] {
+function parseMeshes(meshesJson: string, contents?: ReadonlyMap<string, unknown>): WorldMeshRecord[] {
   try {
     const parsed = JSON.parse(meshesJson);
     if (!Array.isArray(parsed)) return [];
-    return (parsed as WorldMeshRecord[]).map(resolveMeshRecord);
+    return (parsed as WorldMeshRecord[]).map((record) => resolveMeshRecord(record, contents));
   } catch {
     return [];
   }
@@ -136,9 +137,9 @@ export type WorldMeshResidencyV1 = {
  * 🪃️ A payload this cannot split is not an error — it falls back to the whole-document parse, which
  * is always correct and merely rebuilds everything, exactly as the instance-delta lane's own
  * `advanceWorldInstanceResidency` fallback does. */
-export function advanceWorldMeshResidency(previous: WorldMeshResidencyV1 | null, meshesJson: string): WorldMeshResidencyV1 {
+export function advanceWorldMeshResidency(previous: WorldMeshResidencyV1 | null, meshesJson: string, contents?: ReadonlyMap<string, unknown>): WorldMeshResidencyV1 {
   const sources = splitJsonArrayElements(meshesJson);
-  if (sources === null) return { sources: [], records: parseMeshes(meshesJson) };
+  if (sources === null) return { sources: [], records: parseMeshes(meshesJson, contents) };
   const retained = new Map<string, WorldMeshRecord>();
   const previousSources = previous?.sources ?? [];
   for (let index = 0; index < previousSources.length; index += 1) {
@@ -147,9 +148,9 @@ export function advanceWorldMeshResidency(previous: WorldMeshResidencyV1 | null,
     if (record && !retained.has(source)) retained.set(source, record);
   }
   try {
-    return { sources, records: sources.map((source) => retained.get(source) ?? resolveMeshRecord(JSON.parse(source) as WorldMeshRecord)) };
+    return { sources, records: sources.map((source) => retained.get(source) ?? resolveMeshRecord(JSON.parse(source) as WorldMeshRecord, contents)) };
   } catch {
-    return { sources: [], records: parseMeshes(meshesJson) };
+    return { sources: [], records: parseMeshes(meshesJson, contents) };
   }
 }
 

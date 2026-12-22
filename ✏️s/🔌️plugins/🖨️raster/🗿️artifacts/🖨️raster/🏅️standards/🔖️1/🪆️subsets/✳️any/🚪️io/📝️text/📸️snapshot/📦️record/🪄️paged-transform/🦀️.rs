@@ -3,14 +3,17 @@
 mod assets;
 #[path = "🧬️structure/🦀️.rs"]
 mod structure;
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+pub(crate) mod structural_wire;
 
 use super::{RasterNativeAsset, RasterNativeDocument, RasterNativeImage, RasterNativeImageFrame, RasterSnapshot};
 use assets::{AssetCursor, AssetData};
 use semio_framework_value::{
-    OriginalReceivingPrimary, OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneClose,
+    OriginalReceivingPrimary, OriginalRetirementPoll, RetainedAllocationEffect,
     RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll,
     RetirementDemand, RetirementPollExit, ValueError, ValueRefusalKind,
-    retained_clone::retained_clone_grant_admits,
+    retained_clone::{RetainedCloneClose, retained_clone_grant_admits},
 };
 use std::mem::size_of;
 use store::os_store::serialization::PagedSnapshotAction;

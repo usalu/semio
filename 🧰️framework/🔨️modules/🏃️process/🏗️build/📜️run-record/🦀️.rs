@@ -443,6 +443,12 @@ pub fn result_lines(output: &Path) -> Vec<String> {
     lines[lines.len().saturating_sub(keep)..].iter().map(|line| line.chars().take(number(&policy["resultLineCharacters"]) as usize).collect()).collect()
 }
 
+/// 🗣️ The line of the bilingual run catalog, empty for an undeclared key.
+pub fn message(key: &str, language: &str) -> &'static str { text(&SCHEMA["definitions"]["Messages"]["const"]["messages"][key][language]) }
+
+/// ⏱️ When this machine booted, zero when the platform cannot tell.
+pub fn boot_at_ms() -> u64 { process_identity::boot_epoch().unwrap_or(0) }
+
 /// 👁️ What a process table says about the owner pid of a run.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Seen { Gone, Unknown, Born(u64) }
@@ -464,6 +470,52 @@ pub fn abandon_reason(record: &Value, seen: &dyn Fn(u64) -> Seen, boot_at_ms: u6
         Seen::Born(start) if start > limit => Some("pid-reused"),
         _ => None,
     }
+}
+
+fn read_record(directory: &Path) -> Option<Value> {
+    let name = text(&policy()["recordFile"]);
+    #[cfg(windows)]
+    let record = serde_json::from_reader(private_windows::Directory::open(directory).ok()?.open_read(name).ok()?).ok();
+    #[cfg(not(windows))]
+    let record = serde_json::from_slice(&fs::read(directory.join(name)).ok()?).ok();
+    record
+}
+
+/// 🔎️ The id of the run a process opened: the first record of `pid` that does not start before the process did, so the run of an earlier owner of a reused pid is never taken.
+pub fn run_of_process(root: &Path, pid: u32, started_ms: u64, env: Environment<'_>) -> Option<String> {
+    run_of_process_in(&directory(root, env)?, pid, started_ms)
+}
+
+fn run_of_process_in(runs: &Path, pid: u32, started_ms: u64) -> Option<String> {
+    let tolerance = number(&policy()["ownerToleranceMilliseconds"]);
+    let marker = format!("-{pid}-");
+    fs::read_dir(runs).ok()?.flatten()
+        .filter(|entry| entry.file_name().to_str().is_some_and(|name| name.contains(&marker)))
+        .filter_map(|entry| read_record(&entry.path()))
+        .filter(|record| record["pid"].as_u64() == Some(u64::from(pid)) && number(&record["startedAtMs"]).saturating_add(tolerance) >= started_ms)
+        .min_by_key(|record| number(&record["startedAtMs"]))
+        .and_then(|record| record["id"].as_str().map(str::to_owned))
+}
+
+fn is_run_id(id: &str) -> bool {
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+    let mut parts = id.split('-');
+    let time = parts.next().and_then(|part| part.strip_suffix('Z')).and_then(|part| part.split_once('T'));
+    time.is_some_and(|(day, clock)| day.len() == 8 && clock.len() == 9 && digits(day) && digits(clock))
+        && parts.next().is_some_and(|pid| pid.len() <= 10 && digits(pid) && !pid.starts_with('0'))
+        && parts.next().is_some_and(|random| random.len() as u64 == number(&policy()["randomCharacters"]) && random.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit()))
+        && parts.next().is_none()
+}
+
+/// 📖️ The record of one run of this machine by its exact id; `None` when the id has another shape or no record of this version exists.
+pub fn read(root: &Path, id: &str, env: Environment<'_>) -> Option<Value> {
+    if !is_run_id(id) { return None; }
+    read_record(&directory(root, env)?.join(id)).filter(|record| record["version"] == policy()["version"] && record["id"] == id)
+}
+
+/// 🔍️ What a machine can prove about the end of a run without changing its record: `finished`, `lost` or `unverified`.
+pub fn outcome(record: &Value, seen: &dyn Fn(u64) -> Seen, boot_at_ms: u64) -> &'static str {
+    if record["state"] != "running" { "finished" } else if abandon_reason(record, seen, boot_at_ms).is_some() { "lost" } else { "unverified" }
 }
 
 /// 🪦️ Finalizes the record of a run folder whose owner is gone as `abandoned` (duration, reason, last output lines, first failure) and appends the bilingual line to its output; answers the record, `None` when nothing changed.
@@ -527,6 +579,10 @@ pub fn reap_with(runs: &Path, force: bool, seen: &dyn Fn(u64) -> Seen, at: u64, 
 }
 
 fn milliseconds_of(time: std::time::SystemTime) -> u64 { semio_framework_agent_sessions::milliseconds(time) }
+
+#[cfg(test)]
+#[path = "🧪️tests/🔎️process-lookup/🦀️.rs"]
+mod process_lookup_tests;
 
 #[cfg(test)]
 #[path = "🧪️tests/reap-concurrency.rs"]

@@ -12,7 +12,8 @@
     "palette",
     "output",
     "model",
-    "pinned"
+    "pinned",
+    "restricted"
   ],
   "properties": {
     "schema": {
@@ -551,6 +552,40 @@
           }
         }
       }
+    },
+    "restricted": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "title": "BitmapRestrictedPixel",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "color"
+            ],
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "color": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   }
 }

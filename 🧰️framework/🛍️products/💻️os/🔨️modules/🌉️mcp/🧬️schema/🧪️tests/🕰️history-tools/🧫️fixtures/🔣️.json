@@ -1,0 +1,175 @@
+[
+ {
+  "shape": "ArtifactStateInput",
+  "value": {
+   "artifactRef": "artifact-a"
+  },
+  "valid": true
+ },
+ {
+  "shape": "ArtifactStateInput",
+  "value": {
+   "artifactRef": "artifact-a",
+   "facets": [
+    "document",
+    "conflicts"
+   ],
+   "at": {
+    "editOrdinal": 3
+   },
+   "cursor": "2",
+   "limit": 2
+  },
+  "valid": true
+ },
+ {
+  "shape": "ArtifactStateInput",
+  "value": {
+   "artifactRef": "artifact-a",
+   "facets": [
+    "secrets"
+   ]
+  },
+  "valid": false
+ },
+ {
+  "shape": "ArtifactStateInput",
+  "value": {
+   "artifactRef": "artifact-a",
+   "at": {}
+  },
+  "valid": false
+ },
+ {
+  "shape": "ArtifactStateInput",
+  "value": {},
+  "valid": false
+ },
+ {
+  "shape": "HistoryGetInput",
+  "value": {
+   "artifactRef": "artifact-a",
+   "limit": 10
+  },
+  "valid": true
+ },
+ {
+  "shape": "HistoryGetInput",
+  "value": {
+   "artifactRef": "artifact-a",
+   "limit": 0
+  },
+  "valid": false
+ },
+ {
+  "shape": "HistoryGetInput",
+  "value": {
+   "artifactRef": "artifact-a",
+   "cursor": "later"
+  },
+  "valid": false
+ },
+ {
+  "shape": "HistoryApplyInput",
+  "value": {
+   "artifactRef": "artifact-a",
+   "verb": "undo"
+  },
+  "valid": true
+ },
+ {
+  "shape": "HistoryApplyInput",
+  "value": {
+   "artifactRef": "artifact-a",
+   "verb": "commitCheckpoint",
+   "message": "Prüfstand α"
+  },
+  "valid": true
+ },
+ {
+  "shape": "HistoryApplyInput",
+  "value": {
+   "artifactRef": "artifact-a",
+   "verb": "revertToCommand",
+   "entrySeq": 4,
+   "expectedRevision": {
+    "artifactId": "artifact-a",
+    "headEditId": "e",
+    "cursor": "1"
+   }
+  },
+  "valid": true
+ },
+ {
+  "shape": "HistoryApplyInput",
+  "value": {
+   "artifactRef": "artifact-a",
+   "verb": "rebase"
+  },
+  "valid": false
+ },
+ {
+  "shape": "HistoryApplyInput",
+  "value": {
+   "artifactRef": "artifact-a",
+   "verb": "undo",
+   "expectedRevision": {
+    "cursor": "1"
+   }
+  },
+  "valid": false
+ },
+ {
+  "shape": "ConflictResolveInput",
+  "value": {
+   "artifactRef": "artifact-a",
+   "conflictId": "c-1",
+   "resolution": "discard"
+  },
+  "valid": true
+ },
+ {
+  "shape": "ConflictResolveInput",
+  "value": {
+   "artifactRef": "artifact-a",
+   "mergePolicy": "vigilant"
+  },
+  "valid": true
+ },
+ {
+  "shape": "ConflictResolveInput",
+  "value": {
+   "artifactRef": "artifact-a",
+   "resolution": "keep"
+  },
+  "valid": false
+ },
+ {
+  "shape": "ConflictResolveInput",
+  "value": {
+   "artifactRef": "a",
+   "conflictId": "c1",
+   "resolution": "discard",
+   "approvalHandle": "appr_1"
+  },
+  "valid": true
+ },
+ {
+  "shape": "HistoryApplyInput",
+  "value": {
+   "artifactRef": "history-a",
+   "verb": "restore",
+   "editId": "edit-1"
+  },
+  "valid": true
+ },
+ {
+  "shape": "HistoryApplyInput",
+  "value": {
+   "artifactRef": "history-a",
+   "verb": "restore",
+   "editId": ""
+  },
+  "valid": false
+ }
+]

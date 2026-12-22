@@ -23,10 +23,14 @@ test("every verb case is accepted or refused against the verb set of the mesh sc
  for(const row of cases.calls){
   const refusal=meshCallRefusalV1(row.origin,row.verb,row.args);
   expect(refusal?.key,row.id).toBe(row.refusal??undefined);
+  if("reason" in row)expect(refusal?.values.reason,row.id).toBe(row.reason);
  }
- const enabled=Object.entries(mesh.definitions.Policy.const.verbs).filter(([,rule])=>rule.enabled).map(([name])=>name);
- expect(enabled).toEqual(cases.verbs);
- expect(meshCallRefusalV1("g1-m08","shell",["id"])?.key).toBe("refuse.verb");
+ expect(Object.keys(mesh.definitions.Policy.const.verbs)).toEqual(cases.verbs);
+ expect(cases.verbs).not.toContain("shell");
+ const shell=meshCallRefusalV1("g1-m08","shell",["id"])!;
+ expect(shell).toEqual({key:"refuse.verb",values:{verb:"shell",reason:"verb-unknown",list:cases.verbs.join(", ")}});
+ expect(meshTextV1("en",shell.key,shell.values)).toBe(`\`shell\` is refused by the gate (verb-unknown); the verbs are: ${cases.verbs.join(", ")}. There is no shell verb, by design.`);
+ expect(meshTextV1("de",shell.key,shell.values)).toBe(`\`shell\` wird vom Gate abgelehnt (verb-unknown); die Verben sind: ${cases.verbs.join(", ")}. Ein Shell-Verb gibt es absichtlich nicht.`);
 });
 
 test("every text has both languages and the same placeholders",()=>{

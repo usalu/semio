@@ -279,6 +279,31 @@ async fn infer_field_computes_expected_values_over_the_dag() {
 }
 //#endregion 🧪️PlanShape
 
+//#region 🧪️CheckpointLaw
+#[semio_framework_async_macros::async_test]
+async fn checkpointed_inference_matches_the_plain_driver_and_stops_between_entities() {
+    let snapshot = base_snapshot().await;
+    let mut calls = 0;
+    let checkpointed = infer_field_checkpointed::<DagSnapshot, WeightSum>(&snapshot, &mut || {
+        calls += 1;
+        Ok(())
+    })
+    .expect("an accepting checkpoint");
+    assert_eq!(checkpointed, infer_field::<DagSnapshot, WeightSum>(&snapshot, None));
+    assert!(calls >= checkpointed.len());
+
+    let mut remaining = 2;
+    let refused = infer_field_checkpointed::<DagSnapshot, WeightSum>(&snapshot, &mut || {
+        if remaining == 0 {
+            return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "cancelled"));
+        }
+        remaining -= 1;
+        Ok(())
+    });
+    assert!(refused.is_err());
+}
+//#endregion 🧪️CheckpointLaw
+
 //#region 🧪️CacheTransparencyLaw
 #[semio_framework_async_macros::async_test]
 async fn disabled_cache_matches_pure_recompute() {
@@ -599,6 +624,53 @@ async fn a_cancelled_diff_update_leaves_the_session_distrusting_its_values_until
     let delta = infer_field_delta::<EditSnapshot, EditSum, _>(&snapshot, &touches_of(then), &mut session, &mut cache).unwrap();
     assert_eq!(session.field_values::<EditSnapshot, EditSum>().unwrap(), &values_of(&then["values"]));
     assert_eq!((delta.computed, delta.carried, delta.confirmed, delta.gated), (count_of(then, "computed"), count_of(then, "carried"), count_of(then, "confirmed"), then["gated"].as_bool().unwrap()));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_demanded_update_computes_the_demanded_entities_and_their_ancestors_first() {
+    let fixture = diff_fixture();
+    let snapshot = EditSnapshot::from_fixture(&fixture);
+    let mut cache = InferenceCache::new(InferenceCacheConfig { enabled: true, ..Default::default() }).await;
+    let mut session = InferenceSession::new().await;
+    let mut update = session.begin_update::<EditSnapshot, EditSum, _>(&Strings(vec!["weights".into()]), true);
+    for phase in fixture["demand"].as_array().unwrap() {
+        let wanted = strings_of(&phase["wanted"]);
+        update.demand::<EditSnapshot, EditSum>(&snapshot, |key| wanted.contains(key));
+        let mut computed = 0;
+        while !update.is_ready() {
+            computed += step_field_cold::<EditSnapshot, EditSum>(&snapshot, &mut cache, &mut update, 1).unwrap().computed;
+        }
+        assert_eq!(computed, count_of(phase, "computed"));
+        assert_eq!(update.values(), &values_of(&phase["values"]));
+        assert_eq!(step_field_cold::<EditSnapshot, EditSum>(&snapshot, &mut cache, &mut update, usize::MAX).unwrap().computed, 0, "nothing runs behind the demanded entities");
+    }
+    update.release();
+    step_field_cold::<EditSnapshot, EditSum>(&snapshot, &mut cache, &mut update, usize::MAX).unwrap();
+    assert!(session.finish_update(update).done);
+    assert_eq!(session.field_values::<EditSnapshot, EditSum>().unwrap(), &values_of(&fixture["first"]["values"]));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn an_update_that_ended_behind_its_demand_is_picked_up_without_examining_what_no_diff_reaches() {
+    let fixture = diff_fixture();
+    let mut snapshot = EditSnapshot::from_fixture(&fixture);
+    let mut cache = InferenceCache::new(InferenceCacheConfig { enabled: true, ..Default::default() }).await;
+    let mut session = InferenceSession::new().await;
+    infer_field_delta::<EditSnapshot, EditSum, _>(&snapshot, &Strings(vec!["weights".into()]), &mut session, &mut cache).unwrap();
+    let resumed = &fixture["resume"];
+    snapshot.edit(&resumed["first"]);
+    let wanted = strings_of(&resumed["first"]["wanted"]);
+    let mut update = session.begin_update::<EditSnapshot, EditSum, _>(&touches_of(&resumed["first"]), true);
+    update.demand::<EditSnapshot, EditSum>(&snapshot, |key| wanted.contains(key));
+    step_field_cold::<EditSnapshot, EditSum>(&snapshot, &mut cache, &mut update, usize::MAX).unwrap();
+    assert!(update.is_ready() && !update.is_done());
+    assert!(!session.finish_update(update).done);
+    let then = &resumed["then"];
+    snapshot.edit(then);
+    let delta = infer_field_delta::<EditSnapshot, EditSum, _>(&snapshot, &touches_of(then), &mut session, &mut cache).unwrap();
+    assert_eq!(session.field_values::<EditSnapshot, EditSum>().unwrap(), &values_of(&then["values"]));
+    assert_eq!(values_of(&then["values"]), infer_field::<EditSnapshot, EditSum>(&snapshot, None));
+    assert_eq!((delta.computed, delta.carried, delta.confirmed), (count_of(then, "computed"), count_of(then, "carried"), count_of(then, "confirmed")));
 }
 
 #[semio_framework_async_macros::async_test]

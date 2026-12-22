@@ -5,6 +5,18 @@ use semio_plugin_document_media::{ActiveDocumentArchiveLoadPhase,StallWait};
 #[doc(hidden)]
 pub const DOCUMENT_ARCHIVE_STEP_MINIMUM_ITEMS:usize=16;
 
+/// 🧺️ The item units a ladder pass may always spend, whatever the clock says, so a slow or missing clock never leaves a turn with less work than a 64-item batch.
+#[doc(hidden)]
+pub const MAINTENANCE_PASS_ASSURED_ITEMS:usize=64;
+
+/// ⏱️ The shortest time slice of one ladder pass; a longer host turn scales it (`semio_framework_trace::scaled_step_budget_us`).
+#[doc(hidden)]
+pub const MAINTENANCE_PASS_SLICE_US:u64=8_000;
+
+/// 🎠️ Whether a ladder pass takes another unit: the assured items are unconditional, every further one needs a readable clock inside the slice.
+#[doc(hidden)]
+pub fn maintenance_pass_open(spent_items:usize,elapsed_us:Option<u64>,slice_us:u64)->bool{spent_items<MAINTENANCE_PASS_ASSURED_ITEMS||elapsed_us.is_some_and(|elapsed|elapsed<slice_us)}
+
 /// ⏳️ How long a whole-document load may stall, starved on a resource or waiting on an owner, while nothing it reports moves. A tiny document loads in seconds, so the stall ends the load well inside the host's 150 s load wall as a named `plugin.document-load.failed` fault. The load keeps one wait witness, so real progress of any kind restarts the wait.
 #[doc(hidden)]
 pub const DOCUMENT_ARCHIVE_WAIT_CEILING_US:u64=30_000_000;
@@ -123,6 +135,14 @@ mod archive_stall_policy_laws{
             if let Some(wait)=row.get("wait"){
                 assert_eq!(archive_wait_expired(wait["waitedUs"].as_u64().unwrap()),row["expect"].as_bool().unwrap(),"{id}");
             }
+        }
+    }
+
+    #[test]
+    fn a_ladder_pass_is_bounded_by_its_time_slice_beyond_the_assured_items(){
+        for row in cases()["passes"].as_array().expect("passes"){
+            let id=row["id"].as_str().unwrap();
+            assert_eq!(maintenance_pass_open(row["spentItems"].as_u64().unwrap() as usize,row["elapsedUs"].as_u64(),row["sliceUs"].as_u64().unwrap()),row["expect"].as_bool().unwrap(),"{id}");
         }
     }
 

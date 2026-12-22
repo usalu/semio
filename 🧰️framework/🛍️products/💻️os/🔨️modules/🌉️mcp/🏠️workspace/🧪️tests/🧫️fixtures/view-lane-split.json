@@ -1,0 +1,7 @@
+[
+  { "id": "document only", "lanes": { "document": 2, "config": 0, "draft": 0, "children": 0 }, "kept": { "document": 2, "config": 0, "draft": 0, "children": 0 }, "warning": null },
+  { "id": "document beside view state", "lanes": { "document": 1, "config": 1, "draft": 0, "children": 0 }, "kept": { "document": 1, "config": 1, "draft": 0, "children": 0 }, "warning": null },
+  { "id": "children beside view state", "lanes": { "document": 0, "config": 0, "draft": 1, "children": 1 }, "kept": { "document": 0, "config": 0, "draft": 1, "children": 1 }, "warning": null },
+  { "id": "view state alone", "lanes": { "document": 0, "config": 1, "draft": 1, "children": 0 }, "kept": { "document": 0, "config": 1, "draft": 1, "children": 0 }, "warning": "view-session" },
+  { "id": "nothing", "lanes": { "document": 0, "config": 0, "draft": 0, "children": 0 }, "kept": { "document": 0, "config": 0, "draft": 0, "children": 0 }, "warning": null }
+]

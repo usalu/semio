@@ -9,6 +9,6 @@ test("promotion policy declares companion directories, bounded capture rounds an
  expect(policy.moduleCompanions).toContain("🧬️schema");expect(policy.moduleCompanions).toContain("📖️texts");expect(policy.captureRounds).toBeGreaterThanOrEqual(policy.captureAttempts);expect(policy.texts.recapturing.de).toContain("{round}");
  expect(policy.texts.schemaUnresolved.en).toContain("{reference}");expect(policy.texts.schemaUnresolved.de).toContain("{reference}");
  expect(moduleNewestChangeV1(import.meta.dir,[]).atMs).toBe(0);
- const encode=(path:string,text:string)=>({path,base64:Buffer.from(text).toString("base64")});
+ const encode=(path:string,text:string)=>({path,bytes:()=>Buffer.from(text)});
  const rows=schemaRowsOfSnapshotV1([encode("a.ts",'import schema from "./schema.json"; schema.definitions.Missing.const;'),encode("schema.json",'{"definitions":{}}')]);expect(rows).toHaveLength(1);expect(rows[0]!.message).toContain("schema.definitions.Missing.const");
 });

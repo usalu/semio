@@ -125,7 +125,7 @@ use semio_framework_diagnostic::TextSpan;
             .schemas([crate::schema::semio_presentation_artifact_schema_descriptor()])
             .document_codec_bare::<SemioPresentationSnapshot, crate::schema::mutations::SemioPresentationMutation>(crate::schema::snapshot::STDIO_SEMIOPRESENTATION_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.semio", standard: StandardId("v1"), subset: SubsetId("presentation") })
             .subset_validators(std::slice::from_ref(validator_entry()))
-            .inferences([crate::schema::inferences::semio_presentation_artifact_inference_descriptor()]);
+            .snapshot_inference::<crate::schema::inferences::SemioPresentationInference, _>(crate::schema::inferences::semio_presentation_artifact_inference_descriptor());
         builder
     }
 

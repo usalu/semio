@@ -1,7 +1,6 @@
 /** 🪟️ The panel active paths, the history tab and override tab reveals, the time travel reveal and the tool tab selection effects. */
 import { useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { historyRefreshOwnerV1, type HistoryOwner } from "./🧾️history-owner.ts";
-import { agentPanelPathMatchesV1 } from "./🧭️agent-panel-path.ts";
 import { FRAMEWORK_PANEL_TAB_HISTORY_ID, FRAMEWORK_PANEL_TAB_INSPECTION_ID, FRAMEWORK_PANEL_TAB_TOOL_RUN_ID, SET_ACTIVE_TOOL_ACTION_ID } from "@semio-tech/framework";
 import { spawnedIdOfWindowInstanceV1, spawnedWindowKindOfInstanceV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { type Anchor, ANCHORS, findPanelTabInDock, findPanelTabPath, panelFitV1, panelTabChildren, reconcileActivePath } from "@semio-tech/ui-react";
@@ -16,21 +15,14 @@ import { leftoverInspectionRefreshScope, leftoverInspectionPanelHash } from "../
 import { sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { createAgentArtifactRouteV1 } from "../../🌉️agent-artifact-route/🟦️.ts";
-import type { ShellCommand } from "@semio-tech/framework/shell";
-import { planAgentOpenDialogV1 } from "../../🗨️agent-dialog-open/🟦️.ts";
-import { focusWindowBodyV1 } from "../../🎯️focus-window/🟦️.ts";
 import type { ShellCoreAfterCommandBar } from "../../🔎️command-bar/🟦️.tsx";
 import type { useDockModel } from "../🧱️dock-model-and-persistence/🟦️.ts";
 import type { useOverrideAnchorsAndIntroductionIds } from "../🎓️override-anchors-and-introduction/🟦️.ts";
 
 /**
  * 🗺 Derives the panel active paths and reveals the history tab, studio override and tool run panels.
- *
- * 🤖️ Fills {@link applyAgentShellCommandRef}: the MCP gateway's `ui_reveal`/`ui_focus` reach this
- * host as SSOT `ShellCommand`s, and this is where they stop being a mirror update and become the
- * real chrome moving. The requested path and anchor must identify an existing dock tab.
  */
-export function usePanelPathsAndOverrideReveals({ dock, panels, session, refreshHistorySnapshot, focusedProgram, hostOverrideTabId, studioOverrideAnchor, mobile, mobilePanelPath, mobilePanelTabs, dispatch, toolRunPanelNode, focusedTimeTravel, scope, applyAgentShellCommandRef, captureDialogOrigin, makeOwnedDialog, liveDialogRef, sessionRef, mountedWindowIdsRef, spawnedIdsRef, spawnedAppsRef, spawnedWorkspacesRef }: Pick<ReturnType<typeof useDockModel>, "dock" | "panels" | "session" | "refreshHistorySnapshot" | "focusedProgram" | "mobile" | "mobilePanelPath" | "mobilePanelTabs" | "dispatch" | "toolRunPanelNode" | "focusedTimeTravel" | "scope" | "applyAgentShellCommandRef" | "captureDialogOrigin" | "makeOwnedDialog" | "liveDialogRef" | "sessionRef" | "mountedWindowIdsRef" | "spawnedIdsRef" | "spawnedAppsRef" | "spawnedWorkspacesRef"> & Pick<ReturnType<typeof useOverrideAnchorsAndIntroductionIds>, "hostOverrideTabId" | "studioOverrideAnchor">) {
+export function usePanelPathsAndOverrideReveals({ dock, panels, session, refreshHistorySnapshot, focusedProgram, hostOverrideTabId, studioOverrideAnchor, mobile, mobilePanelPath, mobilePanelTabs, dispatch, toolRunPanelNode, focusedTimeTravel, scope }: Pick<ReturnType<typeof useDockModel>, "dock" | "panels" | "session" | "refreshHistorySnapshot" | "focusedProgram" | "mobile" | "mobilePanelPath" | "mobilePanelTabs" | "dispatch" | "toolRunPanelNode" | "focusedTimeTravel" | "scope"> & Pick<ReturnType<typeof useOverrideAnchorsAndIntroductionIds>, "hostOverrideTabId" | "studioOverrideAnchor">) {
   /** 🧭️ Progressive reveal means a stored path can legitimately end at a branch (or be empty) — this is now a plain per-anchor truncation-validate, no override reassertion (see the write-through effects below). */
   const panelActivePaths = useMemo((): Record<Anchor, readonly string[]> => {
     const result = {} as Record<Anchor, readonly string[]>;
@@ -87,78 +79,6 @@ export function usePanelPathsAndOverrideReveals({ dock, panels, session, refresh
 
   useTimeTravelRevealV1(focusedTimeTravel, { mobile, dock, mobilePanelTabs, dispatch, root: scope.rootRef.current });
 
-  useEffect(() => {
-    applyAgentShellCommandRef.current = {
-      admit: (command: ShellCommand): string | null => {
-        if (command.type === "focusWindow" && command.windowId !== null) {
-          if (!mountedWindowIdsRef.current.has(command.windowId)) return "Window not found";
-          const owner = spawnedIdOfWindowInstanceV1(command.windowId, spawnedIdsRef.current);
-          if (owner !== null) {
-            const entry = spawnedAppsRef.current.find((item) => item.id === owner);
-            const workspace = entry ? spawnedWorkspacesRef.current.read(entry) : undefined;
-            const guest = spawnedWindowKindOfInstanceV1(command.windowId, spawnedIdsRef.current);
-            if (!workspace || !workspace.windows.some((item) => item.id === guest)) return "Window not found";
-          }
-        }
-        if (command.type === "setPanelPath") {
-          const tabId = command.path.at(-1);
-          const located = tabId ? findPanelTabInDock(dock, tabId) : undefined;
-          if (!located) return "Panel path not found";
-          const resolved = findPanelTabPath(dock.anchors[located.anchor], tabId!);
-          if (!agentPanelPathMatchesV1(command.anchor, located.anchor, command.path, resolved)) return "Panel path not found";
-          if (mobile) {
-            const mobilePath = findPanelTabPath(mobilePanelTabs, tabId!);
-            if (!mobilePath) return "Panel path not found";
-          }
-        }
-        if (command.type !== "openDialog") return null;
-        const plan = planAgentOpenDialogV1(sessionRef.current, command);
-        return plan.ok ? null : plan.fault;
-      },
-      apply: (command: ShellCommand): void => {
-        if (command.type === "focusWindow") {
-          if (command.windowId !== null) {
-            const owner = spawnedIdOfWindowInstanceV1(command.windowId, spawnedIdsRef.current);
-            const entry = owner === null ? undefined : spawnedAppsRef.current.find((item) => item.id === owner);
-            const workspace = entry ? spawnedWorkspacesRef.current.read(entry) : undefined;
-            const guest = spawnedWindowKindOfInstanceV1(command.windowId, spawnedIdsRef.current);
-            if (owner !== null) {
-              if (!entry || !workspace || !guest || !workspace.windows.some((item) => item.id === guest)) return;
-              spawnedWorkspacesRef.current.replace(entry, workspace.generation, workspace.layout, guest, workspace.nextWindowOrdinal);
-            }
-          }
-          dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: command.windowId });
-          if (command.windowId !== null) void focusWindowBodyV1(command.windowId);
-          return;
-        }
-        if (command.type === "openDialog") {
-          const session = sessionRef.current;
-          const plan = planAgentOpenDialogV1(session, command);
-          const value = plan.ok ? makeOwnedDialog(plan.dialogId, captureDialogOrigin(session), plan.seedArgs) : null;
-          if (value === null) return;
-          liveDialogRef.current = value;
-          dispatch({ type: "SET_DIALOG", value });
-          return;
-        }
-        if (command.type !== "setPanelPath") return;
-        const tabId = command.path[command.path.length - 1];
-        if (!tabId) return;
-        const located = findPanelTabInDock(dock, tabId);
-        if (!located) return;
-        const resolved = findPanelTabPath(dock.anchors[located.anchor], tabId);
-        if (!resolved) return;
-        if (mobile) {
-          const mobilePath = findPanelTabPath(mobilePanelTabs, tabId);
-          if (!mobilePath) return;
-          dispatch({ type: "SET_MOBILE_PANEL_PATH", value: mobilePath });
-          dispatch({ type: "SET_MOBILE_PANEL_VISIBLE", value: true });
-        } else {
-          dispatch({ type: "SET_PANEL_PATH", anchor: located.anchor, value: resolved });
-          dispatch({ type: "SET_PANEL_VISIBLE", anchor: located.anchor, value: true });
-        }
-      },
-    };
-  }, [dock, mobile, mobilePanelTabs, scope]);
   return { panelActivePaths };
 }
 
@@ -183,9 +103,27 @@ export function usePanelPathsAndOverrideReveals({ dock, panels, session, refresh
  *    `transactionCommit` is the one leg that dispatches. A rollback therefore really does leave
  *    the document untouched, which is the property the two-phase shape exists to give.
  */
-export function useToolTabSelectionEffects({ extraWindowInstancesRef, spawnedWorkspacesRef, mountedWindowIdsRef, agentDeferredPlansRef, agentArtifactRouteRef, sessionRef, spawnedAppsRef, loadedPluginsRef, onActionRef, activeWindowIdRef, leftoverInspectionIdsRef, leftoverInspectionEpoch, dock, panels, dispatch, uiRefreshCacheRef, refreshUi, reportRefreshFault, activeWindowId, spawnedIdsRef, detailsOverrideTabId, detailsOverrideAnchor, studioOverrideAnchor, mobile, mobilePanelPath, mobilePanelTabs, session, panelActivePaths, activeToolId, onActionStable, toolGeneration }: Pick<ReturnType<typeof useDockModel>, "spawnedWorkspacesRef" | "mountedWindowIdsRef" | "agentDeferredPlansRef" | "agentArtifactRouteRef" | "sessionRef" | "spawnedAppsRef" | "loadedPluginsRef" | "onActionRef" | "activeWindowIdRef" | "leftoverInspectionIdsRef" | "leftoverInspectionEpoch" | "dock" | "panels" | "dispatch" | "uiRefreshCacheRef" | "refreshUi" | "reportRefreshFault" | "activeWindowId" | "spawnedIdsRef" | "mobile" | "mobilePanelPath" | "mobilePanelTabs" | "session" | "activeToolId" | "onActionStable" | "toolGeneration"> & Pick<ReturnType<typeof useOverrideAnchorsAndIntroductionIds>, "detailsOverrideTabId" | "detailsOverrideAnchor" | "studioOverrideAnchor"> & Pick<ReturnType<typeof usePanelPathsAndOverrideReveals>, "panelActivePaths"> & Pick<ShellCoreAfterCommandBar, "extraWindowInstancesRef">) {
+export function useToolTabSelectionEffects({ extraWindowInstancesRef, spawnedWorkspacesRef, mountedWindowIdsRef, agentDeferredPlansRef, agentArtifactRouteRef, sessionRef, spawnedAppsRef, loadedPluginsRef, onActionRef, activeWindowIdRef, leftoverInspectionIdsRef, leftoverInspectionEpoch, dock, panels, dispatch, uiRefreshCacheRef, refreshUi, reportRefreshFault, activeWindowId, spawnedIdsRef, detailsOverrideTabId, detailsOverrideAnchor, studioOverrideAnchor, mobile, mobilePanelPath, mobilePanelTabs, session, panelActivePaths, activeToolId, onActionStable, toolGeneration, resolvedTargetViewState, applyModeChange }: Pick<ReturnType<typeof useDockModel>, "spawnedWorkspacesRef" | "mountedWindowIdsRef" | "agentDeferredPlansRef" | "agentArtifactRouteRef" | "sessionRef" | "spawnedAppsRef" | "loadedPluginsRef" | "onActionRef" | "activeWindowIdRef" | "leftoverInspectionIdsRef" | "leftoverInspectionEpoch" | "dock" | "panels" | "dispatch" | "uiRefreshCacheRef" | "refreshUi" | "reportRefreshFault" | "activeWindowId" | "spawnedIdsRef" | "mobile" | "mobilePanelPath" | "mobilePanelTabs" | "session" | "activeToolId" | "onActionStable" | "toolGeneration"> & Pick<ReturnType<typeof useOverrideAnchorsAndIntroductionIds>, "detailsOverrideTabId" | "detailsOverrideAnchor" | "studioOverrideAnchor"> & Pick<ReturnType<typeof usePanelPathsAndOverrideReveals>, "panelActivePaths"> & Pick<ShellCoreAfterCommandBar, "extraWindowInstancesRef" | "resolvedTargetViewState" | "applyModeChange">) {
+  const agentViewPortsRef = useRef({ resolvedTargetViewState, applyModeChange });
+  agentViewPortsRef.current = { resolvedTargetViewState, applyModeChange };
   useEffect(() => {
-    agentArtifactRouteRef.current = createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, spawnedAppsRef, loadedPluginsRef, onActionRef, activeWindowIdRef, ownsWindow: (instanceId, pluginId, windowId, windowKindId) => {
+    const targetSessionOf = (instanceId: number) => {
+      const primary = sessionRef.current;
+      if (!primary) return null;
+      if (primary.instanceId === instanceId) return primary;
+      const spawned = spawnedAppsRef.current.find(entry => entry.instanceId === instanceId);
+      const app = spawned ? loadedPluginsRef.current.find(entry => entry.handle.pluginId === spawned.pluginId)?.manifest.apps.find(candidate => candidate.id === spawned.appId) : undefined;
+      return spawned && app ? { ...primary, pluginId: spawned.pluginId, instanceId, app } : null;
+    };
+    agentArtifactRouteRef.current = createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, spawnedAppsRef, loadedPluginsRef, onActionRef, activeWindowIdRef, viewStateOf: instanceId => {
+      const target = targetSessionOf(instanceId);
+      return target ? agentViewPortsRef.current.resolvedTargetViewState(target, true) : null;
+    }, changeMode: (instanceId, modeId) => {
+      const target = targetSessionOf(instanceId);
+      if (!target?.app.modes.some(mode => mode.id === modeId)) return false;
+      agentViewPortsRef.current.applyModeChange(modeId);
+      return true;
+    }, ownsWindow: (instanceId, pluginId, windowId, windowKindId) => {
       if (!mountedWindowIdsRef.current.has(windowId)) return false;
       const primary = sessionRef.current;
       if (primary && String(primary.instanceId) === instanceId && primary.pluginId === pluginId) return sessionWindowInstances(primary.app, extraWindowInstancesRef.current).some(window => window.id === windowId && (windowKindId === undefined || window.windowKindId === windowKindId));

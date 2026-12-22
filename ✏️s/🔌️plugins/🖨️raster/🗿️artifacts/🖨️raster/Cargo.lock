@@ -2520,9 +2520,57 @@ name = "semio-framework-pixels-codecs"
 version = "0.1.0"
 dependencies = [
  "semio-framework-2d-retire",
- "semio-framework-deflate",
- "semio-framework-io-base64",
+ "semio-framework-pixels-image",
+ "semio-framework-pixels-jpeg",
+ "semio-framework-pixels-png",
+ "semio-framework-pixels-raster",
+]
+
+[[package]]
+name = "semio-framework-pixels-gif"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-image"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-retire",
  "semio-framework-io-binary-source",
+ "semio-framework-pixels-gif",
+ "semio-framework-pixels-jpeg",
+ "semio-framework-pixels-png",
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-pixels-jpeg"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-pixels-png"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-deflate",
+ "semio-framework-io-binary-source",
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-raster"
+version = "0.1.0"
+dependencies = [
  "semio-framework-value",
  "semio-framework-value-persistent",
 ]
@@ -4070,6 +4118,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-hash",
+ "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-schema-state",
@@ -9328,11 +9377,13 @@ dependencies = [
  "semio-os-store-test-support",
  "semio-plugin",
  "semio-plugin-store-lifecycle",
+ "semio-s-artifact-raster-raster-editor-clipboard",
  "semio-s-artifact-raster-raster-editor-commands",
  "semio-s-artifact-raster-raster-editor-modes",
  "semio-s-artifact-raster-raster-editor-panels",
  "semio-s-artifact-raster-raster-editor-session",
  "semio-s-artifact-raster-raster-examples",
+ "semio-s-artifact-raster-raster-fault-notices",
  "semio-s-artifact-raster-raster-host",
  "semio-s-artifact-raster-raster-import-ingress",
  "semio-s-artifact-raster-raster-io",
@@ -9363,8 +9414,10 @@ dependencies = [
  "semio-plugin-decl-emission",
  "semio-s-artifact-raster-raster-editor-session",
  "semio-s-artifact-raster-raster-host-retirement-bounds",
+ "semio-s-artifact-raster-raster-import-ingress",
  "semio-s-artifact-raster-raster-model",
  "semio-s-artifact-raster-raster-mutations",
+ "semio-s-artifact-raster-raster-mutations-layers",
  "semio-s-artifact-raster-raster-mutations-pixels",
  "serde_json",
 ]
@@ -9410,6 +9463,7 @@ dependencies = [
 name = "semio-s-artifact-raster-raster-editor-commands-2"
 version = "0.1.0"
 dependencies = [
+ "semio-framework",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
  "semio-framework-job",
@@ -9685,6 +9739,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-raster-raster-fault-notices"
+version = "0.1.0"
+dependencies = [
+ "semio-ui-locale",
+]
+
+[[package]]
 name = "semio-s-artifact-raster-raster-host"
 version = "0.1.0"
 dependencies = [
@@ -9773,6 +9834,7 @@ dependencies = [
  "semio-framework-io-base64",
  "semio-framework-job",
  "semio-framework-pixels",
+ "semio-framework-pixels-gif",
  "semio-framework-value",
  "semio-plugin",
  "semio-s-artifact-raster-raster-io",
@@ -9894,6 +9956,7 @@ dependencies = [
  "semio-framework-value-native-receiving-original",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-raster-raster-selection",
  "semio-s-artifact-stdio-semio-image",
  "serde_json",
 ]
@@ -10047,6 +10110,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-raster-raster-selection"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-job",
+ "semio-framework-pack-json",
+ "semio-framework-pixels",
+ "semio-framework-schema",
+ "semio-framework-schema-composition",
+ "semio-framework-schema-state",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+]
+
+[[package]]
 name = "semio-s-artifact-raster-raster-tests"
 version = "0.1.0"
 dependencies = [
@@ -10102,6 +10181,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-raster-raster-fault-notices",
  "semio-s-artifact-raster-raster-host",
  "semio-s-artifact-raster-raster-host-navigation",
  "semio-s-artifact-raster-raster-io",

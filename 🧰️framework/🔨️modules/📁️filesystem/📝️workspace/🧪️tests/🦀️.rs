@@ -197,7 +197,31 @@ fn nested_reads_stay_anchored_and_refuse_link_components() {
         assert!(workspace.observe_bytes(name.as_str().unwrap(),1024,&|| false,&mut |_| read=true).is_err());
         assert!(workspace.observe_owned_file_bytes(name.as_str().unwrap(),1024,None,&|| false,&mut |_| read=true).is_err());
         assert!(!read);
+        assert!(workspace.observe_optional_file_facts(name.as_str().unwrap(),1024,&|| false).is_err());
     }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn optional_file_facts_separate_absent_entries_from_refused_ones() {
+    let case: Value = serde_json::from_str(include_str!("physical-read.json")).unwrap();
+    let root = root("optional-facts");
+    for name in case["directories"].as_array().unwrap() { fs::create_dir(root.join(name.as_str().unwrap())).unwrap(); }
+    let contents = case["contents"].as_str().unwrap();
+    fs::write(root.join(case["file"].as_str().unwrap()), contents).unwrap();
+    let workspace = Workspace::new(&root).unwrap();
+    for row in case["optionalFacts"].as_array().unwrap() {
+        let path = row["path"].as_str().unwrap();
+        let maximum = row["maximum"].as_u64().unwrap();
+        let outcome = match workspace.observe_optional_file_facts(path, maximum, &|| false) {
+            Ok(Some(facts)) => { assert_eq!(facts.byte_length(), contents.len() as u64); "present".into() }
+            Ok(None) => "missing".into(),
+            Err(error) => format!("{:?}", error.kind),
+        };
+        assert_eq!(outcome, row["expected"].as_str().unwrap(), "{row}");
+        assert_eq!(workspace.observe_optional_file_facts(path, maximum, &|| true).unwrap_err().kind, ErrorKind::Cancelled);
+    }
+    drop(workspace);
     fs::remove_dir_all(root).unwrap();
 }
 

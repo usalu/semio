@@ -1,0 +1,374 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/fem/statics/inference.json",
+  "title": "FemStaticsInference",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/case"
+      }
+    }
+  },
+  "$defs": {
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceId",
+        "displacements",
+        "reactions",
+        "elements",
+        "residualNorm",
+        "reactionSum"
+      ],
+      "properties": {
+        "sourceId": {
+          "type": "string"
+        },
+        "displacements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/displacement"
+          }
+        },
+        "reactions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reaction"
+          }
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          }
+        },
+        "residualNorm": {
+          "type": "number"
+        },
+        "reactionSum": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 6,
+          "maxItems": 6
+        }
+      }
+    },
+    "displacement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodeId",
+        "values"
+      ],
+      "properties": {
+        "nodeId": {
+          "type": "string"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 6,
+          "maxItems": 6
+        }
+      }
+    },
+    "reaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodeId",
+        "dof",
+        "value"
+      ],
+      "properties": {
+        "nodeId": {
+          "type": "string"
+        },
+        "dof": {
+          "enum": [
+            "tx",
+            "ty",
+            "tz",
+            "rx",
+            "ry",
+            "rz"
+          ]
+        },
+        "value": {
+          "type": "number"
+        }
+      }
+    },
+    "element": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "elementId",
+        "result"
+      ],
+      "properties": {
+        "elementId": {
+          "type": "string"
+        },
+        "result": {
+          "$ref": "#/$defs/result"
+        }
+      }
+    },
+    "result": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "n"
+          ],
+          "properties": {
+            "kind": {
+              "const": "bar"
+            },
+            "n": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "stations"
+          ],
+          "properties": {
+            "kind": {
+              "const": "beam"
+            },
+            "stations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "n",
+                  "v",
+                  "m"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "n": {
+                    "type": "number"
+                  },
+                  "v": {
+                    "type": "number"
+                  },
+                  "m": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "gauss"
+          ],
+          "properties": {
+            "kind": {
+              "const": "plane"
+            },
+            "gauss": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sxx",
+                  "syy",
+                  "sxy",
+                  "vonMises"
+                ],
+                "properties": {
+                  "sxx": {
+                    "type": "number"
+                  },
+                  "syy": {
+                    "type": "number"
+                  },
+                  "sxy": {
+                    "type": "number"
+                  },
+                  "vonMises": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "gauss"
+          ],
+          "properties": {
+            "kind": {
+              "const": "plate"
+            },
+            "gauss": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "mx",
+                  "my",
+                  "mxy"
+                ],
+                "properties": {
+                  "mx": {
+                    "type": "number"
+                  },
+                  "my": {
+                    "type": "number"
+                  },
+                  "mxy": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "gauss"
+          ],
+          "properties": {
+            "kind": {
+              "const": "solid"
+            },
+            "gauss": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sxx",
+                  "syy",
+                  "szz",
+                  "sxy",
+                  "syz",
+                  "sxz",
+                  "vonMises"
+                ],
+                "properties": {
+                  "sxx": {
+                    "type": "number"
+                  },
+                  "syy": {
+                    "type": "number"
+                  },
+                  "szz": {
+                    "type": "number"
+                  },
+                  "sxy": {
+                    "type": "number"
+                  },
+                  "syz": {
+                    "type": "number"
+                  },
+                  "sxz": {
+                    "type": "number"
+                  },
+                  "vonMises": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "gauss"
+          ],
+          "properties": {
+            "kind": {
+              "const": "shell"
+            },
+            "gauss": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "nxx",
+                  "nyy",
+                  "nxy",
+                  "mxx",
+                  "myy",
+                  "mxy",
+                  "vonMisesTop",
+                  "vonMisesBottom"
+                ],
+                "properties": {
+                  "nxx": {
+                    "type": "number"
+                  },
+                  "nyy": {
+                    "type": "number"
+                  },
+                  "nxy": {
+                    "type": "number"
+                  },
+                  "mxx": {
+                    "type": "number"
+                  },
+                  "myy": {
+                    "type": "number"
+                  },
+                  "mxy": {
+                    "type": "number"
+                  },
+                  "vonMisesTop": {
+                    "type": "number"
+                  },
+                  "vonMisesBottom": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

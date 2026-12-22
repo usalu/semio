@@ -1,0 +1,91 @@
+[
+  {
+    "name": "kernel rate with fractional milliseconds",
+    "comm": "par) ent",
+    "state": "S",
+    "pid": 71,
+    "bootSeconds": 1700000000,
+    "ticks": "11",
+    "rate": 128,
+    "now": 1700000009999,
+    "startMs": 1700000000085
+  },
+  {
+    "name": "earliest start tick",
+    "comm": "init",
+    "state": "R",
+    "pid": 1,
+    "bootSeconds": 1700000000,
+    "ticks": "0",
+    "rate": 100,
+    "now": 1700000001000,
+    "startMs": 1700000000000
+  },
+  {
+    "name": "temporarily stopped still has an identity",
+    "comm": "runner",
+    "state": "T",
+    "pid": 71,
+    "bootSeconds": 1700000000,
+    "ticks": "123",
+    "rate": 100,
+    "now": 1700000009999,
+    "startMs": 1700000001230
+  },
+  {
+    "name": "exiting process preserves exact settlement evidence",
+    "comm": "old )",
+    "state": "Z",
+    "pid": 71,
+    "bootSeconds": 1700000000,
+    "ticks": "123",
+    "rate": 100,
+    "now": 1700000009999,
+    "startMs": 1700000001230,
+    "exiting": true
+  },
+  {
+    "name": "unknown kernel tick rate",
+    "comm": "runner",
+    "state": "S",
+    "pid": 71,
+    "bootSeconds": 1700000000,
+    "ticks": "123",
+    "rate": 0,
+    "now": 1700000009999,
+    "startMs": null
+  },
+  {
+    "name": "malformed start tick",
+    "comm": "runner",
+    "state": "S",
+    "pid": 71,
+    "bootSeconds": 1700000000,
+    "ticks": "noise",
+    "rate": 100,
+    "now": 1700000009999,
+    "startMs": null
+  },
+  {
+    "name": "overflowing tick multiplication",
+    "comm": "runner",
+    "state": "S",
+    "pid": 71,
+    "bootSeconds": 1700000000,
+    "ticks": "18446744073709552",
+    "rate": 100,
+    "now": 1700000009999,
+    "startMs": null
+  },
+  {
+    "name": "future process timestamp",
+    "comm": "runner",
+    "state": "S",
+    "pid": 71,
+    "bootSeconds": 1700000000,
+    "ticks": "1000",
+    "rate": 100,
+    "now": 1700000001000,
+    "startMs": null
+  }
+]

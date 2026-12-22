@@ -134,6 +134,15 @@ pub mod standards {
                             #[path = "../../../🧬️mutations/↩️restore-pins/↩️inverse/🦀️.rs"]
                             pub mod inverse;
                         }
+                        pub mod restrict_pixels {
+                            #[path = "../../../🧬️mutations/🚧️restrict-pixels/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../🧬️mutations/🚧️restrict-pixels/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../🧬️mutations/🚧️restrict-pixels/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
                     }
                     #[path = "."]
                     pub mod inferences {

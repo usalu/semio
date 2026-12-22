@@ -17,6 +17,7 @@ Run from the repository root: `python3 "<this file>"` verifies the committed cor
 from __future__ import annotations
 
 # region 🔖️Imports
+import importlib.util
 import json
 import struct
 import sys
@@ -232,18 +233,16 @@ def corpus() -> dict:
 # endregion 🔖️Corpus
 
 # region 🔖️Main
-FIXTURE = Path(__file__).resolve().parent.parent.parent / "🔗️causal" / "🧫️fixtures" / "🧫️history-transition" / "🔣️.json"
+FIXTURE = Path(__file__).resolve().parent.parent.parent / "🔗️causal" / "🧪️tests" / "🧫️fixtures" / "🧫️history-transition" / "🔣️.json"
+FIXTURE_UPDATE_HELPER = next(parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py" for parent in Path(__file__).resolve().parents if (parent / "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py").is_file())
+FIXTURE_UPDATE_SPEC = importlib.util.spec_from_file_location("fixture_update", FIXTURE_UPDATE_HELPER)
+fixture_update = importlib.util.module_from_spec(FIXTURE_UPDATE_SPEC)
+FIXTURE_UPDATE_SPEC.loader.exec_module(fixture_update)
 
 
 def main(argv: list[str]) -> int:
-    """🚦️ Verifies (default) or rewrites (`--write`) the committed corpus."""
-    text = json.dumps(corpus(), indent=2, ensure_ascii=False) + "\n"
-    if "--write" in argv:
-        FIXTURE.write_text(text, encoding="utf-8")
-        return 0
-    if FIXTURE.read_text(encoding="utf-8") != text:
-        sys.stderr.write(f"{FIXTURE} differs from the independent encoder's corpus; rerun with --write\n")
-        return 1
+    """🚦️ Holds the committed corpus against the independent encoder (`SEMIO_FIXTURES_UPDATE=1` rewrites it)."""
+    fixture_update.expect_fixture(FIXTURE, json.dumps(corpus(), indent=2, ensure_ascii=False) + "\n")
     return 0
 
 

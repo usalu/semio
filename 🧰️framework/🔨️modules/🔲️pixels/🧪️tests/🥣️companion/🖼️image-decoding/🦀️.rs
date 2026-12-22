@@ -5,3 +5,4 @@ use semio_framework_value::retained_clone::RetainedCloneGrant;
 
 #[path = "../../../🖼️image/📥️decode/🧪️tests/🦀️.rs"]
 mod tests;
+

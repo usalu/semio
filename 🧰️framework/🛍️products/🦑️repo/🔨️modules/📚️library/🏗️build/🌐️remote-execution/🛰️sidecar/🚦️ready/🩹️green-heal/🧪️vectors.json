@@ -1123,5 +1123,233 @@
    "nowMs": 5000000,
    "expected": 100
   }
+ ],
+ "resumes": [
+  {
+   "name": "no flight, no claim: nothing to do",
+   "origin": "g1-m16",
+   "set": "s1",
+   "flight": null,
+   "latest": null,
+   "expected": {
+    "flight": "none",
+    "abandon": null
+   }
+  },
+  {
+   "name": "the flight of an earlier role whose claim is open is taken over",
+   "origin": "g1-m16",
+   "set": "s1",
+   "flight": {
+    "set": "s1",
+    "number": 1,
+    "ended": false
+   },
+   "latest": {
+    "number": 1,
+    "origin": "g1-m16",
+    "ended": false
+   },
+   "expected": {
+    "flight": "resume",
+    "abandon": null
+   }
+  },
+  {
+   "name": "the g1-m16 21:14 orphan: a claim of this origin without an outcome and without a flight record is ended as abandoned",
+   "origin": "g1-m16",
+   "set": "8c68225e",
+   "flight": null,
+   "latest": {
+    "number": 1,
+    "origin": "g1-m16",
+    "ended": false
+   },
+   "expected": {
+    "flight": "none",
+    "abandon": 1
+   }
+  },
+  {
+   "name": "a claim of another origin is never ended here",
+   "origin": "g1-m16",
+   "set": "s1",
+   "flight": null,
+   "latest": {
+    "number": 3,
+    "origin": "g1-m02",
+    "ended": false
+   },
+   "expected": {
+    "flight": "none",
+    "abandon": null
+   }
+  },
+  {
+   "name": "a flight whose claim already has an outcome is dropped",
+   "origin": "g1-m16",
+   "set": "s1",
+   "flight": {
+    "set": "s1",
+    "number": 2,
+    "ended": true
+   },
+   "latest": {
+    "number": 2,
+    "origin": "g1-m16",
+    "ended": true
+   },
+   "expected": {
+    "flight": "ended",
+    "abandon": null
+   }
+  },
+  {
+   "name": "a flight of a contract set that moved is ended as moved, and a newer open claim of this origin is abandoned",
+   "origin": "g1-m16",
+   "set": "s2",
+   "flight": {
+    "set": "s1",
+    "number": 4,
+    "ended": false
+   },
+   "latest": {
+    "number": 1,
+    "origin": "g1-m16",
+    "ended": false
+   },
+   "expected": {
+    "flight": "moved",
+    "abandon": 1
+   }
+  },
+  {
+   "name": "a flight of an older number while a newer claim of this origin is open: the flight goes on, the newer claim is abandoned",
+   "origin": "g1-m16",
+   "set": "s1",
+   "flight": {
+    "set": "s1",
+    "number": 2,
+    "ended": false
+   },
+   "latest": {
+    "number": 3,
+    "origin": "g1-m16",
+    "ended": false
+   },
+   "expected": {
+    "flight": "resume",
+    "abandon": 3
+   }
+  }
+ ],
+ "outcomes": [
+  {
+   "name": "a clean exit with a compatible receipt publishes",
+   "run": {
+    "exit": 0,
+    "tail": [],
+    "timedOut": false,
+    "spawnFailed": false,
+    "cancelled": false
+   },
+   "compatible": true,
+   "expected": {
+    "state": "published",
+    "cause": null
+   }
+  },
+  {
+   "name": "a clean exit without a compatible receipt fails for no publication",
+   "run": {
+    "exit": 0,
+    "tail": [],
+    "timedOut": false,
+    "spawnFailed": false,
+    "cancelled": false
+   },
+   "compatible": false,
+   "expected": {
+    "state": "failed",
+    "cause": "noPublication"
+   }
+  },
+  {
+   "name": "a failed compile fails with the cause in its lines",
+   "run": {
+    "exit": 1,
+    "tail": [
+     "error[E0308]: mismatched types"
+    ],
+    "timedOut": false,
+    "spawnFailed": false,
+    "cancelled": false
+   },
+   "compatible": false,
+   "expected": {
+    "state": "failed",
+    "cause": "lines"
+   }
+  },
+  {
+   "name": "a run cancelled for a newer green generation is cancelled, not failed",
+   "run": {
+    "exit": null,
+    "tail": [],
+    "timedOut": false,
+    "spawnFailed": false,
+    "cancelled": true
+   },
+   "compatible": false,
+   "expected": {
+    "state": "cancelled",
+    "cause": "compatible"
+   }
+  },
+  {
+   "name": "a timed-out run fails for its time bound",
+   "run": {
+    "exit": null,
+    "tail": [],
+    "timedOut": true,
+    "spawnFailed": false,
+    "cancelled": false
+   },
+   "compatible": false,
+   "expected": {
+    "state": "failed",
+    "cause": "timedOut"
+   }
+  },
+  {
+   "name": "a run without a repo binary fails for no command",
+   "run": {
+    "exit": null,
+    "tail": [],
+    "timedOut": false,
+    "spawnFailed": true,
+    "cancelled": false
+   },
+   "compatible": false,
+   "expected": {
+    "state": "failed",
+    "cause": "noCommand"
+   }
+  },
+  {
+   "name": "a cancelled run that still published counts as published",
+   "run": {
+    "exit": 0,
+    "tail": [],
+    "timedOut": false,
+    "spawnFailed": false,
+    "cancelled": true
+   },
+   "compatible": true,
+   "expected": {
+    "state": "published",
+    "cause": null
+   }
+  }
  ]
 }

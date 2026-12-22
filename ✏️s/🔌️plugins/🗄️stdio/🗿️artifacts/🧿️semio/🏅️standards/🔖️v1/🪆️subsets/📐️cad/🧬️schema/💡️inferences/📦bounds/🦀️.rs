@@ -88,18 +88,26 @@ fn expand_entity(min: &mut SemioPoint2, max: &mut SemioPoint2, seen: &mut bool, 
 /// nested `entities` — see module doc comment for the per-variant bounding rule.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn compute_semio_cad_bounds(snapshot: &SemioCadSnapshot) -> SemioCadBounds {
+    compute_semio_cad_bounds_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`compute_semio_cad_bounds`] with a cancellation checkpoint every 4096 records.
+pub fn compute_semio_cad_bounds_checkpointed(snapshot: &SemioCadSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<SemioCadBounds, semio_framework_value::ValueError> {
     let mut min = SemioPoint2 { x: 0.0, y: 0.0 };
     let mut max = SemioPoint2 { x: 0.0, y: 0.0 };
     let mut seen = false;
     let mut entity_count = 0u32;
 
     let records: Vec<&CadEntityRecord> = snapshot.entities.iter().chain(snapshot.blocks.iter().flat_map(|b| b.entities.iter())).collect();
-    for record in &records {
+    for (at, record) in records.iter().enumerate() {
+        if at % 4096 == 0 {
+            checkpoint()?;
+        }
         entity_count += 1;
         expand_entity(&mut min, &mut max, &mut seen, &record.entity);
     }
 
-    SemioCadBounds { min, max, entity_count }
+    Ok(SemioCadBounds { min, max, entity_count })
 }
 //#endregion 🔖️Bounds
 

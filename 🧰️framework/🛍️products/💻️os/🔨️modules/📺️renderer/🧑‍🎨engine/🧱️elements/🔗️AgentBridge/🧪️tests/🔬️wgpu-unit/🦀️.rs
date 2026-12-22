@@ -614,60 +614,36 @@ fn every_handshake_scenario_ends_where_reacts_hook_ends() {
 //#endregion 🔖️DialLadder
 
 //#region 🔖️InboundShellCommands
-/// 🎛️ `ui_focus` and `ui_reveal` are the gateway's whole live chrome surface, and both arrive as
-/// `ShellCommand` frames. They used to be answered with one blanket "no ShellState reducer twin"
-/// refusal; they are chrome actions this shell has always been able to perform, so they are queued
-/// for the host and only a verb with no chrome here is refused — by name.
+/// 🎛️ Every schema command is queued for the host, which alone answers it after the chrome moved.
 #[test]
-fn ui_focus_and_ui_reveal_are_queued_for_the_host_while_a_chromeless_verb_is_refused_by_name() {
+fn every_schema_shell_command_is_queued_typed_for_the_host() {
     let mut state = AgentBridgeState::default();
     let frame = |seq: u64, json: &str| GatewayToShell::ShellCommand { seq, command: json.as_bytes().to_vec() };
     state.apply_frame(frame(1, r#"{"type":"focusWindow","windowId":"note-composite"}"#), 0.0);
-    state.apply_frame(frame(2, r#"{"type":"setPanelVisible","anchor":"right","visible":true}"#), 0.0);
-    state.apply_frame(frame(3, r#"{"type":"setPanelPath","anchor":"right","path":["framework.chat"]}"#), 0.0);
-    state.apply_frame(frame(4, r#"{"type":"setStorageScope","scope":"memory"}"#), 0.0);
-
-    let refusals: Vec<_> = state
-        .take_outbox()
-        .into_iter()
-        .filter_map(|frame| match frame {
-            ShellToGateway::ShellCommandResult { in_reply_to, ok, fault } => Some((in_reply_to, ok, fault)),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(refusals.len(), 1, "only the chromeless verb answers before the host runs");
-    assert_eq!(refusals[0].0, 4);
-    assert!(!refusals[0].1);
-    assert_eq!(refusals[0].2.as_deref(), Some("this shell has no chrome for the `setStorageScope` shell command"));
-
-    let inbound = state.take_inbound_shell_commands();
-    assert_eq!(
-        inbound,
-        vec![InboundShellCommand::FocusWindow { seq: 1, window_id: Some("note-composite".to_string()) }, InboundShellCommand::Acknowledge { seq: 2 }, InboundShellCommand::RevealPanelTab { seq: 3, tab_id: "framework.chat".to_string() },]
-    );
-    assert!(state.take_inbound_shell_commands().is_empty(), "taking drains the queue");
-}
-
-/// ✅️ The acknowledgement is the HOST's to send, after the chrome actually moved — the whole point
-/// of splitting take/settle rather than answering `ok` at decode time.
-#[test]
-fn the_host_acknowledges_an_inbound_command_only_after_it_applied_it() {
-    let mut state = AgentBridgeState::default();
-    state.apply_frame(GatewayToShell::ShellCommand { seq: 7, command: br#"{"type":"focusWindow","windowId":null}"#.to_vec() }, 0.0);
+    state.apply_frame(frame(2, r#"{"type":"setStorageScope","scope":"memory"}"#), 0.0);
     assert!(state.take_outbox().is_empty(), "nothing is answered before the host applies it");
+
     let inbound = state.take_inbound_shell_commands();
-    assert_eq!(inbound.len(), 1);
-    assert_eq!(inbound[0].seq(), 7);
-    assert_eq!(inbound[0], InboundShellCommand::FocusWindow { seq: 7, window_id: None });
-    state.settle_shell_command(7, false, Some("no such window".to_string()));
-    assert_eq!(state.take_outbox(), vec![ShellToGateway::ShellCommandResult { in_reply_to: 7, ok: false, fault: Some("no such window".to_string()) }]);
+    assert_eq!(inbound.iter().map(|entry| entry.seq).collect::<Vec<_>>(), vec![1, 2]);
+    assert_eq!(*inbound[0].command, semio_os_shell::ShellCommand::FocusWindow { window_id: Some("note-composite".to_string()) });
+    assert!(state.take_inbound_shell_commands().is_empty(), "taking drains the queue");
+
+    state.settle_shell_command(2, false, Some("shell.host-owned".to_string()));
+    assert_eq!(state.take_outbox(), vec![ShellToGateway::ShellCommandResult { in_reply_to: 2, ok: false, fault: Some("shell.host-owned".to_string()) }]);
 }
 
-/// 🚨️ A malformed payload is a named refusal, never a panic and never a silent drop.
+/// 🚨️ A malformed or unknown payload is a named refusal, never a panic and never a silent drop.
 #[test]
 fn a_malformed_shell_command_payload_is_refused_with_its_reason() {
-    assert!(decode_inbound_shell_command(1, b"not json").expect_err("malformed").starts_with("malformed ShellCommand JSON"));
-    assert_eq!(decode_inbound_shell_command(2, br#"{"anchor":"right"}"#).expect_err("typeless"), "ShellCommand carried no `type`");
-    assert_eq!(decode_inbound_shell_command(3, br#"{"type":"setPanelPath","anchor":"right","path":[]}"#).expect_err("pathless"), "setPanelPath carried no panel tab id to reveal");
+    for payload in [&b"not json"[..], br#"{"anchor":"top-left"}"#, br#"{"type":"noSuchCommand"}"#] {
+        assert!(decode_inbound_shell_command(1, payload).expect_err("refused").starts_with("malformed ShellCommand: "));
+    }
 }
 //#endregion 🔖️InboundShellCommands
+#[test]
+fn shell_state_matches_bridge_fixture() {
+    let frame = ShellToGateway::ShellState { revision: 7, state: vec![1, 2, 3, 4] };
+    let bytes = vec![1, 7, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 1, 2, 3, 4];
+    assert_eq!(frame.encode(), bytes);
+    assert_eq!(ShellToGateway::decode(&bytes).unwrap(), frame);
+}

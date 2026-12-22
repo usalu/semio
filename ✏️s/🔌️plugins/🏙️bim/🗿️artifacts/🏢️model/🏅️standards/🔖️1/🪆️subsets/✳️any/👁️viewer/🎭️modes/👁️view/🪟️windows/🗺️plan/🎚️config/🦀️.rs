@@ -16,11 +16,13 @@ pub struct BimViewerPlanWindowConfig {
     #[dsl(block)]
     pub viewport: store::Viewport2d,
     pub framed: bool,
+    pub hidden_elements: Vec<String>,
+    pub isolated_elements: Vec<String>,
 }
 
 impl Default for BimViewerPlanWindowConfig {
     fn default() -> Self {
-        Self { storey: String::new(), viewport: store::Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 }, framed: false }
+        Self { storey: String::new(), viewport: store::Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 }, framed: false, hidden_elements: Vec::new(), isolated_elements: Vec::new() }
     }
 }
 
@@ -33,8 +35,8 @@ semio_s_artifact_bim_model_tests::bim_window_config! {
     schema: "bim.model.viewer-plan-window.config",
     owner_path: "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️plan/🎚️config",
     display: "Set BIM Viewer Plan Window Configuration",
-    bytes: 4_096,
-    fields: { storey: String, viewport: store::Viewport2d, framed: bool },
+    bytes: 65_536,
+    fields: { storey: String, viewport: store::Viewport2d, framed: bool, hidden_elements: Vec<String>, isolated_elements: Vec<String> },
 }
 //#endregion 🔖️Config
 

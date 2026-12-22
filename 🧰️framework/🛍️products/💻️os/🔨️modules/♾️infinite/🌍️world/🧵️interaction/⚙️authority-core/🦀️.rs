@@ -226,7 +226,7 @@ impl WorldInteractionAuthority {
                 context.consume_fuel(1);
                 return WorldInteractionAuthorityStep::Pending;
             }
-            if selection_state.engagement_session_active {
+            if selection_state.engaged_everywhere() {
                 camera_state.camera_sync.hover_owed = false;
             }
             if let (true, Some([x, y])) = (camera_state.camera_sync.hover_owed, camera_state.camera_sync.at) {
@@ -346,7 +346,7 @@ impl WorldInteractionAuthority {
         }
         let selection_utility = matches!(session_state.active_utility.as_str(), "select" | "transform");
         let selection_gesture = selection_utility && selection_state.interaction_mode != "paint";
-        if intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0 && intent.down && !selection_state.engagement_session_active && selection_gesture && self.gumball.is_none() && world3d_transform_gumball_is_active(session_state, gumball_state) {
+        if intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0 && intent.down && !selection_state.engaged_everywhere() && selection_gesture && self.gumball.is_none() && world3d_transform_gumball_is_active(session_state, gumball_state) {
             self.active = Some(WorldInteractionActive::GumballPick { cursor: WorldGumballPickCursor::new(session_state, selection_state, generation, intent.x, intent.y), retirement: None });
             context.consume_fuel(1);
             return WorldInteractionAuthorityStep::Pending;
@@ -389,15 +389,20 @@ impl WorldInteractionAuthority {
             context.consume_fuel(1);
             return WorldInteractionAuthorityStep::Complete;
         }
-        if !world3d_relocate_active(gumball_state) && !world3d_relocate_mode(session_state) && (selection_state.engagement_session_active || self.engagement_press) {
-            let button = intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0;
+        let everywhere = selection_state.engaged_everywhere();
+        let button = intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0;
+        let orbit_press = button && intent.down && intent.alt;
+        let starts = button && intent.down && !intent.alt && (everywhere || selection_state.engagement_session_active && !(intent.shift || intent.ctrl || intent.meta) && selection_state.press_hits_selection());
+        if !world3d_relocate_active(gumball_state) && !world3d_relocate_mode(session_state) && !self.left_orbit && !orbit_press && (everywhere || starts || self.engagement_press) {
             let motion = intent.phase == WorldInteractionPhase::PointerMove && (!intent.down || intent.button == 0);
             if button || motion {
+                let released = button && !intent.down && self.engagement_press && selection_state.engagement_drag;
                 if button {
-                    self.engagement_press = intent.down && selection_state.engagement_session_active;
+                    self.engagement_press = starts;
                 }
-                if selection_state.engagement_session_active && (motion || intent.down) {
-                    self.active = plan_world3d_engagement_pointer(session_state, camera_state, &intent).map(|plan| WorldInteractionActive::Plan { plan, retirement: None });
+                let dragged = motion && self.engagement_press;
+                if selection_state.engagement_session_active && (everywhere && motion || starts || dragged || released) {
+                    self.active = plan_world3d_engagement_pointer(session_state, camera_state, selection_state, &intent).map(|plan| WorldInteractionActive::Plan { plan, retirement: None });
                 }
                 if self.active.is_none() {
                     self.queue.retire_front(intent.generation);

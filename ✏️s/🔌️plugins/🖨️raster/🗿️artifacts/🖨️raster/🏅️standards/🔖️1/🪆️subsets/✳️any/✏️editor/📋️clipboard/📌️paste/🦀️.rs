@@ -42,22 +42,22 @@ fn invalid(message: &'static str) -> ValueError {
 
 fn input(request: &Request) -> Result<(&DslValue, &DslValue, &DslValue), ValueError> {
     let Some(ArtifactReservedToolInput::Action { args: Some(args), .. }) = &request.input else {
-        return Err(invalid("Raster paste requires a clipboard fragment"));
+        return Err(invalid("raster.clipboard.item-missing"));
     };
-    let fragment = args.get("fragment").ok_or_else(|| invalid("the clipboard has no Raster item"))?;
+    let fragment = args.get("fragment").ok_or_else(|| invalid("raster.clipboard.item-missing"))?;
     if !matches!(fragment.get("schema").and_then(DslValue::as_str), Some(RASTER_CLIPBOARD_SCHEMA | CLIPBOARD_PNG_SCHEMA))
         || fragment.get("mediaType").and_then(|media| media.get("class")).and_then(DslValue::as_str) != Some("twoD")
         || fragment.get("mediaType").and_then(|media| media.get("form")).and_then(DslValue::as_str) != Some("raster")
     {
-        return Err(invalid("the clipboard item is incompatible with Raster"));
+        return Err(invalid("raster.clipboard.item-invalid"));
     }
     let bytes = if fragment.get("schema").and_then(DslValue::as_str) == Some(CLIPBOARD_PNG_SCHEMA) {
         system_png::validate(fragment, MAX_PNG_BYTES)?
     } else {
-        fragment.get("packBytes").ok_or_else(|| invalid("the clipboard item has no PNG bytes"))?
+        fragment.get("packBytes").ok_or_else(|| invalid("raster.clipboard.item-invalid"))?
     };
     if png_input_length(bytes).is_none_or(|length| !(8..=MAX_PNG_BYTES).contains(&length)) {
-        return Err(invalid("clipboard PNG length is outside its mounted wire budget"));
+        return Err(invalid("raster.clipboard.png-too-large"));
     }
     Ok((args, fragment, bytes))
 }
@@ -67,7 +67,7 @@ impl PasteWork {
         let system_png = fragment.get("schema").and_then(DslValue::as_str) == Some(CLIPBOARD_PNG_SCHEMA);
         let text = fragment.get("dslText").and_then(DslValue::as_str)
             .filter(|text| text.len() <= GEOMETRY_MAXIMUM_BYTES)
-            .ok_or_else(|| invalid("the clipboard item has invalid Raster geometry"))?;
+            .ok_or_else(|| invalid("raster.clipboard.item-invalid"))?;
         let copy = size_of::<Option<PasteInput>>();
         let work = (text.len() + 1) as u64;
         admit_original_construction_settled(cx, &mut self.birth, &mut self.input, OriginalConstructionDemand {
@@ -92,13 +92,13 @@ impl PasteWork {
             return Ok(false);
         }
         if !self.ingress.started() {
-            let Some(ArtifactReservedToolInput::Action { args: Some(DslValue::Object(args)), .. }) = &mut request.input else { return Err(invalid("Raster paste requires a clipboard fragment").into()); };
-            let Some(DslValue::Object(fragment)) = args.iter_mut().find(|(key, _)| key == "fragment").map(|(_, value)| value) else { return Err(invalid("the clipboard has no Raster item").into()); };
-            let bytes = fragment.iter_mut().find(|(key, _)| key == "packBytes").map(|(_, value)| value).ok_or_else(|| invalid("the clipboard item has no PNG bytes"))?;
+            let Some(ArtifactReservedToolInput::Action { args: Some(DslValue::Object(args)), .. }) = &mut request.input else { return Err(invalid("raster.clipboard.item-missing").into()); };
+            let Some(DslValue::Object(fragment)) = args.iter_mut().find(|(key, _)| key == "fragment").map(|(_, value)| value) else { return Err(invalid("raster.clipboard.item-missing").into()); };
+            let bytes = fragment.iter_mut().find(|(key, _)| key == "packBytes").map(|(_, value)| value).ok_or_else(|| invalid("raster.clipboard.item-invalid"))?;
             match bytes {
                 DslValue::Bytes(bytes) => { self.png.begin_borrowed_bytes(bytes, cx)?; }
                 DslValue::String(text) => { self.ingress.begin(text, cx)?; }
-                _ => return Err(invalid("the clipboard item has no PNG bytes").into()),
+                _ => return Err(invalid("raster.clipboard.item-invalid").into()),
             }
         } else if self.ingress.step(cx)? {
             self.png.step(&mut self.ingress.bytes, cx)?;
@@ -123,14 +123,14 @@ impl PasteWork {
         let properties = self.png.properties.ok_or_else(|| invalid("Raster paste lost its decoded properties"))?;
         let dimensions = [properties.width, properties.height];
         let (affine, origin) = if let Some(geometry) = input.geometry {
-            if dimensions != geometry.dimensions { return Err(invalid("Raster clipboard geometry disagrees with the PNG").into()); }
+            if dimensions != geometry.dimensions { return Err(invalid("raster.clipboard.item-invalid").into()); }
             (geometry.transform, geometry.origin.map(i64::from))
         } else {
             (source_pixel_affine([1.0, 0.0, 0.0, 1.0, 0.0, 0.0], dimensions, dimensions)
-                .ok_or_else(|| invalid("system PNG dimensions are invalid"))?, [0, 0])
+                .ok_or_else(|| invalid("raster.clipboard.item-invalid"))?, [0, 0])
         };
         let transform = pasted_affine(&input.placement, affine, origin, dimensions[0], dimensions[1])
-            .ok_or_else(|| invalid("Raster paste placement exceeds the coordinate range"))?;
+            .ok_or_else(|| invalid("raster.clipboard.placement-out-of-range"))?;
         cx.set_stage("raster-paste-layer");
         if !self.layer.advance_decoded_candidate(&mut self.png, import_labels(request.ui_axes).pasted_image.as_str(), RasterTransform::from_affine(transform), request.snapshot.layers.len(), cx)? {
             return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);

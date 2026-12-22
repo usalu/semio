@@ -14,6 +14,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, OnceLock};
+use std::time::{Duration, Instant};
 
 const CATALOGUE: &str = include_str!("../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/📇️catalogue/🗜️runtime/🔣️.json");
 const MAXIMUM_FILE_BYTES: u64 = 1 << 20;
@@ -146,11 +147,15 @@ fn host_name_of(origin: &Path) -> (HostName, u32) {
 }
 
 fn memory_percent_from_record(origin: &Path) -> Option<f64> {
-    let value = read_json(&origin.join("memory.json"))?;
-    let host = value.get("host")?;
-    let total = host.get("totalMegabytes")?.as_f64()?;
-    let available = host.get("availableMegabytes")?.as_f64()?;
-    (total > 0.0).then(|| round(((total - available) / total * 100.0).clamp(0.0, 100.0)))
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct HostMemory { total_megabytes: f64, available_megabytes: f64 }
+
+    #[derive(Deserialize)]
+    struct MemoryMirror { host: HostMemory }
+
+    let record: MemoryMirror = serde_json::from_slice(&read_small(&origin.join("memory.json"))?).ok()?;
+    percent_used(Some(record.host.available_megabytes), Some(record.host.total_megabytes))
 }
 
 struct Samples {
@@ -375,9 +380,12 @@ fn refresh_row(directory: &Path, origin: &str, stamp: Stamp, window: (u64, u64, 
         }
     };
     (row.host_name, row.duplicates) = address;
-    row.memory = ring_memory.or_else(|| match records.filter(|old| old.ring_memory.is_none() && old.stamp.memory == stamp.memory) {
-        Some(old) => old.row.memory,
-        None => memory_percent_from_record(directory),
+    row.memory = ring_memory.or_else(|| {
+        stamp.memory.as_ref()?;
+        match records.filter(|old| old.ring_memory.is_none() && old.stamp.memory == stamp.memory) {
+            Some(old) => old.row.memory,
+            None => memory_percent_from_record(directory),
+        }
     });
     classify(&mut row, now);
     Remembered { stamp, window, row, ring_memory, metric_read_ms, record_read_ms: records.map_or(now, |old| old.record_read_ms) }
@@ -421,7 +429,7 @@ fn file_revision(path: &Path) -> Option<Option<Revision>> {
 fn stamp_of(directory: &Path) -> Option<Stamp> {
     let readiness = file_revision(&directory.join("ready.json"))?;
     let addresses = file_revision(&directory.join("addresses.json"))?;
-    let memory = file_revision(&directory.join("memory.json"))?;
+    let memory = file_revision(&directory.join("memory.json")).flatten();
     let metrics = directory.join("metrics");
     let inventory = RingInventory::observe(&metrics)?;
     let rings = inventory.tiers().iter().map(|tier| file_revision(&metrics.join(format!("t{tier}.ring")))?).collect::<Option<Vec<_>>>()?;
@@ -487,12 +495,13 @@ fn detail_of(origins: &Path, record: &Remembered, from: u64, to: u64, columns: u
     Some(Detail { origin: origin.into(), groups, readiness })
 }
 
-fn observe_origins<T: Send>(count: usize, cancelled: &AtomicBool, read: impl Fn(usize) -> T + Sync, mut observed: impl FnMut(usize, T)) {
+pub(super) fn observe_origins<T: Send>(count: usize, parallelism: usize, cancelled: &AtomicBool, read: impl Fn(usize) -> T + Sync, mut observed: impl FnMut(usize, T)) {
+    let workers = count.min(parallelism);
     let next = AtomicUsize::new(0);
-    let (writer, reader) = mpsc::channel();
+    let (writer, reader) = mpsc::sync_channel(workers.max(1));
     let read = &read;
     let next = &next;
-    let work = |send: mpsc::Sender<(usize, T)>| {
+    let work = |send: mpsc::SyncSender<(usize, T)>| {
         while !cancelled.load(Ordering::Acquire) {
             let index = next.fetch_add(1, Ordering::Relaxed);
             if index >= count || send.send((index, read(index))).is_err() { break; }
@@ -500,13 +509,23 @@ fn observe_origins<T: Send>(count: usize, cancelled: &AtomicBool, read: impl Fn(
     };
     std::thread::scope(|scope| {
         let mut started = false;
-        for _ in 0..count.min(Policy::get().parallel_origin_reads) {
+        for _ in 0..workers {
             let send = writer.clone();
             started |= std::thread::Builder::new().name("fleet-origin".into()).spawn_scoped(scope, move || work(send)).is_ok();
         }
-        if !started { work(writer.clone()); }
+        if !started {
+            for index in (0..count).take_while(|_| !cancelled.load(Ordering::Acquire)) {
+                let record = read(index);
+                if cancelled.load(Ordering::Acquire) { break; }
+                observed(index, record);
+            }
+            return;
+        }
         drop(writer);
-        for (index, record) in reader { observed(index, record); }
+        for (index, record) in reader {
+            if cancelled.load(Ordering::Acquire) { break; }
+            observed(index, record);
+        }
     });
 }
 
@@ -560,7 +579,7 @@ pub fn read_snapshot_with_control(reader: &mut Reader, origins: Option<&Path>, r
             classify(&mut row, now_ms);
             row
         };
-        observe_origins(wanted.len(), cancelled, read, |_, row| {
+        observe_origins(wanted.len(), Policy::get().parallel_origin_reads, cancelled, read, |_, row| {
             if row.ready.is_none() || cancelled.load(Ordering::Acquire) { return; }
             let index = status.rows.binary_search_by(|other| other.origin.cmp(&row.origin)).unwrap_or_else(|index| index);
             status.rows.insert(index, row);
@@ -570,7 +589,7 @@ pub fn read_snapshot_with_control(reader: &mut Reader, origins: Option<&Path>, r
     if !complete { return snapshot; }
     let previous = &reader.rows;
     let mut observed = Vec::new();
-    observe_origins(wanted.len(), cancelled, |index| {
+    observe_origins(wanted.len(), Policy::get().parallel_origin_reads, cancelled, |index| {
         let name = wanted[index];
         let directory = origins.join(name);
         let stamp = stamp_of(&directory);
@@ -629,6 +648,32 @@ pub fn read_parallel<T: Send + Sync + 'static, R: Send + 'static>(
         });
     }
     receive
+}
+
+/// 🪢️ Reads items under a concurrency bound like `read_parallel`; an item without an answer within `patience` is yielded without a reading and gives up its place, so a hung read holds back nothing else.
+pub fn read_parallel_within<T: Clone + Send + 'static, R: Send + 'static>(
+    items: Vec<T>, parallelism: usize, patience: Duration, read: impl Fn(&T) -> R + Send + Sync + 'static,
+) -> impl Iterator<Item = (T, Option<R>)> {
+    let read = Arc::new(read);
+    let (send, receive) = mpsc::channel();
+    let mut queued = items.into_iter().enumerate();
+    let mut flying: BTreeMap<usize, (Instant, T)> = BTreeMap::new();
+    std::iter::from_fn(move || {
+        for (index, item) in queued.by_ref().take(parallelism.max(1).saturating_sub(flying.len())) {
+            flying.insert(index, (Instant::now() + patience, item.clone()));
+            let (read, send) = (read.clone(), send.clone());
+            std::thread::spawn(move || { let _ = send.send((index, read(&item))); });
+        }
+        loop {
+            let (first, until) = flying.iter().map(|(index, (until, _))| (*index, *until)).min_by_key(|(_, until)| *until)?;
+            match receive.recv_timeout(until.saturating_duration_since(Instant::now())) {
+                Ok((index, reading)) => {
+                    if let Some((_, item)) = flying.remove(&index) { return Some((item, Some(reading))); }
+                }
+                Err(_) => return flying.remove(&first).map(|(_, item)| (item, None)),
+            }
+        }
+    })
 }
 
 /// 🔤️ Renders an authored fleet text template.

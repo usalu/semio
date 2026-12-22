@@ -1,8 +1,7 @@
 /** 🔶️ The discovered phase of useAgentBridge. */
 import { useCallback, useRef, useState } from "../../⚛️react-port/🟦️.ts";
-import { defaultShellState, reduce, type ReduceResult, type ShellCommand, type ShellState } from "@semio-tech/framework/shell";
 import { NO_BRIDGE_FLAGS, encodeShellToGateway, type ApprovalDecision, type BridgeFlags, type ShellToGateway } from "@semio-tech/framework/mcp/bridge";
-import { EMPTY_INSTANCES, IDLE_PRESENCE, appendConversationEntry, buildShellStateFrame, updateConversationEntry, useDiscoveredAgentBridgeConfig } from "../🟢️shared/🟦️.tsx";
+import { EMPTY_INSTANCES, IDLE_PRESENCE, appendConversationEntry, buildShellStateFrame, createReducerShellPortV1, createShellStateStampV1, updateConversationEntry, useDiscoveredAgentBridgeConfig } from "../🟢️shared/🟦️.tsx";
 import type { AgentBridgePresence, AgentBridgeStatus, AgentBridgeVersionMismatch, AgentConversationEntry, PendingAgentApproval, UseAgentBridgeOptions } from "../🟢️shared/🟦️.tsx";
 
 /** 🔷 Builds discovered, config, shellKind, generatedShellSessionIdRef of useAgentBridge. */
@@ -22,7 +21,6 @@ export function useDiscoveredState({ options }: { readonly options: UseAgentBrid
   const flags = flagsIdentityRef.current;
 
   const [status, setStatus] = useState<AgentBridgeStatus>(config ? "connecting" : "disabled");
-  const [shellState, setShellState] = useState<ShellState>(() => options.initialState ?? defaultShellState());
   const [presence, setPresence] = useState<AgentBridgePresence>(IDLE_PRESENCE);
   const [pendingApprovals, setPendingApprovals] = useState<readonly PendingAgentApproval[]>([]);
   const [conversation, setConversation] = useState<readonly AgentConversationEntry[]>([]);
@@ -31,15 +29,13 @@ export function useDiscoveredState({ options }: { readonly options: UseAgentBrid
   const nextMessageOrdinalRef = useRef(1);
 
   const socketRef = useRef<WebSocket | null>(null);
-  const shellStateRef = useRef(shellState);
-  shellStateRef.current = shellState;
   const reconnectAttemptRef = useRef(0);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const onCommandAppliedRef = useRef(options.onCommandApplied);
-  onCommandAppliedRef.current = options.onCommandApplied;
-  const admitShellCommandRef = useRef(options.admitShellCommand);
-  admitShellCommandRef.current = options.admitShellCommand;
+  const [reducerPort] = useState(() => createReducerShellPortV1());
+  const shellPortRef = useRef(options.shellPort ?? reducerPort);
+  shellPortRef.current = options.shellPort ?? reducerPort;
+  const [stampShellState] = useState(createShellStateStampV1);
   const onAppCommandRef = useRef(options.onAppCommand);
   onAppCommandRef.current = options.onAppCommand;
   const instances = options.instances ?? EMPTY_INSTANCES;
@@ -56,18 +52,14 @@ export function useDiscoveredState({ options }: { readonly options: UseAgentBrid
     }
   }, []);
 
-  const dispatch = useCallback(
-    (command: ShellCommand): ReduceResult => {
-      const result = reduce(shellStateRef.current, command, Date.now());
-      if (result.ok) {
-        shellStateRef.current = result.state;
-        setShellState(result.state);
-        send(buildShellStateFrame(result.state));
-      }
-      onCommandAppliedRef.current?.(command, result);
-      return result;
+  const publishShellState = useCallback(
+    (force = false) => {
+      const observed = shellPortRef.current.observe();
+      if (observed === null) return;
+      const { state, changed } = stampShellState(observed);
+      if (changed || force) send(buildShellStateFrame(state));
     },
-    [send],
+    [send, stampShellState],
   );
 
   const resolveApproval = useCallback(
@@ -103,5 +95,5 @@ export function useDiscoveredState({ options }: { readonly options: UseAgentBrid
     },
     [send],
   );
-  return { setVersionMismatch, reconnectAttemptRef, config, setStatus, socketRef, reconnectTimerRef, pingTimerRef, setLastError, send, shellStateRef, instancesRef, setShellState, onCommandAppliedRef, admitShellCommandRef, setPendingApprovals, setConversation, setPresence, onAppCommandRef, shellKind, shellSessionId, principalActor, flags, status, instances, shellState, presence, pendingApprovals, conversation, lastError, versionMismatch, dispatch, resolveApproval, sendAgentMessage, cancelToolCall };
+  return { setVersionMismatch, reconnectAttemptRef, config, setStatus, socketRef, reconnectTimerRef, pingTimerRef, setLastError, send, shellPortRef, publishShellState, instancesRef, setPendingApprovals, setConversation, setPresence, onAppCommandRef, shellKind, shellSessionId, principalActor, flags, status, instances, presence, pendingApprovals, conversation, lastError, versionMismatch, resolveApproval, sendAgentMessage, cancelToolCall };
 }

@@ -25,11 +25,11 @@ import type {TestFileResultV1} from "../../../../🔬️test-file/🟦️.ts";
 /** 🧷️ The parsed form of `repo fleet run`: the operation id, the target, the typed arguments and the budget overrides. */
 export type RemoteRunArgumentsV1=Readonly<{id:string;target:RemotePlacementTargetV1;platform?:CheckoutExecutionPlatformV1;arguments:Readonly<Record<string,RemoteArgumentValueV1>>;retainedSource?:RemoteRetainedSourceRequestV1;seconds?:number;memoryMegabytes?:number}>;
 
-/** 🗣️ One clause of a decline in the language of the run: the worker, the predicate that kept it from the operation and, when memory decided, the measured and the needed megabytes; `undefined` when the decline names no predicate. */
+/** 🗣️ One clause of a decline in the language of the run: the worker, the predicate that kept it from the operation, when memory decided the measured and the needed megabytes, and the worker's own refusal message when it refused after accepting; `undefined` when the decline names no predicate. */
 function declineClauseV1(language:"en"|"de",decline:RemoteDeclineV1):string|undefined{
  if(decline.stage==="open")return decline.text;
- const amounts=decline.measured!==undefined&&decline.needed!==undefined;
- return remoteOperationTextV1(language,`clause.${decline.stage}${amounts?"-amounts":""}`,{worker:decline.worker,predicate:decline.predicate,...amounts?{measured:decline.measured!,needed:decline.needed!}:{}});
+ const amounts=decline.measured!==undefined&&decline.needed!==undefined,message=decline.stage==="refused"&&decline.message!==undefined;
+ return remoteOperationTextV1(language,`clause.${decline.stage}${amounts?"-amounts":""}${message?"-message":""}`,{worker:decline.worker,predicate:decline.predicate,...amounts?{measured:decline.measured!,needed:decline.needed!}:{},...message?{message:decline.message!}:{}});
 }
 
 /** 🧷️ Reads `run --on <worker|any> [--platform <os-arch>] [--capability <name>] [--headroom <MB>] [--memory <MB>] [--seconds <n>] <operation> [<word>...] [--<flag>[=<value>]]...` against the catalogue: the longest leading words that name an operation are its id, every `--flag` must be declared by that operation, bare words fill its one positional argument; nothing else is accepted (the validation proper is `resolveRemoteOperationV1`). */

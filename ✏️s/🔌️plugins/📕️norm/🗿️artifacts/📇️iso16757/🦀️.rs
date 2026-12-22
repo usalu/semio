@@ -55,7 +55,8 @@ pub const ISO16757_EXTENSION: &str = "iso16757";
 pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(semio_s_artifact_norm_iso16757_schema::iso16757_artifact_schema_descriptor())
-        .inferences([semio_s_artifact_norm_iso16757_inferences::iso16757_artifact_inference_descriptor()])
+        .snapshot_inference::<semio_s_artifact_norm_iso16757_inferences::Iso16757Inference, _>(semio_s_artifact_norm_iso16757_inferences::iso16757_artifact_inference_descriptor())
+        .snapshot_inference::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_iso16757_editor::Iso16757Family>, _>(semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_iso16757_editor::Iso16757Family>())
         .composers(semio_s_artifact_norm_iso16757_io::io_registry::entries())
         .languages(pilot_languages())
         .document_codec::<semio_plugin::EditorApp<semio_s_artifact_norm_iso16757_editor::Iso16757PlayApp>>()

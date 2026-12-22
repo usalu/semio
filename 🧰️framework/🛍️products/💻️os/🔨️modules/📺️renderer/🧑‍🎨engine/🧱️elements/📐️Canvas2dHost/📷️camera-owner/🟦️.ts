@@ -9,6 +9,26 @@ type RegisterCanvasPublication = (cancel: () => void) => (() => void) | null;
 /** 🧷️ Registers pending camera publication against the window's mounted instance. */
 export const Canvas2dCameraPublicationContext = createContext<RegisterCanvasPublication>(() => () => {});
 
+/** 🔑️ Names the mounted window whose camera publications a caller can await. */
+export const CameraPublicationScopeContext = createContext<string | null>(null);
+
+const publications = new Map<string, Set<() => Promise<unknown>>>();
+
+/** 📮️ Registers one mounted camera: `flush` publishes a debounced pose at once and settles with its acknowledgement, refusal or unmount. */
+export function registerCameraPublication(scope: string, flush: () => Promise<unknown>): () => void {
+  const owners = publications.get(scope) ?? new Set();
+  publications.set(scope, owners.add(flush));
+  return () => {
+    owners.delete(flush);
+    if (owners.size === 0 && publications.get(scope) === owners) publications.delete(scope);
+  };
+}
+
+/** 🚧️ Resolves once every camera of `scope` has its latest pose published or given up. */
+export async function awaitCameraPublication(scope: string): Promise<void> {
+  await Promise.all([...(publications.get(scope) ?? [])].map((flush) => flush()));
+}
+
 /** 🪟️ Resolves camera ownership through the mounted window's declared action roster. */
 export function allowsCanvas2dCameraSync(app: Parameters<typeof resolveWindowActions>[0], kind: Parameters<typeof resolveWindowActions>[1]): boolean {
   return resolveWindowActions(app, kind).some(action => action.id === "setCamera" && action.kind === "view");
@@ -16,7 +36,7 @@ export function allowsCanvas2dCameraSync(app: Parameters<typeof resolveWindowAct
 
 const POINTER_ACTION_IDS: ReadonlySet<string> = new Set(["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick"]);
 
-type Canvas2dWindowInput = { readonly pointerActions: ReadonlySet<string>; readonly catalogueDrag: boolean };
+type Canvas2dWindowInput = { readonly pointerActions: ReadonlySet<string>; readonly catalogueDrag: boolean; readonly escape: boolean };
 
 /** 🖱️ Published input ownership for the mounted canvas. Standalone hosts supply their own callbacks. */
 export const Canvas2dWindowInputContext = createContext<Canvas2dWindowInput | null>(null);
@@ -27,5 +47,6 @@ export function resolveCanvas2dWindowInput(app: Parameters<typeof resolveWindowA
   return {
     pointerActions: new Set([...actions].filter(id => POINTER_ACTION_IDS.has(id))),
     catalogueDrag: actions.has("canvasDragOver") && actions.has("canvasDragLeave"),
+    escape: actions.has("canvasEscape"),
   };
 }

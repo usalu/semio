@@ -93,8 +93,8 @@ export async function placeSetupRootV1(from:string,to:string):Promise<void>{
 
 /** 📋️ What one output is: the task, its real inputs, its kind and where its roots live. */
 export type SetupOutputV1=Readonly<{task:string;inputs:Readonly<Record<string,string>>;kind:SetupKindV1;base:string;roots:readonly string[]}>;
-/** 🎛️ How a record is run: where it talks, how it is checked and what it says. */
-export type SetupOptionsV1=Readonly<{say?:(line:string)=>void;check?:()=>void;ready?:()=>Promise<boolean>;verify?:()=>Promise<boolean>;publishOnly?:boolean;host?:SetupHostV1;environment?:Readonly<Record<string,string|undefined>>;owner?:string}>;
+/** 🎛️ How a record is run: where it talks, how it is checked and what it says. `verifyStaged` proves a restored record in its staging directory (the directory that holds its roots) before any root is placed, so a restore it refuses never touches the output, and a cancellation (`check`) during or after it ends the run with the prior output in place and nothing built; `verify` checks the placed output. */
+export type SetupOptionsV1=Readonly<{say?:(line:string)=>void;check?:()=>void;ready?:()=>Promise<boolean>;verifyStaged?:(staged:string)=>Promise<boolean>;verify?:()=>Promise<boolean>;host?:SetupHostV1;environment?:Readonly<Record<string,string|undefined>>;owner?:string;publishOnly?:boolean}>;
 /** 🏁️ What happened: `present` (nothing to do), `restored` (taken from the fleet, verified), `built` (built here; `published` says whether the fleet got it) or `local` (built here and not shareable, with the reason). */
 export type SetupOutcomeV1=Readonly<{source:"present"|"restored"|"built"|"local";key?:string;class?:string;published:boolean;reason?:string;files:number;bytes:number}>;
 
@@ -125,41 +125,43 @@ export async function fleetSetupOutputV1(context:FleetFetchContextV1,spec:SetupO
  await mkdir(staging,{recursive:true});
  let acquisition:Awaited<ReturnType<typeof fleetInstallAcquireV1>>|undefined;
  try{
-  if(options.publishOnly){await build();return await finish(()=>fleetInstallPublishV1(request));}
+  if(options.publishOnly){await build();return await finish(false);}
   acquisition=await fleetInstallAcquireV1(request);
   if(acquisition.restored){
-   const shape=await shapeOf(staging,out);let placed=false,reason=reasons["check-failed"]!;
+   const shape=await shapeOf(staging,out);let placed=false,touched=false,reason=reasons["check-failed"]!;
    try{
     for(const root of spec.roots)if(!existsSync(join(staging,out,...root.split("/"))))throw refuseCachingV1("failed","bootstrap.restored-record-lacks",{root:String(root)});
+    if(options.verifyStaged!==undefined){const proven=await options.verifyStaged(join(staging,out));check();if(!proven)throw Error(reasons["staged-refused"]!);}
+    touched=true;
     for(const root of spec.roots)await placeSetupRootV1(join(staging,out,...root.split("/")),join(spec.base,...root.split("/")));
     placed=options.verify===undefined||await options.verify();
-   }catch(error){reason=`${reasons["check-failed"]}: ${error instanceof Error?error.message:String(error)}`;}
+   }catch(error){check();reason=`${reasons["check-failed"]}: ${error instanceof Error?error.message:String(error)}`;}
    if(placed){
     const bytes=await sizeOf(join(staging,out));
     say(setupTextV1("restored",{task:spec.task,files:shape.files,megabytes:(bytes/1048576).toFixed(1),class:klass.tag,key:parts.key.slice(5,17)},environment));
     return {source:"restored",key:parts.key,class:klass.tag,published:false,files:shape.files,bytes};
    }
    say(setupTextV1("rejected",{task:spec.task,reason},environment));
-   for(const root of spec.roots)await rm(join(spec.base,...root.split("/")),{recursive:true,force:true}).catch(()=>{});
+   if(touched)for(const root of spec.roots)await rm(join(spec.base,...root.split("/")),{recursive:true,force:true}).catch(()=>{});
    await acquisition.release();acquisition=undefined;
    await rm(join(staging,out),{recursive:true,force:true});
    await build();
-   return finish(()=>fleetInstallPublishV1(request,true));
+   return await finish(true);
   }
   await build();
-  return await finish(()=>acquisition!.publish());
+  return await finish(false);
  }finally{
   await acquisition?.release().catch(()=>{});
   await rm(staging,{recursive:true,force:true}).catch(()=>{});
  }
- async function finish(publish:()=>Promise<boolean>):Promise<SetupOutcomeV1>{
+ async function finish(replace:boolean):Promise<SetupOutcomeV1>{
   let reason=reasons["miss"]!,published=false,shape:FleetInstallShapeV1={entries:0,directories:0,files:0,links:0,sha256:""};
   try{
    await rm(staging,{recursive:true,force:true});await mkdir(staging,{recursive:true});
    await stage(spec.base,join(staging,out));
    shape=await shapeOf(staging,out);
    const skip=()=>events.filter(event=>event.stage==="skip").at(-1)?.detail;
-   published=await publish();
+   published=replace||acquisition===undefined?await fleetInstallPublishV1(request,replace):await acquisition.publish();
    if(!published)reason=skip()??reasons["no-identity"]!;
   }catch(error){
    check();reason=isRepoErrorV1(error)&&error.key==="caching.bootstrap.missing"?`${reasons["no-output"]}: ${error.message}`:`${reasons["not-relocatable"]}: ${error instanceof Error?error.message:String(error)}`;

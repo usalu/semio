@@ -32,18 +32,26 @@ pub struct Block3dBounds {
 /// `position` inflated by its own `radius` (the rim placement's physical footprint) to the
 /// running min/max; an empty vortex catalog yields `Block3dBounds::default()`.
 pub fn compute_block3d_bounds(snapshot: &Block3dSnapshot) -> Block3dBounds {
+    compute_block3d_bounds_checkpointed(snapshot, &mut || Ok(())).expect("a checkpoint that never refuses")
+}
+
+/// ⏸️ [`compute_block3d_bounds`] with a cancellation checkpoint every 4096 records.
+pub fn compute_block3d_bounds_checkpointed(snapshot: &Block3dSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Block3dBounds, semio_framework_value::ValueError> {
     let Some(first) = snapshot.vortices.first() else {
-        return Block3dBounds::default();
+        return Ok(Block3dBounds::default());
     };
     let mut min = [first.position[0] - first.radius, first.position[1] - first.radius, first.position[2] - first.radius];
     let mut max = [first.position[0] + first.radius, first.position[1] + first.radius, first.position[2] + first.radius];
-    for vortex in &snapshot.vortices[1..] {
+    for (at, vortex) in snapshot.vortices[1..].iter().enumerate() {
+        if at % 4096 == 0 {
+            checkpoint()?;
+        }
         for axis in 0..3 {
             min[axis] = min[axis].min(vortex.position[axis] - vortex.radius);
             max[axis] = max[axis].max(vortex.position[axis] + vortex.radius);
         }
     }
-    Block3dBounds { bounding_box: Some(BoundingBox3d { min, max }), vertex_count: snapshot.vortices.len() as u32 }
+    Ok(Block3dBounds { bounding_box: Some(BoundingBox3d { min, max }), vertex_count: snapshot.vortices.len() as u32 })
 }
 //#endregion 🔖️Bounds
 

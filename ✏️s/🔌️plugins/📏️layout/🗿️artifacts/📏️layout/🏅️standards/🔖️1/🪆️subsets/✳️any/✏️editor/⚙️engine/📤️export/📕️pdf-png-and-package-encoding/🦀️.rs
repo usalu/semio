@@ -35,7 +35,7 @@ impl LayoutExportJob {
                     Frame::Image{..}=>{
                         let link_index=address.link_index.ok_or("layout-export-image-link-missing").map_err(Fault::from)?;let link=snapshot.links.get(link_index).ok_or("layout-export-image-link-address").map_err(Fault::from)?;let proxy=link.proxy_data_url.as_deref().filter(|value|!value.is_empty());let placed=proxy.is_none()&&semio_s_artifact_layout_layout_engine::scene::link_references_document_drawing(&snapshot,link);
                         let mark=String::new();
-                        self.push_plan_item(PdfItem::Image{x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height,rotation:bounds.rotation,affine:None,link:Some(link_index),placeholder:link.state.as_deref()==Some("missing")||proxy.is_none(),mark,proxy:None,raster:None},work).map_err(Fault::from)?;
+                        self.push_plan_item(PdfItem::Image{x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height,rotation:bounds.rotation,affine:None,link:Some(link_index),placeholder:link.state.as_deref()==Some("missing")||(proxy.is_none()&&!self.requires_original_image(link)),mark,proxy:None,raster:None},work).map_err(Fault::from)?;
                         if placed{self.drawing.get_or_insert_with(DrawingCompositionState::new).begin(semio_s_artifact_layout_layout_engine::scene::drawing_planning::DrawingSourceAddress::Document,semio_s_artifact_layout_layout_engine::scene::drawing_planning::DrawingPlacement::Content,bounds).map_err(Fault::from)?;self.drawing_source=Some(DrawingSourceAddress::Document);}else if proxy.is_none()&&!link.artifact_kind.is_empty(){self.text.get_or_insert_with(ExportTextState::new).begin_link_label(&snapshot,link_index,&bounds).map_err(Fault::from)?;}
                     }
                 }
@@ -53,6 +53,31 @@ impl LayoutExportJob {
         self.pdf_item_cursor = 0;
         self.pdf_text_marked = false;
         Ok(())
+    }
+
+    pub(super) fn raster_read_depth(&self, kind: LayoutExportKind) -> Result<usize, semio_framework_value::ValueError> {
+        use semio_framework_value::ByteReadSource;
+        let index = match kind {
+            LayoutExportKind::Pdf if matches!(self.pdf_section, PdfSection::ImageRgb | PdfSection::ImageAlpha) => self.pdf_item_cursor,
+            LayoutExportKind::Png if self.png_row_section == PngRowSection::Fill => {
+                let Some(PaintShape::Image { source, .. }) = self.fidelity.as_ref().and_then(|state| state.shape(self.png_shape_cursor)) else { return Ok(1); };
+                *source
+            }
+            _ => return Ok(1),
+        };
+        let Some(PdfItem::Image { raster: Some(image), .. }) = self.pdf_items.get(index) else { return Ok(1); };
+        let length = image.rgba.byte_len();
+        if length == 0 { return Ok(1); }
+        if kind == LayoutExportKind::Png { return image.rgba.read_depth(0, length - 1); }
+        let (plane, length) = if self.pdf_section == PdfSection::ImageRgb {
+            (raster::RasterPlane::Rgb, length / 4 * 3)
+        } else {
+            (raster::RasterPlane::Alpha, length / 4)
+        };
+        let start = self.pdf_primitive_cursor;
+        let end = (start + 4096).min(length);
+        if start >= end { return Ok(1); }
+        image.rgba.read_depth(plane.rgba_offset(start), plane.rgba_offset(end - 1))
     }
 
     pub(super) fn pdf_offset_demand(&self)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{if self.pdf_offset_needed(){self.pdf_offsets.next_append_demand()}else{Ok(Default::default())}}
@@ -189,7 +214,7 @@ impl LayoutExportJob {
                 let source = page.first_item + self.pdf_item_cursor;
                 let shape = self.fidelity.as_ref().ok_or("layout-export-paint-plan-missing")?.shape(source).ok_or("layout-export-paint-source-missing")?;
                 match shape {
-                    PaintShape::Image { source } => {
+                    PaintShape::Image { source, .. } => {
                         let item=self.pdf_items.get(*source).ok_or("layout-export-image-missing")?;
                         let PdfItem::Image{x,y,width,height,raster:Some(image),..}=item else{return Err("layout-export-image-unavailable".into());};
                         let resource=image.resource.ok_or("layout-export-image-resource-missing")?;
@@ -260,7 +285,7 @@ impl LayoutExportJob {
             PdfSection::ImageRgb | PdfSection::ImageAlpha => {
                 let PdfItem::Image { raster: Some(image), .. } = self.pdf_items.get(self.pdf_item_cursor).ok_or("layout-export-image-missing")? else { return Err("layout-export-image-unavailable".into()); };
                 let plane = if self.pdf_section == PdfSection::ImageRgb { raster::RasterPlane::Rgb } else { raster::RasterPlane::Alpha };
-                work.copy(4096,1)?;let mut bytes=[0u8;4096];let count=raster::raster_chunk(image.width,image.height,&image.rgba,plane,self.pdf_primitive_cursor,&mut bytes,work)?;
+                work.copy(4096,1)?;let mut bytes=[0u8;4096];let count=raster::raster_chunk(image.width,image.height,&image.rgba,plane,self.pdf_primitive_cursor,&mut bytes,self.raster_read_depth(LayoutExportKind::Pdf).map_err(|error| error.to_string())?,work)?;
                 if count==0 { self.pdf_section = if self.pdf_section == PdfSection::ImageRgb { PdfSection::ImageRgbEnd } else { PdfSection::ImageAlphaEnd }; }
                 else { self.output.append(&bytes[..count],work)?; self.pdf_primitive_cursor += count; }
             }
@@ -369,7 +394,7 @@ impl LayoutExportJob {
                     let Some(shape) = fidelity.shape(self.png_shape_cursor) else { self.png_row_section = PngRowSection::Header; return Ok(()); };
                     let (bounds, image) = match shape {
                         PaintShape::Path(path) => (path.world_bounds().unwrap_or([0.0;4]),None),
-                        PaintShape::Image { source } => (faithful_primitives::image_bounds(&self.pdf_items[*source]).ok_or("layout-export-image-missing")?, Some(*source)),
+                        PaintShape::Image { source, .. } => (faithful_primitives::image_bounds(&self.pdf_items[*source]).ok_or("layout-export-image-missing")?, Some(*source)),
                     };
                     let left = bounds[0].floor().max(0.0).min(f64::from(width)) as u32;
                     let right = bounds[2].ceil().max(0.0).min(f64::from(width)) as u32;
@@ -377,7 +402,20 @@ impl LayoutExportJob {
                     if x >= right || f64::from(y + 1) < bounds[1] || f64::from(y) > bounds[3] {
                         self.png_shape_cursor += 1; self.png_fill_x = 0; fidelity.reset_sample(); return Ok(());
                     }
-                    let colors = match image { Some(source) => Some((faithful_primitives::image_sample(&self.pdf_items[source], x, y), [0.0; 4])), None => fidelity.sample_path_one(self.png_shape_cursor, x, y) };
+                    let colors = match image {
+                        Some(source) => {
+                            use semio_framework_value::ByteReadSource;
+                            if let Some(PdfItem::Image { raster: Some(image), .. }) = self.pdf_items.get(source) {
+                                let length = image.rgba.byte_len();
+                                if length > 0 {
+                                    let depth = image.rgba.read_depth(0, length - 1).map_err(|error| error.to_string())?;
+                                    work.copy(4 * 4 * 16, depth)?;
+                                }
+                            }
+                            Some((faithful_primitives::image_sample(&self.pdf_items[source], x, y), [0.0; 4]))
+                        }
+                        None => fidelity.sample_path_one(self.png_shape_cursor, x, y),
+                    };
                     if let Some((fill, stroke)) = colors {
                         let index = x as usize * 4 + 1;
                         work.copy(8+size_of::<usize>()*3,1)?;
@@ -442,6 +480,7 @@ impl LayoutExportJob {
             self.package_section = PackageSection::Manifest;
         },
         PackageSection::Manifest => {
+            if assets.is_some() { work.copy(package_asset_lookup_copy_bytes(), 1)?; }
             let snapshot = &self.request.as_ref().unwrap().snapshot;
             let (bytes, done) = self.package_json.as_mut().ok_or("layout-export-json-cursor")?
                 .advance_with_archive(snapshot, &|index| assets.and_then(|owner| owner.member_for_link(index)))?;
@@ -461,6 +500,7 @@ impl LayoutExportJob {
                     return Err("layout-output-package-not-funded".into());
                 }
             } else if self.package_index - 3 < usize::from(self.zip_assets.asset_count()) {
+                if assets.is_some() { work.copy(package_asset_lookup_copy_bytes(), 1)?; }
                 let entry = assets.and_then(|owner| owner.member_at(self.package_index - 3)).ok_or("layout-output-package-asset-entry-missing")?;
                 if !zip::asset_central(&mut self.zip_assets, entry, &mut self.output, work)? {
                     return Err("layout-output-package-not-funded".into());

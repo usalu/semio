@@ -65,7 +65,7 @@ fn corpus_matches_serde_over_the_real_manifest_index_and_retires() {
                     let phase = parser.phase; let offset = parser.token.as_ref().unwrap().position();
                     let denied = with_effect(grant(), 1, &mut None, |effect| parser.step(&index, &document, 1, &mut control, effect)).unwrap();
                     assert!(matches!(denied.step, RetainedCloneStep::Progress(progress) if progress == RetainedCloneProgress::default()));
-                    assert!(denied.needed_work > 1 && denied.needed_copy > 0 && denied.needed_depth > 0 && denied.needed_items == 2);
+                    assert!(denied.needed_work > 1 && denied.needed_copy > 0 && denied.needed_depth > 0 && denied.needed_items == 1);
                     assert_eq!(parser.phase, phase); assert_eq!(parser.token.as_ref().unwrap().position(), offset);
                     for limited in [RetainedCloneGrant { maximum_items: denied.needed_items - 1, ..grant() }, RetainedCloneGrant { maximum_copy_bytes: denied.needed_copy - 1, ..grant() }, RetainedCloneGrant { maximum_depth: denied.needed_depth - 1, ..grant() }] {
                         let turn = run(limited, |effect| parser.step(&index, &document, 1, &mut control, effect)).unwrap();
@@ -176,11 +176,41 @@ fn mounted_roster_keeps_paid_backing_until_parser_and_source_retire() {
 #[test]
 fn mounted_roster_cancels_each_backing_birth_phase() {
     let source=semio_framework_value::SharedUtf8::from("[]");let limits=JsonReadLimits { maximum_bytes: 4096, maximum_allocation_bytes: 4096, maximum_depth: 8, maximum_items: 32 };
-    for turns in 1..=2 {
+    for turns in 1..=3 {
         let mut roster=MountedRasterRoster::default();for _ in 0..turns { run(grant(),|effect|roster.birth_step(&source,1,limits,effect)).unwrap(); }
         assert!(!roster.is_born());assert!(!roster.terminal_is_empty());roster.cancel();
-        let demand=roster.close_demand(4096).unwrap();let work=roster.close_work_demand(4096).unwrap();let exact=RetainedCloneGrant { maximum_items:1, maximum_copy_bytes:demand.copy_bytes, maximum_capacity_bytes:demand.capacity_bytes, maximum_release_bytes:demand.release_bytes, maximum_depth:demand.depth };
-        settled(with_effect(exact,work,&mut None,|effect|roster.close_step(4096,effect))).result.unwrap();assert!(roster.terminal_is_empty());
+        for _ in 0..10000 { if roster.terminal_is_empty() { break; } let demand=roster.close_demand(4096).unwrap();let work=roster.close_work_demand(4096).unwrap();let exact=RetainedCloneGrant { maximum_items:1, maximum_copy_bytes:demand.copy_bytes, maximum_capacity_bytes:demand.capacity_bytes, maximum_release_bytes:demand.release_bytes, maximum_depth:demand.depth }; settled(with_effect(exact,work,&mut None,|effect|roster.close_step(4096,effect))).result.unwrap(); }
+        assert!(roster.terminal_is_empty());
         run(grant(),|effect|roster.birth_step(&source,2,limits,effect)).unwrap();roster.cancel();settled(run(grant(),|effect|roster.close_step(4096,effect))).result.unwrap();assert!(roster.terminal_is_empty());
     }
+}
+
+#[test]
+fn token_and_metadata_publish_on_separate_one_item_turns() {
+    let fixture: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("🔣️mounted-roster.json")).unwrap();
+    let wire = fixture["wire"].as_str().unwrap();
+    let expected: Vec<Vec<String>> = semio_framework_value::serde_json::from_str(wire).unwrap();
+    let source = semio_framework_value::SharedUtf8::from(wire);
+    let limits = JsonReadLimits { maximum_bytes: 65536, maximum_allocation_bytes: 65536, maximum_depth: 8, maximum_items: 1024 };
+    let mut slot = None;
+    run(grant(), |effect| RasterSourcesParser::birth_shared(&source, 7, limits, &mut slot, effect)).unwrap();
+    let mut parser = slot.unwrap();
+    let mut accepted = |_| true;
+    let mut control = NativeDecodeControl::new_retained(&mut accepted);
+    let one = RetainedCloneGrant { maximum_items: 1, ..grant() };
+    for _ in 0..50000 {
+        if parser.complete_shared(&source, 7) { break; }
+        let turn = run(one, |effect| parser.step_shared(&source, 7, &mut control, effect)).unwrap();
+        assert!(turn.step.progress().copied_items <= 1);
+    }
+    assert_eq!(parser.len_shared(&source, 7), Some(expected.len()));
+    for (index, row) in expected.iter().enumerate() {
+        let (key, uri) = parser.row_shared(&source, 7, index).unwrap();
+        assert_eq!(key, row[0]);
+        let decoded = match uri { SharedRasterUri::Range { source, range } => source[range].to_owned(), SharedRasterUri::Escaped { start, end, .. } => semio_framework_value::serde_json::from_str(&source[start..end]).unwrap() };
+        assert_eq!(decoded, row[1]);
+    }
+    parser.cancel();
+    for _ in 0..10000 { if parser.terminal_is_empty() { break; } settled(run(grant(), |effect| parser.close_step(4096, effect))).result.unwrap(); }
+    assert!(parser.terminal_is_empty());
 }

@@ -12,7 +12,7 @@ fn regular_step(timeline: &mut [f64]) -> Option<f64> {
 }
 
 impl Calc<'_> {
-    pub(in super::super) fn ets_stat(&self, home: usize, arguments: &[Option<Expr>]) -> Eval<Val> {
+    pub(super) fn ets_stat(&self, home: usize, arguments: &[Option<Expr>]) -> Eval<Val> {
         if !(3..=6).contains(&arguments.len()) { return Err(VALUE); }
         let statistic = self.argument(home, arguments, 2)?.number()?;
         if !(1.0..=8.0).contains(&statistic) { return Err(NUM); }

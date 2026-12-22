@@ -12,8 +12,11 @@ use semio_framework_value_native_owned::native_decoding::{
 };
 use std::{cmp::Ordering, mem::size_of};
 
+#[path = "📥️dsl/🦀️.rs"]
+mod dsl;
+
 /// 📚️ The stored dictionary has one field containing the ordered entry sequence.
-#[derive(semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
+#[derive(semio_framework_value::NativeReceive, semio_framework_value::RetireOwned, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[value(deny_unknown_fields)]
 pub struct DictionaryWire {
     entries: Vec<QuestionDictionaryEntry>,

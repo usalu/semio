@@ -37,10 +37,38 @@ pub mod system_png;
 pub mod geometry;
 #[path = "📌️placement/🦀️.rs"]
 pub mod placement;
+#[path = "✂️copy/🦀️.rs"]
+pub mod copy;
+#[path = "📌️paste/🦀️.rs"]
+pub mod paste;
+
+/// 📋️ An app whose clipboard jobs read and edit one Raster document under the Raster session configuration.
+pub trait RasterClipboardApp: semio_plugin_decl_app::ArtifactApp<Snapshot = semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot, Config = semio_s_artifact_raster_raster_editor_session::config::RasterConfig, Mutation = semio_s_artifact_raster_raster_mutations::RasterMutation> {}
+impl<A: semio_plugin_decl_app::ArtifactApp<Snapshot = semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot, Config = semio_s_artifact_raster_raster_editor_session::config::RasterConfig, Mutation = semio_s_artifact_raster_raster_mutations::RasterMutation>> RasterClipboardApp for A {}
+
+/// 📋️ Admits or resumes the retained job of `copy`, `cut` or `paste`; `None` leaves the request to the editor's other routes.
+pub fn admit<A: RasterClipboardApp, const TURN_RELEASE: usize>(
+    request: &mut Option<ArtifactReservedToolJobRequest<A>>,
+    output: &mut Option<Box<dyn ArtifactReservedJob + Send>>,
+    construction: &mut OriginalConstructionAdmission,
+    cx: &mut StepContext<'_>,
+) -> Result<Option<bool>, OriginalTurnFailure> {
+    let resumed = output.as_ref().map(|job| {
+        let job = &**job as &dyn std::any::Any;
+        (job.is::<ArtifactReservedRequestJob<A, copy::CopyCutWork<A, TURN_RELEASE>>>(), job.is::<ArtifactReservedRequestJob<A, paste::PasteWork<A, TURN_RELEASE>>>())
+    });
+    let action = request.as_ref().filter(|original| matches!(original.input, Some(ArtifactReservedToolInput::Action { .. }))).map(|original| original.tool_id.as_str());
+    let (copies, pastes) = resumed.unwrap_or_else(|| (matches!(action, Some("copy" | "cut")), action == Some("paste")));
+    if copies { return admit_reserved_work::<A, copy::CopyCutWork<A, TURN_RELEASE>>(request, output, construction, cx).map(Some); }
+    if pastes { return admit_reserved_work::<A, paste::PasteWork<A, TURN_RELEASE>>(request, output, construction, cx).map(Some); }
+    Ok(None)
+}
 
 use coverage::{CoverageAdvance, CoverageCursor};
 use encode::ClipboardPngWork;
 use selected::SelectedImageWork;
+use semio_framework_job::{OriginalConstructionAdmission, OriginalTurnFailure, StepContext};
+use semio_plugin_decl_app::tool_contract::{ArtifactReservedJob, ArtifactReservedRequestJob, ArtifactReservedToolInput, ArtifactReservedToolJobRequest, admit_reserved_work};
 use semio_framework_pixels::{RasterImage, editing::PixelRect};
 use semio_framework_value::{
     OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress,
@@ -129,7 +157,7 @@ impl StoredImageWork {
 
     pub fn demands(&self, spans: Option<&RasterSelectionSpans>, body: usize) -> Result<RetirementDemand, ValueError> {
         if self.closing { return Err(ValueError::invariant("clipboard copy is closing")); }
-        if spans.map(|spans| spans as *const RasterSelectionSpans as usize) != self.selection { return Err(ValueError::invariant("clipboard selection changed during copy")); }
+        if spans.map(|spans| spans as *const RasterSelectionSpans as usize) != self.selection { return Err(ValueError::invariant("raster.clipboard.source-changed")); }
         match self.phase {
             0 => {
                 let selection = self.coverage.demands(spans)?;

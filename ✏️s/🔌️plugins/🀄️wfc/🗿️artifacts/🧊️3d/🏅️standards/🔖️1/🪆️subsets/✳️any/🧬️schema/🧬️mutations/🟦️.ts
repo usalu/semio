@@ -13,6 +13,7 @@ export interface ConnectSlots { index: number; edge: SlotEdge; }
 export interface DisconnectSlots { id: string; }
 export interface PinSlot { id: string; tileId: string; }
 export interface UnpinSlot { id: string; }
+export interface RestrictSlot { id: string; tileIds: string[]; }
 export interface CreateTile { index: number; tile: Tile; }
 export interface DeleteTile { id: string; }
 export interface ChangeTileWeight { id: string; weight: number; }
@@ -49,7 +50,8 @@ export type Wfc3dMutation =
   | { ChangeTileLabel: ChangeTileLabel }
   | { ChangeRule: ChangeRule }
   | { ChangeEdge: ChangeEdge }
-  | { ChangeSolver: ChangeSolver };
+  | { ChangeSolver: ChangeSolver }
+  | { RestrictSlot: RestrictSlot };
 
 /** 🏷️ The kebab-case spelling of every variant, in the Rust enum's declaration order. */
 export const WFC3D_MUTATION_KINDS = [
@@ -74,6 +76,7 @@ export const WFC3D_MUTATION_KINDS = [
   "change-rule",
   "change-edge",
   "change-solver",
+  "restrict-slot",
 ] as const;
 
 /** 🧾️ The payload record of one object row: refuses a non-object, a missing key or any key outside `keys`. */

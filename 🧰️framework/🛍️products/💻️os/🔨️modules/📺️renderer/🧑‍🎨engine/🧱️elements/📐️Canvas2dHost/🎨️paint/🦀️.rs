@@ -8,6 +8,9 @@
 use serde::Deserialize;
 use std::f64::consts::{FRAC_PI_2, TAU};
 
+#[path = "../🖋️ink/🦀️.rs"]
+pub mod ink;
+
 //#region 🧾️Record
 /// ✏️ One `CanvasSceneNode.segments` entry in its `◻️2d` `PathSegment` wire form, read leniently: an unknown kind is
 /// skipped (`pathSegmentsToSvgD` emits nothing for it) and a missing field ends the path where the SVG parser would.

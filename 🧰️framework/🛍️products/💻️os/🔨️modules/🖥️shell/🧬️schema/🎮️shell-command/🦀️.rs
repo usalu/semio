@@ -34,7 +34,7 @@ pub enum ShellCommand {
     SetPanelVisible { anchor: Anchor, visible: bool },
     SetPanelSize { anchor: Anchor, size: f32 },
     SetPanelPath { anchor: Anchor, path: Vec<String> },
-    SetDockOverride { dock: Option<LayoutNode> },
+    SetDockOverride { dock: Option<DockSkeleton> },
     SetPanelPathMemory { panel_key: String, path: Option<String> },
     SetTreeOpenState { tree_id: String, open: bool },
     HydrateDockUi { dock: Option<DockUiState> },
@@ -61,6 +61,9 @@ pub enum ShellCommand {
 
     SetActiveTutorial { tutorial_id: Option<String> },
 
+    SetUiLocale { locale: UiLocale },
+    SetUiThemeId { theme_id: String },
+    SetUiAppearance { appearance: UiAppearance },
     SetUiDriverDraft { draft: Option<UiDriver> },
     SetUiThemeDraft { draft: Option<UiTheme> },
 
@@ -75,6 +78,7 @@ pub enum ShellCommand {
     SetMergePolicy { policy: MergePolicy },
     SetConflicts { conflicts: Vec<Conflict> },
     SelectConflict { conflict_id: Option<String> },
+    ResolveConflict { conflict_id: String, accept: bool },
 
     SetStorageScope { scope: ShellScope },
     SetOpeningPreference { role: String, dialect_id: Option<String> },

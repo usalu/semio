@@ -722,6 +722,83 @@ fn a_terminal_hub_link_refuses_the_agent_by_name() {
 
 //#region 🔖️SagaCompensation
 
+/// 🚦️ Which prepared actions `transaction_begin` admits: a saga cannot ask for an approval, and takes one view run.
+#[test]
+fn saga_admission_follows_the_shared_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/saga-admission.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let name = row["name"].as_str().unwrap();
+        let (adapter, channel, _handles, _audit) = harness(AutoApprovePolicy::parse(row["autoApprove"].as_str().unwrap()).unwrap());
+        let approval = match row["approval"].as_str().unwrap() {
+            "never" => ApprovalMode::Never,
+            "always" => ApprovalMode::Always,
+            _ => ApprovalMode::WhenDestructive,
+        };
+        let catalog = single_capability_catalog(synthetic_capability("gateway.member", &[], approval, row["destructive"].as_bool().unwrap()));
+        let session = SessionHandle::new("sess_saga_admission");
+        let context = semio_framework::ViewModel::new(Locale::En, Terminology::Native);
+        let handles: Vec<String> = row["viewOnly"].as_array().unwrap().iter().enumerate().map(|(index, view_only)| {
+            let instance = index as u32;
+            if view_only.as_bool().unwrap() {
+                channel.force_view_only(instance);
+            }
+            adapter.prepare_in_context(&catalog, &principal(&[]), &session, "gateway.member", serde_json::json!({}), instance, Some(context.clone()), 0).unwrap().prepared_handle
+        }).collect();
+        let begun = adapter.transaction_begin(&session, &handles, 1);
+        let code = begun.map_or_else(|error| serde_json::to_value(error.code).unwrap().as_str().unwrap().to_string(), |_| "admitted".to_string());
+        assert_eq!(code, row["begin"].as_str().unwrap(), "{name}");
+        assert!(!channel.frame_log().iter().any(|(_, command)| matches!(command, AppCommand::TransactionCommit { .. } | AppCommand::View(_))), "{name}");
+    }
+}
+
+/// 💥️ A failing view run undoes the committed document members and leaves the view session as it was.
+#[test]
+fn a_saga_whose_view_run_fails_undoes_its_document_members() {
+    let (adapter, channel, _handles, _audit) = harness(AutoApprovePolicy::Never);
+    let catalog = two_capability_catalog(synthetic_capability("gateway.memberA", &[], ApprovalMode::Never, false), synthetic_capability("gateway.memberB", &[], ApprovalMode::Never, false));
+    let session = SessionHandle::new("sess_saga_fail");
+    let principal = principal(&[]);
+    let context = semio_framework::ViewModel::new(Locale::En, Terminology::Native);
+    channel.force_view_only(1);
+    let edit = adapter.prepare(&catalog, &principal, &session, "gateway.memberA", serde_json::json!({}), 0, 0).unwrap();
+    let view = adapter.prepare_in_context(&catalog, &principal, &session, "gateway.memberB", serde_json::json!({}), 1, Some(context), 0).unwrap();
+    let saga = adapter.transaction_begin(&session, &[edit.prepared_handle, view.prepared_handle], 1).unwrap();
+    channel.force_view_run_fails(1);
+
+    assert!(adapter.transaction_commit(&principal, &session, &saga, 2).is_err());
+    assert!(channel.frame_log().iter().any(|(instance, command)| *instance == 0 && matches!(command, AppCommand::TransactionUndo { .. })));
+    assert!(adapter.view_session(1).is_none());
+}
+
+/// 🎥️ A view-only member runs after the document members committed, and never for a saga that is rolled back.
+#[test]
+fn a_saga_runs_its_view_only_member_after_the_document_commit_and_never_on_rollback() {
+    let (adapter, channel, _handles, _audit) = harness(AutoApprovePolicy::Never);
+    let catalog = two_capability_catalog(synthetic_capability("gateway.memberA", &[], ApprovalMode::Never, false), synthetic_capability("gateway.memberB", &[], ApprovalMode::Never, false));
+    let session = SessionHandle::new("sess_saga_view");
+    let principal = principal(&[]);
+    channel.force_view_only(1);
+    let context = semio_framework::ViewModel::new(Locale::En, Terminology::Native);
+    let begin = || {
+        let edit = adapter.prepare(&catalog, &principal, &session, "gateway.memberA", serde_json::json!({}), 0, 0).unwrap();
+        let view = adapter.prepare_in_context(&catalog, &principal, &session, "gateway.memberB", serde_json::json!({}), 1, Some(context.clone()), 0).unwrap();
+        adapter.transaction_begin(&session, &[edit.prepared_handle, view.prepared_handle], 1).unwrap()
+    };
+    let runs = || channel.frame_log().iter().filter(|(_, command)| matches!(command, AppCommand::View(_))).count();
+
+    adapter.transaction_rollback(&session, &begin(), 2).unwrap();
+    assert_eq!(runs(), 0);
+
+    let report = adapter.transaction_commit(&principal, &session, &begin(), 2).unwrap();
+    assert_eq!(report.members.len(), 2);
+    assert!(report.members[1].edit_id.is_empty());
+    let log = channel.frame_log();
+    let committed = log.iter().position(|(_, command)| matches!(command, AppCommand::TransactionCommit { .. })).unwrap();
+    let ran = log.iter().position(|(_, command)| matches!(command, AppCommand::View(_))).unwrap();
+    assert!(committed < ran);
+    assert_eq!(runs(), 1);
+}
+
 /// ↩️ Member A (instance 0) will fail its commit; its undo (compensation) must be attempted after
 /// member B (instance 1, committed first since commit runs in REVERSE discovery order) succeeds.
 #[test]
@@ -1268,4 +1345,52 @@ fn action_activation_progress_is_real_monotonic_and_request_scoped() {
         unobserved.advance(ActivationPhase::OpeningGuest, 0.5).unwrap();
         assert!(sink.taken().is_empty());
     }
+}
+
+/// 📄️ A replacing run is applied only with an approval of exactly its verb and arguments, headless and through a shell.
+#[test]
+fn a_document_replacement_waits_for_an_approval_of_exactly_that_run() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/replacement-approval.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let live = case["route"] == "liveShell";
+        let shell = live || case["route"] == "shell";
+        let (adapter, channel, _handles, _audit) = harness(AutoApprovePolicy::Never);
+        let catalog = single_capability_catalog(synthetic_capability("gateway.replace", &[], ApprovalMode::WhenDestructive, case["destructive"] == true));
+        let session = SessionHandle::new("sess_replace");
+        let principal = principal(&[]);
+        if live {
+            channel.force_live_replacing_preview(0);
+        } else if shell {
+            channel.force_shell_replacement(0);
+        } else {
+            channel.force_replacing_preview(0);
+        }
+        let request = |input: &serde_json::Value, approval_handle: Option<String>| InvokeRequest { capability_id: Some("gateway.replace".to_string()), input: Some(input.clone()), approval_handle, ..Default::default() };
+        let approval = (!case["approved"].is_null()).then(|| {
+            let refused = adapter.invoke(&catalog, &principal, &session, request(&case["approved"], None), 0, 1).unwrap_err();
+            assert_eq!(refused.code, GatewayErrorCode::ApprovalRequired, "{name}");
+            let handle = refused.details["approvalHandle"].as_str().unwrap().to_string();
+            adapter.resolve_approval(&session, &handle, true, 2).unwrap()
+        });
+        let outcome = match adapter.invoke(&catalog, &principal, &session, request(&case["input"], approval), 0, 3) {
+            Ok(_) => "succeeded",
+            Err(error) if error.code == GatewayErrorCode::ApprovalRequired => "approvalRequired",
+            Err(error) => panic!("{name}: {error:?}"),
+        };
+        assert_eq!(outcome, case["outcome"].as_str().unwrap(), "{name}");
+        let applied = channel.frame_log().iter().any(|(_, command)| if shell { matches!(command, AppCommand::ApproveReplacement { .. }) } else { matches!(command, AppCommand::ReplaceDocument { .. }) });
+        assert_eq!(applied, case["applied"].as_bool().unwrap(), "{name}");
+    }
+}
+
+/// 🌐️ A hub-shared document's replacement is refused with a typed reason and a remedy in both languages.
+#[test]
+fn a_hub_replacement_refusal_is_typed_and_carries_its_remedy() {
+    use semio_os_mcp_port::channel_port::{HUB_REPLACEMENT_FAULT_CODE, HUB_REPLACEMENT_REMEDY, map_fault};
+    let refused = map_fault(&Fault { code: HUB_REPLACEMENT_FAULT_CODE.to_string(), message: HUB_REPLACEMENT_REMEDY.0.to_string() });
+    assert_eq!(refused.code, GatewayErrorCode::PreconditionFailed);
+    assert_eq!(refused.details["faultCode"], HUB_REPLACEMENT_FAULT_CODE);
+    assert_eq!(refused.details["remedy"]["en"], HUB_REPLACEMENT_REMEDY.0);
+    assert_eq!(refused.details["remedy"]["de"], HUB_REPLACEMENT_REMEDY.1);
 }

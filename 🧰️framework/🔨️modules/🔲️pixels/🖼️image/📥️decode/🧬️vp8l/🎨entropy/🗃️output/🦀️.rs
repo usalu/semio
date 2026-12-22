@@ -5,6 +5,8 @@ use super::{LiteralError, Vp8lLiteralCursor};
 use super::backref::{BackrefError, Vp8lBackrefCursor};
 use super::cache::{ColorCache, ColorCacheError};
 
+#[path = "📄️paged.rs"]
+pub mod paged;
 #[path = "🧳️workspace/🦀️.rs"]
 pub mod workspace;
 #[path = "🔐️owned/🦀️.rs"]

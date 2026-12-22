@@ -1,3 +1,4 @@
+import {preparedLayoutListenerPluginV1} from "../../🔌️vite-plugins/🧾️serve-receipt/📸️layout.ts";
 import {OWNED_CAD_SERVE_NONCE_ENV_V1,ownedCadServeReceiptPluginV1} from "../../🔌️vite-plugins/🧾️serve-receipt/🟦️.ts";
 import type {SourceCutProductIdentityV1} from "../../♻️activation/📂️paths/📸️source-cut/🟦️.ts";
 import type { ShellBrand } from "@semio-tech/framework";
@@ -228,6 +229,7 @@ return {
     semioAgentBridgeRendezvousVitePlugin({ shellKind: "react" }),
     semioAgentCredentialInstallVitePlugin({ repoRoot }),
     semioLocalHubSessionVitePlugin(),
+    ...(command === "serve" && plugin === "layout" && profile === "release" && cutChannel && sourceCut ? [preparedLayoutListenerPluginV1(cutChannel.secret,{sourceDigest:sourceCut.sourceDigest,activation:activated ?? (()=>{throw Error("Layout activation receipt required");})(),...process.env.S_HUB_URL ? {hubOrigin:process.env.S_HUB_URL} : {}})] : []),
     ...(command === "serve" && process.env[OWNED_CAD_SERVE_NONCE_ENV_V1] ? [ownedCadServeReceiptPluginV1(process.env[OWNED_CAD_SERVE_NONCE_ENV_V1]!,renderer,activated ?? (()=>{throw Error("CAD activation receipt required");})())] : []),
     ...(command === "serve" ? [...semioSourceFreshnessVitePlugins({ repoRoot }), semioActivationVitePlugin({ receiptDirectory, extensionGate, playRoot: playDir, supportFontRoot: fontsDir, sharedReceiptDirectory: path.join(runtimeRoot, "activation"), moduleRoot: pluginModulesDir, ...(cutDemand && cutData ? {cutDemand,cutSourceRoot:cutData.sourceRoot} : {}), ...serveInstance ? { instance: { variant: plugin, profile, activation: serveInstance.activationRoot, modules: serveInstance.moduleRoot, sourceModuleRoot: builtPluginModulesRootIn(workspaceRoot, buildMode, sourceCut) } } : {}, installRoot: installedExtensionsDir, components: activationComponents, prefetchMissingComponents: false }), semioExtensionStoreVitePlugin({ installRoot: installedExtensionsDir, repoRoot, mutate: work => extensionGate!.write(work), streams: devStreamMuxServer })] : []),
     ...semioAssetsVitePlugin(repoRoot),

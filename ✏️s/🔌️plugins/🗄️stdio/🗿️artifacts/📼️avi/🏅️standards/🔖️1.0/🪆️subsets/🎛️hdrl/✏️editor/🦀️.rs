@@ -516,7 +516,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
     semio_plugin::ArtifactDeclaration::builder(definition)
         .schema(crate::standards::v1_0::subsets::any::schema::avi_artifact_schema_descriptor())
         .formats(formats)
-        .inferences([crate::standards::v1_0::subsets::any::schema::inferences::avi_artifact_inference_descriptor()])
+        .snapshot_inference::<crate::standards::v1_0::subsets::any::schema::inferences::AviInference, _>(crate::standards::v1_0::subsets::any::schema::inferences::avi_artifact_inference_descriptor())
         .composers(crate::standards::v1_0::subsets::any::io::io_registry::entries())
         .document_codec_bare::<AviSnapshot, AviMutation>(STDIO_AVI_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.stdio.avi", standard: StandardId("1.0"), subset: SubsetId("*") })
         .try_build()

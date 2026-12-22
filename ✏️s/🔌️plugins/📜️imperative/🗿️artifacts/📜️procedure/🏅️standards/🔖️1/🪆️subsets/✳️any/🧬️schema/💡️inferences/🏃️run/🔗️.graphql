@@ -1,0 +1,3 @@
+"🏃️ The run of a procedure document."
+type ProcedureRunInference { scope: JSON! effects: [JSON!]! succeeded: Boolean! }
+scalar JSON

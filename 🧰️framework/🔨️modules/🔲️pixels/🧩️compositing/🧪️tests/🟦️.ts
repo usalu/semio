@@ -107,3 +107,30 @@ test("async composite finally consumes actual owners on success abort and callba
     try{const pending=compositeImage(source,{signal:controller.signal,chunkPixels:1,onProgress:p=>{if(p.done){if(mode==="abort")controller.abort();if(mode==="callback")throw Error("composite completion callback failed");}}});if(mode==="success"){const image=await pending;expect(image.pixels).toBe(closed.output.pixels);expect([...image.pixels]).toEqual(fixture.cases[0]!.expected);}else{await expect(pending).rejects.toThrow(mode==="abort"?/cancel/:/completion callback failed/);expect(closed.output).toBeNull();}expect(adopted).toBe(1);expect(work).toBe(11);expect(closed.job.terminalIsEmpty()).toBe(true);expect(source).toEqual(before);}finally{spy.mockRestore();}
   }
 });
+
+const libvips:Partial<Record<CompositeLayer["blend"],string>>={normal:"over",multiply:"multiply",screen:"screen",overlay:"overlay",darken:"darken",lighten:"lighten",colorDodge:"colour-dodge",colorBurn:"colour-burn",hardLight:"hard-light",softLight:"soft-light",difference:"difference",exclusion:"exclusion"};
+const matrix=(row:{back:number[];front:number[]},blend:CompositeLayer["blend"])=>{
+  const width=row.back.length/4,layer=(image:string,mode:CompositeLayer["blend"]):CompositeLayer=>({kind:"pixels",image,blend:mode,opacity:1,visible:true,transform:[1,0,0,1,0,0],mask:null});
+  return complete({width,height:1,origin:[0,0],images:{back:{width,height:1,pixels:new Uint8Array(row.back)},front:{width,height:1,pixels:new Uint8Array(row.front)}},layers:[layer("back","normal"),layer("front",blend)]}).pixels;
+};
+for(const [index,name] of fixture.blendModes.entries())test(`${name} matches sharp over opaque and translucent pixel pairs`,async()=>{
+  const mode=name as CompositeLayer["blend"],{opaque,partial}=fixture.blendMatrix;
+  for(const row of [opaque,partial])expect([...matrix(row,mode)]).toEqual(row.expected[index]!);
+  const width=partial.back.length/4,css=mode.replace(/[A-Z]/g,c=>"-"+c.toLowerCase());
+  for(const row of [opaque,partial]){
+    const count=row.back.length/4,flood=(pixels:number[],at:number,result:string)=>`<feFlood flood-color="rgb(${pixels.slice(at,at+3)})" flood-opacity="${pixels[at+3]!/255}" result="${result}"/>`;
+    const cells=Array.from({length:count},(_,i)=>`<filter id="f${i}" x="${i}" y="0" width="1" height="1" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">${flood(row.back,i*4,"back")}${flood(row.front,i*4,"front")}<feBlend in="front" in2="back" mode="${css}"/></filter><rect x="${i}" width="1" height="1" filter="url(#f${i})"/>`).join("");
+    const rendered=await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${count}" height="1">${cells}</svg>`)).ensureAlpha().raw().toBuffer();
+    const result=matrix(row,mode);
+    for(let i=0;i<result.length;i++)expect(Math.abs(result[i]!-rendered[i]!)).toBeLessThanOrEqual(mode==="colorDodge"||mode==="colorBurn"?fixture.blendMatrix.divisionTolerance:fixture.oracleTolerance);
+  }
+  const blend=libvips[mode];
+  if(!blend)return;
+  const raw={width:opaque.back.length/4,height:1,channels:4 as const};
+  const composed=await sharp(Buffer.from(opaque.back),{raw}).composite([{input:Buffer.from(opaque.front),raw,blend:blend as "over"}]).raw().toBuffer();
+  const result=matrix(opaque,mode),endpoint=mode==="colorDodge"?0:mode==="colorBurn"?255:null;
+  for(let i=0;i<result.length;i++){
+    if(endpoint!==null&&i%4!==3&&opaque.back[i]===endpoint&&opaque.front[i]===255-endpoint)expect([result[i],composed[i]]).toEqual([endpoint,255-endpoint]);
+    else expect(Math.abs(result[i]!-composed[i]!)).toBeLessThanOrEqual(fixture.oracleTolerance);
+  }
+});

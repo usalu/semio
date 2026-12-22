@@ -457,6 +457,10 @@ pub struct InferenceArtifactBinding {
     pub required: bool,
 }
 
+#[path = "🖼️inference-frame/🦀️.rs"]
+mod inference_frame;
+pub use inference_frame::{encode_inference_frame, inference_frame_prefix, split_inference_frame, take_inference_segment, INFERENCE_CHUNK_BYTES, INFERENCE_CHUNK_MAGIC, INFERENCE_FRAME_MAGIC, INFERENCE_FRAME_PREFIX_BYTES};
+
 /// 📦️ The ONE encoding an artifact binding may name today: the artifact's canonical `pack`/`spr`
 /// pair, each base64, as `{ "pack": "…", "spr": "…" }` under the declared field. A binding naming
 /// anything else is refused at the gateway rather than silently filled with a shape the guest

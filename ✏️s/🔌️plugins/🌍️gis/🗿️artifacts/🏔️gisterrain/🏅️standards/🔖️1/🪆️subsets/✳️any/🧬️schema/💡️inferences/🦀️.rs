@@ -26,11 +26,20 @@ pub struct GisTerrainInference {
 
 impl protocol::Inference<GisTerrainSnapshot> for GisTerrainInference {
     fn infer(snapshot: &GisTerrainSnapshot) -> Result<Self, semio_framework_value::ValueError> {
-        Ok({
+        Self::infer_checkpointed(snapshot, &mut || Ok(()))
+    }
+
+    fn infer_checkpointed(snapshot: &GisTerrainSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+        checkpoint()?;
         let positions = imported_lon_lat_positions(snapshot);
-        Self { position_count: positions.len(), bounds: lon_lat_bounds(&positions) }
-    
-        })
+        let mut corners = Vec::new();
+        for chunk in positions.chunks(4096) {
+            checkpoint()?;
+            if let Some(bounds) = lon_lat_bounds(chunk) {
+                corners.extend([(bounds.lon_min, bounds.lat_min), (bounds.lon_max, bounds.lat_max)]);
+            }
+        }
+        Ok(Self { position_count: positions.len(), bounds: lon_lat_bounds(&corners) })
     }
 }
 

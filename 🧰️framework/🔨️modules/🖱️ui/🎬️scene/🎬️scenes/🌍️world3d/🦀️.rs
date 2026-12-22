@@ -217,8 +217,8 @@ impl SceneDoc for World3dScene {
         from_bytes::<World3dScenePack>(bytes).map(Into::into)
     }
 
-    fn split_lanes(&self) -> (Self, Vec<SceneLanePayload>) {
-        let mut spine = self.clone();
+    fn into_lanes(self) -> (Self, Vec<SceneLanePayload>) {
+        let mut spine = self;
         let mut lanes = Vec::new();
         let mut refs = Vec::new();
         for lane in World3dSceneLane::ALL {

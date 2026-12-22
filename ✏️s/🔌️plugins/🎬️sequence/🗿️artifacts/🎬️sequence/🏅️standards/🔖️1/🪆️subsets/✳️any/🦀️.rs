@@ -25,7 +25,7 @@ fn inference_descriptors() -> &'static [::semio_framework_schema_registry::Artif
 pub fn subset<A: crate::SequenceApplication>() -> SubsetDeclaration<A> {
     SubsetDeclaration {
         dialect: SEQUENCE_DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::sequence_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::SequenceInference, _>(SEQUENCE_DIALECT.artifact_kind, schema::sequence_artifact_schema_descriptor(), inference_descriptors()),
         io: io::io(),
         viewer: viewer_surface::<viewer::SequenceViewer, A>(viewer::create_sequence_viewer()),
         editor: editor_surface::<editor::app::SequencePlayApp, A>(editor::app::create_sequence_app()),

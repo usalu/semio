@@ -136,7 +136,10 @@ fn engagement_pointer_uses_the_live_selection_camera_clip_and_window_address() {
         camera.target = vector(&case["target"]);
         camera.up = ui_scene::math::Vec3::new(0.0, 0.0, 1.0);
         state.camera.orbit = ui_scene::math::OrbitController::from_camera(&camera);
-        let selection = serde_json::json!({ "engagementSessionActive": case["active"] });
+        let mut selection = serde_json::json!({ "engagementSessionActive": case["active"] });
+        if let Some(plane) = case.get("plane") {
+            selection["engagementPlane"] = plane.clone();
+        }
         semio_os_infinite_world_bridge::sync_world3d_scene_selection(&mut state.session, &mut state.selection, &mut state.gumball, &mut state.scene, &selection.to_string());
         let [x, y] = serde_json::from_value::<[f32; 2]>(case["point"].clone()).unwrap();
         let modifiers = PointerModifiers { shift: true, meta: true, ..PointerModifiers::default() };
@@ -160,11 +163,10 @@ fn engagement_pointer_uses_the_live_selection_camera_clip_and_window_address() {
             for (actual, target) in position.iter().zip(expected) {
                 assert!((actual.as_f64().unwrap() - target.as_f64().unwrap()).abs() < 0.001, "{}", case["id"]);
             }
-            if action.action == "worldPointerDown" {
-                assert_eq!(args["shiftKey"], true);
-                assert_eq!(args["ctrlKey"], false);
-                assert_eq!(args["metaKey"], true);
-            }
+            assert!(args["unitsPerPixel"].as_f64().unwrap() > 0.0, "{}", case["id"]);
+            assert_eq!(args["shiftKey"], true);
+            assert_eq!(args["ctrlKey"], false);
+            assert_eq!(args["metaKey"], true);
         }
         semio_os_infinite_world_bridge::sync_world3d_scene_selection(&mut state.session, &mut state.selection, &mut state.gumball, &mut state.scene, "{}");
         enqueue(&mut state, WorldInteractionIntent::pointer_button(x, y, false, 0, &modifiers));

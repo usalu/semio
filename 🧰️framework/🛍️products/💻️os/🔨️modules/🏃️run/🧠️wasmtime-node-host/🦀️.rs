@@ -933,6 +933,9 @@ fn app_command_seq(command: &AppCommand) -> u64 {
         | AppCommand::CancelMediaExport { seq, .. }
         | AppCommand::ReadDocumentIdentity { seq }
         | AppCommand::ReadChildHeads { seq }
+        | AppCommand::ReadDraft { seq }
+        | AppCommand::ApplyViewOps { seq, .. }
+        | AppCommand::ReadState { seq, .. }
         | AppCommand::MergeDocumentArchive { seq, .. }
         | AppCommand::TakeMediaExportChunk { seq, .. } => *seq,
     }

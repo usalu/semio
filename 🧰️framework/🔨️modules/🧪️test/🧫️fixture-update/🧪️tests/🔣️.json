@@ -1,0 +1,529 @@
+{
+ "version": 1,
+ "switches": [
+  {
+   "name": "unset is a normal run",
+   "environment": {},
+   "expect": "normal"
+  },
+  {
+   "name": "the enabled value is the update mode",
+   "environment": {
+    "SEMIO_FIXTURES_UPDATE": "1"
+   },
+   "expect": "update"
+  },
+  {
+   "name": "zero is a normal run",
+   "environment": {
+    "SEMIO_FIXTURES_UPDATE": "0"
+   },
+   "expect": "normal"
+  },
+  {
+   "name": "true is no enabled value",
+   "environment": {
+    "SEMIO_FIXTURES_UPDATE": "true"
+   },
+   "expect": "normal"
+  },
+  {
+   "name": "an empty value is a normal run",
+   "environment": {
+    "SEMIO_FIXTURES_UPDATE": ""
+   },
+   "expect": "normal"
+  },
+  {
+   "name": "a padded value is no enabled value",
+   "environment": {
+    "SEMIO_FIXTURES_UPDATE": " 1"
+   },
+   "expect": "normal"
+  },
+  {
+   "name": "a former private switch does nothing",
+   "environment": {
+    "SEMIO_UPDATE_GOLDEN": "1",
+    "BIM_BLESS": "1"
+   },
+   "expect": "normal"
+  }
+ ],
+ "mismatches": [
+  {
+   "name": "a missing fixture",
+   "path": "a/🧫️fixtures/🔣️.json",
+   "expected": null,
+   "actual": "{\"a\":1}\n",
+   "expect": {
+    "kind": "missing",
+    "expectedBytes": null,
+    "actualBytes": 8,
+    "expectedLines": null,
+    "actualLines": 1,
+    "expectedSha256": null,
+    "actualSha256": "e346432021b0",
+    "line": null,
+    "expectedLine": null,
+    "actualLine": null
+   }
+  },
+  {
+   "name": "one changed line",
+   "path": "a/🧫️fixtures/🔣️.json",
+   "expected": "{\n  \"a\": 1\n}\n",
+   "actual": "{\n  \"a\": 2\n}\n",
+   "expect": {
+    "kind": "changed",
+    "expectedBytes": 13,
+    "actualBytes": 13,
+    "expectedLines": 3,
+    "actualLines": 3,
+    "expectedSha256": "5e36b6560513",
+    "actualSha256": "c34a422b9e2e",
+    "line": 2,
+    "expectedLine": "  \"a\": 1",
+    "actualLine": "  \"a\": 2"
+   }
+  },
+  {
+   "name": "an appended line",
+   "path": "b/golden.txt",
+   "expected": "one\n",
+   "actual": "one\ntwo\n",
+   "expect": {
+    "kind": "changed",
+    "expectedBytes": 4,
+    "actualBytes": 8,
+    "expectedLines": 1,
+    "actualLines": 2,
+    "expectedSha256": "2c8b08da5ce6",
+    "actualSha256": "c3f9c8c283a2",
+    "line": 2,
+    "expectedLine": "",
+    "actualLine": "two"
+   }
+  },
+  {
+   "name": "a removed final newline",
+   "path": "b/golden.txt",
+   "expected": "one\n",
+   "actual": "one",
+   "expect": {
+    "kind": "changed",
+    "expectedBytes": 4,
+    "actualBytes": 3,
+    "expectedLines": 1,
+    "actualLines": 1,
+    "expectedSha256": "2c8b08da5ce6",
+    "actualSha256": "7692c3ad3540",
+    "line": 2,
+    "expectedLine": "",
+    "actualLine": null
+   }
+  },
+  {
+   "name": "a long line is cut",
+   "path": "c/ü.txt",
+   "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "actual": "üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+   "expect": {
+    "kind": "changed",
+    "expectedBytes": 200,
+    "actualBytes": 400,
+    "expectedLines": 1,
+    "actualLines": 1,
+    "expectedSha256": "aa20c23e3201",
+    "actualSha256": "cb26b0de5a63",
+    "line": 1,
+    "expectedLine": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
+    "actualLine": "üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü…"
+   }
+  },
+  {
+   "name": "an empty actual output",
+   "path": "c/empty.txt",
+   "expected": "gone\n",
+   "actual": "",
+   "expect": {
+    "kind": "changed",
+    "expectedBytes": 5,
+    "actualBytes": 0,
+    "expectedLines": 1,
+    "actualLines": 0,
+    "expectedSha256": "4b9f2c32577b",
+    "actualSha256": "e3b0c44298fc",
+    "line": 1,
+    "expectedLine": "gone",
+    "actualLine": ""
+   }
+  }
+ ],
+ "scans": [
+  {
+   "name": "script write beside the test",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "import {writeFileSync} from \"node:fs\";\nwriteFileSync(new URL(\"./🔣️.json\", import.meta.url), \"x\");\n",
+   "expect": [
+    {
+     "line": 2,
+     "kind": "write",
+     "detail": "writeFileSync"
+    }
+   ]
+  },
+  {
+   "name": "script write through an anchored name",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "const here = join(import.meta.dir, \"🧫️fixtures\");\nconst target = join(here, \"a.json\");\nfs.writeFileSync(target, body);\n",
+   "expect": [
+    {
+     "line": 3,
+     "kind": "write",
+     "detail": "fs.writeFileSync"
+    }
+   ]
+  },
+  {
+   "name": "script write into a scratch folder",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "const root = mkdtempSync(join(tmpdir(), \"x-\"));\nwriteFileSync(join(root, \"a.json\"), body);\n",
+   "expect": []
+  },
+  {
+   "name": "script copy reads from the source and writes to scratch",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "const scratch = mkdtempSync(\"s\");\ncpSync(resolve(import.meta.dir, \"..\"), join(scratch, \"o\"), {recursive: true});\n",
+   "expect": []
+  },
+  {
+   "name": "script copy writes into the source",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "const golden = join(import.meta.dir, \"golden\");\ncopyFileSync(join(out, \"a.ring\"), join(golden, \"a.ring\"));\n",
+   "expect": [
+    {
+     "line": 2,
+     "kind": "write",
+     "detail": "copyFileSync"
+    }
+   ]
+  },
+  {
+   "name": "script anchor only inside a generated script string",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "writeFileSync(file, `import x from ${JSON.stringify(join(import.meta.dir, \"a.ts\"))};`);\n",
+   "expect": []
+  },
+  {
+   "name": "script write inside a comment",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "// writeFileSync(new URL(\"./a\", import.meta.url), x)\n/* writeFileSync(join(import.meta.dir, \"a\"), x) */\n",
+   "expect": []
+  },
+  {
+   "name": "script name read from the fixture is data",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "const fixture = JSON.parse(readFileSync(join(import.meta.dir, \"🔣️.json\"), \"utf8\"));\nwriteFileSync(join(root, fixture.file), \"x\");\n",
+   "expect": []
+  },
+  {
+   "name": "script name bound twice once to scratch",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "function a(){const root = join(import.meta.dir, \"x\");return root;}\nfunction b(){const root = mkdtempSync(\"y\");writeFileSync(join(root, \"f\"), \"x\");}\n",
+   "expect": []
+  },
+  {
+   "name": "script anchored function",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "function fixtures(){return join(import.meta.dirname, \"🧫️fixtures\");}\nawait Bun.write(join(fixtures(), \"a.json\"), text);\n",
+   "expect": [
+    {
+     "line": 2,
+     "kind": "write",
+     "detail": "Bun.write"
+    }
+   ]
+  },
+  {
+   "name": "script regex literal with a quote",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "const pattern = /\"/u;\nwriteFileSync(join(import.meta.dir, \"a.json\"), text);\n",
+   "expect": [
+    {
+     "line": 2,
+     "kind": "write",
+     "detail": "writeFileSync"
+    }
+   ]
+  },
+  {
+   "name": "script private switch",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "if (process.env.FLEET_GOLDEN_WRITE === \"1\") update();\nif (process.env[\"SEMIO_UPDATE_GOLDEN\"]) update();\n",
+   "expect": [
+    {
+     "line": 1,
+     "kind": "switch",
+     "detail": "FLEET_GOLDEN_WRITE"
+    },
+    {
+     "line": 2,
+     "kind": "switch",
+     "detail": "SEMIO_UPDATE_GOLDEN"
+    }
+   ]
+  },
+  {
+   "name": "script the one switch is no finding",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "const on = process.env.SEMIO_FIXTURES_UPDATE === \"1\";\n",
+   "expect": []
+  },
+  {
+   "name": "script unrelated environment names",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "const a = process.env.SEMIO_LANGUAGE, b = process.env.HUB_REFRESH_NETWORK_BUDGET_BYTES;\n",
+   "expect": []
+  },
+  {
+   "name": "script write flag gating a source write",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "if (process.argv.includes(\"--write\")) writeFileSync(new URL(\"./a.json\", import.meta.url), text);\n",
+   "expect": [
+    {
+     "line": 1,
+     "kind": "switch",
+     "detail": "--write"
+    },
+    {
+     "line": 1,
+     "kind": "write",
+     "detail": "writeFileSync"
+    }
+   ]
+  },
+  {
+   "name": "script flag without a source write is no switch",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "const lease = process.argv.includes(\"--write\") ? \"write\" : \"read\";\n",
+   "expect": []
+  },
+  {
+   "name": "rust write beside the manifest",
+   "path": "a/🧪️tests/x/🦀️.rs",
+   "text": "fn here() -> PathBuf { PathBuf::from(env!(\"CARGO_MANIFEST_DIR\")).join(\"../🧫️fixtures\") }\nfn golden(name: &str, text: &str) {\n    let path = here().join(name);\n    std::fs::write(&path, text).expect(\"write golden\");\n}\n",
+   "expect": [
+    {
+     "line": 4,
+     "kind": "write",
+     "detail": "std::fs::write"
+    }
+   ]
+  },
+  {
+   "name": "rust write below fixture_path",
+   "path": "a/🧪️tests/x/🦀️.rs",
+   "text": "let root = fixture_path!(\"../../🏅️standards\");\nfs::write(root.join(\"a.json\"), body).unwrap();\n",
+   "expect": [
+    {
+     "line": 2,
+     "kind": "write",
+     "detail": "fs::write"
+    }
+   ]
+  },
+  {
+   "name": "rust write to the temporary directory",
+   "path": "a/🧪️tests/x/🦀️.rs",
+   "text": "let path = std::env::temp_dir().join(format!(\"fleet-{}\", std::process::id()));\nstd::fs::write(&path, b\"x\").unwrap();\n",
+   "expect": []
+  },
+  {
+   "name": "rust raw string and nested comment",
+   "path": "a/🧪️tests/x/🦀️.rs",
+   "text": "let script = r#\"std::fs::write(env!(\"CARGO_MANIFEST_DIR\"), x)\"#;\n/* outer /* fs::write(manifest_dir!(), x) */ still comment */\nlet c = '\"';\n",
+   "expect": []
+  },
+  {
+   "name": "rust private switch",
+   "path": "a/🧪️tests/x/🦀️.rs",
+   "text": "if std::env::var(\"BIM_BLESS\").is_ok() { bless(); }\nif std::env::var_os(\"SEMIO_VDI_REGEN_FIXTURES\").is_some() {}\n",
+   "expect": [
+    {
+     "line": 1,
+     "kind": "switch",
+     "detail": "BIM_BLESS"
+    },
+    {
+     "line": 2,
+     "kind": "switch",
+     "detail": "SEMIO_VDI_REGEN_FIXTURES"
+    }
+   ]
+  },
+  {
+   "name": "rust file create beside the manifest",
+   "path": "a/🧪️tests/x/🦀️.rs",
+   "text": "let out = manifest_dir!().join(\"out.bin\");\nlet file = File::create(&out).unwrap();\n",
+   "expect": [
+    {
+     "line": 2,
+     "kind": "write",
+     "detail": "File::create"
+    }
+   ]
+  },
+  {
+   "name": "python write_text beside the script",
+   "path": "a/🧪️tests/x/🐍️.py",
+   "text": "import pathlib\nHERE = pathlib.Path(__file__).resolve().parent\n\ndef main():\n    (HERE / \"🧫️fixtures\" / \"🔣️.json\").write_text(text, encoding=\"utf-8\")\n",
+   "expect": [
+    {
+     "line": 5,
+     "kind": "write",
+     "detail": ".write_text"
+    }
+   ]
+  },
+  {
+   "name": "python write flag",
+   "path": "a/🧪️tests/x/🐍️.py",
+   "text": "import sys\nfixture = Path(__file__).with_name(\"a.json\")\nif \"--write\" in sys.argv:\n    fixture.write_text(expected)\n",
+   "expect": [
+    {
+     "line": 3,
+     "kind": "switch",
+     "detail": "--write"
+    },
+    {
+     "line": 4,
+     "kind": "write",
+     "detail": ".write_text"
+    }
+   ]
+  },
+  {
+   "name": "python open for reading is no write",
+   "path": "a/🧪️tests/x/🐍️.py",
+   "text": "HERE = Path(__file__).parent\ndata = json.load(open(HERE / \"a.json\", \"r\", encoding=\"utf-8\"))\n",
+   "expect": []
+  },
+  {
+   "name": "python open for writing",
+   "path": "a/🧪️tests/x/🐍️.py",
+   "text": "HERE = Path(__file__).parent\nwith open(HERE / \"a.json\", \"w\", encoding=\"utf-8\") as handle:\n    handle.write(text)\n",
+   "expect": [
+    {
+     "line": 2,
+     "kind": "write",
+     "detail": "open"
+    }
+   ]
+  },
+  {
+   "name": "python triple quoted string",
+   "path": "a/🧪️tests/x/🐍️.py",
+   "text": "DOC = \"\"\"\n(Path(__file__).parent / \"a\").write_text(x)\n\"\"\"\n# (Path(__file__).parent / \"b\").write_text(x)\n",
+   "expect": []
+  },
+  {
+   "name": "python scratch directory",
+   "path": "a/🧪️tests/x/🐍️.py",
+   "text": "import tempfile\nwith tempfile.TemporaryDirectory() as root:\n    (Path(root) / \"a\").write_text(x)\n",
+   "expect": []
+  },
+  {
+   "name": "python private switch",
+   "path": "a/🧪️tests/x/🐍️.py",
+   "text": "import os\nif os.environ.get(\"VOLLEYBALL_WRITE_FIXTURES\") == \"1\":\n    pass\n",
+   "expect": [
+    {
+     "line": 2,
+     "kind": "switch",
+     "detail": "VOLLEYBALL_WRITE_FIXTURES"
+    }
+   ]
+  },
+  {
+   "name": "script function that copies its source into scratch returns no tracked path",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "function tree(name){const root=temp(name);cpSync(join(import.meta.dirname,\"..\"),join(root,\"m\"),{recursive:true});return {repo:join(root,\"r\")};}\nconst where=tree(\"x\");\nwriteFileSync(join(where.repo,\"flag\"),\"\");\n",
+   "expect": []
+  },
+  {
+   "name": "script arrow with a block body returning the source folder",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "const golden=(name:string)=>{return join(import.meta.dir,\"🧫️fixtures\",name);};\nwriteFileSync(golden(\"a.json\"),text);\n",
+   "expect": [
+    {
+     "line": 2,
+     "kind": "write",
+     "detail": "writeFileSync"
+    }
+   ]
+  },
+  {
+   "name": "script names bound inside a block only shadow",
+   "path": "a/🧪️tests/x/🟦️.ts",
+   "text": "const root=join(import.meta.dir,\"x\");\ntest(\"t\",()=>{const root=prepare();writeFileSync(join(root,\"a\"),\"x\");});\nconst put=(root:string)=>writeFileSync(join(root,\"b\"),\"x\");\nwriteFileSync(join(root,\"c\"),\"x\");\n",
+   "expect": [
+    {
+     "line": 4,
+     "kind": "write",
+     "detail": "writeFileSync"
+    }
+   ]
+  },
+  {
+   "name": "rust function without a value is no anchor",
+   "path": "a/🧪️tests/x/🦀️.rs",
+   "text": "fn seed(dir: &Path) { let _ = fixture_path!(\"x\"); }\nfn main() { let out = seed(&tmp); std::fs::write(out, b\"x\").unwrap(); }\n",
+   "expect": []
+  },
+  {
+   "name": "python function returning the script folder",
+   "path": "a/🧪️tests/x/🐍️.py",
+   "text": "def fixtures():\n    base = Path(__file__).parent\n    return base / \"🧫️fixtures\"\n\n(fixtures() / \"a.json\").write_bytes(data)\n",
+   "expect": [
+    {
+     "line": 5,
+     "kind": "write",
+     "detail": ".write_bytes"
+    }
+   ]
+  },
+  {
+   "name": "an unscanned language",
+   "path": "a/🧪️tests/x/README.md",
+   "text": "writeFileSync(join(import.meta.dir, \"a\"), x)\n",
+   "expect": []
+  }
+ ],
+ "tests": [
+  {
+   "path": "🧰️framework/x/🧪️tests/a/🟦️.ts",
+   "expect": true
+  },
+  {
+   "path": "🧰️framework/x/a.test.ts",
+   "expect": true
+  },
+  {
+   "path": "🧰️framework/x/a.test.mjs",
+   "expect": true
+  },
+  {
+   "path": "🧰️framework/x/🟦️.ts",
+   "expect": false
+  },
+  {
+   "path": "🧰️framework/🧪️tests",
+   "expect": false
+  },
+  {
+   "path": "✏️s/p/🧪️tests/🔬️unit/🦀️.rs",
+   "expect": true
+  }
+ ]
+}

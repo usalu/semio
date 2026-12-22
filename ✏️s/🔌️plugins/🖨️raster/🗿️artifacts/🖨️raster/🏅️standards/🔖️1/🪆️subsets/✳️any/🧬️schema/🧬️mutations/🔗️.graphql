@@ -1,4 +1,5 @@
 # import SemioImageSnapshot from "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/🧬️schema/📸️snapshot/🔗️.graphql"
+# import RasterBlendMode from "../🔗️.graphql"
 # 🧬️ RasterMutation — closed semantic mutation vocabulary for the raster document.
 
 type CreateLayer {
@@ -36,7 +37,7 @@ type ChangeLayerOpacity {
 
 type ChangeLayerBlendMode {
   layerId: String!
-  newBlendMode: String!
+  newBlendMode: RasterBlendMode!
 }
 
 type MoveLayer {
@@ -121,5 +122,5 @@ type RasterSeed { x: Int!, y: Int! }
 type FillRegion { layerId: String!, target: String!, seed: RasterSeed!, tolerance: Int!, color: [Float!]!, selection: [RasterSelectionSpan!] }
 type ApplyFilter { layerId: String!, filter: String!, amount: Float!, selection: [RasterSelectionSpan!] }
 type TransformImage { layerId: String!, operation: String!, x: Int!, y: Int!, width: Int!, height: Int!, bilinear: Boolean! }
-type WritePixelRegion { layerId: String!, target: String!, x: Int!, y: Int!, width: Int!, height: Int!, samples: String! }
+type WritePixelRegion { layerId: String!, target: String!, x: Int!, y: Int!, width: Int!, height: Int!, samples: String!, runs: String! }
 type FillSelection { layerId: String!, target: String!, color: [Float!]!, selection: [RasterSelectionSpan!] }

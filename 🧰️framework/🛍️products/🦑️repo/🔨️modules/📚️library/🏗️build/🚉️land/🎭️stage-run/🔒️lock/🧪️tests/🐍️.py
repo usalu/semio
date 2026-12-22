@@ -7,7 +7,7 @@ import json,os,subprocess,sys,tempfile
 
 def main(fixture,name):
     data=json.load(open(fixture,encoding="utf-8"))
-    case=next(row for row in data["cases"] if row["name"]==name)
+    case=next(row for row in data["cases"]+data["stale"] if row["name"]==name)
     tree={**data["live"]}
     for path,text in case["stage"].items():
         if text is None:tree.pop(path,None)

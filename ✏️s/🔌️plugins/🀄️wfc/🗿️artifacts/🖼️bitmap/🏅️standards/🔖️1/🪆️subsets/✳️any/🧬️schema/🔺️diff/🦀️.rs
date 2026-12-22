@@ -2,7 +2,7 @@
 //! single-pixel cells; palette insert/remove/recolour), pins carry id-keyed row deltas. `absorb` composes the op lists in order and cancels or merges adjacent pairs that compose
 //! exactly; `inverse` replays the ops over the base to restore every overwritten value.
 
-use crate::schema::snapshot::{pin_key, read_region, resized_buffer, BitmapColor, BitmapInput, BitmapOutputSpec, BitmapOverlappingModel, BitmapPinnedPixel, BitmapSnapshot, BitmapSolver};
+use crate::schema::snapshot::{pin_key, read_region, resized_buffer, BitmapColor, BitmapInput, BitmapOutputSpec, BitmapOverlappingModel, BitmapPinnedPixel, BitmapRestrictedPixel, BitmapSnapshot, BitmapSolver};
 use crate::standards::v1::subsets::any::schema::snapshot::write_region;
 use ::semio_framework_schema::ArtifactSchema;
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -331,6 +331,8 @@ pub struct BitmapDiff {
     pub model: Option<BitmapOverlappingModel>,
     #[state(artifact)]
     pub pinned: BitmapPinnedDelta,
+    #[state(artifact)]
+    pub restricted: Option<Vec<BitmapRestrictedPixel>>,
 }
 //#endregion 🔖️Diff
 
@@ -357,6 +359,9 @@ impl protocol::ColdMutationDiff<BitmapSnapshot> for BitmapDiff {
             self.model = later.model;
         }
         self.pinned.absorb(later.pinned);
+        if later.restricted.is_some() {
+            self.restricted = later.restricted;
+        }
     }
 
     fn apply(&self, unpublished: &mut BitmapSnapshot, capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -406,6 +411,9 @@ impl protocol::ColdMutationDiff<BitmapSnapshot> for BitmapDiff {
             next.model = model;
         }
         next.pinned = self.pinned.commit_onto(&base.pinned, capability).map_err(|error| error.under(["pinned"]))?;
+        if let Some(restricted) = &self.restricted {
+            next.restricted.clone_from(restricted);
+        }
         Ok(next)
     
         })(&*unpublished)?;
@@ -416,7 +424,7 @@ impl protocol::ColdMutationDiff<BitmapSnapshot> for BitmapDiff {
 
 impl protocol::DiffAlgebra<BitmapSnapshot> for BitmapDiff {
     fn is_empty(&self) -> bool {
-        self.schema.is_none() && self.seed.is_none() && self.solver.is_none() && self.input.size.is_none() && self.input.writes.is_empty() && self.palette.is_empty() && self.output.is_none() && self.model.is_none() && self.pinned.is_empty()
+        self.schema.is_none() && self.seed.is_none() && self.solver.is_none() && self.input.size.is_none() && self.input.writes.is_empty() && self.palette.is_empty() && self.output.is_none() && self.model.is_none() && self.pinned.is_empty() && self.restricted.is_none()
     }
 }
 
@@ -431,6 +439,7 @@ impl protocol::ColdDiffAlgebra<BitmapSnapshot> for BitmapDiff {
             output: self.output.map(|_| base.output),
             model: self.model.map(|_| base.model),
             pinned: self.pinned.inverse(&base.pinned),
+            restricted: self.restricted.as_ref().map(|_| base.restricted.clone()),
         }
     }
 }

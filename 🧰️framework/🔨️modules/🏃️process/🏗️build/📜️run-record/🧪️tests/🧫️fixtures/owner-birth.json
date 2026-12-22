@@ -1,0 +1,65 @@
+[
+  {
+    "name": "same process still owns its Run",
+    "ownerStart": 14000,
+    "ownerBoot": 10000,
+    "runStart": 15000,
+    "observedStart": 14000,
+    "observedBoot": 10000,
+    "expected": null
+  },
+  {
+    "name": "rapid PID reuse on the same boot",
+    "ownerStart": 14000,
+    "ownerBoot": 10000,
+    "runStart": 15000,
+    "observedStart": 15010,
+    "observedBoot": 10000,
+    "expected": "pid-reused"
+  },
+  {
+    "name": "a differently estimated boot does not prove reuse",
+    "ownerStart": 14000,
+    "ownerBoot": 10000,
+    "runStart": 15000,
+    "observedStart": 15010,
+    "observedBoot": 10001,
+    "expected": null
+  },
+  {
+    "name": "a later boot ends the old Run",
+    "ownerStart": 14000,
+    "ownerBoot": 10000,
+    "runStart": 15000,
+    "observedStart": 22100,
+    "observedBoot": 22000,
+    "expected": "boot-changed"
+  },
+  {
+    "name": "missing owner process settles the lease",
+    "ownerStart": 14000,
+    "ownerBoot": 10000,
+    "runStart": 15000,
+    "observedStart": 0,
+    "observedBoot": 10000,
+    "expected": "owner-gone"
+  },
+  {
+    "name": "unknown observation has no verdict",
+    "ownerStart": 14000,
+    "ownerBoot": 10000,
+    "runStart": 15000,
+    "observedStart": null,
+    "observedBoot": 10000,
+    "expected": null
+  },
+  {
+    "name": "invalid birth cannot justify abandonment",
+    "ownerStart": 16000,
+    "ownerBoot": 10000,
+    "runStart": 15000,
+    "observedStart": 0,
+    "observedBoot": 10000,
+    "expected": null
+  }
+]

@@ -31,7 +31,7 @@ fn inference_descriptors() -> &'static [::semio_framework_schema_registry::Artif
 pub fn subset<A: crate::WiresApplication>() -> SubsetDeclaration<A> {
     SubsetDeclaration {
         dialect: DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::wires_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::WiresInference, _>(DIALECT.artifact_kind, schema::wires_artifact_schema_descriptor(), inference_descriptors()),
         io: io::io(),
         viewer: viewer_surface::<viewer::WiresViewer, A>(viewer::create_wires_viewer()),
         editor: editor_surface::<editor::ReasoningWiresPlayApp, A>(editor::create_wires_app()),

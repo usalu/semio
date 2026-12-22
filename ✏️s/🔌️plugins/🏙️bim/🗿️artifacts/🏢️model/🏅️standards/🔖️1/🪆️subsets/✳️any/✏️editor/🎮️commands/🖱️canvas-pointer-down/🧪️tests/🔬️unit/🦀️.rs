@@ -23,7 +23,7 @@ use semio_ui_locale::Locale;
 
 /// 🖼️ A plan window 800 by 600 pixels framing the origin at 40 pixels per metre: the press at the pixel of model point (x, y) is `(400 + 40 x, 300 - 40 y)`.
 fn press_at(model: (f64, f64), shift: bool) -> CanvasPointerDown {
-    CanvasPointerDown { x: 400.0 + 40.0 * model.0, y: 300.0 - 40.0 * model.1, width: 800.0, height: 600.0, shift, ctrl: false, meta: false }
+    CanvasPointerDown { x: 400.0 + 40.0 * model.0, y: 300.0 - 40.0 * model.1, width: 800.0, height: 600.0, shift, ctrl: false, alt: false, meta: false }
 }
 
 fn press(kind: &str, utility: &str, payload: &CanvasPointerDown) -> Emit<ModelMutation, NoConfigMutation> {

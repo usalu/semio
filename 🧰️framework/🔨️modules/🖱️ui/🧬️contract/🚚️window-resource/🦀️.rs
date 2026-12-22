@@ -5,6 +5,14 @@ pub const WINDOW_RESOURCE_MAX_BYTES: usize = 4 * 1024 * 1024;
 pub const WINDOW_RESOURCE_SCENE_SUPPORT_KEY: &str = "framework.resource.scene.v1";
 pub const WINDOW_RESOURCE_REQUEST_ACTION_ID: &str = "setWindowResourcePage";
 pub const WINDOW_RESOURCE_REQUEST_OWNER_ARG: &str = "ownerKey";
+/// 🧊️ Body key of a surface's content carrier and the last segment of the owner path its content is requested under.
+pub const WINDOW_RESOURCE_CONTENT_BODY_KEY: &str = "framework.scene.content";
+/// 📦️ Payload bytes one publication of content aims for.
+pub const WINDOW_RESOURCE_CONTENT_BATCH_BYTES: usize = 768 * 1024;
+/// 🔢️ Contents one batch of requests names at most.
+pub const WINDOW_RESOURCE_CONTENT_BATCH_RESOURCES: usize = 96;
+/// 🤝️ The `offset` of a scene support marker whose host also receives content.
+pub const WINDOW_RESOURCE_CONTENT_SUPPORT_OFFSET: u32 = 1;
 const PREFIX: &str = "framework.resource.v1.";
 const OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 
@@ -18,6 +26,11 @@ fn hash_from(mut hash: u64, source: &[u8]) -> u64 {
         hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
     }
     hash
+}
+
+/// 🔑️ Names one text by its content, `<digest>.<bytes>`. FNV-1a/64 is not collision resistant: compare such a key only within one surface instance of one session and never store or share it.
+pub fn window_content_key(source: &str) -> String {
+    format!("{:016x}.{}", hash_from(OFFSET, source.as_bytes()), source.len())
 }
 
 /// 🪪️ Identifies the owner and full content for each page.

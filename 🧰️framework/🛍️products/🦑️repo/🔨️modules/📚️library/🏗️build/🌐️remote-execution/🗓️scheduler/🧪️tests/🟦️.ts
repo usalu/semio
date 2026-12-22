@@ -793,7 +793,7 @@ test("scheduled retained Rust authority never returns an action-cache result",as
  }finally{sql.close();scheduler.close();}
 });
 
-test("a pinned worker that refuses after accepting is declined with its predicate and the measured and needed megabytes in the closed refusal form of the requester",async()=>{
+test("a pinned worker that refuses after accepting is declined with its predicate, the measured and needed megabytes and its own message, without quotes and control characters, in the closed refusal form of the requester",async()=>{
  const T="aaaaaaaaaaaaaaaa",properties=[{name:"Arch",value:"arm64"},{name:"OSFamily",value:"macos"},{name:"semio-toolchain",value:T},{name:"semio-target",value:"aarch64-apple-darwin"},{name:"semio-offload-format",value:"argv-1"},{name:"semio-pin",value:"one"}];
  const report=(origin:string):Parameters<RemoteExecutionSchedulerV1["acceptLoad"]>[0]=>({version:1,origin,platform:{key:`macos-arm64-${T}`,os:"macos",arch:"arm64",toolchain:T,target:"aarch64-apple-darwin"},capacity:{cores:8,memoryMegabytes:16384},running:0,queued:0,pressure:"normal",freeMegabytes:8000,load:1,headroom:true,wallMs:1_000_000,worker:{state:"idle",concurrency:2,running:0,sandbox:null,confinement:null,network:null},counters:{unit:{localHit:0,remoteHit:0,miss:0,stored:0},offload:{out:0,refused:0,fellBack:0}}});
  const control=[{name:"semio-offload",value:"if-idle"},{name:"semio-origin",value:"requester"},{name:"semio-offload-format",value:"argv-1"},{name:"semio-pin",value:"one"}];
@@ -802,12 +802,12 @@ test("a pinned worker that refuses after accepting is declined with its predicat
  const one=scheduler.register({...profile("one",properties,2),origin:"one"} as RemoteExecutionWorkerRegistrationV1);
  const run=submit(scheduler,memory.action(control,"refused-pinned"));await Bun.sleep(30);
  const given=await polled(scheduler,one.id,300);expect(given.task).not.toBeNull();
- scheduler.report(one.id,given.task!.id,{version:1,outcome:"refused",refusal:"memory",refusalMegabytes:{measured:100,needed:512},status:{code:8,message:"The machine has no headroom: memory (free text that stays on the worker)"},actionResult:null} as never);
+ scheduler.report(one.id,given.task!.id,{version:1,outcome:"refused",refusal:"memory",refusalMegabytes:{measured:100,needed:512},status:{code:8,message:"The machine has no headroom:\u001b[31m memory \"quoted\"\n(the worker's own words)"},actionResult:null} as never);
  await run.done;
  const outcome=run.rows.at(-1)!.outcome!,message=outcome.status.message;
  expect(outcome.status.code).toBe(8);
- expect(message).toMatch(/; one refused by memory: 100 of 512 MB\)$/u);
- expect(message).not.toContain("free text");
+ expect(message).toMatch(/; one refused by memory: 100 of 512 MB saying "The machine has no headroom: \[31m memory quoted \(the worker's own words\)"\)$/u);
+ expect(message).not.toMatch(/[\u0000-\u001f]/u);
  const safe=new Ajv().compile(remoteSchema.definitions.SafeSchedulerRefusal);
  expect(safe(message),message).toBe(true);
  expect(safe(message.replace("refused by memory","refused by secret-token"))).toBe(false);

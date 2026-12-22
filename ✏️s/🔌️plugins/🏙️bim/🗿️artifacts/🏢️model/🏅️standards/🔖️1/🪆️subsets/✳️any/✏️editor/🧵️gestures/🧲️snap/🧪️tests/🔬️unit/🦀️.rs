@@ -14,8 +14,14 @@ use semio_s_artifact_bim_model_bim::editor::bim::fixture::{lattice, room};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::GridLine;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Point2;
 
+/// 🎚️ A request with only the kinds the brute-force oracle and the numpy table enumerate.
+fn classic() -> SnapRequest<'static> {
+    let off = [SnapKind::Face, SnapKind::Opening, SnapKind::Underlay, SnapKind::Perpendicular, SnapKind::Extension].iter().fold(0, |mask, kind| mask | kind.bit());
+    SnapRequest { off, ..SnapRequest::default() }
+}
+
 fn request(tolerance: f64) -> SnapRequest<'static> {
-    SnapRequest { storey: Some("st-ground"), tolerance, ..SnapRequest::default() }
+    SnapRequest { storey: Some("st-ground"), tolerance, ..classic() }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -49,12 +55,12 @@ async fn grid_lines_snap_along_themselves_and_at_their_intersections() {
 async fn a_direction_near_the_orthogonal_snaps_onto_it_and_shift_locks_it() {
     let snapshot = ModelSnapshot::default();
     let anchor = Some([1.0, 1.0]);
-    let near = snap(&snapshot, [4.0, 1.04], &SnapRequest { anchor, tolerance: 0.1, ..SnapRequest::default() });
+    let near = snap(&snapshot, [4.0, 1.04], &SnapRequest { anchor, tolerance: 0.1, ..classic() });
     assert_eq!(near.kind, SnapKind::Orthogonal);
     assert!((near.point[1] - 1.0).abs() < 1e-9);
-    let far = snap(&snapshot, [4.0, 1.9], &SnapRequest { anchor, tolerance: 0.1, ..SnapRequest::default() });
+    let far = snap(&snapshot, [4.0, 1.9], &SnapRequest { anchor, tolerance: 0.1, ..classic() });
     assert_eq!((far.kind, far.point), (SnapKind::Free, [4.0, 1.9]));
-    let locked = snap(&snapshot, [4.0, 1.9], &SnapRequest { anchor, tolerance: 0.1, lock_orthogonal: true, ..SnapRequest::default() });
+    let locked = snap(&snapshot, [4.0, 1.9], &SnapRequest { anchor, tolerance: 0.1, lock_orthogonal: true, ..classic() });
     assert_eq!(locked.kind, SnapKind::Orthogonal, "with shift the nearest 45 degree direction wins however far the pointer is");
     assert!((locked.point[1] - 1.0).abs() < 1e-9 && locked.point[0] > 1.0, "locked onto the horizontal through the anchor");
 }
@@ -65,7 +71,7 @@ async fn excluded_elements_and_extra_corners_are_honoured() {
     let excluded = vec!["w-south".to_string(), "w-west".to_string()];
     let hit = snap(&snapshot, [0.02, 0.02], &SnapRequest { exclude: &excluded, ..request(0.1) });
     assert_ne!(hit.source, "w-south", "a wall never snaps to itself");
-    let hit = snap(&ModelSnapshot::default(), [5.02, 5.0], &SnapRequest { extra: &[[5.0, 5.0]], tolerance: 0.1, ..SnapRequest::default() });
+    let hit = snap(&ModelSnapshot::default(), [5.02, 5.0], &SnapRequest { extra: &[[5.0, 5.0]], tolerance: 0.1, ..classic() });
     assert_eq!((hit.point, hit.kind), ([5.0, 5.0], SnapKind::Endpoint));
 }
 
@@ -163,17 +169,17 @@ async fn the_index_snaps_exactly_as_the_brute_force_enumeration_does() {
         for storey in ["st-ground", "st-first", "gone"] {
             for tolerance in [0.05, 0.1, 0.4, 1.5] {
                 for (exclude, extra) in [(&[][..], &[][..]), (&excluded[..], &[[2.0, 3.0], [4.02, 0.0]][..])] {
-                    assert_same(&snapshot, &SnapRequest { storey: Some(storey), tolerance, exclude, extra, ..SnapRequest::default() }, &format!("{name} {storey} {tolerance}"));
+                    assert_same(&snapshot, &SnapRequest { storey: Some(storey), tolerance, exclude, extra, ..classic() }, &format!("{name} {storey} {tolerance}"));
                 }
             }
         }
-        assert_same(&snapshot, &SnapRequest { storey: None, tolerance: 0.3, extra: &[[1.0, 1.0]], ..SnapRequest::default() }, "no storey");
+        assert_same(&snapshot, &SnapRequest { storey: None, tolerance: 0.3, extra: &[[1.0, 1.0]], ..classic() }, "no storey");
     }
 }
 
 #[semio_framework_async_macros::async_test]
 async fn a_move_visits_the_same_few_candidates_whatever_the_size_of_the_storey() {
-    let request = SnapRequest { storey: Some("st-ground"), tolerance: 0.1, ..SnapRequest::default() };
+    let request = SnapRequest { storey: Some("st-ground"), tolerance: 0.1, ..classic() };
     let visits = |columns: usize, rows: usize| {
         let snapshot = lattice(columns, rows);
         let mut cache = SnapCache::default();
@@ -194,7 +200,7 @@ async fn a_move_visits_the_same_few_candidates_whatever_the_size_of_the_storey()
 #[semio_framework_async_macros::async_test]
 async fn a_cached_index_is_rebuilt_when_the_model_or_its_identity_changes() {
     let mut snapshot = room();
-    let request = SnapRequest { storey: Some("st-ground"), tolerance: 0.1, ..SnapRequest::default() };
+    let request = SnapRequest { storey: Some("st-ground"), tolerance: 0.1, ..classic() };
     let mut cache = SnapCache::default();
     let before = cache.snap(&snapshot, None, [0.02, 0.0], &request);
     assert_eq!((before.point, before.kind), ([0.0, 0.0], SnapKind::Endpoint));
@@ -227,11 +233,24 @@ async fn every_snap_target_of_the_room_lands_on_the_point_the_oracle_computed() 
         let (name, kind) = (query["name"].as_str().expect("name"), query["kind"].as_str().expect("kind"));
         let (snapshot, request) = match kind {
             "Intersection" | "Grid" => (&gridded, request(tolerance)),
-            "Orthogonal" => (&bare, SnapRequest { anchor, tolerance, ..SnapRequest::default() }),
+            "Orthogonal" => (&bare, SnapRequest { anchor, tolerance, ..classic() }),
             _ => (&plain, request(tolerance)),
         };
         let (hit, expected) = (snap(snapshot, pair(&query["raw"]), &request), pair(&query["point"]));
         assert_eq!(format!("{:?}", hit.kind), kind, "{name}: kind");
         assert!(dist(hit.point, expected) < 1e-9, "{name}: {:?} is not {:?}", hit.point, expected);
     }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_foot_of_a_perpendicular_and_the_extension_of_a_wall_snap_and_a_switched_off_kind_does_not() {
+    let snapshot = room();
+    let base = SnapRequest { storey: Some("st-ground"), tolerance: 0.04, ..SnapRequest::default() };
+    let square = SnapRequest { anchor: Some([3.0, 2.0]), ..base };
+    let hit = snap(&snapshot, [3.02, 0.01], &square);
+    assert_eq!((hit.point, hit.kind), ([3.0, 0.0], SnapKind::Perpendicular));
+    let off = snap(&snapshot, [3.02, 0.01], &SnapRequest { off: SnapKind::Perpendicular.bit(), ..square });
+    assert_ne!(off.kind, SnapKind::Perpendicular);
+    let hit = snap(&snapshot, [9.5, 0.01], &SnapRequest { storey: Some("st-ground"), tolerance: 0.04, ..SnapRequest::default() });
+    assert_eq!((hit.point, hit.kind), ([9.5, 0.0], SnapKind::Extension));
 }

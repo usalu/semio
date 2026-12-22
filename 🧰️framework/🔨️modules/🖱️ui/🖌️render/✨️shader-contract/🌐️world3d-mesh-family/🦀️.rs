@@ -308,20 +308,10 @@ if (in.emissive_cutoff.w >= 0.0 && in.color.a < in.emissive_cutoff.w) {
 }
 let n = normalize(in.normal);
 let v = normalize(globals.camera_position.xyz - in.world_position);
-if (globals.shadow.y > 0.5) {
-    if (!front_facing) {
-        discard;
-    }
-    var face_normal = normalize(cross(dpdx(in.world_position), dpdy(in.world_position)));
-    if (dot(face_normal, n) < 0.0) {
-        face_normal = -face_normal;
-    }
-    var svg_light = globals.ambient.rgb;
-    if (globals.material.w > 0.5) {
-        svg_light = svg_light + globals.sun.rgb * globals.sun.a * max(dot(face_normal, normalize(globals.light_dir.xyz)), 0.0);
-    }
-    let svg_color = svg_light * in.color.rgb + globals.material_emissive.rgb;
-    return vec4<f32>(world3d_svg_attachment_output(svg_color), in.color.a);
+let face_dx = dpdx(in.world_position);
+let face_dy = dpdy(in.world_position);
+if (globals.shadow.y > 0.5 && !front_facing) {
+    discard;
 }
 let metalness = clamp(in.flags.z, 0.0, 1.0);
 let normal_derivative = max(abs(dpdx(in.normal)), abs(dpdy(in.normal)));
@@ -331,6 +321,17 @@ let emissive = globals.material_emissive.rgb * globals.material.z + in.color.rgb
 var shadow_visibility = 1.0;
 if ((u32(in.flags.x) & 2u) != 0u) {
     shadow_visibility = world3d_shadow_visibility(in.world_position, in.clip_position.xy);
+}
+if (globals.shadow.y > 0.5) {
+    var face_normal = normalize(cross(face_dx, face_dy));
+    if (dot(face_normal, n) < 0.0) {
+        face_normal = -face_normal;
+    }
+    var neutral_light = globals.ambient.rgb * globals.ambient.a;
+    if (globals.material.w > 0.5) {
+        neutral_light = neutral_light + globals.sun.rgb * globals.sun.a * max(dot(face_normal, normalize(globals.light_dir.xyz)), 0.0) * shadow_visibility;
+    }
+    return vec4<f32>(world3d_svg_attachment_output(neutral_light * in.color.rgb + emissive), in.color.a);
 }
 let color = world3d_lighting(n, v, in.color.rgb, metalness, roughness, shadow_visibility) + emissive;
 return vec4<f32>(world3d_attachment_output(color), in.color.a);

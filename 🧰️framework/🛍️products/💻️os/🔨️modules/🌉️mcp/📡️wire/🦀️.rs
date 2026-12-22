@@ -5,6 +5,9 @@
 #[path = "../🖥️ui/📋️job-registry/🦀️.rs"]
 pub mod job_registry;
 
+#[path = "../🖥️ui/📄️paged-result/🦀️.rs"]
+pub mod paged_result;
+
 #[path = "../📣️notify/🦀️.rs"]
 pub mod notify;
 

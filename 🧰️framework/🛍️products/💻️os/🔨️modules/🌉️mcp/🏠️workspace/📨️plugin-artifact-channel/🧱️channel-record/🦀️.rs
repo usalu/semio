@@ -3,6 +3,17 @@
 use super::*;
 
 //#region 🔖️ArtifactChannel
+/// 🪟️ One transaction's view lanes: its packed config and draft operations and the guest's ticket for the lanes it
+/// holds itself (zero for none).
+pub struct ViewLanes {
+    pub config: Vec<Vec<u8>>,
+    pub draft: Vec<Vec<u8>>,
+    pub held: u64,
+}
+
+/// 🗄️ How many previewed, not yet prepared verbs' tickets one channel remembers.
+pub const PREVIEWED_TICKETS_MAXIMUM: usize = 32;
+
 /// 🔌️ Owns real guest sessions, prepared transactions, history and explicit caller context.
 #[cfg(not(target_arch = "wasm32"))]
 pub struct PluginArtifactChannel {
@@ -38,8 +49,14 @@ pub struct PluginArtifactChannel {
     /// [`Self::ensure_document_backbone`]. Cleared per instance by [`Self::discard_instance`],
     /// because a guest that was thrown away holds no binding.
     pub(super) backbone_bindings: std::collections::BTreeSet<u32>,
-    /// 🎭️ The extension actors a guest's `Effect::InvokeExtension` is answered by; `None` refuses every invoke readably — see [`super::extension_router`].
     pub(super) deferred_effects: Vec<semio_framework::kernel::Effect>,
+    /// 📬️ App frames captured while a paged local-interaction read is open; `None` outside one.
+    pub(super) local_inbox: Option<Vec<Vec<u8>>>,
+    /// 🪟️ The view lanes of each prepared, uncommitted transaction, applied when it commits.
+    pub held_view_lanes: std::collections::BTreeMap<(u32, String), ViewLanes>,
+    /// 🎟️ The guest ticket of each previewed verb, found again at its prepare by the operations it previewed.
+    pub previewed_tickets: std::collections::VecDeque<(u32, semio_os_mcp_port::channel_port::PreparedOps, u64)>,
+    /// 🎭️ The extension actors a guest's `Effect::InvokeExtension` is answered by; `None` refuses every invoke readably — see [`super::extension_router`].
     pub(super) extension_actors: Option<Box<dyn extension_router::ExtensionActors + Send>>,
 }
 

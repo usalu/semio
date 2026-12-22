@@ -43,6 +43,20 @@ semio-s-artifact-stdio-step-geometry = { workspace = true }
 semio-s-plugin-flow-brep-mesh = { path = "../../🥽️mesh/📦️packages/🦀️rust" }
 semio-s-plugin-flow-brep-original-jobs = { path = "../../〰️analytic-curves/📦️packages/🦀️rust" }
 semio-s-plugin-flow-brep-tessellation = { path = "../../📐️tessellate/📦️packages/🦀️rust" }
+semio-framework-pack = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+semio-framework-value-derive = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
+flow = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust", package = "semio-os-flow" }
+semio-framework-artifact-flow-flow = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/📦️packages/🦀️rust" }
+semio-s-artifact-flow-flow-schema = { path = "../../../../🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-flow = { path = "../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🌊️flow/📦️packages/🦀️rust" }
+semio-s-plugin-flow-primitive = { path = "../../../🔤️primitive/📦️packages/🦀️rust" }
+semio-s-plugin-flow-math = { path = "../../../🧮️math/📦️packages/🦀️rust" }
+semio-s-plugin-flow-list = { path = "../../../📃️list/📦️packages/🦀️rust" }
+semio-s-plugin-flow-logic = { path = "../../../🧠️logic/📦️packages/🦀️rust" }
+semio-s-plugin-flow-text = { path = "../../../📝️text/📦️packages/🦀️rust" }
+semio-s-plugin-flow-dictionary = { path = "../../../📖️dictionary/📦️packages/🦀️rust" }
+semio-s-plugin-flow-draw = { path = "../../../🖍️draw/📦️packages/🦀️rust" }
+semio-s-plugin-flow-bim = { path = "../../../🏗️bim/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-os-flow-geometry = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🌐️geometry/📦️packages/🦀️rust" }

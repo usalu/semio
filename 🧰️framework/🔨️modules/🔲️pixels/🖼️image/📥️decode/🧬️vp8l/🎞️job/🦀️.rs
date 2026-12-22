@@ -1,6 +1,4 @@
 //! 🎞️ Funded RIFF-to-entropy prelude for simple lossless WebP.
-#[path = "♻️retire-one/🦀️.rs"]
-pub(crate) mod retire_one;
 #[path = "🧳️owned-decoder/🦀️.rs"]
 pub mod owned_decoder;
 #[path = "🌳️tables/🦀️.rs"]
@@ -15,10 +13,13 @@ pub mod owned_prelude;
 pub mod decoder;
 use std::mem::size_of;
 use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,ValueError};
-use crate::{Vp8lHeader,Vp8lHeaderCursor,Vp8lHeaderError,container::{WebpLosslessCursor,ContainerError},transform_tag::{TransformTagCursor,TransformTag,TransformKind,TransformTagError},entropy::prefix::{EntropyPrefixCursor,EntropyPrefixError}};
+use crate::{Vp8lHeader,Vp8lHeaderCursor,Vp8lHeaderError,WebpPreludeError,container::{WebpLosslessCursor,ContainerError},transform_tag::{TransformTagCursor,TransformTag,TransformKind,TransformTagError},entropy::prefix::{EntropyPrefixCursor,EntropyPrefixError}};
 
-#[derive(Clone,Copy,Debug,PartialEq,Eq)]
-pub enum WebpPreludeError { Cancelled, MissingSource, Container(ContainerError), Header(Vp8lHeaderError), Transform(TransformTagError), Entropy(EntropyPrefixError), UnsupportedTransform, MetaGroups, BitLimit }
+#[cfg(test)]
+use crate::paged_prelude::*;
+#[cfg(test)]
+#[path = "🧪️paged-prelude.rs"]
+mod paged_prelude_tests;
 /// 🧾️ Describes the exact borrowed stream and frontier after all supported prelude stages.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub struct WebpPrelude<'a> { pub payload:&'a [u8], pub header:Vp8lHeader, pub cache_bits:u8, pub subtract_green:bool, pub next_bit:usize }

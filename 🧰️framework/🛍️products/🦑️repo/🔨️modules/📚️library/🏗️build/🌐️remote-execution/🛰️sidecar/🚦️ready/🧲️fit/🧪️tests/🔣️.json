@@ -1,0 +1,838 @@
+{
+ "cases": [
+  {
+   "name": "no command at all is the first install",
+   "input": {
+    "installed": null,
+    "live": {
+     "a": "1",
+     "b": "2"
+    },
+    "accepts": {},
+    "server": "g1-server",
+    "releases": [
+     {
+      "binary": "r1",
+      "publisher": "g1-server",
+      "verified": true,
+      "smoke": true,
+      "withdrawn": false,
+      "publishedAtMs": 777600000,
+      "contracts": {
+       "a": "1",
+       "b": "2"
+      }
+     }
+    ],
+    "nowMs": 864000000,
+    "attempts": 0
+   },
+   "expect": {
+    "verdict": "first-install",
+    "release": null,
+    "differs": []
+   }
+  },
+  {
+   "name": "an installed build whose contracts equal the checkout fits, a newer release changes nothing",
+   "input": {
+    "installed": {
+     "binary": "own",
+     "contracts": {
+      "a": "1",
+      "b": "2"
+     }
+    },
+    "live": {
+     "a": "1",
+     "b": "2"
+    },
+    "accepts": {},
+    "server": "g1-server",
+    "releases": [
+     {
+      "binary": "r1",
+      "publisher": "g1-server",
+      "verified": true,
+      "smoke": true,
+      "withdrawn": false,
+      "publishedAtMs": 777600000,
+      "contracts": {
+       "a": "1",
+       "b": "2"
+      }
+     }
+    ],
+    "nowMs": 864000000,
+    "attempts": 0
+   },
+   "expect": {
+    "verdict": "fits",
+    "release": null,
+    "differs": []
+   }
+  },
+  {
+   "name": "a contract the binary is known to read fits",
+   "input": {
+    "installed": {
+     "binary": "own",
+     "contracts": {
+      "a": "1",
+      "b": "0"
+     }
+    },
+    "live": {
+     "a": "1",
+     "b": "2"
+    },
+    "accepts": {
+     "b": [
+      "0"
+     ]
+    },
+    "server": "g1-server",
+    "releases": [],
+    "nowMs": 864000000,
+    "attempts": 0
+   },
+   "expect": {
+    "verdict": "fits",
+    "release": null,
+    "differs": []
+   }
+  },
+  {
+   "name": "a changed contract takes the newest fitting release",
+   "input": {
+    "installed": {
+     "binary": "own",
+     "contracts": {
+      "a": "1",
+      "b": "0"
+     }
+    },
+    "live": {
+     "a": "1",
+     "b": "2"
+    },
+    "accepts": {},
+    "server": "g1-server",
+    "releases": [
+     {
+      "binary": "r1",
+      "publisher": "g1-server",
+      "verified": true,
+      "smoke": true,
+      "withdrawn": false,
+      "publishedAtMs": 691200000,
+      "contracts": {
+       "a": "1",
+       "b": "2"
+      }
+     },
+     {
+      "binary": "r2",
+      "publisher": "g1-server",
+      "verified": true,
+      "smoke": true,
+      "withdrawn": false,
+      "publishedAtMs": 777600000,
+      "contracts": {
+       "a": "1",
+       "b": "2"
+      }
+     },
+     {
+      "binary": "r3",
+      "publisher": "g1-server",
+      "verified": true,
+      "smoke": true,
+      "withdrawn": false,
+      "publishedAtMs": 864000000,
+      "contracts": {
+       "a": "1",
+       "b": "0"
+      }
+     }
+    ],
+    "nowMs": 864000000,
+    "attempts": 0
+   },
+   "expect": {
+    "verdict": "adopt",
+    "release": "r2",
+    "differs": [
+     "b"
+    ]
+   }
+  },
+  {
+   "name": "a command without a contract record takes a fitting release",
+   "input": {
+    "installed": {
+     "binary": "own",
+     "contracts": null
+    },
+    "live": {
+     "a": "1",
+     "b": "2"
+    },
+    "accepts": {},
+    "server": "g1-server",
+    "releases": [
+     {
+      "binary": "r1",
+      "publisher": "g1-server",
+      "verified": true,
+      "smoke": true,
+      "withdrawn": false,
+      "publishedAtMs": 777600000,
+      "contracts": {
+       "a": "1",
+       "b": "2"
+      }
+     }
+    ],
+    "nowMs": 864000000,
+    "attempts": 0
+   },
+   "expect": {
+    "verdict": "adopt",
+    "release": "r1",
+    "differs": [
+     "a",
+     "b"
+    ]
+   }
+  },
+  {
+   "name": "no release fits: wait",
+   "input": {
+    "installed": {
+     "binary": "own",
+     "contracts": {
+      "a": "1",
+      "b": "0"
+     }
+    },
+    "live": {
+     "a": "1",
+     "b": "2"
+    },
+    "accepts": {},
+    "server": "g1-server",
+    "releases": [
+     {
+      "binary": "r1",
+      "publisher": "g1-server",
+      "verified": true,
+      "smoke": true,
+      "withdrawn": false,
+      "publishedAtMs": 777600000,
+      "contracts": {
+       "a": "1",
+       "b": "0"
+      }
+     }
+    ],
+    "nowMs": 864000000,
+    "attempts": 0
+   },
+   "expect": {
+    "verdict": "wait",
+    "release": null,
+    "differs": [
+     "b"
+    ]
+   }
+  },
+  {
+   "name": "a release of a worker never counts",
+   "input": {
+    "installed": {
+     "binary": "own",
+     "contracts": {
+      "a": "1",
+      "b": "0"
+     }
+    },
+    "live": {
+     "a": "1",
+     "b": "2"
+    },
+    "accepts": {},
+    "server": "g1-server",
+    "releases": [
+     {
+      "binary": "r1",
+      "publisher": "g1-m02",
+      "verified": true,
+      "smoke": true,
+      "withdrawn": false,
+      "publishedAtMs": 777600000,
+      "contracts": {
+       "a": "1",
+       "b": "2"
+      }
+     }
+    ],
+    "nowMs": 864000000,
+    "attempts": 0
+   },
+   "expect": {
+    "verdict": "wait",
+    "release": null,
+    "differs": [
+     "b"
+    ]
+   }
+  },
+  {
+   "name": "an unproven signature never counts",
+   "input": {
+    "installed": {
+     "binary": "own",
+     "contracts": {
+      "a": "1",
+      "b": "0"
+     }
+    },
+    "live": {
+     "a": "1",
+     "b": "2"
+    },
+    "accepts": {},
+    "server": "g1-server",
+    "releases": [
+     {
+      "binary": "r1",
+      "publisher": "g1-server",
+      "verified": false,
+      "smoke": true,
+      "withdrawn": false,
+      "publishedAtMs": 777600000,
+      "contracts": {
+       "a": "1",
+       "b": "2"
+      }
+     }
+    ],
+    "nowMs": 864000000,
+    "attempts": 0
+   },
+   "expect": {
+    "verdict": "wait",
+    "release": null,
+    "differs": [
+     "b"
+    ]
+   }
+  },
+  {
+   "name": "a failed smoke never counts",
+   "input": {
+    "installed": {
+     "binary": "own",
+     "contracts": {
+      "a": "1",
+      "b": "0"
+     }
+    },
+    "live": {
+     "a": "1",
+     "b": "2"
+    },
+    "accepts": {},
+    "server": "g1-server",
+    "releases": [
+     {
+      "binary": "r1",
+      "publisher": "g1-server",
+      "verified": true,
+      "smoke": false,
+      "withdrawn": false,
+      "publishedAtMs": 777600000,
+      "contracts": {
+       "a": "1",
+       "b": "2"
+      }
+     }
+    ],
+    "nowMs": 864000000,
+    "attempts": 0
+   },
+   "expect": {
+    "verdict": "wait",
+    "release": null,
+    "differs": [
+     "b"
+    ]
+   }
+  },
+  {
+   "name": "a withdrawn binary never counts",
+   "input": {
+    "installed": {
+     "binary": "own",
+     "contracts": {
+      "a": "1",
+      "b": "0"
+     }
+    },
+    "live": {
+     "a": "1",
+     "b": "2"
+    },
+    "accepts": {},
+    "server": "g1-server",
+    "releases": [
+     {
+      "binary": "r1",
+      "publisher": "g1-server",
+      "verified": true,
+      "smoke": true,
+      "withdrawn": true,
+      "publishedAtMs": 777600000,
+      "contracts": {
+       "a": "1",
+       "b": "2"
+      }
+     }
+    ],
+    "nowMs": 864000000,
+    "attempts": 0
+   },
+   "expect": {
+    "verdict": "wait",
+    "release": null,
+    "differs": [
+     "b"
+    ]
+   }
+  },
+  {
+   "name": "a release older than the maximum age never counts",
+   "input": {
+    "installed": {
+     "binary": "own",
+     "contracts": {
+      "a": "1",
+      "b": "0"
+     }
+    },
+    "live": {
+     "a": "1",
+     "b": "2"
+    },
+    "accepts": {},
+    "server": "g1-server",
+    "releases": [
+     {
+      "binary": "r1",
+      "publisher": "g1-server",
+      "verified": true,
+      "smoke": true,
+      "withdrawn": false,
+      "publishedAtMs": 172800000,
+      "contracts": {
+       "a": "1",
+       "b": "2"
+      }
+     }
+    ],
+    "nowMs": 864000000,
+    "attempts": 0
+   },
+   "expect": {
+    "verdict": "wait",
+    "release": null,
+    "differs": [
+     "b"
+    ]
+   }
+  },
+  {
+   "name": "an adoption that failed three times stops being tried",
+   "input": {
+    "installed": {
+     "binary": "own",
+     "contracts": {
+      "a": "1",
+      "b": "0"
+     }
+    },
+    "live": {
+     "a": "1",
+     "b": "2"
+    },
+    "accepts": {},
+    "server": "g1-server",
+    "releases": [
+     {
+      "binary": "r1",
+      "publisher": "g1-server",
+      "verified": true,
+      "smoke": true,
+      "withdrawn": false,
+      "publishedAtMs": 777600000,
+      "contracts": {
+       "a": "1",
+       "b": "2"
+      }
+     }
+    ],
+    "nowMs": 864000000,
+    "attempts": 3
+   },
+   "expect": {
+    "verdict": "wait",
+    "release": null,
+    "differs": [
+     "b"
+    ]
+   }
+  },
+  {
+   "name": "a release that does not record every contract never counts",
+   "input": {
+    "installed": {
+     "binary": "own",
+     "contracts": {
+      "a": "1",
+      "b": "0"
+     }
+    },
+    "live": {
+     "a": "1",
+     "b": "2"
+    },
+    "accepts": {},
+    "server": "g1-server",
+    "releases": [
+     {
+      "binary": "r2",
+      "publisher": "g1-server",
+      "verified": true,
+      "smoke": true,
+      "withdrawn": false,
+      "publishedAtMs": 777600000,
+      "contracts": {
+       "a": "1"
+      }
+     }
+    ],
+    "nowMs": 864000000,
+    "attempts": 0
+   },
+   "expect": {
+    "verdict": "wait",
+    "release": null,
+    "differs": [
+     "b"
+    ]
+   }
+  }
+ ],
+ "rules": [
+  {
+   "source": "green",
+   "worker": true,
+   "verdict": "fits",
+   "expect": {
+    "source": "green-only",
+    "keeps": true,
+    "holds": true
+   }
+  },
+  {
+   "source": "heal",
+   "worker": true,
+   "verdict": "wait",
+   "expect": {
+    "source": "green-only",
+    "keeps": true,
+    "holds": true
+   }
+  },
+  {
+   "source": "green",
+   "worker": true,
+   "verdict": "adopt",
+   "expect": {
+    "source": "green-only",
+    "keeps": false,
+    "holds": true
+   }
+  },
+  {
+   "source": "heal",
+   "worker": true,
+   "verdict": "adopt",
+   "expect": {
+    "source": "green-only",
+    "keeps": false,
+    "holds": true
+   }
+  },
+  {
+   "source": "green-only",
+   "worker": true,
+   "verdict": "wait",
+   "expect": {
+    "source": "green-only",
+    "keeps": true,
+    "holds": true
+   }
+  },
+  {
+   "source": "adopt",
+   "worker": true,
+   "verdict": "fits",
+   "expect": {
+    "source": "adopt",
+    "keeps": true,
+    "holds": true
+   }
+  },
+  {
+   "source": "adopt",
+   "worker": true,
+   "verdict": "adopt",
+   "expect": {
+    "source": "adopt",
+    "keeps": false,
+    "holds": true
+   }
+  },
+  {
+   "source": "green",
+   "worker": true,
+   "verdict": "first-install",
+   "expect": {
+    "source": "green",
+    "keeps": false,
+    "holds": false
+   }
+  },
+  {
+   "source": "",
+   "worker": true,
+   "verdict": "wait",
+   "expect": {
+    "source": "",
+    "keeps": false,
+    "holds": false
+   }
+  },
+  {
+   "source": "live",
+   "worker": true,
+   "verdict": "wait",
+   "expect": {
+    "source": "live",
+    "keeps": false,
+    "holds": false
+   }
+  },
+  {
+   "source": "green",
+   "worker": false,
+   "verdict": "fits",
+   "expect": {
+    "source": "green",
+    "keeps": false,
+    "holds": false
+   }
+  },
+  {
+   "source": "green",
+   "worker": true,
+   "verdict": null,
+   "expect": {
+    "source": "green",
+    "keeps": false,
+    "holds": false
+   }
+  }
+ ],
+ "verbs": [
+  {
+   "lines": [
+    "[repo] noise",
+    "Unknown command \"frobnicate\". Known commands: build, run. Run \"repo --help\" for the list."
+   ],
+   "expect": "frobnicate"
+  },
+  {
+   "lines": [
+    "Unbekannter Unterbefehl \"melt\" von \"fleet\". Bekannte Unterbefehle: status. \"repo fleet --help\" zeigt die Hilfe."
+   ],
+   "expect": "fleet melt"
+  },
+  {
+   "lines": [
+    "Unknown subcommand \"melt\" of \"tools\". Known subcommands: setup. Run \"repo tools --help\"."
+   ],
+   "expect": "tools melt"
+  },
+  {
+   "lines": [
+    "error[E0432]: unknown command of a compiler"
+   ],
+   "expect": null
+  }
+ ],
+ "failures": [
+  {
+   "name": "the adoption is refused",
+   "holds": true,
+   "verdict": "adopt",
+   "installing": true,
+   "stale": false,
+   "unknownVerb": null,
+   "expect": "wait"
+  },
+  {
+   "name": "the release has no restorable record",
+   "holds": true,
+   "verdict": "adopt",
+   "installing": true,
+   "stale": false,
+   "unknownVerb": null,
+   "expect": "wait"
+  },
+  {
+   "name": "the receipt or smoke check of the release fails",
+   "holds": true,
+   "verdict": "adopt",
+   "installing": true,
+   "stale": false,
+   "unknownVerb": null,
+   "expect": "wait"
+  },
+  {
+   "name": "re-signing the release fails",
+   "holds": true,
+   "verdict": "adopt",
+   "installing": true,
+   "stale": false,
+   "unknownVerb": null,
+   "expect": "wait"
+  },
+  {
+   "name": "a stale launcher refuses a stage",
+   "holds": true,
+   "verdict": "fits",
+   "installing": false,
+   "stale": true,
+   "unknownVerb": null,
+   "expect": "wait"
+  },
+  {
+   "name": "the command does not know a verb",
+   "holds": true,
+   "verdict": "fits",
+   "installing": false,
+   "stale": false,
+   "unknownVerb": "fleet melt",
+   "expect": "wait"
+  },
+  {
+   "name": "an ordinary stage failure is recorded",
+   "holds": true,
+   "verdict": "fits",
+   "installing": false,
+   "stale": false,
+   "unknownVerb": null,
+   "expect": "record"
+  },
+  {
+   "name": "a machine without a command records",
+   "holds": false,
+   "verdict": "first-install",
+   "installing": true,
+   "stale": false,
+   "unknownVerb": null,
+   "expect": "record"
+  },
+  {
+   "name": "the server records",
+   "holds": false,
+   "verdict": null,
+   "installing": true,
+   "stale": true,
+   "unknownVerb": null,
+   "expect": "record"
+  }
+ ],
+ "background": [
+  {
+   "environment": {
+    "SEMIO_REPO_SELF_REINSTALL_ATTEMPTED": "2",
+    "SEMIO_REPO_INSTALL_SOURCE": "heal"
+   },
+   "expect": true
+  },
+  {
+   "environment": {
+    "SEMIO_REPO_INSTALL_SOURCE": "heal"
+   },
+   "expect": false
+  },
+  {
+   "environment": {
+    "SEMIO_REPO_SELF_REINSTALL_ATTEMPTED": "2",
+    "SEMIO_REPO_INSTALL_SOURCE": "green"
+   },
+   "expect": false
+  },
+  {
+   "environment": {},
+   "expect": false
+  }
+ ],
+ "fresh": [
+  {
+   "output": {
+    "binary": "new",
+    "changedMs": 20
+   },
+   "installed": {
+    "binary": "old",
+    "activatedMs": 10
+   },
+   "expect": true
+  },
+  {
+   "output": {
+    "binary": "old",
+    "changedMs": 20
+   },
+   "installed": {
+    "binary": "old",
+    "activatedMs": 10
+   },
+   "expect": false
+  },
+  {
+   "output": {
+    "binary": "new",
+    "changedMs": 5
+   },
+   "installed": {
+    "binary": "old",
+    "activatedMs": 10
+   },
+   "expect": false
+  },
+  {
+   "output": null,
+   "installed": {
+    "binary": "old",
+    "activatedMs": 10
+   },
+   "expect": false
+  }
+ ]
+}

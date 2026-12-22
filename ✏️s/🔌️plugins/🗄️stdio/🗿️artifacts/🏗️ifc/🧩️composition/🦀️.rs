@@ -35,7 +35,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
         .schema(semio_s_artifact_stdio_ifc_4_descriptor::standards::v4::subsets::any::schema::descriptor::ifc_artifact_schema_descriptor())
         .schemas([semio_s_artifact_stdio_ifc_2x3_base_descriptor::standards::v2x3::subsets::base::schema::descriptor::ifc2x3_artifact_schema_descriptor()])
         .formats(semio_s_artifact_stdio_ifc::formats()?)
-        .inferences([semio_s_artifact_stdio_ifc_4_inferences::standards::v4::subsets::any::schema::inferences::ifc_artifact_inference_descriptor(), semio_s_artifact_stdio_ifc_2x3_base_inferences::standards::v2x3::subsets::base::schema::inferences::ifc2x3_artifact_inference_descriptor()])
+        .snapshot_inference::<semio_s_artifact_stdio_ifc_4_inferences::standards::v4::subsets::any::schema::inferences::IfcInference, _>(semio_s_artifact_stdio_ifc_4_inferences::standards::v4::subsets::any::schema::inferences::ifc_artifact_inference_descriptor()).snapshot_inference::<semio_s_artifact_stdio_ifc_2x3_base_inferences::standards::v2x3::subsets::base::schema::inferences::Ifc2x3Inference, _>(semio_s_artifact_stdio_ifc_2x3_base_inferences::standards::v2x3::subsets::base::schema::inferences::ifc2x3_artifact_inference_descriptor())
         .composers(semio_s_artifact_stdio_ifc_4::standards::v4::subsets::any::io::io_registry::entries())
         .composers(semio_s_artifact_stdio_ifc_4x3::io::entries())
         .composers(semio_s_artifact_stdio_ifc_4x3::native_exchange::entries())

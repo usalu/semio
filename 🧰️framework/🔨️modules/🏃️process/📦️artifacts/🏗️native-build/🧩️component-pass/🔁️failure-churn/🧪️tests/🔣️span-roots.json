@@ -7,5 +7,6 @@
   {"name":"workspace relative","span":"components/lib.rs","present":["hub/components","hub/components/lib.rs"],"expected":"hub/components/lib.rs"},
   {"name":"workspace source vanished","span":"components/missing.rs","present":["hub/components"],"expected":"hub/components/missing.rs","vanished":true},
   {"name":"remapped package","span":"pkg-1.0/src/lib.rs","present":["hub/pkg/src/lib.rs"],"expected":"hub/pkg/src/lib.rs"},
-  {"name":"workspace wins ambiguous","span":"shared/lib.rs","present":["shared/lib.rs","hub/shared/lib.rs"],"expected":"hub/shared/lib.rs"}
+  {"name":"workspace wins ambiguous","span":"shared/lib.rs","present":["shared/lib.rs","hub/shared/lib.rs"],"expected":"hub/shared/lib.rs"},
+  {"name":"unresolved remapped span from another package","span":"semio-s-artifact-layout-layout-export-sources-0.1.0/../../🔗️asset-source/🧭️coordinator/🦀️.rs","present":["🔌️plugins/📏️layout/🔗️asset-source/🧭️coordinator/🦀️.rs"],"expected":null}
 ]

@@ -42,6 +42,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         C { identity: "s.norm.iso16757.standard.v1.profile.any", kind: "profile", descriptor: "any", claims: &[], localizations: &[] },
         C { identity: "s.norm.iso16757.schema.artifact", kind: "schema", descriptor: "s.norm.iso16757", claims: S, localizations: &[] },
         C { identity: "s.norm.iso16757.inference.outline", kind: "inference", descriptor: "s.norm.iso16757.inference", claims: I, localizations: &[] },
+        C { identity: "s.norm.iso16757.report", kind: "inference", descriptor: "s.norm.iso16757.report", claims: &[Q { namespace: "schema", value: "s.norm.iso16757.report" }], localizations: &[] },
         C { identity: "s.norm.iso16757.composer.any", kind: "composer", descriptor: "s.norm.iso16757@1/*", claims: M, localizations: &[] },
         C { identity: "s.norm.iso16757.grammar.document", kind: "grammar", descriptor: "iso16757.document", claims: &[Q { namespace: "grammar", value: "iso16757.document" }], localizations: &[] },
         C { identity: "s.norm.iso16757.grammar.op", kind: "grammar", descriptor: "iso16757.op", claims: &[Q { namespace: "grammar", value: "iso16757.op" }], localizations: &[] },

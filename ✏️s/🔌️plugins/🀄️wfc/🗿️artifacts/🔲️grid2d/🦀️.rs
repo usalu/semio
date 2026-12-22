@@ -143,6 +143,12 @@ pub mod standards {
 
                         }
                         #[path = "."]
+                        pub mod assign_cells {
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::assign_cells::*;
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::assign_cells::diff;
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::assign_cells::inverse;
+                        }
+                        #[path = "."]
                         pub mod pin_cell {
                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::pin_cell::*;
                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::pin_cell::diff;
@@ -291,7 +297,7 @@ pub mod inferences {
 pub use crate::standards::v1::subsets::any::schema::diff::Grid2dDiff;
 pub use crate::standards::v1::subsets::any::schema::mutations::Grid2dMutation;
 pub use crate::standards::v1::subsets::any::schema::snapshot::{
-    Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcColor, WfcDirection2d, WfcPathSegment, WfcPinnedCell2d, WfcPoint2, WfcTile2d, WfcTileMedia2d, WfcVectorPath,
+    Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcCellAssignment2d, WfcColor, WfcDirection2d, WfcPathSegment, WfcPinnedCell2d, WfcPoint2, WfcRestrictedCell2d, WfcTile2d, WfcTileMedia2d, WfcVectorPath,
 };
 
 //#region 🧪️Tests

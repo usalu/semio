@@ -6,6 +6,8 @@ import decisionFixture from "../🧫️fixtures/🔣️.json";
 import lendFixture from "../🤲️lend/🧫️fixtures/🔣️.json";
 import {sqliteHostOracleV1} from "../🔮️sqlite/🟦️.ts";
 import hardStops from "./🧫️fixtures/🔣️.json";
+import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
+import operationAuthority from "../../📏️decision/🧭️run/🧪️tests/operation-authority.json" with {type:"json"};
 
 const policy=readHostCapacityPolicyV1({...decisionFixture.policy,memory:{...decisionFixture.policy.memory,maximumQuiet:lendFixture.policy.maximumQuiet}});
 const world=lendFixture.worlds.find(row=>row.name.startsWith("16 GB machine, the parent holds 5500"))!;
@@ -77,4 +79,19 @@ test("the dependencies operation of a policy sizes a request that carries the pr
  const named={...policy,operations:[...policy.operations.filter(row=>row.name!=="dependencies"),{name:"dependencies",shape:"fixed",fixedMegabytes:3584,cpu:2,priority:"interactive",prerequisite:true,minimumMegabytes:2304}]} as typeof policy;
  expect(sizeHostRequestV1(named,{id:"aaaaaaaa1",operation:"dependencies"})).toMatchObject({priority:"interactive",prerequisite:true,fixedMegabytes:3584});
  expect(sizeHostRequestV1(policy,{id:"aaaaaaaa1",operation:"show"})).not.toHaveProperty("prerequisite");
+});
+
+test("authored dependency restore waits for ordinary memory admission",()=>{
+ const authored=readHostCapacityPolicyV1(buildPolicy.hostCapacity);
+ for(const [index,row] of operationAuthority.entries()){
+  const sample=host({availableMegabytes:row.available,load:0,openFiles:0,attachedImages:null});
+  const request=sizeHostRequestV1(authored,{id:`operation-${index}`,operation:row.operation});
+  expect(request.prerequisite===true,row.name).toBe(row.prerequisite);
+  const queued={request,arrivedAtMs:world.nowMs,pid:4243} as HostWaiterV1;
+  const active=Array.from({length:row.existing??0},(_,at)=>({
+   id:`other-booking-${at}`,operation:"interactive-service",jobs:1,cpu:1,reservedMegabytes:1800,observedMegabytes:700,
+   admittedAtMs:world.nowMs-1000,priority:"interactive",pid:4300+at,bootAtMs:1700000000000
+  } as HostGrantV1));
+  expect(evaluateHostCapacityV1(authored,sample,active,[queued],world.nowMs).decisions[0]?.verdict,row.name).toBe(row.verdict);
+ }
 });

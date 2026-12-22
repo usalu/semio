@@ -316,7 +316,7 @@ pub(super) struct Launch {
     jobserver: Option<Arc<Jobserver>>,
     preferred: u64,
     grower: Option<(Arc<std::sync::atomic::AtomicBool>, std::thread::JoinHandle<()>)>,
-    broker: Option<broker::Broker>,
+    broker: Option<((Option<String>, u64), broker::Broker)>,
     profile: String,
     compile: bool,
     temporary: PathBuf,
@@ -780,7 +780,7 @@ impl Session for Launch {
     fn attach_observed(&mut self, child: &mut Command, jobs: u64, memory_megabytes: u64, booking: &ParentBookingSource<'_>)
         -> std::io::Result<Option<Box<dyn AttemptObservation>>> {
         self.attach(child, jobs, memory_megabytes)?;
-        let Some((owned, broker)) = self.retained.as_ref().zip(self.broker.as_ref()) else { return Ok(None); };
+        let Some((owned, (_, broker))) = self.retained.as_ref().zip(self.broker.as_ref()) else { return Ok(None); };
         let Some(observer) = booking()? else { return Ok(None); };
         Ok(owned.reserve(broker, observer))
     }
@@ -793,14 +793,15 @@ impl Launch {
         self.ledger.mark("scheduler", "begin");
         let directory = self.directory()?;
         let tokens = jobs.max(1) as usize;
-        let wrapper = scheduler::prepare(memory_megabytes > 0, &mut self.broker, || {
+        let grant = crate::repo_cli::host_capacity::SCHEMA["definitions"]["Protocol"]["const"]["grantEnvironment"].as_str().and_then(|name| child_environment(child, name));
+        let wrapper = scheduler::prepare(memory_megabytes > 0, (grant, memory_megabytes), &mut self.broker, || {
             std::env::current_exe().map_err(|error| std::io::Error::other(message("wrapperUnavailable", &[("reason", error.to_string())])))
         }, || {
             let allowance = memory_megabytes.saturating_mul(1 << 20);
             let capacity = launch_environment(&|name: &str| child_environment(child, name), "SEMIO_HOST_CAPACITY_DIRECTORY").map(PathBuf::from);
             let warden = capacity.as_ref().map(|directory| directory.join("warden"));
             let growth = growth_of(child).map_err(|reason| std::io::Error::other(message("growthUnavailable", &[("reason", reason.to_owned())])))?;
-            let config = broker::Config { endpoint: if cfg!(windows) { PathBuf::from(format!(r"\\.\pipe\{}", directory.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned()))) } else { directory.join("broker.sock") }, physical_bytes: broker::host_total_bytes().unwrap_or_else(|| physical_for_allowance(allowance)), parent_allowance_bytes: Some(allowance), store: self.store.clone(), profile: self.profile.clone(), warden_directory: warden, holds: true, growth: Some(growth), hint_directory: capacity };
+            let config = broker::Config { endpoint: if cfg!(windows) { PathBuf::from(format!(r"\\.\pipe\{}-{}", directory.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned()), nonce())) } else { directory.join("broker.sock") }, physical_bytes: broker::host_total_bytes().unwrap_or_else(|| physical_for_allowance(allowance)), parent_allowance_bytes: Some(allowance), store: self.store.clone(), profile: self.profile.clone(), warden_directory: warden, holds: true, growth: Some(growth), hint_directory: capacity };
             let started = broker::Broker::start(config).map_err(|error| std::io::Error::other(message("brokerUnavailable", &[("reason", error.to_string())])))?;
             eprintln!("{}", message("pool", &[("tokens", tokens.to_string()), ("budget", format!("{:.1}", started.stats().budget_bytes as f64 / (1u64 << 30) as f64))]));
             Ok(started)
@@ -822,7 +823,7 @@ impl Launch {
         if !self.release_transaction && self.grower.is_none() && self.preferred > tokens as u64 {
             if let Some(pool) = self.jobserver.clone() { self.grower = grow_tokens(pool, tokens as u64, self.preferred); }
         }
-        if let (Some(started), Some(wrapper)) = (&self.broker, wrapper) {
+        if let (Some((_, started)), Some(wrapper)) = (&self.broker, wrapper) {
             child.env("RUSTC_WRAPPER", &wrapper).env("SEMIO_CARGO_WRAPPER", "1").env("SEMIO_BUILD_BROKER", started.endpoint()).env("SEMIO_BUILD_PASS", "cargo").env("SEMIO_COMPILER_PARALLELISM", tokens.to_string());
             for (name, value) in self.unit_cache(child, &wrapper, tokens) { child.env(name, value); }
         }

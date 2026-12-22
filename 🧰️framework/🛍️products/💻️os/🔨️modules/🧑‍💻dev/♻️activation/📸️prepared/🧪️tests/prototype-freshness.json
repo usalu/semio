@@ -12,6 +12,10 @@
     "packageName": "stdio-component",
     "cratePath": "hub/stdio/🧩️component/📦️packages/🦀️rust"
   },
+  "composition": {
+    "cratePath": "hub/office/xlsx/composition/🧩️component/📦️packages/🦀️rust",
+    "root": "/cut/hub/office/xlsx/composition"
+  },
   "cases": [
     {
       "name": "standard component",

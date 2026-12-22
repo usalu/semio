@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.repo.build-holds/v1",
+  "description": "EN: The declared holds of the fleet, read from the checkout at every decision (never embedded data, never an environment variable): each entry holds one automatic action on every fleet machine (a machine with `originId` in `.cache/f/machine.json`) whose origin is not in its `released` list. A machine without that file is no fleet machine and is never held. An unreadable or invalid hold file, or a fleet machine whose origin cannot be read, is held (fail safe) and the notice names the problem. A person's explicit command is never held. `self-reinstall` is the background self-reinstall of a stale `repo` (its callers also set `SEMIO_REPO_SELF_REINSTALL=off` for the children of a held machine); `fleet-host`, `worker-status` and `native` are readiness stages the readiness role can hold from the same file. Release an origin by adding it to `released`; lift a hold for all by removing its entry. DE: Die erklärten Sperren der Flotte, bei jeder Entscheidung aus dem Checkout gelesen (nie eingebettete Daten, nie eine Umgebungsvariable): jeder Eintrag sperrt eine automatische Aktion auf jeder Flottenmaschine (eine Maschine mit `originId` in `.cache/f/machine.json`), deren Ursprung nicht in seiner Liste `released` steht. Eine Maschine ohne diese Datei ist keine Flottenmaschine und wird nie gesperrt. Eine unlesbare oder ungültige Sperrdatei oder eine Flottenmaschine, deren Ursprung nicht lesbar ist, gilt als gesperrt (sicherer Ausfall) und der Hinweis nennt das Problem. Ein ausdrücklicher Befehl einer Person wird nie gesperrt. `self-reinstall` ist die Neuinstallation eines veralteten `repo` im Hintergrund (ihre Aufrufer setzen für die Kinder einer gesperrten Maschine zusätzlich `SEMIO_REPO_SELF_REINSTALL=off`); `fleet-host`, `worker-status` und `native` sind Bereitschaftsstufen, die die Bereitschaftsrolle aus derselben Datei sperren kann. Einen Ursprung freigeben: ihn in `released` eintragen; eine Sperre für alle aufheben: ihren Eintrag entfernen.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "holds"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "version": {"const": 1},
+    "holds": {"type": "object", "propertyNames": {"$ref": "#/definitions/HoldName"}, "additionalProperties": {"$ref": "#/definitions/Hold"}}
+  },
+  "definitions": {
+    "HoldName": {"description": "EN: What a hold stops. DE: Was eine Sperre anhält.", "enum": ["self-reinstall", "fleet-host", "worker-status", "native"]},
+    "Reason": {"description": "EN: Why it is held; the texts are `Texts.<language>.reasons`. DE: Warum gesperrt wird; die Texte stehen in `Texts.<Sprache>.reasons`.", "enum": ["daemon-freeze", "grant"]},
+    "Origin": {"description": "EN: A fleet origin as `originId` of `machine.json` names it. DE: Ein Flottenursprung, wie ihn `originId` in `machine.json` nennt.", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"},
+    "Hold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason", "released"],
+      "properties": {
+        "reason": {"$ref": "#/definitions/Reason"},
+        "released": {"description": "EN: The origins on which the held action runs again. DE: Die Ursprünge, auf denen die gesperrte Aktion wieder läuft.", "type": "array", "uniqueItems": true, "maxItems": 512, "items": {"$ref": "#/definitions/Origin"}}
+      }
+    },
+    "Code": {"description": "EN: The verdict of one decision, in this order: `explicit` (a person's command, free), `not-fleet` (no `machine.json`, free), `file-missing` and `file-invalid` (held), `not-declared` (no entry, free), `origin-unknown` (held), `released` (free), `held`. DE: Das Urteil einer Entscheidung, in dieser Reihenfolge: `explicit` (Befehl einer Person, frei), `not-fleet` (kein `machine.json`, frei), `file-missing` und `file-invalid` (gesperrt), `not-declared` (kein Eintrag, frei), `origin-unknown` (gesperrt), `released` (frei), `held`.", "enum": ["explicit", "not-fleet", "file-missing", "file-invalid", "not-declared", "origin-unknown", "released", "held"]},
+    "Protocol": {"const": {
+      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/✋️holds/🔣️holds.json",
+      "maximumBytes": 65536,
+      "machineFile": [".cache", "f", "machine.json"],
+      "machineMaximumBytes": 1048576,
+      "originField": "originId",
+      "brakeMarker": "SEMIO_REPO_SELF_REINSTALL_HELD"
+    }},
+    "Texts": {"const": {
+      "en": {
+        "reasons": {
+          "daemon-freeze": "activating a freshly built, own-signed repo generation is suspected to freeze macOS daemons on fleet workers",
+          "grant": "the macOS grant of the machine is not settled"
+        },
+        "problems": {
+          "file-missing": "the hold file {file} is missing",
+          "file-invalid": "the hold file {file} is invalid ({detail})",
+          "origin-unknown": "the fleet origin of this machine cannot be read from {machine}"
+        }
+      },
+      "de": {
+        "reasons": {
+          "daemon-freeze": "das Aktivieren einer frisch gebauten, selbst signierten repo-Generation steht im Verdacht, macOS-Dienste auf Flottenarbeitern einzufrieren",
+          "grant": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+        },
+        "problems": {
+          "file-missing": "die Sperrdatei {file} fehlt",
+          "file-invalid": "die Sperrdatei {file} ist ungültig ({detail})",
+          "origin-unknown": "der Flottenursprung dieser Maschine ist aus {machine} nicht lesbar"
+        }
+      }
+    }}
+  }
+}

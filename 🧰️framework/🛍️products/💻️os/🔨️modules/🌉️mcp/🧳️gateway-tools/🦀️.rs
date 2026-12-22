@@ -26,6 +26,14 @@ pub mod prompts;
 #[path = "../💬️prompts/🧪️tests/🔬️quick/🦀️.rs"]
 pub mod prompts_quick;
 
+#[path = "../🎥️view/🦀️.rs"]
+pub mod view;
+#[cfg(test)]
+#[path = "../🎥️view/🧪️tests/🔬️quick/🦀️.rs"]
+mod view_quick;
+#[path = "../🕰️history/🦀️.rs"]
+pub mod history;
+
 #[path = "../🖥️ui/🦀️.rs"]
 pub mod ui;
 

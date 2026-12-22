@@ -270,11 +270,12 @@ test("component build retry drops an incompatible held graph before admitting a 
 
 for (const outcome of fixture.uncodedDiagnostic.outcomes) test(outcome.name, async () => {
   const row = fixture.uncodedDiagnostic, repository = resolve("workspace");
+  const observed = row.expected.map(path=>resolve(repository,path));
   const paths = failedCompilerMessageFilesV1({
     manifest_path: resolve(repository, row.manifest),
     target: {src_path:resolve(repository, row.target)},
     message: {spans:[{file_name:row.span}]},
-  }, repository, resolve(repository, row.cargoWorkspace));
+  }, repository, resolve(repository, row.cargoWorkspace), false, path=>observed.includes(path));
   const database = new Database(":memory:");
   try {
     const available = database.prepare<{modified:number},[string,string]>(
@@ -301,7 +302,7 @@ for (const row of fixture.diagnosticRoots) test(row.name, async () => {
     manifest_path: resolve(repository, row.manifest),
     target: { src_path: resolve(repository, row.target) },
     message: { spans: [{ file_name: row.span, is_primary: true }] },
-  }, repository, resolve(repository, "hub"), true);
+  }, repository, resolve(repository, "hub"), true, path=>path===actual);
   expect(files).toEqual([actual]);
   const database = new Database(":memory:");
   try {

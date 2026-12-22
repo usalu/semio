@@ -28,7 +28,7 @@ impl<T: Topology + Clone> WfcJob<T> {
     }
 
     pub(super) fn push_entropy(&mut self, node: NodeId) {
-        if self.state.domain_counts[node.index()] > 1 {
+        if self.state.domain_counts[node.index()] > 1 && self.state.observes(node) {
             self.state.entropy_heap.push(EntropyEntry { entropy_bits: self.observe_key(node).to_bits(), node, revision: self.state.revisions[node.index()] });
         }
     }
@@ -37,6 +37,9 @@ impl<T: Topology + Clone> WfcJob<T> {
         self.state.singleton_count = self.state.singleton_count + usize::from(new == 1) - usize::from(old == 1);
         self.state.empty_count = self.state.empty_count + usize::from(new == 0) - usize::from(old == 0);
         self.state.domain_counts[node.index()] = new;
+        if self.state.scoped && self.state.scope_marks[node.index()] {
+            self.state.scope_open = self.state.scope_open + usize::from(old == 1) - usize::from(new == 1);
+        }
     }
 
     fn note_visible(&mut self, node: NodeId, pattern: PatternId, discarded: bool) {
@@ -166,6 +169,9 @@ impl<T: Topology + Clone> WfcJob<T> {
                     self.state.domain_weighted_log_sums.push(cursor.weighted_log_sum);
                     self.state.singleton_count += usize::from(cursor.count == 1);
                     self.state.empty_count += usize::from(cursor.count == 0);
+                    if self.state.scoped && cursor.count == 1 && self.state.scope_marks[node.index()] {
+                        self.state.scope_open -= 1;
+                    }
                     self.state.revisions.push(0);
                     self.state.queued_marks.push(0);
                     if cursor.count == 0 {
@@ -187,7 +193,7 @@ impl<T: Topology + Clone> WfcJob<T> {
             }
             return;
         }
-        self.state.stage = if self.state.singleton_count == self.state.domains.len() { WfcStage::Complete } else { WfcStage::DetectContradiction };
+        self.state.stage = if self.state.goal_reached() { WfcStage::Complete } else { WfcStage::DetectContradiction };
     }
 
     pub(super) fn choose_one(&mut self) {
@@ -241,6 +247,7 @@ impl<T: Topology + Clone> WfcJob<T> {
                             cursor.candidate = Some(pattern);
                             cursor.pattern = 0;
                             cursor.phase = ChoicePhase::Remove;
+                            self.state.propagation_wave.clear();
                             self.state.decisions.push(Decision { node, candidate: pattern, trail_mark: self.state.trail.len(), rng_state: self.state.rng.state });
                             self.state.tested_tile = Some(pattern);
                             self.state.observations += 1;
@@ -257,6 +264,7 @@ impl<T: Topology + Clone> WfcJob<T> {
                     cursor.candidate = Some(fallback);
                     cursor.pattern = 0;
                     cursor.phase = ChoicePhase::Remove;
+                    self.state.propagation_wave.clear();
                     self.state.decisions.push(Decision { node, candidate: fallback, trail_mark: self.state.trail.len(), rng_state: self.state.rng.state });
                     self.state.tested_tile = Some(fallback);
                     self.state.observations += 1;

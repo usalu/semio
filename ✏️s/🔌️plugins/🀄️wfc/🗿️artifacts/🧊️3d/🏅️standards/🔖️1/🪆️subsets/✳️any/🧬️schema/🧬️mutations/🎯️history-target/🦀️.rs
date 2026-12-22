@@ -22,6 +22,7 @@ impl Wfc3dMutation {
             ConnectSlots(op) => Some(&op.edge.id),
             DisconnectSlots(op) => Some(&op.id),
             PinSlot(op) => Some(&op.id),
+            RestrictSlot(op) => Some(&op.id),
             UnpinSlot(op) => Some(&op.id),
             CreateTile(op) => Some(&op.tile.id),
             DeleteTile(op) => Some(&op.id),

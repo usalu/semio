@@ -75,15 +75,16 @@ pub fn create_wfc2d_editor() -> semio_plugin::AppDefinition {
         .panel_tab_def(artifact_panel::definition())
         .interaction(artifact_panel::interaction())
         .window_kind_actions(preview::WFC_2D_PREVIEW_WINDOW, vec![wfc2d_action("solve", "Solve", "Lösen", ActionKind::Mutation)])
-        .interaction(InteractionDefinition {
-            id: "slot".into(),
-            label: LocalizedLabel::native("Slots", "Slots"),
-            granularities: vec![GranularityDefinition { id: "slot".into(), label: LocalizedLabel::native("Slot", "Slot"), icon_id: "square-dashed".into() }],
-            hierarchy: HierarchyProvider::Flat,
-            hover: HoverSpec::default(),
-            selection: SelectionSpec { modes: vec![SelectionMode::Single, SelectionMode::Multiple], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace], transitive: false, broadcast: false },
-        })
-        .window_kind_interactions(graph::WFC_GRAPH_WINDOW, vec![InteractionRef::new("slot")])
+        .window_kind_interactions(graph::WFC_GRAPH_WINDOW, vec![InteractionRef::new(artifact_panel::WFC_2D_SLOT_DOMAIN)])
+        .command(wfc2d_command("pin-slots", "Pin Selected Slots", "Gewählte Slots festlegen", ActionKind::Mutation))
+        .command(wfc2d_command("restrict-slots", "Restrict Selected Slots", "Gewählte Slots einschränken", ActionKind::Mutation))
+        .command(wfc2d_command("release-slots", "Release Selected Slots", "Gewählte Slots freigeben", ActionKind::Mutation))
+        .command(wfc2d_command("keep-preview", "Keep Shown Result", "Angezeigtes Ergebnis übernehmen", ActionKind::Mutation))
+        .command(wfc2d_command("collapse-selected-slots", "Collapse Selected Slots", "Gewählte Slots kollabieren", ActionKind::Mutation))
+        .command(wfc2d_command("select-neighbours", "Select Neighbours", "Nachbarn auswählen", ActionKind::View))
+        .command(wfc2d_command("select-connected", "Select Connected Slots", "Verbundene Slots auswählen", ActionKind::View))
+        .command_args("pin-slots", vec![wfc2d_id_arg("tileId", "Tile (blank: armed tile)", "Kachel (leer: aktive Kachel)")])
+        .command_args("restrict-slots", vec![wfc2d_id_arg("tileIds", "Tiles to keep (comma separated)", "Zu behaltende Kacheln (durch Komma getrennt)").required()])
         .command(semio_plugin::CommandDefinition::new(WFC_2D_SET_ACTIVE_EXAMPLE, LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
         .command_args(WFC_2D_SET_ACTIVE_EXAMPLE, wfc2d_example_arg())
         .action_destructive("delete-slot")
@@ -140,6 +141,13 @@ pub fn create_wfc2d_editor() -> semio_plugin::AppDefinition {
         .action_args("change-active-tile", vec![wfc2d_id_arg("tileId", "Tile (blank: selected row)", "Kachel (leer: gewählte Zeile)")])
         .interactive_jobs(InteractiveJobClassification::Migrated)
         .action_describe("change-seed", LocalizedLabel::native("Sets the random seed the solve starts from; the same seed, slots and rules always produce the same assignment.", "Legt den Zufallsstartwert des Lösers fest; derselbe Startwert mit denselben Slots und Regeln ergibt immer dieselbe Belegung."))
+        .action_describe("pin-slots", LocalizedLabel::native("Fixes every selected slot to one tile (the given or armed one) as one undo step.", "Legt jeden gewählten Slot auf eine Kachel fest (die angegebene oder aktive), als ein Rückgängig-Schritt."))
+        .action_describe("restrict-slots", LocalizedLabel::native("Leaves every selected slot only the listed tiles and drops its pin, as one undo step; naming every tile lifts the restriction.", "Lässt jedem gewählten Slot nur die genannten Kacheln und löst seine Festlegung, als ein Rückgängig-Schritt; alle Kacheln zu nennen hebt die Einschränkung auf."))
+        .action_describe("release-slots", LocalizedLabel::native("Drops the pins and restrictions of every selected slot as one undo step.", "Löst Festlegungen und Einschränkungen aller gewählten Slots als ein Rückgängig-Schritt."))
+        .action_describe("keep-preview", LocalizedLabel::native("Turns the shown assignment into pins, for the selected slots or for all when none is selected, as one undo step.", "Macht die angezeigte Belegung zu Festlegungen, für die gewählten Slots oder ohne Auswahl für alle, als ein Rückgängig-Schritt."))
+        .action_describe("collapse-selected-slots", LocalizedLabel::native("Runs the solver for the selected slots only; the others stay open but consistent. The document does not change.", "Löst nur die gewählten Slots; die übrigen bleiben offen, aber widerspruchsfrei. Das Dokument ändert sich nicht."))
+        .action_describe("select-neighbours", LocalizedLabel::native("Grows the selection by every slot one edge away.", "Erweitert die Auswahl um alle Slots im Abstand einer Kante."))
+        .action_describe("select-connected", LocalizedLabel::native("Selects every slot reachable from the selection over edges.", "Wählt alle über Kanten erreichbaren Slots aus."))
         .action_describe("solve", LocalizedLabel::native("Starts the fill tool run that assigns a tile to every slot of the 2D slot graph along its adjacency edges; the result is a preview and does not change the document.", "Startet den Füll-Werkzeuglauf, der jedem Slot des 2D-Slotgraphen entlang seiner Nachbarschaftskanten eine Kachel zuweist; das Ergebnis ist eine Vorschau und ändert das Dokument nicht."))
         .action_describe("commit-fill", LocalizedLabel::native("Receives the result of a finished fill run for the preview window; nothing is written to the document.", "Nimmt das Ergebnis eines fertigen Füll-Laufs für das Vorschaufenster entgegen; ins Dokument wird nichts geschrieben."))
         .action_describe("create-slot", LocalizedLabel::native("Adds a new slot, a 2D box the solve assigns one tile to, with the given id, position and size; refused when the id is taken.", "Fügt einen neuen Slot hinzu, ein 2D-Feld, dem der Löser eine Kachel zuweist, mit der angegebenen Id, Position und Größe; eine vergebene Id wird abgelehnt."))

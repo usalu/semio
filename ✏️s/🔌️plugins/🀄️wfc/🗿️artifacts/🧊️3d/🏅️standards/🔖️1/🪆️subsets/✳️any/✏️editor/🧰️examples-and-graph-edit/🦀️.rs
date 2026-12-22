@@ -22,7 +22,7 @@ pub fn example_snapshot(example_id: &str) -> Result<Wfc3dSnapshot, Fault> {
     }
 }
 
-/// 🔁️ The leaves that turn `current` into `next`, as ONE undoable edit: the seed, then every wire, rule, slot and tile
+/// 🔁️ The leaves that turn `current` into `next`, as ONE undoable edit: the seed and solver settings, then every wire, rule, slot and tile
 /// `current` holds is removed (wires first so no slot cascades, rules before the tiles they name), then `next`'s tiles,
 /// rules, slots and wires are created at their canonical positions. Nothing when the two are already equal, so re-picking
 /// the document the pane holds leaves no history row, and an example switch can always be undone.
@@ -38,6 +38,9 @@ pub fn replace_document_mutations(current: &Wfc3dSnapshot, next: &Wfc3dSnapshot)
     let mut leaves = Vec::new();
     if current.seed != next.seed {
         leaves.push(change_seed(next.seed));
+    }
+    if current.solver != next.solver {
+        leaves.push(change_solver(next.solver.clone()));
     }
     leaves.extend(current.edges.iter().map(|edge| disconnect_slots(edge.id.clone())));
     leaves.extend(current.rules.iter().map(|rule| delete_rule(rule.id.clone())));

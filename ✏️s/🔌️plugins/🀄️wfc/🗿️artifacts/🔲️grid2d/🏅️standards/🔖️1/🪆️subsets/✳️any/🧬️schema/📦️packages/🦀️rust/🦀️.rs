@@ -78,6 +78,12 @@ pub mod standards {
                             pub mod tests_forbids_the_straight_pair_again;
                         }
                         #[path = "."]
+                        pub mod assign_cells {
+                            #[cfg(test)]
+                            #[path = "../../🧬️mutations/🖐️assign-cells/🧪️tests/🖐️assigns/🦀️.rs"]
+                            pub mod tests_assigns_a_pin_a_restriction_and_a_release;
+                        }
+                        #[path = "."]
                         pub mod pin_cell {
                             #[cfg(test)]
                             #[path = "../../🧬️mutations/📌️pin-cell/🧪️tests/📌️fixes/🦀️.rs"]

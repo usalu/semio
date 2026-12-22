@@ -161,6 +161,8 @@ pub struct HubState {
     /// `OS_HUB_MERGE_POLICY` (see `merge_policy_from_env`'s doc), never per-connection/per-space,
     /// matching `protocol::MergePolicy`'s own "local/authority state, never on the wire" law.
     pub merge_policy: protocol::MergePolicy,
+    /// 🗝️ Keys the actor id of every signed-in principal.
+    pub actor_key: Arc<semio_hub_ledgers::access_grants::HubActorKey>,
     /// 📌️ The checkpoint policy's per-document tallies ([`HubCheckpointPolicyV1`], declared in `readiness`).
     pub checkpoint_policy: Arc<CheckpointPolicyLedgerV1>,
     /// 🛣️ Every matched route's answers by class and latency, keyed by method and route template —
@@ -219,6 +221,8 @@ pub struct HubStateParts {
     pub socket_binding_gates: Arc<SocketBindingGatesV1>,
     pub extensions_root: std::path::PathBuf,
     pub merge_policy: protocol::MergePolicy,
+    /// 🗝️ Keys the actor id of every signed-in principal.
+    pub actor_key: Arc<semio_hub_ledgers::access_grants::HubActorKey>,
     pub checkpoint_policy: Arc<CheckpointPolicyLedgerV1>,
     pub route_metrics: Arc<HubRouteMetricsV1>,
     pub tracer: Tracer,
@@ -267,6 +271,7 @@ impl From<HubStateParts> for HubState {
             socket_binding_gates: parts.socket_binding_gates,
             extensions_root: parts.extensions_root,
             merge_policy: parts.merge_policy,
+            actor_key: parts.actor_key,
             checkpoint_policy: parts.checkpoint_policy,
             route_metrics: parts.route_metrics,
             tracer: parts.tracer,

@@ -1,12 +1,11 @@
-export type StoreReceiptEntryV1={readonly path:string;readonly store?:"rust";readonly kind:"file"|"directory";readonly bytes:number;readonly files:number;readonly sha256:string};
+export type StoreReceiptEntryV1=({readonly store?:never;readonly kind:"file"|"directory"}|{readonly store:"rust";readonly kind:"directory"})&{readonly path:string;readonly bytes:number;readonly files:number;readonly sha256:string};
+export type RustStoreReaderV1=<T>(locator:string,visit:(absolute:string)=>Promise<T>)=>Promise<T>;
 export type StoreReceiptLinkV1={readonly path:string;readonly target:string};
 export type StoreReceiptV1={readonly version:1;readonly project:string;readonly target:string;readonly entries:readonly StoreReceiptEntryV1[];readonly links:readonly StoreReceiptLinkV1[]};
 export type StoreReceiptFindingV1={readonly path:string;readonly reason:"absent"|"kind"|"size"|"digest"|"unreadable"|"link"};
 export type StoreReceiptVerdictV1={readonly state:"valid"|"invalid"|"unwritten"|"malformed";readonly findings:readonly StoreReceiptFindingV1[]};
 export type StoreReceiptDeclarationV1={readonly workspaceRoot:string;readonly projectRoot:string;readonly target:string;readonly outputs:readonly string[]|undefined};
 export type StoreReceiptModeV1="stat"|"digest";
-/** 🦀️ Lends the admitted directory of one published Rust locator to a visitor while its custody is held. */
-export type RustStoreReaderV1=<T>(locator:string,visit:(directory:string)=>Promise<T>)=>Promise<T>;
 /** 🧾️ Names the declared receipt output of one target, relative to its project root. */
 export function storeReceiptOutputV1(target:string):string;
 /** 🔎️ Resolves the absolute receipt path a task declares among its outputs, or nothing when it declares none. */
